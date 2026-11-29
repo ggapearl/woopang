@@ -16,6 +16,8 @@ public class R0926ShopSummary
     public bool gateMenu, gateOrder, gateTable, gatePrepaid, gateOwner;
     public int prepMin, menuVer, menuCount, regularCoupons;
     public long regularBalance;
+    /// <summary>등록한 가게의 서브 사진 — 보이는 메뉴의 대표 사진 (서버가 10장까지 · 장소 창이 사진부터 뜬다)</summary>
+    public readonly List<string> photos = new List<string>();
     public float at;
 
     public bool Gone => state == "gone";
@@ -28,7 +30,7 @@ public class R0926ShopSummary
         var r = j["regular"];
         var me = j["me"];
         bool reg = R0926ShopApi.Obj(r);
-        return new R0926ShopSummary
+        var sum = new R0926ShopSummary
         {
             id = R0926ShopApi.Str(s["id"]),
             name = R0926ShopApi.Str(s["name"]),
@@ -58,6 +60,8 @@ public class R0926ShopSummary
             owner = R0926ShopApi.Obj(me) && me["owner"].AsBool,
             at = Time.realtimeSinceStartup,
         };
+        if (R0926ShopApi.Obj(s)) sum.photos.AddRange(R0926ShopApi.Strings(s["photos"]));
+        return sum;
     }
 }
 

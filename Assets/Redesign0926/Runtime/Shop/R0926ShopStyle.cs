@@ -109,6 +109,8 @@ public class R0926ShopStyle : MonoBehaviour
     [Tooltip("메뉴 줄 사진 한 변")] public float thumb = 190f;
     [Tooltip("메뉴 줄 사진 모서리")] public float thumbRadius = 36f;
     [Tooltip("메뉴 상세 사진 높이")] public float heroH = 900f;
+    [Tooltip("메뉴판 맨 위 사진 띠 높이 (가게 사진 + 메뉴 대표 사진)")] public float menuHeroH = 720f;
+    [Tooltip("아래에서 올라오는 화면(메뉴판) 위로 남기는 틈 — 위 안전영역은 따로 더한다")] public float risePageTop = 90f;
     [Tooltip("개수 단추 높이")] public float stepperH = 100f;
     [Tooltip("개수 단추 한 칸 폭")] public float stepperCell = 110f;
     [Tooltip("체크 칸 한 변")] public float checkSize = 64f;
@@ -124,7 +126,7 @@ public class R0926ShopStyle : MonoBehaviour
     [Tooltip("알약 사이")] public float windowPillGap = 28f;
     [Tooltip("알약 좌우 여백")] public float windowPillPad = 50f;
     [Tooltip("알약 글자")] public int windowPillFont = 42;
-    [Tooltip("만든 사람 줄 글 아래에서 알약까지")] public float windowPillTop = 6f;
+    [Tooltip("만든 사람 줄 글 아래에서 알약까지 (실제 글 높이 기준 · 11-29 겹쳐 보여 6 → 24)")] public float windowPillTop = 24f;
     [Tooltip("알약이 나타나는 시간(초) — 깜박임 없이 살짝")] public float windowPillFade = 0.45f;
 
     // ============================================================

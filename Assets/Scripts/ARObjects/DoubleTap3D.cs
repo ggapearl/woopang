@@ -98,8 +98,29 @@ public class DoubleTap3D : MonoBehaviour
 
     // 정보 글 쪽(전화 · 주소 · 소개 · 개요 · 반려견) — 칸이 있고 보여 줄 글이 있을 때만 한 장으로 친다. 글 없는 장소(우팡 장소를 대리 창으로 열 때)는
     // 첫 장이 빈 회색 칸이었다 (11-27 대표님 35번 「첫 사진(sub사진) 이 공백으로 발생하는 경우」)
-    private bool HasInfoPage => placeInfoTextPanel != null
+    private bool HasInfoPage => !InfoHidden && placeInfoTextPanel != null
         && (!string.IsNullOrEmpty(tel) || !string.IsNullOrEmpty(address) || !string.IsNullOrEmpty(intro) || !string.IsNullOrEmpty(overview) || !string.IsNullOrEmpty(petInfo));
+    // 가게 등록을 한 곳 — 정보 글 쪽 없이 사진부터 (가게 정보는 「메뉴」 창 맨 아래로 · R0926ShopWindow · 11-29 대표님 「사진이 먼저 발생은 해야해」).
+    // 기본은 꺼져 있고 ResetData 가 끈다. 사진이 하나도 없으면 빼지 않는다 (지금처럼 정보 글만)
+    private bool infoPageHidden;
+    private bool InfoHidden => infoPageHidden && (imageUrls.Count > 0 || imageSprites.Count > 0);
+    public bool InfoPageHidden => infoPageHidden;
+    /// <summary>지금 받아 둔 상세 사진 주소 (R0926ShopWindow 가 등록한 가게 사진과 견준다)</summary>
+    public IReadOnlyList<string> ImageUrls => imageUrls;
+
+    /// <summary>정보 글 쪽을 뺀다 · 되살린다 — 정보 글을 보고 있으면 바로 첫 사진으로 (사진이 없으면 그대로)</summary>
+    public void HideInfoPage(bool on)
+    {
+        if (infoPageHidden == on) return;
+        infoPageHidden = on;
+        if (!on || !isFullscreen || !isPlaceInfoPage || !InfoHidden) return;
+        StopSlide();
+        isPlaceInfoPage = false;
+        imageIndex = 0;
+        currentIndex = 0;
+        ShowImage(0);
+        UpdatePlaceInfoVisibility();
+    }
     // 11-17 B9 — 사진은 디스크 캐시(SubPhotoCache)로: 가까운 것의 첫 장을 미리 받아 두고(메모리에는 풀지 않는다) 열 때 디스크에서 바로 푼다
     private static readonly HashSet<DoubleTap3D> live = new HashSet<DoubleTap3D>();
     private bool infoHost;   // 목록 사진용 빈 오브젝트 (CreateInfoHost) — AR 에 없으니 미리 받지 않는다
@@ -1697,6 +1718,7 @@ public class DoubleTap3D : MonoBehaviour
         petInfo = null;
         intro = null;
         InfoSource = null;
+        infoPageHidden = false;
         ReleasePhotos();
         imageUrls.Clear();
         serverPhotoFallback = true;

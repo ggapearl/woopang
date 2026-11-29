@@ -151257,6 +151257,7 @@ MonoBehaviour:
   ownerRowGap: 20
   morePad: 24
   summaryKeep: 60
+  shopPhotoMax: 10
 --- !u!114 &1522901879
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -151464,6 +151465,8 @@ MonoBehaviour:
   thumb: 190
   thumbRadius: 36
   heroH: 900
+  menuHeroH: 720
+  risePageTop: 90
   stepperH: 100
   stepperCell: 110
   checkSize: 64
@@ -151474,7 +151477,7 @@ MonoBehaviour:
   windowPillGap: 28
   windowPillPad: 50
   windowPillFont: 42
-  windowPillTop: 6
+  windowPillTop: 24
   windowPillFade: 0.45
   orderPillH: 96
   orderPillFont: 40

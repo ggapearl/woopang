@@ -239,10 +239,12 @@ public class R0926ShopSheet : MonoBehaviour
     }
 
     private float Width => stack != null && stack.rect.width > 1f ? stack.rect.width : 1440f;
+    private float Height => stack != null && stack.rect.height > 1f ? stack.rect.height : 3200f;
 
     private void Enter(R0926ShopPage p, Action done)
     {
         if (p.Fades) StartMove(p.Root, new Vector2(0f, -60f), Vector2.zero, p.Group, 0f, 1f, done);
+        else if (p.Rising) StartMove(p.Frame, p.FrameRest + new Vector2(0f, -Height), p.FrameRest, p.Shade, 0f, 1f, done);   // 아래에서 올라온다 · 뒤는 서서히 어둡게
         else StartMove(p.Root, new Vector2(Width, 0f), Vector2.zero, null, 0f, 0f, done);
     }
 
@@ -250,6 +252,7 @@ public class R0926ShopSheet : MonoBehaviour
     {
         if (p.Root == null) { done?.Invoke(); return; }
         if (p.Fades) StartMove(p.Root, p.Root.anchoredPosition, new Vector2(0f, -60f), p.Group, p.Group != null ? p.Group.alpha : 1f, 0f, done);
+        else if (p.Rising) StartMove(p.Frame, p.Frame.anchoredPosition, p.FrameRest + new Vector2(0f, -Height), p.Shade, p.Shade != null ? p.Shade.alpha : 1f, 0f, done);
         else StartMove(p.Root, p.Root.anchoredPosition, new Vector2(Width, 0f), null, 0f, 0f, done);
     }
 
@@ -473,6 +476,12 @@ public abstract class R0926ShopPage
 
     public R0926ShopSheet Host { get; private set; }
     public RectTransform Root { get; private set; }
+    /// <summary>머리줄 · 몸통 · 아래 띠가 든 판 — 보통은 Root, 아래에서 올라오는 화면(Rises)은 위에 틈을 둔 시트</summary>
+    public RectTransform Frame { get; private set; }
+    /// <summary>아래에서 올라오는 화면 뒤의 어두운 곳 (누르면 닫힌다) — 그 밖의 화면은 null</summary>
+    public CanvasGroup Shade { get; private set; }
+    internal Vector2 FrameRest { get; private set; }
+    internal bool Rising => Shade != null && Frame != null && Frame != Root;
     public RectTransform Body { get; private set; }
     public RectTransform TopBar { get; private set; }
     public RectTransform Bottom { get; private set; }
@@ -494,6 +503,8 @@ public abstract class R0926ShopPage
     public virtual bool OnTop => false;
     /// <summary>밀려 들어오지 않고 살짝 떠오른다</summary>
     public virtual bool Fades => OnTop;
+    /// <summary>아래에서 올라오는 시트 — 위에 틈(뒤 창이 어둡게 보인다) · 머리줄을 아래로 끌거나 틈을 누르면 닫힌다 (메뉴판 · 11-29 대표님)</summary>
+    public virtual bool Rises => false;
     /// <summary>몸통 좌우 여백 (사진이 꽉 차야 하는 화면은 0)</summary>
     protected virtual float BodyPad => S.side;
 
@@ -522,8 +533,33 @@ public abstract class R0926ShopPage
             c.sortingOrder = host.topSort;
             Root.gameObject.AddComponent<GraphicRaycaster>();
         }
-        R0926ShopUI.Box(Root, S.bg, 0f, true);   // 아래(창 · 하늘)가 눌리지 않게
         R0926ShopUI.SafeInsets(Root, out float top, out safeBottom);
+        Frame = Root;
+        Shade = null;
+        bool rises = Rises && !Bare && !Fades;
+        if (rises)
+        {
+            R0926ShopUI.Box(Root, new Color(0f, 0f, 0f, 0f), 0f, true);   // 아래(창 · 하늘)가 눌리지 않게 — 위 틈은 어둡게만
+            var dim = R0926ShopUI.Make("Dim", Root);   // 이름 「Dim」 — 누름 소리를 내지 않는 바깥 (UIFeedbackManager)
+            R0926ShopUI.Stretch(dim);
+            R0926ShopUI.Box(dim, S.dim, 0f, true);
+            Shade = dim.gameObject.AddComponent<CanvasGroup>();
+            R0926ShopUI.Tap(dim, OnBackKey);
+            float r = S.cardRadius * 1.5f;
+            Frame = R0926ShopUI.Make("Sheet", Root);
+            R0926ShopUI.Stretch(Frame, 0f, 0f, 0f, top + S.risePageTop);
+            var fill = R0926ShopUI.Make("Fill", Frame);   // 아래 모서리는 화면 밖으로 — 위만 둥글게 보인다
+            R0926ShopUI.Stretch(fill, 0f, -r, 0f, 0f);
+            R0926ShopUI.Box(fill, S.bg, r, true);
+            R0926ShopUI.Size(fill).ignoreLayout = true;
+            FrameRest = Frame.anchoredPosition;
+            top = S.rowGap * 1.5f;   // 위 안전영역은 틈이 이미 비켜 섰다 — 손잡이 자리만
+        }
+        else
+        {
+            R0926ShopUI.Box(Root, S.bg, 0f, true);   // 아래(창 · 하늘)가 눌리지 않게
+            FrameRest = Vector2.zero;
+        }
 
         if (Bare)
         {
@@ -537,9 +573,9 @@ public abstract class R0926ShopPage
             return;
         }
 
-        R0926ShopUI.Column(Root, 0f);
+        R0926ShopUI.Column(Frame, 0f);
 
-        var head = R0926ShopUI.Make("Header", Root);
+        var head = R0926ShopUI.Make("Header", Frame);
         R0926ShopUI.Size(head, -1f, S.headerH + top);
         var hr = R0926ShopUI.Row(head, 8f, 0f, 0f, TextAnchor.MiddleLeft);
         hr.padding = new RectOffset(Mathf.RoundToInt(S.side * 0.35f), Mathf.RoundToInt(S.side), Mathf.RoundToInt(top), 0);
@@ -556,11 +592,22 @@ public abstract class R0926ShopPage
         R0926ShopUI.Flex(TitleLabel);
         R0926ShopUI.Size(TitleLabel, -1f, S.headerH * 0.8f);
         RightLabel = R0926ShopUI.Label(head, Right, S.subSize, S.mute, TextAnchor.MiddleRight, false);
+        if (rises)
+        {
+            var grab = R0926ShopUI.Make("Grab", head);
+            R0926ShopUI.Size(grab).ignoreLayout = true;
+            grab.anchorMin = grab.anchorMax = new Vector2(0.5f, 1f);
+            grab.pivot = new Vector2(0.5f, 1f);
+            grab.anchoredPosition = new Vector2(0f, -S.rowGap);
+            grab.sizeDelta = new Vector2(120f, 12f);
+            R0926ShopUI.Box(grab, S.chipLine, 6f);
+            head.gameObject.AddComponent<R0926ShopRiseDrag>().page = this;
+        }
 
-        TopBar = R0926ShopUI.Make("TopBar", Root);
+        TopBar = R0926ShopUI.Make("TopBar", Frame);
         R0926ShopUI.Column(TopBar, S.rowGap, 0f, 0f, S.rowGap);
 
-        var view = R0926ShopUI.Make("Viewport", Root);
+        var view = R0926ShopUI.Make("Viewport", Frame);
         var le = R0926ShopUI.Size(view, -1f, -1f, -1f, 1f);
         le.minHeight = 0f;
         view.gameObject.AddComponent<RectMask2D>();
@@ -586,7 +633,7 @@ public abstract class R0926ShopPage
         Scroll.decelerationRate = 0.135f;
         Scroll.scrollSensitivity = 60f;
 
-        Bottom = R0926ShopUI.Make("Bottom", Root);
+        Bottom = R0926ShopUI.Make("Bottom", Frame);
         var bc = S.bg;
         bc.a = 1f;
         R0926ShopUI.Box(Bottom, bc, 0f, true);
@@ -807,10 +854,78 @@ public abstract class R0926ShopPage
             img.color = S.sub;
             img.preserveAspect = true;
             img.raycastTarget = false;
+            if (Shade != null) ic.localEulerAngles = new Vector3(0f, 0f, 90f);   // 올라온 시트는 ‹ 대신 아래 꺾쇠 (내려서 닫는다)
             return;
         }
         var t = R0926ShopUI.Label(back, "‹", S.titleSize + 30, S.sub, TextAnchor.MiddleCenter, false);
         R0926ShopUI.Stretch((RectTransform)t.transform);
+        if (Shade != null) t.transform.localEulerAngles = new Vector3(0f, 0f, 90f);
+    }
+}
+
+/// <summary>아래에서 올라온 시트(R0926ShopPage.Rises) — 머리줄을 아래로 끌면 따라 내려오고, 충분히 내리거나 빠르게 내리면 닫힌다. 모자라면 제자리로</summary>
+public class R0926ShopRiseDrag : MonoBehaviour, IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+{
+    internal R0926ShopPage page;
+    [Tooltip("이만큼(시트 높이 비율) 내리면 닫는다")] public float closeAt = 0.22f;
+    [Tooltip("이보다 빠르게(캔버스 단위/초) 내리면 조금만 내려도 닫는다")] public float flick = 1800f;
+    private float grabY, startY, lastY, lastT, speed;
+    private bool dragging, settling;
+
+    private RectTransform Frame => page != null ? page.Frame : null;
+
+    public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = true;
+
+    public void OnBeginDrag(PointerEventData e)
+    {
+        dragging = page != null && !page.Closed && page.Rising && !R0926ShopSheet.Locked;
+        if (!dragging) return;
+        settling = false;
+        grabY = lastY = Local(e);
+        startY = Frame.anchoredPosition.y;
+        lastT = Time.unscaledTime;
+        speed = 0f;
+    }
+
+    public void OnDrag(PointerEventData e)
+    {
+        if (!dragging || page.Closed) return;
+        float y = Local(e), now = Time.unscaledTime;
+        speed = Mathf.Lerp(speed, (y - lastY) / Mathf.Max(0.001f, now - lastT), 0.5f);
+        lastY = y;
+        lastT = now;
+        Put(Mathf.Min(page.FrameRest.y, startY + (y - grabY)));
+    }
+
+    public void OnEndDrag(PointerEventData e)
+    {
+        if (!dragging) return;
+        dragging = false;
+        if (page.Closed) return;
+        float down = page.FrameRest.y - Frame.anchoredPosition.y;
+        if (down > Frame.rect.height * closeAt || (speed < -flick && down > 40f)) page.Close();
+        else settling = true;
+    }
+
+    private void Update()
+    {
+        if (!settling) return;
+        if (page == null || page.Closed || Frame == null) { settling = false; return; }
+        float y = Mathf.Lerp(Frame.anchoredPosition.y, page.FrameRest.y, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 16f));
+        if (Mathf.Abs(y - page.FrameRest.y) < 0.5f) { y = page.FrameRest.y; settling = false; }
+        Put(y);
+    }
+
+    private void Put(float y)
+    {
+        Frame.anchoredPosition = new Vector2(page.FrameRest.x, y);
+        if (page.Shade != null) page.Shade.alpha = 1f - Mathf.Clamp01((page.FrameRest.y - y) / Mathf.Max(1f, Frame.rect.height));
+    }
+
+    private float Local(PointerEventData e)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(page.Root, e.position, e.pressEventCamera, out var lp);
+        return lp.y;
     }
 }
 

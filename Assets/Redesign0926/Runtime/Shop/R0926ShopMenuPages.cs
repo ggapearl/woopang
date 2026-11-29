@@ -22,6 +22,7 @@ public class R0926ShopMenuPage : R0926ShopPage
     private readonly List<KeyValuePair<RectTransform, Button>> sections = new List<KeyValuePair<RectTransform, Button>>();
     private ScrollRect chipRail;
     private int spyOn = -1;
+    private int heroAt;
 
     /// <param name="tableToken">테이블 QR 로 들어왔으면 그 토큰 (없으면 3시간 안에 찍은 그 가게 테이블)</param>
     public R0926ShopMenuPage(string shopId, string shopName, string tableToken = null)
@@ -33,6 +34,8 @@ public class R0926ShopMenuPage : R0926ShopPage
 
     public override string Title => (Menu != null && !string.IsNullOrEmpty(Menu.shopName) ? Menu.shopName : fallbackName) + " 메뉴";
     public override string Right => Menu != null ? Menu.HowText() : "";
+    /// <summary>장소 창 위로 아래에서 올라온다 (11-29 대표님) — 메뉴 상세 · 장바구니는 옆에서 밀려 들어온다</summary>
+    public override bool Rises => true;
 
     /// <summary>지금 담을 수 있나 — 못 하면 까닭 (준비중 · 쉬는 중 · 끊김)</summary>
     public string Block => Menu == null ? R0926ShopApi.RetryText : Menu.OrderBlock();
@@ -51,9 +54,11 @@ public class R0926ShopMenuPage : R0926ShopPage
             return;
         }
 
+        BuildHero();
         BuildBands();
         BuildChips();
         BuildItems();
+        BuildStoreInfo();
         BuildCartBand();
         if (Scroll != null)
         {
@@ -168,6 +173,127 @@ public class R0926ShopMenuPage : R0926ShopPage
         if (Menu.prepMin > 0) info.Add("준비 약 " + Menu.prepMin + "분");
         if (!string.IsNullOrEmpty(Menu.hours)) info.Add(Menu.hours);
         if (info.Count > 0) Small(Body, string.Join(" · ", info));
+    }
+
+    // ── 맨 위 사진 띠 · 맨 아래 가게 정보 (11-29 대표님 「'메뉴' 버튼 누르면 그 사진을 메뉴사진과 함께 … 스크롤해서 보일 수 있도록」) ──
+
+    private struct HeroPhoto
+    {
+        public string url, caption;
+        public int item;   // 메뉴 사진이면 그 메뉴 id · 가게 사진이면 -1
+    }
+
+    /// <summary>장소 창 서브 사진과 같은 줄 — 가게 사진(있으면) + 보이는 메뉴의 대표 사진(첫 장) · 사장님 순서 · 한도 shopPhotoMax</summary>
+    private List<HeroPhoto> HeroPhotos()
+    {
+        int max = R0926ShopWindow.I != null ? Mathf.Max(1, R0926ShopWindow.I.shopPhotoMax) : 10;
+        var list = new List<HeroPhoto>();
+        var seen = new HashSet<string>();
+        foreach (var u in StoreManager.Photos(R0926ShopWindow.Place(ShopId)))
+            if (list.Count < max && !string.IsNullOrEmpty(u) && seen.Add(u)) list.Add(new HeroPhoto { url = u, item = -1 });
+        foreach (var it in Menu.items)
+        {
+            if (list.Count >= max) break;
+            if (it.photos.Count == 0 || string.IsNullOrEmpty(it.photos[0]) || !seen.Add(it.photos[0])) continue;
+            list.Add(new HeroPhoto { url = it.photos[0], item = it.id, caption = it.name + " · " + R0926ShopApi.Won(it.price) });
+        }
+        return list;
+    }
+
+    private void BuildHero()
+    {
+        var photos = HeroPhotos();
+        int n = photos.Count;
+        if (n == 0) return;   // 사진이 없으면 메뉴 줄만
+        var urls = new List<string>();
+        foreach (var p in photos) urls.Add(p.url);
+
+        var hero = R0926ShopUI.Make("Hero", Body);
+        R0926ShopUI.Size(hero, -1f, S.menuHeroH);
+        R0926ShopUI.Box(hero, new Color(0.173f, 0.153f, 0.314f, 1f), S.cardRadius, true);
+        hero.gameObject.AddComponent<Mask>().showMaskGraphic = true;   // 사진도 둥근 모서리로
+        var view = R0926ShopUI.Make("Viewport", hero);
+        R0926ShopUI.Stretch(view);
+        var content = R0926ShopUI.Make("Content", view);
+        content.anchorMin = new Vector2(0f, 0f);
+        content.anchorMax = new Vector2(n, 1f);
+        content.pivot = new Vector2(0f, 0.5f);
+        content.offsetMin = content.offsetMax = Vector2.zero;
+        var pager = view.gameObject.AddComponent<R0926ShopNestedScroll>();
+        pager.horizontal = n > 1;
+        pager.vertical = false;
+        pager.viewport = view;
+        pager.content = content;
+        pager.movementType = ScrollRect.MovementType.Elastic;
+        pager.inertia = true;
+        pager.scrollSensitivity = 0f;
+        pager.pageCount = n;
+        for (int i = 0; i < n; i++)
+        {
+            int k = i, id = photos[i].item;
+            var cell = R0926ShopUI.Make("Photo" + i, content);
+            cell.anchorMin = new Vector2((float)i / n, 0f);
+            cell.anchorMax = new Vector2((float)(i + 1) / n, 1f);
+            cell.offsetMin = cell.offsetMax = Vector2.zero;
+            var raw = cell.gameObject.AddComponent<RawImage>();
+            raw.enabled = false;
+            raw.raycastTarget = false;
+            Photo(raw, photos[i].url);
+            if (!string.IsNullOrEmpty(photos[i].caption)) Tag(cell, photos[i].caption, new Vector2(0f, 0f));
+            if (id >= 0) R0926ShopUI.Tap(cell, () => OpenItem(id));
+            else R0926ShopUI.Tap(cell, () => Host?.Push(new R0926ShopPhotoPage(Title, urls, k)));
+        }
+        if (n < 2) return;
+        var label = Tag(hero, (heroAt + 1) + "/" + n, new Vector2(1f, 0f));
+        pager.changed = p => { heroAt = p; if (label != null) label.text = (p + 1) + "/" + n; };
+        if (heroAt > 0) pager.Go(Mathf.Min(heroAt, n - 1), true);
+    }
+
+    /// <summary>사진 위 작은 이름표 — corner (0,0) 왼쪽 아래 · (1,0) 오른쪽 아래</summary>
+    private Text Tag(RectTransform parent, string text, Vector2 corner)
+    {
+        var tag = R0926ShopUI.Make("Tag", parent);
+        tag.anchorMin = tag.anchorMax = tag.pivot = corner;
+        float m = S.side * 0.6f;
+        tag.anchoredPosition = new Vector2(corner.x > 0.5f ? -m : m, m);
+        R0926ShopUI.Box(tag, new Color(0f, 0f, 0f, 0.55f), S.chipH * 0.35f);
+        R0926ShopUI.Row(tag, 0f, 26f, 6f, TextAnchor.MiddleCenter);
+        var fit = tag.gameObject.AddComponent<ContentSizeFitter>();
+        fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        return R0926ShopUI.Label(tag, text, S.smallSize, Color.white, TextAnchor.MiddleCenter, false, FontStyle.Bold);
+    }
+
+    /// <summary>맨 아래 작게 — 영업 시간 · 전화(누르면 걸기) · 주소 · 업종 · 층 · 출처 (예전 장소 창 글 쪽을 대신한다)</summary>
+    private void BuildStoreInfo()
+    {
+        var place = R0926ShopWindow.Place(ShopId);
+        string tel = place != null ? place.tel : null;
+        var lines = new List<string>();
+        if (!string.IsNullOrEmpty(Menu.hours)) lines.Add("영업 시간  " + Menu.hours);
+        if (place != null && !string.IsNullOrEmpty(place.addr)) lines.Add("주소  " + place.addr);
+        string more = place != null ? StoreManager.Overview(place).Replace("\n\n", "\n").Trim() : "";
+        if (lines.Count == 0 && string.IsNullOrEmpty(tel) && string.IsNullOrEmpty(more)) return;
+
+        R0926ShopUI.Divider(Body);
+        var box = R0926ShopUI.Make("StoreInfo", Body);
+        R0926ShopUI.Column(box, S.rowGap * 0.6f, 0f, S.rowGap * 0.5f, 0f);
+        R0926ShopUI.Label(box, "가게 정보", S.subSize, S.sub, TextAnchor.UpperLeft, true, FontStyle.Bold);
+        foreach (var l in lines) Small(box, l);
+        if (!string.IsNullOrEmpty(tel))
+        {
+            var call = Small(box, "전화  " + tel + "  ›", S.violet);
+            call.raycastTarget = true;
+            string digits = Digits(tel);
+            R0926ShopUI.Tap(call, () => { if (digits.Length > 0) Application.OpenURL("tel:" + digits); });
+        }
+        if (!string.IsNullOrEmpty(more)) Small(box, more);
+    }
+
+    private static string Digits(string s)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (char c in s ?? "") if (char.IsDigit(c)) sb.Append(c);
+        return sb.ToString();
     }
 
     /// <summary>붙어 있는 띠 (TopBar 는 좌우 여백이 없다 — 몸통과 같은 여백을 둔다)</summary>

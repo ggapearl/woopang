@@ -16,6 +16,8 @@ namespace Redesign0926
         private static bool shRun;
         private const string ShShop = "st_t_shop", ShPrep = "st_t_prep", ShShop2 = "st_t_shop2", ShName = "시험 단골 카페", ShPurchase = "PP-T1129";
         private const string MoreBtn = "FullScreenPanel/FullScreenGuide/TopUIPanel/FixButton";   // 장소 창 오른쪽 위 ⋯ (PlanPlaceEdit 과 같은 길)
+        // 시험 사진 — 우팡 서버의 가게 아이콘 (그림 파일만 받는다 · 가게 API 는 시험 대답)
+        private const string ShPhoto1 = "https://woopang.com/shop/icon-512.png", ShPhoto2 = "https://woopang.com/shop/icon-192.png", ShPhoto3 = "https://woopang.com/shop/apple-touch-icon.png";
 
         private static void ShFinish()
         {
@@ -25,6 +27,7 @@ namespace Redesign0926
             R0926Web.EditorQuiet = false;
             if (R0926ShopSheet.I != null) R0926ShopSheet.I.CloseAll();
             PlayerPrefs.DeleteKey("shop_orders_active_until");
+            try { System.IO.File.Delete(System.IO.Path.Combine(Application.persistentDataPath, "shop_menu", ShShop + ".json")); } catch (System.Exception) { }
             SfLogin(false);
             ProfileManager.EditorBase = null;
             FollowManager.EditorBase = null;
@@ -50,7 +53,7 @@ namespace Redesign0926
             string Purchase() => "{\"no\":\"" + ShPurchase + "\",\"status\":\"" + purchaseStatus + "\",\"shop\":" + ShopObj(ShShop, ShName)
                 + ",\"price\":300000,\"credit\":345000,\"bonus\":45000,\"pct\":15,\"benefit\":\"매달 아메리카노 쿠폰 1장 (6개월)\"}";
             string Summary(string id, string name) => "{\"ok\":true,\"shop\":{\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"state\":\"open\",\"verified\":true,"
-                + "\"byline\":\"사장님 확인 ✓ · 영업 중 · 준비 약 15분\",\"prep_min\":15,\"menu_count\":6,\"menu_ver\":3},"
+                + "\"byline\":\"영업 중 · 준비 약 15분\",\"prep_min\":15,\"menu_count\":6,\"menu_ver\":3,\"photos\":[\"" + ShPhoto1 + "\",\"" + ShPhoto2 + "\"]},"
                 + "\"buttons\":{\"menu\":true,\"prepaid\":true},\"gates\":{\"menu\":true,\"order\":true,\"table_qr\":true,\"prepaid\":true,\"owner\":true},"
                 + "\"order_open\":true,\"prepaid_open\":true,"
                 + (regular && id == ShShop ? "\"regular\":{\"balance\":" + (refunded ? 0 : 462000) + ",\"coupons\":" + (refunded ? 0 : 1) + ",\"label\":\"단골 · 잔액 " + (refunded ? "0원" : "46.2만") + "\"}," : "\"regular\":null,")
@@ -73,6 +76,13 @@ namespace Redesign0926
             string MineAll() => "{\"ok\":true,\"total\":" + (refunded ? 38000 : 500000) + ",\"count\":2,\"shops\":["
                 + "{\"shop_id\":\"" + ShShop + "\",\"name\":\"" + ShName + "\",\"balance\":" + (refunded ? 0 : 462000) + ",\"paid_in\":450000,\"cap\":1000000,\"coupons\":" + (refunded ? 0 : 1) + ",\"coupon_titles\":" + (refunded ? "[]" : "[\"아메리카노 1잔\"]") + ",\"monthly_left\":" + (refunded ? 0 : 5) + "},"
                 + "{\"shop_id\":\"" + ShShop2 + "\",\"name\":\"시험 동네 빵집\",\"balance\":38000,\"paid_in\":50000,\"cap\":1000000,\"coupons\":0,\"coupon_titles\":[],\"monthly_left\":0}]}";
+            string Item(int id, int cat, string name, long price, string photo) => "{\"id\":" + id + ",\"cat\":" + cat + ",\"name\":\"" + name + "\",\"desc\":\"\",\"state\":\"on\",\"price\":" + price
+                + ",\"thumb\":" + (photo != null ? "\"" + photo + "\"" : "\"\"") + ",\"photos\":" + (photo != null ? "[\"" + photo + "\"]" : "[]") + ",\"takeout\":true,\"dinein\":true,\"groups\":[]}";
+            string MenuJson() => "{\"ok\":true,\"ver\":3,\"state\":\"open\",\"byline\":\"영업 중 · 준비 약 15분\",\"hours\":\"매일 08:00 – 21:00\",\"prep_min\":15,\"order_open\":true,\"table_open\":false,"
+                + "\"how\":{\"takeout\":true,\"bell\":true,\"table\":false},\"gates\":{\"menu\":true,\"order\":true,\"table_qr\":true,\"prepaid\":true},\"shop\":" + ShopObj(ShShop, ShName) + ","
+                + "\"cats\":[{\"id\":1,\"name\":\"커피\"},{\"id\":2,\"name\":\"빵\"}],\"items\":["
+                + Item(101, 1, "아메리카노", 4500, ShPhoto1) + "," + Item(102, 1, "카페라테", 5000, ShPhoto2) + "," + Item(103, 1, "바닐라라테", 5500, ShPhoto2) + ","
+                + Item(201, 2, "크루아상", 3600, ShPhoto3) + "," + Item(202, 2, "소금빵", 3200, null) + "]}";
             string Order(string status) => "{\"no\":\"O-T1129\",\"call_no\":\"A-12\",\"how\":\"pickup\",\"status\":\"" + status + "\",\"shop\":" + ShopObj(ShShop, ShName)
                 + ",\"items\":[{\"name\":\"아메리카노\",\"qty\":2},{\"name\":\"크루아상\",\"qty\":1}],\"pay_amount\":12600,\"calls\":0,"
                 + "\"ready_eta\":\"" + Iso(System.DateTime.Now.AddMinutes(12)) + "\",\"ready_at\":\"" + (status == "ready" ? Iso(System.DateTime.Now) : "") + "\"}";
@@ -85,6 +95,7 @@ namespace Redesign0926
                 if (method == "GET" && p == "/api/shop/" + ShShop + "/summary") return R(200, Summary(ShShop, ShName));
                 if (method == "GET" && p == "/api/shop/" + ShPrep + "/summary") return R(503, "{\"ok\":false,\"error\":\"PREPARING\",\"message\":\"서비스 준비중입니다\"}");
                 if (method == "GET" && p == "/api/prepaid/" + ShShop + "/products") return R(200, Products());
+                if (method == "GET" && p == "/api/shop/" + ShShop + "/menu") return R(200, MenuJson());
                 if (method == "POST" && p == "/api/prepaid/" + ShShop + "/quote")
                 {
                     if (!Has(body, "\"product\":2")) return R(400, "{\"ok\":false,\"error\":\"unavailable\",\"message\":\"이 상품은 고를 수 없어요\"}");
@@ -229,8 +240,8 @@ namespace Redesign0926
             Check(() =>
             {
                 log.Add($"  알약 「{PillText(win.menuPill)}」 · 「{PillText(win.prepaidPill)}」 · 줄 「{win.createdBy.text}」");
-                return PillsShown() && PillText(win.menuPill) == "메뉴 · 주문" && PillText(win.prepaidPill) == "단골 되기" && win.createdBy.text == "사장님 확인 ✓ · 영업 중 · 준비 약 15분";
-            }, "가게 창: 「메뉴 · 주문」 · 「단골 되기」 알약 · 「사장님 확인 ✓ · 영업 중 · 준비 약 15분」");
+                return PillsShown() && PillText(win.menuPill) == "메뉴 · 주문" && PillText(win.prepaidPill) == "단골 되기" && win.createdBy.text == "영업 중 · 준비 약 15분";
+            }, "가게 창: 「메뉴 · 주문」 · 「단골 되기」 알약 · 「영업 중 · 준비 약 15분」(사장님 확인 ✓ 없음)");
             Check(() =>
             {
                 var cb = win.createdBy.rectTransform;
@@ -240,10 +251,70 @@ namespace Redesign0926
                 var menuRt = (RectTransform)win.menuPill.transform;
                 var c3 = new Vector3[4];
                 menuRt.GetWorldCorners(c3);
-                float gap = (c1[0].y + c1[1].y) * 0.5f - c3[1].y;
-                log.Add($"  줄 가운데 → 알약 윗변 {gap:0}px · 알약 {menuRt.rect.width:0}x{menuRt.rect.height:0} · 화면 폭 안 {(InCanvas(menuRt) ? "예" : "아니오")}");
-                return InCanvas(menuRt) && c3[1].y < (c1[0].y + c1[1].y) * 0.5f;
-            }, "알약은 만든 사람 줄 아래 · 화면 안");
+                // 글이 실제로 그려진 아랫변 (글 칸이 아니라 글 높이 · 맞춤으로 잰다)
+                var t = win.createdBy;
+                float scale = cb.lossyScale.y, h = t.preferredHeight * scale, box = c1[1].y - c1[0].y, top = c1[1].y, textBottom;
+                switch (t.alignment)
+                {
+                    case TextAnchor.UpperLeft: case TextAnchor.UpperCenter: case TextAnchor.UpperRight: textBottom = top - h; break;
+                    case TextAnchor.LowerLeft: case TextAnchor.LowerCenter: case TextAnchor.LowerRight: textBottom = top - box; break;
+                    default: textBottom = top - (box + h) * 0.5f; break;
+                }
+                float gap = (textBottom - c3[1].y) / Mathf.Max(0.0001f, scale);
+                log.Add($"  글 아랫변 → 알약 윗변 {gap:0} (캔버스 단위) · 알약 {menuRt.rect.width:0}x{menuRt.rect.height:0} · 화면 폭 안 {(InCanvas(menuRt) ? "예" : "아니오")}");
+                return InCanvas(menuRt) && gap >= 16f;
+            }, "알약은 「영업 중 · 준비 …」 글 아래로 16 이상 떨어져 겹치지 않는다 · 화면 안");
+            Check(() =>
+            {
+                var urls = host.ImageUrls;
+                bool infoOff = host.placeInfoTextPanel == null || !host.placeInfoTextPanel.activeInHierarchy;
+                log.Add($"  창 사진 {urls.Count}장 [{string.Join(", ", urls)}] · 글 쪽 숨김 {(host.InfoPageHidden ? "예" : "아니오")} · 글 판 {(infoOff ? "안 보임" : "보임")}");
+                return host.InfoPageHidden && urls.Count == 2 && urls[0] == ShPhoto1 && urls[1] == ShPhoto2 && infoOff;
+            }, "등록한 가게 창: 메뉴 대표 사진(서브 사진)이 먼저 · 글 쪽 없음");
+
+            // 「메뉴 · 주문」 → 아래에서 메뉴판이 올라온다 (맨 위 사진 띠 · 메뉴 · 맨 아래 가게 정보)
+            Do(() => win.menuPill.onClick.Invoke());
+            Wait(() => Top() is R0926ShopMenuPage mp && mp.Menu != null && !R0926ShopSheet.Locked, 5f, "메뉴판 올라옴");
+            Wait(() => { var hero = Top() != null && Top().Body != null ? Top().Body.Find("Hero") : null; if (hero == null) return false; int on = 0; foreach (var r in hero.GetComponentsInChildren<RawImage>(false)) if (r.enabled) on++; return on >= 3; }, 10f, "메뉴판 사진 받음");
+            Sleep(0.6f);
+            Shot("shop_menu_sheet");
+            Check(() =>
+            {
+                var p = Top();
+                if (!(p is R0926ShopMenuPage) || p.Frame == null) return false;
+                var a = new Vector3[4]; var b = new Vector3[4];
+                p.Frame.GetWorldCorners(a);
+                p.Root.GetWorldCorners(b);
+                float scale = p.Root.lossyScale.y;
+                float gapTop = (b[1].y - a[1].y) / scale, gapBottom = (a[0].y - b[0].y) / scale;
+                var hero = p.Body.Find("Hero");
+                int n = hero != null ? hero.GetComponentsInChildren<RawImage>(true).Length : 0;
+                var icon = p.Frame.Find("Header/Back/Icon");
+                float rot = icon != null ? icon.localEulerAngles.z : -1f;
+                if (icon == null) foreach (var x in p.Frame.Find("Header/Back")?.GetComponentsInChildren<Text>(true) ?? new Text[0]) rot = x.transform.localEulerAngles.z;
+                log.Add($"  메뉴판: 위 틈 {gapTop:0} · 아래 {gapBottom:0} · 뒤 어둡게 {(p.Shade != null ? p.Shade.alpha.ToString("0.00") : "-")} · 사진 {n}장 · 닫기 꺾쇠 {rot:0}° · 가게 창 뒤에 {(WinOpen() ? "열림" : "닫힘")}");
+                return p.Frame != p.Root && p.Shade != null && p.Shade.alpha > 0.99f && gapTop >= R0926ShopStyle.I.risePageTop - 1f && Mathf.Abs(gapBottom) < 1f
+                    && n == 3 && Mathf.Abs(rot - 90f) < 1f && WinOpen();
+            }, "메뉴판은 장소 창 위로 아래에서 올라온다 — 위에 틈 · 뒤는 어둡게 · 맨 위 사진 3장(메뉴 대표 사진) · 닫기는 아래 꺾쇠");
+            Check(() =>
+            {
+                var t = Texts(Top().Body);
+                return t.Contains("1/3") && t.Contains("아메리카노 · 4,500원") && t.Contains("커피") && t.Contains("소금빵");
+            }, "메뉴판 사진 띠: 「1/3」 · 사진마다 「이름 · 값」 · 아래로 메뉴 줄");
+            Do(() => { var s = Top().Scroll; if (s != null) { s.StopMovement(); s.verticalNormalizedPosition = 0f; } });
+            Sleep(0.5f);
+            Shot("shop_menu_info");
+            Check(() =>
+            {
+                var box = Top().Body.Find("StoreInfo");
+                string t = box != null ? Texts(box) : "";
+                log.Add("  가게 정보: " + t.Replace("\n", " / "));
+                return t.Contains("가게 정보") && t.Contains("영업 시간  매일 08:00 – 21:00") && t.Contains("주소  서울 종로구 시험로 1") && t.Contains("전화  02-000-0000") && t.Contains("카페 · 1층") && t.Contains("출처");
+            }, "메뉴판 맨 아래 작게 「가게 정보」 — 영업 시간 · 주소 · 전화 · 업종 · 층 · 출처");
+            Do(() => { var b = Top().Frame.Find("Header/Back")?.GetComponent<Button>(); if (b != null) b.onClick.Invoke(); else log.Add("  닫기 버튼 없음"); });
+            Wait(() => !R0926ShopSheet.Showing, 3f, "메뉴판 내려감");
+            Sleep(0.3f);
+            Check(() => WinOpen() && PillsShown() && host.InfoPageHidden, "메뉴판을 닫으면 사진이 먼저인 가게 창 그대로");
 
             // ⋯ 시트 사장님 줄
             Do(() => { if (Active(MoreBtn)) Click(MoreBtn); else log.Add("  ⋯ 버튼 없음"); });

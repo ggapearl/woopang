@@ -9,7 +9,8 @@ using UnityEngine.UI;
 /// 가게 창(근처 가게 오브젝트를 두 번 톡 · 목록 사진) 위의 새 버튼 — B2 · E1.
 ///  · 「메뉴 · 주문」(보라) — 사장님이 메뉴를 하나라도 올린 가게만. 메뉴 스위치가 꺼져 있으면 「서비스 준비중입니다」
 ///  · 「단골 되기」(금색) — 사장님이 단골 선결제를 켠 가게만. 이미 단골이면 분홍 「단골 · 잔액 6.2만」 → 잔액 시트(D4)
-///  · 「Created by WOOPANG」 줄 — 사장님 확인이 끝난 가게는 「사장님 확인 ✓ · 영업 중 · 준비 약 15분」
+///  · 「Created by WOOPANG」 줄 — 사장님 확인이 끝난 가게는 「영업 중 · 준비 약 15분」 (「사장님 확인 ✓」은 뺐다 — 11-29 대표님 「왜 필요하지?」)
+///  · 등록한 가게(「메뉴」 알약이 뜨는 곳)는 장소 창이 사진부터 — 가게 사진 + 메뉴 대표 사진(10장까지) · 정보 글은 「메뉴」 창 맨 아래로 (사진이 없으면 지금처럼 정보 글)
 ///  · ⋯ 시트 맨 위 한 줄 — 「사장님이세요? 가게 등록하기 ›」 · 「내 가게 관리 ›」 · 「등록 확인 중이에요 ›」 · 「이미 등록된 가게예요」
 /// 가게 요약은 서버(/api/shop/&lt;id&gt;/summary)에 묻고 60초 기억한다. 메뉴가 없는 가게(대부분)는 창이 지금 그대로다.
 /// Redesign0926 적용이 Shop0926 에 붙이고 칸을 잇는다 — 비어 있으면 이름으로 찾는다.
@@ -38,6 +39,7 @@ public class R0926ShopWindow : MonoBehaviour
     [Tooltip("시트 안쪽 여백 (Redesign0926 MorePad 와 같게)")] public float morePad = 24f;
 
     [Tooltip("가게 요약을 다시 묻기까지(초)")] public float summaryKeep = 60f;
+    [Tooltip("등록한 가게 장소 창 서브 사진 수 — 장소 서브 사진 한도(올리기 · 고치기 10장)와 같게")] public int shopPhotoMax = 10;
 
     private static readonly Dictionary<string, R0926ShopSummary> summaries = new Dictionary<string, R0926ShopSummary>();
     private static readonly Dictionary<string, StoreData> places = new Dictionary<string, StoreData>();
@@ -216,6 +218,7 @@ public class R0926ShopWindow : MonoBehaviour
         {
             Byline(s);
             PlacePills();
+            ShopPhotos(dt, store, s);
         }
         Owner(id);
         FadePills();
@@ -297,9 +300,19 @@ public class R0926ShopWindow : MonoBehaviour
         pills.anchorMin = cb.anchorMin;
         pills.anchorMax = cb.anchorMax;
         pills.pivot = new Vector2(0.5f, 1f);
-        float top = cb.anchoredPosition.y + cb.rect.height * (1f - cb.pivot.y);   // 줄 위끝 (부모 기준)
-        float textBottom = top - cb.rect.height * 0.5f - createdBy.fontSize * 0.5f;
-        if (!createdBy.gameObject.activeInHierarchy) textBottom = top;
+        float top = cb.anchoredPosition.y + cb.rect.height * (1f - cb.pivot.y);   // 줄 칸 위끝 (부모 기준)
+        float textBottom = top;
+        if (createdBy.gameObject.activeInHierarchy)
+        {
+            // 글자가 실제로 차지하는 높이(길면 두 줄)로 — 예전엔 글자 크기 절반으로 어림해 알약이 「영업 중 · 준비 약 15분」에 살짝 닿았다 (11-29 대표님)
+            float h = createdBy.preferredHeight, box = cb.rect.height;
+            switch (createdBy.alignment)
+            {
+                case TextAnchor.UpperLeft: case TextAnchor.UpperCenter: case TextAnchor.UpperRight: textBottom = top - h; break;
+                case TextAnchor.LowerLeft: case TextAnchor.LowerCenter: case TextAnchor.LowerRight: textBottom = top - box; break;
+                default: textBottom = top - (box + h) * 0.5f; break;
+            }
+        }
         pills.anchoredPosition = new Vector2(cb.anchoredPosition.x, textBottom - S.windowPillTop);
     }
 
@@ -314,14 +327,49 @@ public class R0926ShopWindow : MonoBehaviour
         if (!show && pillsGroup.alpha <= 0f) pills.gameObject.SetActive(false);
     }
 
-    /// <summary>사장님 확인이 끝난 가게 — 「Created by WOOPANG」 대신 확인 · 영업 · 준비 시간</summary>
+    /// <summary>사장님 확인이 끝난 가게 — 「Created by WOOPANG」 대신 영업 · 준비 시간</summary>
     private void Byline(R0926ShopSummary s)
     {
         if (createdBy == null || !s.verified || !createdBy.gameObject.activeInHierarchy) return;
         string line = s.byline;
-        if (!string.IsNullOrEmpty(s.closedNote)) line = "사장님 확인 ✓ · " + s.closedNote;
+        if (!string.IsNullOrEmpty(s.closedNote)) line = s.closedNote;
         if (string.IsNullOrEmpty(line) || createdBy.text == line) return;
         createdBy.text = line;
+    }
+
+    // ── 등록한 가게: 사진부터 (11-29 대표님 「사진이 먼저 발생은 해야해(서브사진)」) ──
+
+    private readonly List<string> wantPhotos = new List<string>();
+    private R0926ShopSummary wantFrom;
+
+    /// <summary>「메뉴」 알약이 뜨는 가게 — 장소 창 서브 사진 = 가게 사진 + 메뉴 대표 사진, 정보 글 쪽은 빼고 사진부터.
+    /// 사진이 하나도 없으면 지금처럼 정보 글. 등록한 가게가 아니면 손대지 않는다 (가게 아닌 곳 · 등록 안 한 가게는 기존 그대로)</summary>
+    private void ShopPhotos(DoubleTap3D dt, StoreData store, R0926ShopSummary s)
+    {
+        if (dt == null || store == null || s == null) return;
+        if (!(s.menuButton && s.gateMenu))
+        {
+            if (dt.InfoPageHidden) { dt.HideInfoPage(false); dt.SetImageUrls(StoreManager.Photos(store), false); }   // 등록이 풀렸다 — 원래대로
+            return;
+        }
+        if (wantFrom != s)
+        {
+            wantFrom = s;
+            wantPhotos.Clear();
+            wantPhotos.AddRange(StoreManager.Photos(store));
+            foreach (var p in s.photos)
+                if (wantPhotos.Count < shopPhotoMax && !string.IsNullOrEmpty(p) && !wantPhotos.Contains(p)) wantPhotos.Add(p);
+        }
+        if (wantPhotos.Count == 0) return;
+        if (!Same(dt.ImageUrls, wantPhotos)) dt.SetImageUrls(wantPhotos, false);
+        dt.HideInfoPage(true);
+    }
+
+    private static bool Same(IReadOnlyList<string> a, List<string> b)
+    {
+        if (a == null || a.Count != b.Count) return false;
+        for (int i = 0; i < b.Count; i++) if (a[i] != b[i]) return false;
+        return true;
     }
 
     // ============================================================
