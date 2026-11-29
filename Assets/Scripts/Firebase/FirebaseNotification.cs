@@ -203,6 +203,7 @@ public class FirebaseNotification : MonoBehaviour
         var notification = Unity.Notifications.iOS.iOSNotificationCenter.GetLastRespondedNotification();
         if (notification != null) lastRespondedId = notification.Identifier;
         if (notification != null && R0926HuntPush.Open(notification.UserInfo)) notification = null;   // 보물찾기 알림을 눌러 켜졌으면 그 게임으로
+        else if (notification != null && R0926ShopLinks.Open(notification.UserInfo)) notification = null;   // 가게 알림(주문 · 진동벨 · 사장님)이면 그 주문 · 사장님 화면으로
         else if (notification != null && !R0926HuntPush.OpenFollow(notification.UserInfo)              // 새 팔로워 알림이면 내 팔로워 탭으로 (알림함에도 넣는다)
                  && R0926HuntPush.OpenChat(notification.UserInfo)) tappedChat = true;                  // 메시지·공지 알림이면 그 대화방으로 (대화 목록엔 넣고 배너는 띄우지 않는다)
         StartCoroutine(WatchResponded());
@@ -666,6 +667,17 @@ public class FirebaseNotification : MonoBehaviour
             Description = "Generic notifications",
         };
         AndroidNotificationCenter.RegisterNotificationChannel(channel);
+
+        // 가게 주문 호출 — 진동벨(준비 완료) · 사장님 새 주문. 서버가 이 채널로 보낸다 (server/shop push CALL_CHANNEL)
+        AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel()
+        {
+            Id = "woopang_order_call",
+            Name = "주문 호출",
+            Importance = Importance.High,
+            Description = "주문한 음식이 준비됐을 때 · 새 주문이 들어왔을 때",
+            EnableVibration = true,
+            VibrationPattern = new long[] { 0, 800, 400, 800, 400, 800 },
+        });
     }
 #endif
 
@@ -765,6 +777,14 @@ public class FirebaseNotification : MonoBehaviour
             MarkMessageAsProcessed(messageId, originalTitle, body, serverTimestamp);
             if (e.Message.NotificationOpened) R0926HuntPush.Open(e.Message.Data);
             else if (!R0926HuntPush.RefreshShowing(e.Message.Data)) PostHuntNotification(originalTitle, body, e.Message.Data);
+            return;
+        }
+
+        // 가게 — 주문 · 진동벨 · 사장님 알림. 눌러 열렸으면 그 주문 · 사장님 화면으로, 보는 중이면 주문 상태를 다시 묻는다 (준비 완료면 진동벨이 울린다)
+        if (e.Message.Data != null && e.Message.Data.TryGetValue("msg_type", out var shopType) && R0926ShopLinks.IsShop(shopType))
+        {
+            MarkMessageAsProcessed(messageId, originalTitle, body, serverTimestamp);
+            R0926ShopLinks.Push(e.Message.Data, e.Message.NotificationOpened, originalTitle, body);
             return;
         }
 
@@ -1383,6 +1403,17 @@ public class FirebaseNotification : MonoBehaviour
                     R0926HuntPush.Open(intent.Call<string>("getStringExtra", "hunt_id"), intent.Call<string>("getStringExtra", "host_id"), intent.Call<string>("getStringExtra", "review") == "1");
                     intent.Call("removeExtra", "msg_type");   // 돌아올 때마다 다시 열지 않게
                 }
+                else if (R0926ShopLinks.IsShop(intent.Call<string>("getStringExtra", "msg_type")))
+                {
+                    var data = new Dictionary<string, string>();
+                    foreach (var k in new[] { "msg_type", "order_no", "status", "shop_id" })
+                    {
+                        string v = intent.Call<string>("getStringExtra", k);
+                        if (v != null) data[k] = v;
+                    }
+                    R0926ShopLinks.Push(data, true);   // 그 주문 · 사장님 화면으로 (FCM 콜백과 두 길로 와도 한 번만)
+                    intent.Call("removeExtra", "msg_type");
+                }
                 else if (intent.Call<string>("getStringExtra", "notification_type") == "follow")
                 {
                     R0926HuntPush.OpenFollowers(intent.Call<string>("getStringExtra", "from_username"), false);
@@ -1410,7 +1441,8 @@ public class FirebaseNotification : MonoBehaviour
         var notification = Unity.Notifications.iOS.iOSNotificationCenter.GetLastRespondedNotification();
         if (notification == null || notification.Identifier == lastRespondedId) return;
         lastRespondedId = notification.Identifier;
-        if (!R0926HuntPush.Open(notification.UserInfo) && !R0926HuntPush.OpenFollow(notification.UserInfo)) R0926HuntPush.OpenChat(notification.UserInfo);
+        if (!R0926HuntPush.Open(notification.UserInfo) && !R0926ShopLinks.Open(notification.UserInfo)
+            && !R0926HuntPush.OpenFollow(notification.UserInfo)) R0926HuntPush.OpenChat(notification.UserInfo);
     }
 
     private IEnumerator WatchResponded()

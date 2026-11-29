@@ -487,6 +487,7 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
             address: s.addr,
             overview: Overview(s),
             petInfo: null);
+        dt.InfoSource = s;   // 가게 창 위 「메뉴 · 주문」 · 「단골 되기」(R0926ShopWindow)가 어느 가게인지 안다
     }
 
     /// <summary>업종 · 층 / 출처 / 사진 출처</summary>

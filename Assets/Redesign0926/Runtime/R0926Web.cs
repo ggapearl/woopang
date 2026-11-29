@@ -57,11 +57,18 @@ public class R0926Web : MonoBehaviour
 #endif
     }
 
+    /// <summary>아이폰 — 시트가 닫혔다 (돌아온 주소 · 사용자가 닫았으면 빈 글). 가게 결제 화면이 듣는다 (R0926ShopLinks)</summary>
+    public static event Action<string> Returned;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => Returned = null;
+
     /// <summary>아이폰 — 시트가 닫혔다. woopang://… 로 끝났으면 그 주소, 사용자가 닫았으면 빈 글</summary>
     [UnityEngine.Scripting.Preserve]
     public void OnWebReturn(string url)
     {
         if (!string.IsNullOrEmpty(url) && LoginManager.Instance != null) LoginManager.Instance.HandleLink(url);
+        Returned?.Invoke(url ?? "");
     }
 
     /// <summary>아이폰 — 시트를 못 띄웠다 → 사파리로</summary>

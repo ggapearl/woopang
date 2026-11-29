@@ -1,0 +1,481 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Redesign0926
+{
+    public static partial class Redesign0926PlayTest
+    {
+        // 11-29 우팡 다음(가게 · 단골 선결제) 앱 화면 — documents/woopang_next_flow.html
+        //  · 가게 창 위 알약: 「메뉴 · 주문」(보라) · 「단골 되기」(금색) · 사장님 확인 줄 / 준비중 가게(503)는 알약 없음 · ⋯ 시트 맨 위 「사장님이세요? 가게 등록하기 ›」
+        //  · 단골 선결제: D1 소개 → D2 고르기(넘는 상품은 흐리게 + 남은 한도) → D3 확인 네 줄(다 눌러야 결제) → 결제 화면(앱 안 브라우저 · 열지 않음) →
+        //    결제창에서 돌아옴(woopang://pay?prepaid=) → 서버에 다시 물어 「단골이 됐어요」 → 내 크레딧(D6) · 쿠폰 쓰기 · 돌려받기 → 「가게 창 열기」 → 분홍 알약 → 잔액 시트(D4)
+        //  · 주문 알약(만드는 중) → 준비 완료 → 진동벨 → 「받았어요」 → 알약 사라짐
+        //  · 내 프로필 「단골 가게 2곳 · 크레딧 …」 줄 → 단골 가게 목록 → 가게 크레딧
+        //  서버 대신 R0926ShopApi.EditorFake 가 대답한다 (운영 서버 · 결제창에 닿지 않음). 시험 아이디로 로그인한 척만 한다. 끝나면 되돌린다
+        private static bool shRun;
+        private const string ShShop = "st_t_shop", ShPrep = "st_t_prep", ShShop2 = "st_t_shop2", ShName = "시험 단골 카페", ShPurchase = "PP-T1129";
+        private const string MoreBtn = "FullScreenPanel/FullScreenGuide/TopUIPanel/FixButton";   // 장소 창 오른쪽 위 ⋯ (PlanPlaceEdit 과 같은 길)
+
+        private static void ShFinish()
+        {
+            if (!shRun) return;
+            shRun = false;
+            R0926ShopApi.EditorFake = null;
+            R0926Web.EditorQuiet = false;
+            if (R0926ShopSheet.I != null) R0926ShopSheet.I.CloseAll();
+            PlayerPrefs.DeleteKey("shop_orders_active_until");
+            SfLogin(false);
+            ProfileManager.EditorBase = null;
+            FollowManager.EditorBase = null;
+            R0926FriendsMap.EditorBase = null;
+            R0926Nearby.EditorBase = null;
+            R0926HuntApi.EditorBase = null;
+        }
+
+        private static void PlanShop()
+        {
+            const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            DoubleTap3D host = null;
+            bool regular = false, refunded = false;
+            string purchaseStatus = "created";
+            string order = null;   // 지금 주문 (서버 대답 글)
+            var store = new StoreData { id = ShShop, name = ShName, category = "cafe", upjong = "카페", floor = "1", addr = "서울 종로구 시험로 1", lat = 37.5759, lon = 126.9768, tel = "02-000-0000", source = "test" };
+            var prep = new StoreData { id = ShPrep, name = "시험 준비중 가게", category = "food", upjong = "한식", addr = "서울 종로구 시험로 2", lat = 37.5760, lon = 126.9769, source = "test" };
+
+            KeyValuePair<long, string>? R(long code, string s) => new KeyValuePair<long, string>(code, s);
+            bool Has(string body, string kv) => body != null && body.Replace(" ", "").Contains(kv);
+            string Iso(System.DateTime t) => t.ToString("yyyy-MM-dd'T'HH:mm:ss") + "+09:00";
+            string ShopObj(string id, string name) => "{\"id\":\"" + id + "\",\"name\":\"" + name + "\"}";
+            string Purchase() => "{\"no\":\"" + ShPurchase + "\",\"status\":\"" + purchaseStatus + "\",\"shop\":" + ShopObj(ShShop, ShName)
+                + ",\"price\":300000,\"credit\":345000,\"bonus\":45000,\"pct\":15,\"benefit\":\"매달 아메리카노 쿠폰 1장 (6개월)\"}";
+            string Summary(string id, string name) => "{\"ok\":true,\"shop\":{\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"state\":\"open\",\"verified\":true,"
+                + "\"byline\":\"사장님 확인 ✓ · 영업 중 · 준비 약 15분\",\"prep_min\":15,\"menu_count\":6,\"menu_ver\":3},"
+                + "\"buttons\":{\"menu\":true,\"prepaid\":true},\"gates\":{\"menu\":true,\"order\":true,\"table_qr\":true,\"prepaid\":true,\"owner\":true},"
+                + "\"order_open\":true,\"prepaid_open\":true,"
+                + (regular && id == ShShop ? "\"regular\":{\"balance\":" + (refunded ? 0 : 462000) + ",\"coupons\":" + (refunded ? 0 : 1) + ",\"label\":\"단골 · 잔액 " + (refunded ? "0원" : "46.2만") + "\"}," : "\"regular\":null,")
+                + "\"me\":{\"claim\":\"none\",\"owner\":false}}";
+            string Products() => "{\"ok\":true,\"shop\":" + ShopObj(ShShop, ShName) + ",\"open\":true,\"full\":false,\"goal\":5000000,\"raised\":" + (purchaseStatus == "paid" ? 2150000 : 1850000) + ","
+                + "\"person_cap\":1000000,\"my_paid\":" + (purchaseStatus == "paid" ? 450000 : 150000) + ",\"notice\":\"투자가 아니에요 — 이 가게에서만 쓰는 선결제 크레딧이에요\",\"products\":["
+                + "{\"id\":1,\"price\":100000,\"credit\":110000,\"bonus\":10000,\"pct\":10,\"benefit\":\"\",\"available\":true},"
+                + "{\"id\":2,\"price\":300000,\"credit\":345000,\"bonus\":45000,\"pct\":15,\"benefit\":\"매달 아메리카노 쿠폰 1장 (6개월)\",\"available\":true},"
+                + "{\"id\":3,\"price\":1000000,\"credit\":1200000,\"bonus\":200000,\"pct\":20,\"benefit\":\"매달 브런치 세트 쿠폰 (12개월)\",\"available\":false,\"why\":\"한 가게에 넣을 수 있는 돈을 넘어요 — 남은 한도 85만 원\"}]}";
+            string Mine() => "{\"ok\":true,\"shop\":" + ShopObj(ShShop, ShName) + (refunded
+                ? ",\"balance\":0,\"paid_in\":450000,\"cap\":1000000,\"bonus\":55000,\"used\":288000,\"refund\":{\"kind\":\"none\",\"amount\":0,\"text\":\"돌려받을 돈이 없어요\"},\"coupons\":[],"
+                : ",\"balance\":462000,\"paid_in\":450000,\"cap\":1000000,\"bonus\":55000,\"used\":288000,"
+                  + "\"refund\":{\"kind\":\"balance\",\"amount\":162000,\"text\":\"낸 돈의 64%를 써서 남은 낸 돈을 돌려받을 수 있어요 (더해 준 크레딧 · 혜택은 빼고)\"},"
+                  + "\"coupons\":[{\"id\":11,\"title\":\"아메리카노 1잔\",\"usable\":true},{\"id\":12,\"title\":\"아메리카노 1잔\",\"held\":true},"
+                  + "{\"id\":13,\"title\":\"아메리카노 1잔\",\"usable\":false,\"from\":\"" + Iso(System.DateTime.Now.Date.AddMonths(1)) + "\"}],")
+                + "\"history\":[{\"kind_text\":\"넣음\",\"memo\":\"30만 원 상품\",\"amount\":300000,\"at\":\"" + Iso(System.DateTime.Now.AddMinutes(-3)) + "\"},"
+                + "{\"kind_text\":\"더함\",\"memo\":\"+15%\",\"amount\":45000,\"at\":\"" + Iso(System.DateTime.Now.AddMinutes(-3)) + "\"},"
+                + "{\"kind_text\":\"씀\",\"memo\":\"주문 A-07\",\"amount\":-12600,\"at\":\"" + Iso(System.DateTime.Now.AddDays(-2)) + "\"}"
+                + (refunded ? ",{\"kind_text\":\"돌려줌\",\"memo\":\"\",\"amount\":-162000,\"at\":\"" + Iso(System.DateTime.Now) + "\"}" : "") + "]}";
+            string MineAll() => "{\"ok\":true,\"total\":" + (refunded ? 38000 : 500000) + ",\"count\":2,\"shops\":["
+                + "{\"shop_id\":\"" + ShShop + "\",\"name\":\"" + ShName + "\",\"balance\":" + (refunded ? 0 : 462000) + ",\"paid_in\":450000,\"cap\":1000000,\"coupons\":" + (refunded ? 0 : 1) + ",\"coupon_titles\":" + (refunded ? "[]" : "[\"아메리카노 1잔\"]") + ",\"monthly_left\":" + (refunded ? 0 : 5) + "},"
+                + "{\"shop_id\":\"" + ShShop2 + "\",\"name\":\"시험 동네 빵집\",\"balance\":38000,\"paid_in\":50000,\"cap\":1000000,\"coupons\":0,\"coupon_titles\":[],\"monthly_left\":0}]}";
+            string Order(string status) => "{\"no\":\"O-T1129\",\"call_no\":\"A-12\",\"how\":\"pickup\",\"status\":\"" + status + "\",\"shop\":" + ShopObj(ShShop, ShName)
+                + ",\"items\":[{\"name\":\"아메리카노\",\"qty\":2},{\"name\":\"크루아상\",\"qty\":1}],\"pay_amount\":12600,\"calls\":0,"
+                + "\"ready_eta\":\"" + Iso(System.DateTime.Now.AddMinutes(12)) + "\",\"ready_at\":\"" + (status == "ready" ? Iso(System.DateTime.Now) : "") + "\"}";
+
+            KeyValuePair<long, string>? Fake(string method, string path, string body)
+            {
+                string p = path;
+                int q = p.IndexOf('?');
+                if (q >= 0) p = p.Substring(0, q);
+                if (method == "GET" && p == "/api/shop/" + ShShop + "/summary") return R(200, Summary(ShShop, ShName));
+                if (method == "GET" && p == "/api/shop/" + ShPrep + "/summary") return R(503, "{\"ok\":false,\"error\":\"PREPARING\",\"message\":\"서비스 준비중입니다\"}");
+                if (method == "GET" && p == "/api/prepaid/" + ShShop + "/products") return R(200, Products());
+                if (method == "POST" && p == "/api/prepaid/" + ShShop + "/quote")
+                {
+                    if (!Has(body, "\"product\":2")) return R(400, "{\"ok\":false,\"error\":\"unavailable\",\"message\":\"이 상품은 고를 수 없어요\"}");
+                    return R(200, "{\"ok\":true,\"quote\":{\"shop\":" + ShopObj(ShShop, ShName) + ",\"product\":2,\"price\":300000,\"credit\":345000,\"bonus\":45000,\"pct\":15,"
+                        + "\"benefit\":\"매달 아메리카노 쿠폰 1장 (6개월)\",\"test\":true,\"after\":{\"paid_in\":450000,\"cap\":1000000},"
+                        + "\"notice\":\"투자가 아니에요 — 이 가게에서만 쓰는 선결제 크레딧이에요\",\"checks\":["
+                        + "\"만 19세 이상만 할 수 있어요\",\"이 가게에서만 써요 — 다른 가게 · 현금으로 바꿀 수 없어요\","
+                        + "\"산 뒤 7일 안에 쓰지 않았으면 전액 돌려받아요 · 그 뒤에는 낸 돈의 60% 이상 쓰면 남은 낸 돈을 돌려받아요 (더해 준 크레딧 · 혜택은 빼고)\","
+                        + "\"가게가 문을 닫으면 쓴 만큼 빼고 낸 돈을 돌려받아요\"]}}");
+                }
+                if (method == "POST" && p == "/api/prepaid/" + ShShop)
+                {
+                    bool good = Has(body, "\"product\":2") && Has(body, "\"adult\":true") && Has(body, "\"agree\":true") && System.Text.RegularExpressions.Regex.IsMatch((body ?? "").Replace(" ", ""), "\"idem\":\"[0-9a-f]{8,}\"");
+                    if (!good) return R(400, "{\"ok\":false,\"error\":\"bad\",\"message\":\"확인을 다시 해 주세요\"}");
+                    return R(201, "{\"ok\":true,\"purchase\":" + Purchase() + ",\"pay_url\":\"https://woopang.com/shop/pay/test-" + ShPurchase + "\"}");
+                }
+                if (method == "GET" && p == "/api/prepaid/purchase/" + ShPurchase) return R(200, "{\"ok\":true,\"purchase\":" + Purchase() + (purchaseStatus == "created" ? ",\"pay_url\":\"https://woopang.com/shop/pay/test-" + ShPurchase + "\"" : "") + "}");
+                if (method == "GET" && p == "/api/prepaid/" + ShShop + "/mine") return R(200, Mine());
+                if (method == "POST" && p == "/api/prepaid/" + ShShop + "/coupons/11/use") return R(200, "{\"ok\":true,\"used_at\":\"" + Iso(System.DateTime.Now) + "\"}");
+                if (method == "POST" && p == "/api/prepaid/" + ShShop + "/refund")
+                {
+                    if (!Has(body, "\"amount\":162000")) return R(409, "{\"ok\":false,\"error\":\"changed\",\"message\":\"돌려받을 돈이 바뀌었어요\"}");
+                    refunded = true;
+                    return R(200, "{\"ok\":true,\"message\":\"162,000원을 돌려드렸어요 — 카드 취소는 3~5일 걸릴 수 있어요\"}");
+                }
+                if (method == "GET" && p == "/api/prepaid/mine") return R(200, MineAll());
+                if (method == "GET" && p == "/api/prepaid/" + ShShop2 + "/mine")
+                    return R(200, "{\"ok\":true,\"shop\":" + ShopObj(ShShop2, "시험 동네 빵집") + ",\"balance\":38000,\"paid_in\":50000,\"cap\":1000000,\"bonus\":5000,\"used\":17000,"
+                        + "\"refund\":{\"kind\":\"none\",\"amount\":0,\"text\":\"낸 돈의 60% 이상 쓰면 남은 낸 돈을 돌려받을 수 있어요 (지금 34%)\"},\"coupons\":[],\"history\":[]}");
+                if (method == "GET" && p == "/api/shop/orders/mine")
+                    return R(200, order == null ? "{\"ok\":true,\"active\":[],\"recent\":[]}" : "{\"ok\":true,\"active\":" + (!order.Contains("\"status\":\"done\"") ? "[" + order + "]" : "[]") + ",\"recent\":[" + order + "]}");
+                if (method == "POST" && p == "/api/shop/orders/O-T1129/received") { order = Order("done"); return R(200, "{\"ok\":true,\"order\":" + order + "}"); }
+                if (method == "GET" && p == "/api/shop/orders/O-T1129") return R(200, "{\"ok\":true,\"order\":" + (order ?? Order("accepted")) + "}");
+                return R(404, "{\"ok\":false,\"error\":\"not_found\",\"message\":\"시험 서버에 없는 주소예요\"}");   // 진짜 서버로 가지 않게
+            }
+
+            // ── 도우미 ──
+            R0926ShopSheet Sheet() => R0926ShopSheet.I;
+            R0926ShopPage Top() => Sheet() != null ? Sheet().Top : null;
+            string TopName() => Top() == null ? "-" : Top().GetType().Name.Replace("R0926Shop", "");
+            string Texts(Transform t)
+            {
+                if (t == null) return "";
+                var parts = new List<string>();
+                foreach (var x in t.GetComponentsInChildren<Text>(false)) if (!string.IsNullOrEmpty(x.text)) parts.Add(x.text);
+                return string.Join(" | ", parts);
+            }
+            bool TopHas(string s) => Top() != null && Texts(Top().Root).Contains(s);
+            Button ButtonWith(Transform root, string label)
+            {
+                if (root == null) return null;
+                foreach (var b in root.GetComponentsInChildren<Button>(false))
+                    foreach (var x in b.GetComponentsInChildren<Text>(false))
+                        if (x.text == label || x.text.StartsWith(label)) return b;
+                return null;
+            }
+            // 화면 안 = UI 바탕(루트 캔버스) 좌우 안 — 시험 중 에디터 창이 잠깐 바뀌면 Screen.width 가 흔들려서 캔버스로 잰다
+            bool InCanvas(RectTransform rt)
+            {
+                if (rt == null) return false;
+                var cv = rt.GetComponentInParent<Canvas>();
+                if (cv == null) return false;
+                var root = cv.rootCanvas.transform as RectTransform;
+                var a = new Vector3[4]; var b = new Vector3[4];
+                rt.GetWorldCorners(a); root.GetWorldCorners(b);
+                return a[0].x >= b[0].x - 1f && a[2].x <= b[2].x + 1f;
+            }
+            void Press(string label)
+            {
+                var b = ButtonWith(Top() != null ? Top().Root : null, label);
+                if (b == null) { log.Add("  누를 버튼 없음 「" + label + "」 (지금 " + TopName() + ")"); return; }
+                if (R0926ShopSheet.Locked) log.Add("  「" + label + "」 — 화면이 움직이는 중이라 앱이 누름을 버림");
+                b.onClick.Invoke();
+            }
+            List<Button> Named(Transform root, string name)
+            {
+                var list = new List<Button>();
+                if (root == null) return list;
+                foreach (var b in root.GetComponentsInChildren<Button>(false)) if (b.name == name) list.Add(b);
+                return list;
+            }
+            R0926ShopModal Modal()
+            {
+                var s = Sheet();
+                if (s == null) return null;
+                var f = typeof(R0926ShopSheet).GetField("modals", F);
+                var list = f != null ? f.GetValue(s) as System.Collections.IList : null;
+                return list != null && list.Count > 0 ? list[list.Count - 1] as R0926ShopModal : null;
+            }
+            bool WinOpen() => host != null && host.fullscreenCanvasGroup != null && host.fullscreenCanvasGroup.gameObject.activeSelf && DoubleTap3D.Shown == host;
+            bool WinClosed() => host == null || host.fullscreenCanvasGroup == null || !host.fullscreenCanvasGroup.gameObject.activeSelf;
+            var win = R0926ShopWindow.I;
+            string PillText(Button b) => b != null && b.gameObject.activeInHierarchy ? b.GetComponentInChildren<Text>(true)?.text ?? "" : "(안 보임)";
+            bool PillsShown() => win != null && win.pills != null && win.pills.gameObject.activeInHierarchy && win.pillsGroup != null && win.pillsGroup.alpha > 0.95f;
+            void OpenStore(StoreData s) { host = R0926PlaceInfo.Host(); if (host != null && host.IsReady && R0926PlaceInfo.Fill(host, s)) host.OpenInfo(); }
+            var orders = R0926ShopOrders.I;
+            bool OrderPillShown() => orders != null && orders.pill != null && orders.pill.gameObject.activeInHierarchy && orders.pillGroup != null && orders.pillGroup.alpha > 0.95f;
+
+            // ── 준비 ──
+            Wait(() => !BootOverlay.Showing, 25f, "시작화면 끝");
+            Do(() => { if (Active("LoginPromptPanel")) BackNow(); });
+            Do(() =>
+            {
+                var g = Object.FindAnyObjectByType<FirstTimeGuide>(FindObjectsInactive.Include);
+                if (g != null && g.Showing) Object.FindAnyObjectByType<R0926GuideOverlay>(FindObjectsInactive.Include)?.Skip();
+                shRun = true;
+                R0926ShopApi.EditorFake = Fake;
+                R0926ShopApi.EditorCalls.Clear();
+                R0926Web.EditorQuiet = true;   // 결제창은 열지 않는다 (주소만 본다)
+                ProfileManager.EditorBase = FollowManager.EditorBase = R0926FriendsMap.EditorBase = "http://127.0.0.1:9";
+                R0926Nearby.EditorBase = R0926HuntApi.EditorBase = "http://127.0.0.1:9";
+                SfLogin(true);
+                win = R0926ShopWindow.I;
+                orders = R0926ShopOrders.I;
+                host = R0926PlaceInfo.Host();
+            });
+            Wait(() => host != null && host.IsReady, 10f, "대리 정보 창 준비");
+            Check(() =>
+            {
+                log.Add($"  가게 화면 {(Sheet() != null ? "있음" : "없음")} · 가게 창 {(win != null ? "있음" : "없음")} · 주문 {(orders != null ? "있음" : "없음")} · 알약 {(win != null && win.menuPill != null && win.prepaidPill != null ? "둘 다 이어짐" : "빠짐")} · 주문 알약 {(orders != null && orders.pill != null ? "이어짐" : "빠짐")}");
+                return Sheet() != null && win != null && orders != null && win.menuPill != null && win.prepaidPill != null && win.createdBy != null && orders.pill != null && R0926ShopStyle.I != null;
+            }, "장면에 가게 부품이 붙어 있다 (Shop0926 · 창 알약 · 주문 알약 · 글 모양)");
+
+            // ── 1) 준비중 가게 — 알약 없음 ──
+            Do(() => OpenStore(prep));
+            Wait(WinOpen, 5f, "준비중 가게 창 열림");
+            Sleep(1.2f);
+            Check(() =>
+            {
+                log.Add($"  준비중 가게: 알약 {(PillsShown() ? "보임" : "없음")} · 만든 사람 줄 「{(win.createdBy != null ? win.createdBy.text : "-")}」");
+                return !PillsShown() && win.createdBy != null && win.createdBy.text == "Created by WOOPANG";
+            }, "준비중(503) 가게 창은 지금 그대로 — 알약 없음 · 「Created by WOOPANG」");
+            Do(() => DoubleTap3D.CloseShown());
+            Wait(WinClosed, 5f, "창 닫힘");
+
+            // ── 2) 메뉴 · 단골을 켠 가게 — 알약 두 개 · 사장님 확인 줄 ──
+            Do(() => OpenStore(store));
+            Wait(WinOpen, 5f, "가게 창 열림");
+            Wait(PillsShown, 4f, "알약 나타남");
+            Sleep(0.6f);
+            Shot("shop_window_pills");
+            Check(() =>
+            {
+                log.Add($"  알약 「{PillText(win.menuPill)}」 · 「{PillText(win.prepaidPill)}」 · 줄 「{win.createdBy.text}」");
+                return PillsShown() && PillText(win.menuPill) == "메뉴 · 주문" && PillText(win.prepaidPill) == "단골 되기" && win.createdBy.text == "사장님 확인 ✓ · 영업 중 · 준비 약 15분";
+            }, "가게 창: 「메뉴 · 주문」 · 「단골 되기」 알약 · 「사장님 확인 ✓ · 영업 중 · 준비 약 15분」");
+            Check(() =>
+            {
+                var cb = win.createdBy.rectTransform;
+                var c1 = new Vector3[4]; var c2 = new Vector3[4];
+                cb.GetWorldCorners(c1);
+                win.pills.GetWorldCorners(c2);
+                var menuRt = (RectTransform)win.menuPill.transform;
+                var c3 = new Vector3[4];
+                menuRt.GetWorldCorners(c3);
+                float gap = (c1[0].y + c1[1].y) * 0.5f - c3[1].y;
+                log.Add($"  줄 가운데 → 알약 윗변 {gap:0}px · 알약 {menuRt.rect.width:0}x{menuRt.rect.height:0} · 화면 폭 안 {(InCanvas(menuRt) ? "예" : "아니오")}");
+                return InCanvas(menuRt) && c3[1].y < (c1[0].y + c1[1].y) * 0.5f;
+            }, "알약은 만든 사람 줄 아래 · 화면 안");
+
+            // ⋯ 시트 사장님 줄
+            Do(() => { if (Active(MoreBtn)) Click(MoreBtn); else log.Add("  ⋯ 버튼 없음"); });
+            Wait(() => win.ownerRow != null && win.ownerRow.gameObject.activeInHierarchy, 3f, "⋯ 시트 사장님 줄");
+            Sleep(0.6f);
+            Shot("shop_more_owner");
+            Check(() =>
+            {
+                log.Add($"  ⋯ 시트 맨 위 「{(win.ownerText != null ? win.ownerText.text : "-")}」");
+                return win.ownerRow != null && win.ownerRow.gameObject.activeInHierarchy && win.ownerText != null && win.ownerText.text == "사장님이세요? 가게 등록하기 ›";
+            }, "⋯ 시트 맨 위 「사장님이세요? 가게 등록하기 ›」");
+            Do(() => { if (win.moreCancel != null) win.moreCancel.onClick.Invoke(); });
+            Sleep(0.6f);
+
+            // ── 3) 단골 되기 → D1 소개 ──
+            Do(() => win.prepaidPill.onClick.Invoke());
+            Wait(() => Top() is R0926ShopPrepaidPage && TopHas("단골 선결제"), 4f, "D1 소개 받음");
+            Sleep(0.8f);
+            Shot("shop_d1_intro");
+            Check(() =>
+            {
+                log.Add("  D1: " + Texts(Top().Root).Substring(0, Mathf.Min(220, Texts(Top().Root).Length)));
+                return TopHas("10만 원 → 11만 원") && TopHas("+15%") && TopHas("매달 아메리카노") && TopHas("이자 · 수익은 없어요") && TopHas("100만 원까지") && TopHas("185만 원 / 500만 원") && ButtonWith(Top().Root, "상품 고르기") != null;
+            }, "D1: 사장님이 정한 상품 3개(낼 돈 → 크레딧 · % · 혜택) · 모집 185만/500만 · 「이자 · 수익은 없어요 … 100만 원까지」 · 「상품 고르기」");
+
+            // ── D2 고르기 ──
+            Do(() => Press("상품 고르기"));
+            Wait(() => Top() is R0926ShopPrepaidPickPage, 3f, "D2 고르기");
+            Sleep(0.6f);
+            Check(() =>
+            {
+                var cta = ButtonWith(Top().Bottom, "다음");
+                var img = cta != null ? cta.GetComponent<Image>() : null;
+                log.Add($"  고르기 전 「다음」 색 {(img != null ? ColorUtility.ToHtmlStringRGB(img.color) : "-")} (금색 {ColorUtility.ToHtmlStringRGB(R0926ShopStyle.I.gold)})");
+                return cta != null && img != null && img.color != R0926ShopStyle.I.gold && TopHas("남은 한도 85만 원");
+            }, "D2: 고르기 전 「다음」은 흐림 · 넘는 상품에 「남은 한도 85만 원」");
+            Do(() => { var rows = Named(Top().Body, "Product"); if (rows.Count >= 3) rows[2].onClick.Invoke(); else log.Add("  상품 줄 " + rows.Count + "개"); });
+            Sleep(0.4f);
+            Check(() => !TopHas("을 내면"), "D2: 넘는 상품(100만 원)을 눌러도 골라지지 않는다");
+            Do(() => { var rows = Named(Top().Body, "Product"); if (rows.Count >= 2) rows[1].onClick.Invoke(); });
+            Sleep(0.6f);
+            Shot("shop_d2_pick");
+            Check(() =>
+            {
+                log.Add("  D2 노란 칸: " + (TopHas("30만 원을 내면 34만 5천 원 어치 쓸 수 있어요") ? "맞음" : Texts(Top().Body)));
+                var cta = ButtonWith(Top().Bottom, "다음");
+                return TopHas("30만 원을 내면 34만 5천 원 어치 쓸 수 있어요 · +15% (4만 5천 원 더)") && TopHas("15만 원 / 100만 원") && cta != null && cta.GetComponent<Image>().color == R0926ShopStyle.I.gold;
+            }, "D2: 30만 원을 고르면 「30만 원을 내면 34만 5천 원 어치 … +15% (4만 5천 원 더)」 · 넣은 돈 15만/100만 · 「다음」 금색");
+
+            // ── D3 확인 ──
+            Do(() => Press("다음"));
+            Wait(() => Top() is R0926ShopPrepaidConfirmPage, 4f, "D3 확인");
+            Sleep(0.6f);
+            Shot("shop_d3_confirm");
+            Check(() =>
+            {
+                var checks = Named(Top().Body, "Check");
+                var cta = ButtonWith(Top().Bottom, "300,000원 결제하기");
+                log.Add($"  D3: 확인 줄 {checks.Count}개 · 결제 버튼 {(cta != null ? ColorUtility.ToHtmlStringRGB(cta.GetComponent<Image>().color) : "없음")} · 「시험 결제」 {(TopHas("시험 결제") ? "보임" : "없음")}");
+                return checks.Count == 4 && cta != null && cta.GetComponent<Image>().color != R0926ShopStyle.I.pink && TopHas("345,000원 (+15%)") && TopHas("45만 원 / 100만 원") && TopHas("카드 수수료는 사장님이 내요");
+            }, "D3: 확인 네 줄 · 다 누르기 전 결제 버튼 흐림 · 크레딧 345,000원(+15%) · 결제하면 넣은 돈 45만/100만 · 카드 수수료는 사장님");
+            Do(() => Press("300,000원 결제하기"));
+            Sleep(0.3f);
+            Check(() => Top() is R0926ShopPrepaidConfirmPage && !R0926ShopApi.EditorCalls.Contains("POST /api/prepaid/" + ShShop), "D3: 다 누르기 전에는 결제를 보내지 않는다");
+            for (int i = 0; i < 4; i++)
+            {
+                int k = i;   // 한 줄 누를 때마다 화면을 다시 그린다 — 다음 프레임의 새 줄을 누른다
+                Do(() => { var c = Named(Top().Body, "Check"); if (c.Count == 4) c[k].onClick.Invoke(); else log.Add("  확인 줄 " + c.Count + "개"); });
+                Sleep(0.15f);
+            }
+            Sleep(0.3f);
+            Check(() => { var cta = ButtonWith(Top().Bottom, "300,000원 결제하기"); return cta != null && cta.GetComponent<Image>().color == R0926ShopStyle.I.pink; }, "D3: 네 줄을 모두 누르면 결제 버튼이 분홍");
+            Shot("shop_d3_checked");
+            Do(() => { R0926Web.EditorCount = 0; Press("300,000원 결제하기"); });
+            Wait(() => Top() is R0926ShopPayPage, 4f, "결제 화면");
+            Sleep(0.6f);
+            Shot("shop_pay");
+            Check(() =>
+            {
+                log.Add($"  결제 화면: 앱 안 브라우저 {R0926Web.EditorCount}번 · 주소 {(R0926Web.EditorLast ?? "-").Replace("https://woopang.com", "")}");
+                return R0926Web.EditorCount == 1 && R0926Web.EditorLast == "https://woopang.com/shop/pay/test-" + ShPurchase && TopHas("300,000원");
+            }, "결제 화면: 서버가 준 결제 주소를 앱 안 브라우저로 한 번 연다 (시험이라 실제로는 안 엶)");
+
+            // 결제창에서 돌아옴 — 앱은 돌아온 주소를 믿지 않고 서버에 다시 묻는다
+            Do(() => { purchaseStatus = "paid"; regular = true; R0926ShopLinks.OnLink("woopang://pay?prepaid=" + ShPurchase + "&ok=1"); });
+            Wait(() => Top() is R0926ShopPrepaidResult && TopHas("단골이 됐어요"), 5f, "결과 화면");
+            Sleep(0.6f);
+            Shot("shop_result_paid");
+            Check(() =>
+            {
+                var pages = new List<string>();
+                foreach (var p in Sheet().Pages) pages.Add(p.GetType().Name.Replace("R0926Shop", ""));
+                log.Add("  쌓인 화면: " + string.Join(" › ", pages));
+                return R0926ShopApi.EditorCalls.Contains("GET /api/prepaid/purchase/" + ShPurchase) && TopHas(ShName + "에서 345,000원을 쓸 수 있어요")
+                    && Sheet().Find<R0926ShopPayPage>() == null && Sheet().Find<R0926ShopPrepaidConfirmPage>() == null;
+            }, "돌아오면 서버에 다시 물어 「단골이 됐어요 · 345,000원」 — 고르기 · 확인 · 결제 화면은 걷힌다");
+
+            // ── D6 내 크레딧 ──
+            Do(() => Press("내 크레딧 보기"));
+            Wait(() => Top() is R0926ShopRegularPage && TopHas("쓸 수 있는 크레딧"), 4f, "D6 크레딧");
+            Sleep(0.6f);
+            Shot("shop_d6_credit");
+            Check(() =>
+            {
+                log.Add($"  D6: 쿠폰 쓰기 {(ButtonWith(Top().Body, "가게에서 쓰기") != null ? "있음" : "없음")} · 「주문에 쓰는 중」 {(TopHas("주문에 쓰는 중") ? "보임" : "없음")} · 다음 달 {(TopHas("부터") ? "보임" : "없음")} · 가게 창 열기 {(ButtonWith(Top().Bottom, "가게 창 열기") != null ? "있음" : "없음")}");
+                return TopHas("462,000원") && TopHas("450,000 / 1,000,000") && TopHas("주문에 쓰는 중") && TopHas("부터") && ButtonWith(Top().Body, "가게에서 쓰기") != null
+                    && TopHas("162,000") && ButtonWith(Top().Bottom, "가게 창 열기") != null && ButtonWith(Top().Bottom, "돌려받기") != null;
+            }, "D6: 크레딧 462,000원 · 낸 돈 450,000/1,000,000 · 쿠폰(쓰기 · 주문에 쓰는 중 · 다음 달부터) · 돌려받을 돈 162,000 · 「가게 창 열기」 · 「돌려받기」");
+
+            // 계산대 쿠폰 쓰기
+            Do(() => { var b = ButtonWith(Top().Body, "가게에서 쓰기"); if (b != null) b.onClick.Invoke(); });
+            Wait(() => Top() is R0926ShopCouponPage, 3f, "쿠폰 화면");
+            Sleep(0.6f);
+            Shot("shop_coupon");
+            Check(() => TopHas("직원에게 보여 주세요") && TopHas("아메리카노 1잔") && Top().Root.GetComponentInChildren<R0926ShopHold>() != null, "쿠폰: 화면 가득 쿠폰 · 「직원에게 보여 주세요」 · 길게 눌러 쓰기");
+            Do(() => Top().Root.GetComponentInChildren<R0926ShopHold>().done());
+            Wait(() => TopHas("사용했어요"), 3f, "쿠폰 사용");
+            Sleep(0.5f);
+            Shot("shop_coupon_used");
+            Check(() => TopHas("사용했어요 · " + System.DateTime.Now.ToString("HH:")) && ButtonWith(Top().Root, "닫기") != null, "쿠폰을 쓰면 「사용했어요 · 시각」 · 「닫기」");
+            Do(() => Press("닫기"));
+            Wait(() => Top() is R0926ShopRegularPage && TopHas("쓸 수 있는 크레딧"), 3f, "크레딧으로 돌아옴");
+
+            // 돌려받기 — 화면이 미끄러지는 동안(시트 잠금)은 앱이 누름을 일부러 버린다 · 돌아오며 다시 불러오는 것도 기다린다
+            Wait(() => !R0926ShopSheet.Locked, 2f, "화면 멈춤");
+            Sleep(0.4f);
+            Do(() => Press("돌려받기"));
+            Wait(() => Modal() != null, 2f, "돌려받기 확인");
+            Sleep(0.5f);
+            Shot("shop_refund_ask");
+            Check(() =>
+            {
+                var m = Modal();
+                string t = m != null ? Texts(m.Root) : "";
+                log.Add("  확인: " + t);
+                return t.Contains("162,000원을 돌려받을까요?") && t.Contains("크레딧 · 쿠폰은 모두 없어져요") && ButtonWith(m.Root, "그대로 두기") != null;
+            }, "돌려받기: 「162,000원을 돌려받을까요?」 · 크레딧 · 쿠폰이 없어진다는 안내 · 「그대로 두기」");
+            Wait(() => !R0926ShopSheet.Locked, 2f, "확인 창 멈춤");
+            Do(() => { var m = Modal(); var b = m != null ? ButtonWith(m.Root, "돌려받기") : null; if (b != null) b.onClick.Invoke(); });
+            Wait(() => refunded && Top() is R0926ShopRegularPage && TopHas("돌려받을 돈이 없어요"), 5f, "돌려받음");
+            Sleep(0.6f);
+            Shot("shop_refunded");
+            Check(() => TopHas("0원") && TopHas("돌려줌") && !TopHas("주문에 쓰는 중"), "돌려받은 뒤: 크레딧 0원 · 내역에 「돌려줌」 · 쿠폰 없음");
+
+            // 가게 창 다시 열기 → 분홍 알약 → 잔액 시트(D4)
+            Do(() => Press("가게 창 열기"));
+            Wait(() => !R0926ShopSheet.Showing && WinOpen(), 4f, "가게 창 다시 열림");
+            Wait(() => PillsShown() && PillText(win.prepaidPill).StartsWith("단골"), 4f, "분홍 알약");
+            Sleep(0.6f);
+            Shot("shop_window_regular");
+            Check(() =>
+            {
+                var img = win.prepaidPill.GetComponent<Image>();
+                log.Add($"  다시 연 창: 「{PillText(win.prepaidPill)}」 · 색 {ColorUtility.ToHtmlStringRGB(img.color)}");
+                return PillText(win.prepaidPill) == "단골 · 잔액 0원" && img.color == R0926ShopStyle.I.pink;
+            }, "「가게 창 열기」 — 가게 창이 다시 열리고 단골 알약은 분홍 「단골 · 잔액 …」");
+            Do(() => win.prepaidPill.onClick.Invoke());
+            Wait(() => Modal() != null, 2f, "잔액 시트");
+            Sleep(0.6f);
+            Shot("shop_d4_mini");
+            Check(() => { var t = Texts(Modal().Root); log.Add("  D4: " + t); return t.Contains("단골") && t.Contains("크레딧") && t.Contains("자세히 · 쓴 내역 · 돌려받기") && t.Contains("더 넣기"); },
+                "D4: 분홍 알약 → 크레딧 · 쿠폰 · 「자세히 · 쓴 내역 · 돌려받기 ›」 · 「더 넣기」");
+            Do(() => { var m = Modal(); if (m != null) m.Dismiss(); });
+            Sleep(0.5f);
+            Do(() => DoubleTap3D.CloseShown());
+            Wait(WinClosed, 5f, "창 닫힘");
+
+            // ── 4) 주문 알약 → 진동벨 ──
+            Do(() => { order = Order("accepted"); R0926ShopOrders.EditorTrack(order); });
+            Wait(OrderPillShown, 8f, "주문 알약");   // 앞의 알림 한 줄(돌려드렸어요)이 떠 있는 동안은 숨는다
+            Sleep(0.5f);
+            Shot("shop_order_pill");
+            Check(() =>
+            {
+                string t = orders.pillText != null ? orders.pillText.text : "";
+                log.Add($"  주문 알약 「{t}」 · 색 {ColorUtility.ToHtmlStringRGB(orders.pillBg.color)}");
+                return t.StartsWith("A-12 만드는 중 · ") && t.EndsWith("쯤 ›") && orders.pillBg.color == R0926ShopStyle.I.violet;
+            }, "주문 알약: 「A-12 만드는 중 · HH:mm쯤 ›」 보라");
+            Do(() => { order = Order("ready"); R0926ShopOrders.EditorTrack(order); });
+            Wait(() => R0926ShopBell.Showing, 3f, "진동벨");
+            Sleep(0.6f);
+            Shot("shop_bell");
+            Check(() => Top() is R0926ShopBell && TopHas("준비됐어요!") && TopHas("A-12") && TopHas("아메리카노 외 2개") && ButtonWith(Top().Root, "받았어요") != null && ButtonWith(Top().Root, "잠깐 멈추기") != null,
+                "진동벨: 「준비됐어요!」 · 큰 번호 A-12 · 「아메리카노 외 2개」 · 받았어요 · 잠깐 멈추기");
+            Do(() => Press("받았어요"));
+            Wait(() => !R0926ShopBell.Showing, 3f, "진동벨 닫힘");
+            Sleep(0.6f);
+            Check(() => !OrderPillShown() && R0926ShopApi.EditorCalls.Contains("POST /api/shop/orders/O-T1129/received"), "「받았어요」 — 서버에 알리고 진동벨 · 주문 알약이 사라진다");
+
+            // ── 5) 내 프로필 「단골」 줄 → 목록 → 가게 크레딧 ──
+            Do(() =>
+            {
+                refunded = false;
+                var pm = ProfileManager.Instance;
+                typeof(ProfileManager).GetMethod("ShowProfilePanel", F).Invoke(pm, new object[] { new ProfileData { id = LoginManager.Instance.CurrentUser.id, username = "hunt_test_sfme", bio = "", followers_count = 3, following_count = 5 } });
+            });
+            Wait(() => Active("FullProfilePanel"), 3f, "내 프로필");
+            Wait(() => { var r = Object.FindAnyObjectByType<R0926ShopProfile>(FindObjectsInactive.Include); var row = Find("FullProfilePanel/Content/BottomPanel/ShopRow0926"); return r != null && row != null && row.gameObject.activeInHierarchy; }, 4f, "단골 줄");
+            Sleep(0.8f);
+            Shot("shop_profile_row");
+            Check(() =>
+            {
+                var row = Find("FullProfilePanel/Content/BottomPanel/ShopRow0926");
+                string t = row != null ? Texts(row) : "";
+                var rt = row as RectTransform;
+                var c = new Vector3[4];
+                if (rt != null) rt.GetWorldCorners(c);
+                log.Add($"  프로필 줄 「{t}」 · {(rt != null ? $"{rt.rect.width:0}x{rt.rect.height:0}" : "-")} · 화면 안 {(InCanvas(rt) ? "예" : "아니오")}");
+                return t.Contains("단골 가게 2곳") && t.Contains("크레딧 50만 원 ›") && InCanvas(rt);
+            }, "내 프로필: 「단골 가게 2곳 · 크레딧 50만 원 ›」 줄 (화면 안)");
+            Do(() => { var b = Find("FullProfilePanel/Content/BottomPanel/ShopRow0926")?.GetComponent<Button>(); if (b != null) b.onClick.Invoke(); else log.Add("  단골 줄 버튼 없음"); });
+            Wait(() => Top() is R0926ShopRegularListPage && TopHas("단골 크레딧 합계"), 3f, "단골 가게 목록");
+            Sleep(0.6f);
+            Shot("shop_profile_list");
+            Check(() => TopHas("500,000원") && TopHas(ShName) && TopHas("462,000원 ›") && TopHas("쿠폰 1장 · 아메리카노 1잔 · 다음 달부터 5장 더") && TopHas("시험 동네 빵집") && TopHas("쿠폰 없음"),
+                "단골 가게 목록: 합계 500,000원 · 가게마다 잔액 › · 「쿠폰 1장 · 아메리카노 1잔 · 다음 달부터 5장 더」");
+            Do(() => { var rows = Named(Top().Body, "Shop"); if (rows.Count >= 2) rows[1].onClick.Invoke(); else log.Add("  가게 줄 " + rows.Count + "개"); });
+            Wait(() => Top() is R0926ShopRegularPage && TopHas("38,000원"), 3f, "빵집 크레딧");
+            Sleep(0.5f);
+            Check(() =>
+            {
+                var cta = ButtonWith(Top().Bottom, "돌려받기");
+                log.Add($"  빵집: 가게 창 열기 {(ButtonWith(Top().Bottom, "가게 창 열기") != null ? "있음" : "없음")} · 돌려받기 색 {(cta != null ? ColorUtility.ToHtmlStringRGB(cta.GetComponent<Image>().color) : "-")}");
+                return ButtonWith(Top().Bottom, "가게 창 열기") == null && cta != null && cta.GetComponent<Image>().color != R0926ShopStyle.I.pink && TopHas("지금 34%");
+            }, "창으로 연 적 없는 가게는 「가게 창 열기」 없음 · 돌려받을 돈이 없으면 「돌려받기」 흐림 + 이유");
+            Do(() => Sheet().CloseAll());
+            Sleep(0.5f);
+            Do(() => Click("FullProfilePanel/DockMirror0926/ProfileToggle0926"));
+            Wait(() => !Active("FullProfilePanel"), 2f, "프로필 닫힘");
+
+            Do(() => log.Add("  가게 서버 부름 " + R0926ShopApi.EditorCalls.Count + "번 (모두 시험 대답 · 운영 서버 0번)"));
+            Do(ShFinish);
+        }
+    }
+}

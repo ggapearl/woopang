@@ -203,6 +203,7 @@ namespace Redesign0926
             else if (mode == "chatmulti") PlanChatMulti();
             else if (mode == "filter3d") PlanFilter3D();
             else if (mode == "stores") PlanStores();   // 11-20 N8a 근처 가게 (가짜 가게 서버 5795)
+            else if (mode == "shop") PlanShop();   // 11-29 우팡 다음 — 가게 창 알약 · 단골 선결제 D1~D6 · 쿠폰 · 돌려받기 · 주문 알약 · 진동벨 · 프로필 단골 줄 (시험 대답 · 운영 서버 0번)
             else if (mode == "storestay") PlanStoreStay();   // 11-29 「숙소」 — 상가정보 숙박업을 넓게 (가짜 가게 서버 5795)
             else if (mode == "huntsample") PlanHuntSample();
             else if (mode == "dtfade") PlanDtFade();
@@ -25212,6 +25213,7 @@ namespace Redesign0926
                 if (running) RestoreWoopangPrefs();   // WOOPANG 줄 삭제 시험이 덜어 둔 저장값 (시험 도중 플레이를 끈 경우)
                 if (running) { RestoreSkyPrefs(); skyPagesRun = false; }   // 하늘 옆 장 시험이 바꾼 하늘 설정도
                 if (running) NmFinish();   // 가까이 모달 시험이 바꾼 메뉴 모양 · 시험 주소
+                if (running) ShFinish();   // 가게 시험이 바꾼 시험 대답 · 로그인 흉내 · 브라우저 조용히
                 RestoreGameViewSize();   // 가로 시험이 중간에 끊겨도 게임 창 크기는 원래대로
                 if (!EditorApplication.isPlayingOrWillChangePlaymode && SessionState.GetBool(LoginReadyKey, false)) RestoreLogin();
                 if (!EditorApplication.isPlayingOrWillChangePlaymode) RestoreTransitFilters();   // 애견동반 교통 시험이 켜 둔 교통 칩 — 플레이가 완전히 꺼진 뒤에
@@ -25280,6 +25282,7 @@ namespace Redesign0926
             LgFinish();    // 실시간 길안내 시험도 — 안내 끝 · 호출 기록 끔
             AjFinish();    // AI 작업 보관함 시험도 — 서버 주소 · 임시 보관함 · 로그인 흉내 되돌림
             CmFinish();    // 분류 고르기 창 시험도 — 디스플레이 · 분류 저장값 · 가상 손가락 되돌림
+            ShFinish();    // 가게 시험도 — 시험 대답 · 로그인 흉내 · 브라우저 조용히 · 주문 진행 기록 되돌림
             RestoreGameViewSize();
             R0926SkyWeather.EditorRegionOverride = null;
             AppLanguage.EditorOverride = null;

@@ -39,6 +39,14 @@
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="woopang" android:host="account" />
       </intent-filter>
+      <!-- 가게 결제창이 앱으로 돌아오는 길 woopang://pay?order=… · ?prepaid=… (앱 안 크롬 탭이 닫힌다) · 계산대 QR woopang://table?t=… (R0926ShopLinks) -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="woopang" android:host="pay" />
+        <data android:scheme="woopang" android:host="table" />
+      </intent-filter>
       <!-- 서버 FCM 알림의 click_action — 이 필터가 없으면 알림을 눌러도 앱이 열리지 않았다 -->
       <intent-filter>
         <action android:name="OPEN_MESSAGE_PANEL" />

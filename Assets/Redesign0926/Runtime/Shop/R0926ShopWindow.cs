@@ -1,0 +1,414 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using SimpleJSON;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// 가게 창(근처 가게 오브젝트를 두 번 톡 · 목록 사진) 위의 새 버튼 — B2 · E1.
+///  · 「메뉴 · 주문」(보라) — 사장님이 메뉴를 하나라도 올린 가게만. 메뉴 스위치가 꺼져 있으면 「서비스 준비중입니다」
+///  · 「단골 되기」(금색) — 사장님이 단골 선결제를 켠 가게만. 이미 단골이면 분홍 「단골 · 잔액 6.2만」 → 잔액 시트(D4)
+///  · 「Created by WOOPANG」 줄 — 사장님 확인이 끝난 가게는 「사장님 확인 ✓ · 영업 중 · 준비 약 15분」
+///  · ⋯ 시트 맨 위 한 줄 — 「사장님이세요? 가게 등록하기 ›」 · 「내 가게 관리 ›」 · 「등록 확인 중이에요 ›」 · 「이미 등록된 가게예요」
+/// 가게 요약은 서버(/api/shop/&lt;id&gt;/summary)에 묻고 60초 기억한다. 메뉴가 없는 가게(대부분)는 창이 지금 그대로다.
+/// Redesign0926 적용이 Shop0926 에 붙이고 칸을 잇는다 — 비어 있으면 이름으로 찾는다.
+/// </summary>
+public class R0926ShopWindow : MonoBehaviour
+{
+    public static R0926ShopWindow I { get; private set; }
+
+    [Header("가게 창 알약 (FullScreenGuide/ShopPills0926)")]
+    public RectTransform pills;
+    public Button menuPill;
+    public Button prepaidPill;
+    public CanvasGroup pillsGroup;
+    [Tooltip("만든 사람 줄 (CreatedByText) — 알약이 이 줄 글자 바로 아래에 붙는다")]
+    public Text createdBy;
+
+    [Header("⋯ 시트 사장님 줄 (MoreSheet0926/OwnerRow0926)")]
+    public RectTransform moreSheet;
+    public RectTransform moreTiles;
+    public RectTransform ownerRow;
+    public Text ownerText;
+    [Tooltip("⋯ 시트의 닫기 칸 — 사장님 줄을 누르면 시트를 닫고 연다")]
+    public Button moreCancel;
+    [Tooltip("사장님 줄 높이")] public float ownerRowH = 130f;
+    [Tooltip("사장님 줄과 아래 칸 사이")] public float ownerRowGap = 20f;
+    [Tooltip("시트 안쪽 여백 (Redesign0926 MorePad 와 같게)")] public float morePad = 24f;
+
+    [Tooltip("가게 요약을 다시 묻기까지(초)")] public float summaryKeep = 60f;
+
+    private static readonly Dictionary<string, R0926ShopSummary> summaries = new Dictionary<string, R0926ShopSummary>();
+    private static readonly Dictionary<string, StoreData> places = new Dictionary<string, StoreData>();
+
+    private string current;          // 지금 창에 뜬 가게 번호 (가게가 아니면 null)
+    private string asking;
+    private float moreBaseH = -1f, tilesBaseTop;
+    private bool ownerShown;
+    private Text menuText, prepaidText;
+    private Image menuBg, prepaidBg;
+
+    private static R0926ShopStyle S => R0926ShopStyle.I;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        I = null;
+        summaries.Clear();
+        places.Clear();
+    }
+
+    // ============================================================
+    // 밖에서 부르는 것
+    // ============================================================
+
+    /// <summary>그 가게의 상가 자료 (창으로 연 적이 있는 가게만) — 위치 · 전화</summary>
+    public static StoreData Place(string id) => !string.IsNullOrEmpty(id) && places.TryGetValue(id, out var s) ? s : null;
+
+    /// <summary>가게 전화 (인허가와 맞춘 가게만 — 없으면 빈 글)</summary>
+    public static string Tel(string id) => Place(id)?.tel ?? "";
+
+    /// <summary>방금 받은 가게 요약 — 다른 화면(주문 끝)이 받았으면 창도 그걸 쓴다</summary>
+    public static void Remember(R0926ShopSummary s)
+    {
+        if (s == null || string.IsNullOrEmpty(s.id)) return;
+        summaries[s.id] = s;
+        if (I != null && I.current == s.id) I.Apply(s);
+    }
+
+    /// <summary>단골이 됐거나 잔액이 바뀌었다 — 다음에 창을 열 때 다시 묻는다</summary>
+    public static void Forget(string id)
+    {
+        if (!string.IsNullOrEmpty(id)) summaries.Remove(id);
+        if (I != null && I.current == id) I.Ask(id, true);
+    }
+
+    /// <summary>그 가게 창을 다시 열 수 있다 (창으로 연 적이 있어 자리 · 상가 자료를 안다)</summary>
+    public static bool CanOpen(string id) => Place(id) != null;
+
+    /// <summary>D6 「가게 창 열기」 — 가게 화면을 닫고, 목록 사진을 누른 것과 같이 대리 오브젝트에 그 가게를 채워 창을 연다</summary>
+    public static void OpenWindow(string id)
+    {
+        var s = Place(id);
+        MonoBehaviour host = I != null ? (MonoBehaviour)I : R0926ShopSheet.I;
+        if (s == null || host == null) { R0926ShopApi.Toast("가게 창을 열지 못했어요 — 화면에서 가게를 두 번 눌러 주세요"); return; }
+        host.StartCoroutine(OpenRoutine(s));
+    }
+
+    private static IEnumerator OpenRoutine(StoreData s)
+    {
+        if (R0926ShopSheet.I != null) R0926ShopSheet.I.CloseAll();
+        R0926PlaceInfo.Mark((float)s.lat, (float)s.lon, s.name);   // 상세 위 「길안내」가 이 자리로
+        var dt = R0926PlaceInfo.Host();
+        float until = Time.unscaledTime + 2f;
+        while (dt != null && !dt.IsReady && Time.unscaledTime < until) yield return null;   // 처음 만든 대리 오브젝트는 한 프레임 뒤에 준비된다
+        bool ok = dt != null && dt.IsReady && R0926PlaceInfo.Fill(dt, s) && dt.OpenInfo();
+        if (!ok) R0926ShopApi.Toast("가게 창을 열지 못했어요");
+    }
+
+    /// <summary>두 지점 사이 거리(m)</summary>
+    public static double Meters(double lat1, double lon1, double lat2, double lon2)
+    {
+        const double R = 6371000.0;
+        double dLat = (lat2 - lat1) * Math.PI / 180.0, dLon = (lon2 - lon1) * Math.PI / 180.0;
+        double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2)
+                 + Math.Cos(lat1 * Math.PI / 180.0) * Math.Cos(lat2 * Math.PI / 180.0) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        return 2 * R * Math.Asin(Math.Min(1.0, Math.Sqrt(a)));
+    }
+
+    /// <summary>사장님 웹(woopang.com/shop…)을 앱 안 브라우저로 — 앱 로그인을 한 번 쓰는 열쇠로 이어 간다 (5분)</summary>
+    public static void OwnerWeb(string to)
+    {
+        if (!R0926ShopApi.LoggedIn) { R0926ShopApi.AskLogin(); return; }
+        MonoBehaviour host = I != null ? (MonoBehaviour)I : R0926ShopSheet.I;
+        if (host == null) return;
+        var body = new JSONObject();
+        body["to"] = string.IsNullOrEmpty(to) ? "/shop" : to;
+        host.StartCoroutine(R0926ShopApi.Post("/api/shop/web-link", body, (code, j) =>
+        {
+            string url = R0926ShopApi.Ok(code, j) ? R0926ShopApi.Str(j["url"]) : "";
+            if (string.IsNullOrEmpty(url)) { R0926ShopApi.Warn(code, j); return; }
+            R0926Web.Open(url, false);
+        }));
+    }
+
+    // ============================================================
+    // 사는 동안
+    // ============================================================
+
+    private void Awake()
+    {
+        if (I == null) I = this;
+        AutoConnect();
+        if (pills != null) pills.gameObject.SetActive(false);
+        if (ownerRow != null) ownerRow.gameObject.SetActive(false);
+    }
+
+    private void OnDestroy()
+    {
+        if (I == this) I = null;
+    }
+
+    private void AutoConnect()
+    {
+        var canvas = GetComponentInParent<Canvas>();
+        var root = canvas != null ? canvas.rootCanvas.transform : null;
+        if (root == null) return;
+        RectTransform Named(string n)
+        {
+            foreach (var t in root.GetComponentsInChildren<RectTransform>(true)) if (t.name == n) return t;
+            return null;
+        }
+        if (pills == null) pills = Named("ShopPills0926");
+        if (createdBy == null) { var t = Named("CreatedByText"); if (t != null) createdBy = t.GetComponent<Text>(); }
+        if (pills != null)
+        {
+            if (menuPill == null) { var t = pills.Find("MenuPill0926"); if (t != null) menuPill = t.GetComponent<Button>(); }
+            if (prepaidPill == null) { var t = pills.Find("PrepaidPill0926"); if (t != null) prepaidPill = t.GetComponent<Button>(); }
+            if (pillsGroup == null) pillsGroup = pills.GetComponent<CanvasGroup>();
+        }
+        if (moreSheet == null) moreSheet = Named("MoreSheet0926");
+        if (moreSheet != null)
+        {
+            if (moreTiles == null) moreTiles = moreSheet.Find("Tiles0926") as RectTransform;
+            if (ownerRow == null) ownerRow = moreSheet.Find("OwnerRow0926") as RectTransform;
+            if (moreCancel == null) { var t = Named("MoreCancel0926"); if (t != null) moreCancel = t.GetComponent<Button>(); }
+        }
+        if (ownerRow != null && ownerText == null) ownerText = ownerRow.GetComponentInChildren<Text>(true);
+
+        if (menuPill != null)
+        {
+            menuText = menuPill.GetComponentInChildren<Text>(true);
+            menuBg = menuPill.GetComponent<Image>();
+            menuPill.onClick.RemoveListener(OnMenu);
+            menuPill.onClick.AddListener(OnMenu);
+        }
+        if (prepaidPill != null)
+        {
+            prepaidText = prepaidPill.GetComponentInChildren<Text>(true);
+            prepaidBg = prepaidPill.GetComponent<Image>();
+            prepaidPill.onClick.RemoveListener(OnPrepaid);
+            prepaidPill.onClick.AddListener(OnPrepaid);
+        }
+        if (ownerRow != null)
+        {
+            var b = ownerRow.GetComponent<Button>();
+            if (b != null) { b.onClick.RemoveListener(OnOwner); b.onClick.AddListener(OnOwner); }
+        }
+    }
+
+    private void LateUpdate()
+    {
+        var dt = DoubleTap3D.Shown;
+        var store = dt != null ? dt.InfoSource as StoreData : null;
+        string id = store != null && !string.IsNullOrEmpty(store.id) ? store.id : null;
+        if (store != null && id != null) places[id] = store;
+
+        if (id != current)
+        {
+            current = id;
+            Apply(null);
+            if (id != null) Ask(id, false);
+        }
+
+        if (id != null && summaries.TryGetValue(id, out var s))
+        {
+            Byline(s);
+            PlacePills();
+        }
+        Owner(id);
+        FadePills();
+    }
+
+    // ============================================================
+    // 가게 요약
+    // ============================================================
+
+    private void Ask(string id, bool force)
+    {
+        if (!force && summaries.TryGetValue(id, out var s) && Time.realtimeSinceStartup - s.at < summaryKeep) { Apply(s); return; }
+        if (asking == id) return;
+        asking = id;
+        StartCoroutine(R0926ShopApi.Get("/api/shop/" + UnityEngine.Networking.UnityWebRequest.EscapeURL(id) + "/summary", (code, j) =>
+        {
+            if (asking == id) asking = null;
+            if (!R0926ShopApi.Ok(code, j)) return;   // 조용히 — 창은 지금 그대로
+            var got = R0926ShopSummary.Parse(j);
+            if (string.IsNullOrEmpty(got.id)) got.id = id;
+            summaries[id] = got;
+            if (current == id) Apply(got);
+        }));
+    }
+
+    /// <summary>알약 두 개를 그 가게에 맞춘다 (null = 숨김)</summary>
+    private void Apply(R0926ShopSummary s)
+    {
+        bool menu = s != null && s.menuButton;
+        bool regular = s != null && s.regular;
+        bool prepaid = s != null && (regular || s.prepaidButton);
+        if (menuPill != null)
+        {
+            menuPill.gameObject.SetActive(menu);
+            if (menu) Paint(menuBg, menuText, "메뉴 · 주문", S.violet, Color.white);
+        }
+        if (prepaidPill != null)
+        {
+            prepaidPill.gameObject.SetActive(prepaid);
+            if (prepaid)
+            {
+                if (regular) Paint(prepaidBg, prepaidText, string.IsNullOrEmpty(s.regularLabel) ? "단골" : s.regularLabel, S.pink, Color.white);
+                else Paint(prepaidBg, prepaidText, "단골 되기", S.gold, S.goldInk);
+            }
+        }
+        if (pills == null) return;
+        bool any = menu || prepaid;
+        if (any && !pills.gameObject.activeSelf)
+        {
+            if (pillsGroup != null) pillsGroup.alpha = 0f;
+            pills.gameObject.SetActive(true);
+            PlacePills();
+        }
+        wantPills = any;
+    }
+
+    private bool wantPills;
+
+    private void Paint(Image bg, Text label, string text, Color fill, Color ink)
+    {
+        if (bg != null) bg.color = fill;
+        if (label == null) return;
+        label.text = text;
+        label.color = ink;
+        if (S.font != null) label.font = S.font;
+        label.fontSize = S.windowPillFont;
+        var rt = label.transform.parent as RectTransform;
+        var le = rt != null ? rt.GetComponent<LayoutElement>() : null;
+        float w = Mathf.Ceil(label.preferredWidth) + S.windowPillPad * 2f;
+        if (le != null) { le.preferredWidth = w; le.preferredHeight = S.windowPillH; }
+        else if (rt != null) rt.sizeDelta = new Vector2(w, S.windowPillH);
+    }
+
+    /// <summary>만든 사람 줄 글자 바로 아래 — 줄이 가로 · 세로 배치로 옮겨져도 따라간다</summary>
+    private void PlacePills()
+    {
+        if (pills == null || createdBy == null || !pills.gameObject.activeSelf) return;
+        var cb = createdBy.rectTransform;
+        pills.anchorMin = cb.anchorMin;
+        pills.anchorMax = cb.anchorMax;
+        pills.pivot = new Vector2(0.5f, 1f);
+        float top = cb.anchoredPosition.y + cb.rect.height * (1f - cb.pivot.y);   // 줄 위끝 (부모 기준)
+        float textBottom = top - cb.rect.height * 0.5f - createdBy.fontSize * 0.5f;
+        if (!createdBy.gameObject.activeInHierarchy) textBottom = top;
+        pills.anchoredPosition = new Vector2(cb.anchoredPosition.x, textBottom - S.windowPillTop);
+    }
+
+    private void FadePills()
+    {
+        if (pills == null || !pills.gameObject.activeSelf) return;
+        bool show = wantPills && current != null;
+        if (pillsGroup == null) { if (!show) pills.gameObject.SetActive(false); return; }
+        float step = S.windowPillFade > 0f ? Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / S.windowPillFade : 1f;
+        pillsGroup.alpha = Mathf.MoveTowards(pillsGroup.alpha, show ? 1f : 0f, step);
+        pillsGroup.interactable = pillsGroup.blocksRaycasts = show;
+        if (!show && pillsGroup.alpha <= 0f) pills.gameObject.SetActive(false);
+    }
+
+    /// <summary>사장님 확인이 끝난 가게 — 「Created by WOOPANG」 대신 확인 · 영업 · 준비 시간</summary>
+    private void Byline(R0926ShopSummary s)
+    {
+        if (createdBy == null || !s.verified || !createdBy.gameObject.activeInHierarchy) return;
+        string line = s.byline;
+        if (!string.IsNullOrEmpty(s.closedNote)) line = "사장님 확인 ✓ · " + s.closedNote;
+        if (string.IsNullOrEmpty(line) || createdBy.text == line) return;
+        createdBy.text = line;
+    }
+
+    // ============================================================
+    // 누르면
+    // ============================================================
+
+    private R0926ShopSummary Current => current != null && summaries.TryGetValue(current, out var s) ? s : null;
+
+    private void OnMenu()
+    {
+        var s = Current;
+        var sheet = R0926ShopSheet.I;
+        if (s == null || sheet == null || R0926ShopSheet.Locked) return;
+        if (!s.gateMenu) { R0926ShopApi.Toast(R0926ShopApi.PreparingText); return; }
+        sheet.ResetTo(new R0926ShopMenuPage(s.id, s.name));
+    }
+
+    private void OnPrepaid()
+    {
+        var s = Current;
+        var sheet = R0926ShopSheet.I;
+        if (s == null || sheet == null || R0926ShopSheet.Locked) return;
+        if (s.regular) { R0926ShopPrepaid.Mini(sheet, s); return; }
+        if (!s.prepaidOpen) { R0926ShopApi.Toast(R0926ShopApi.PreparingText); return; }
+        if (!R0926ShopApi.LoggedIn)
+        {
+            R0926ShopApi.AskLogin();
+            return;
+        }
+        sheet.ResetTo(new R0926ShopPrepaidPage(s.id, s.name));
+    }
+
+    // ── ⋯ 시트 사장님 줄 (E1) ───────────────────────────
+
+    private void Owner(string id)
+    {
+        if (ownerRow == null || moreSheet == null) return;
+        bool show = id != null && moreSheet.gameObject.activeInHierarchy;
+        if (show)
+        {
+            var s = Current;
+            string claim = s != null ? s.claim : "none";
+            string text;
+            switch (claim)
+            {
+                case "mine": text = "내 가게 관리 ›"; break;
+                case "taken": text = "이미 등록된 가게예요 — 내 가게가 맞다면 문의"; break;
+                case "pending": text = "등록 확인 중이에요 ›"; break;
+                default: text = "사장님이세요? 가게 등록하기 ›"; break;
+            }
+            if (ownerText != null && ownerText.text != text)
+            {
+                ownerText.text = text;
+                ownerText.color = claim == "taken" ? S.mute : S.gold;
+            }
+        }
+        if (show == ownerShown) return;
+        ownerShown = show;
+        if (moreBaseH < 0f)
+        {
+            moreBaseH = moreSheet.sizeDelta.y;
+            tilesBaseTop = moreTiles != null ? moreTiles.offsetMax.y : -morePad;
+        }
+        ownerRow.gameObject.SetActive(show);
+        float extra = show ? ownerRowH + ownerRowGap : 0f;
+        moreSheet.sizeDelta = new Vector2(moreSheet.sizeDelta.x, moreBaseH + extra);
+        if (moreTiles != null) moreTiles.offsetMax = new Vector2(moreTiles.offsetMax.x, tilesBaseTop - extra);
+        if (show)
+        {
+            ownerRow.anchorMin = new Vector2(0f, 1f);
+            ownerRow.anchorMax = new Vector2(1f, 1f);
+            ownerRow.pivot = new Vector2(0.5f, 1f);
+            ownerRow.anchoredPosition = new Vector2(0f, -morePad);
+            ownerRow.sizeDelta = new Vector2(-morePad * 2f, ownerRowH);
+        }
+    }
+
+    private void OnOwner()
+    {
+        string id = current;
+        if (id == null) return;
+        var s = Current;
+        if (s == null) { Ask(id, true); R0926ShopApi.Toast(R0926ShopApi.RetryText); return; }   // 가게 요약을 아직 못 받았다
+        string claim = s.claim;
+        if (claim == "taken") { R0926ShopApi.Info("이미 사장님이 등록한 가게예요 — 내 가게가 맞다면 우팡 메시지로 문의해 주세요"); return; }
+        if (!s.gateOwner) { R0926ShopApi.Toast(R0926ShopApi.PreparingText); return; }
+        if (moreCancel != null) moreCancel.onClick.Invoke();   // ⋯ 시트를 닫고
+        OwnerWeb(claim == "mine" ? "/shop" : "/shop/claim?store=" + UnityEngine.Networking.UnityWebRequest.EscapeURL(id));
+    }
+}
