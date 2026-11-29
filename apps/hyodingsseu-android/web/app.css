@@ -359,6 +359,25 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 .sheet{width:100%;max-width:440px;background:var(--surface);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
 .sheet h3{margin:0;font-size:16px;font-weight:700;color:var(--ink);text-align:center}
 .sheet p{margin:0;font-size:13px;color:var(--ink-2);text-align:center}
+/* 열고 닫는 효과 (2026-11-29 대표님) — 밑 시트는 아래에서 올라오며 뒷막이 은은히 어두워지고, 작은 메뉴는 살짝 커지며 뜬다. 닫을 땐 반대로(.out, app.js gone()) */
+.sheet-scrim{animation:scrimIn .2s ease-out backwards}
+.sheet-scrim .sheet{animation:sheetUp .28s cubic-bezier(.2,.8,.25,1) backwards}
+.sheet-scrim.out{animation:scrimOut .2s ease-in forwards;pointer-events:none}
+.sheet-scrim.out .sheet{animation:sheetDown .2s ease-in forwards}
+.menu{transform-origin:top left;animation:menuIn .16s ease-out backwards}
+.menu.out{animation:menuOut .12s ease-in forwards;pointer-events:none}
+.menu-scrim.out{pointer-events:none}
+.viewer{animation:scrimIn .2s ease-out backwards}
+@keyframes scrimIn{from{opacity:0}}
+@keyframes scrimOut{to{opacity:0}}
+@keyframes sheetUp{from{transform:translateY(36px);opacity:0}}
+@keyframes sheetDown{to{transform:translateY(36px);opacity:0}}
+@keyframes menuIn{from{transform:scale(.94) translateY(-4px);opacity:0}}
+@keyframes menuOut{to{transform:scale(.96);opacity:0}}
+/* 사진·파일 붙이기 시트 */
+.sheet.att-sheet{gap:2px;padding:10px 10px 12px}
+.att-sheet .mrow i{width:24px;flex:none;font-style:normal;font-size:19px;text-align:center}
+.att-sheet .btn{margin-top:6px}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

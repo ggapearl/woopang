@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-11-28a';
+  const WEB_VERSION = '2026-11-29a';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -620,9 +620,9 @@
     }
   }
 
-  /** 입력칸 왼쪽 + — 사진·동영상 / 카메라 / 파일. 고르면 첨부 띠에 올라온다 */
-  function attachMenu(anchor) {
-    const r = anchor.getBoundingClientRect();
+  /** 입력칸 왼쪽 + — 사진 보관함 / 사진 찍기 / 동영상 찍기 / 파일 선택. 고르면 첨부 띠에 올라온다.
+      밑에서 올라오는 한글 시트(2026-11-29 대표님). 찍기는 폰 기본 선택창(영어일 수 있는 「Photo Library…」)을 거치지 않고 바로 카메라로 간다. */
+  function attachMenu() {
     const pick = (accept, camera) => {
       close();
       const inp = h('input', { type: 'file', accept, style: 'display:none' });
@@ -632,13 +632,16 @@
       document.body.append(inp);
       inp.click();
     };
-    const menu = h('div', { class: 'menu att-menu', role: 'menu', style: 'left:12px;bottom:' + Math.max(8, innerHeight - r.top + 6) + 'px' },
-      h('button', { role: 'menuitem', onclick: () => pick('image/*,video/*', false) }, h('i', { text: '🖼' }), '사진·동영상'),
-      h('button', { role: 'menuitem', onclick: () => pick('image/*', true) }, h('i', { text: '📷' }), '카메라로 찍기'),
-      h('button', { role: 'menuitem', onclick: () => pick('*/*', false) }, h('i', { text: '📎' }), '파일'));
-    const scrim = h('div', { class: 'menu-scrim', onclick: () => close() });
-    const close = layer(() => { scrim.remove(); menu.remove(); });
-    $('#app').append(scrim, menu);
+    const row = (icon, label, accept, camera) => h('button', { class: 'mrow', role: 'menuitem', onclick: () => pick(accept, camera) }, h('i', { text: icon }), label);
+    const scrim = h('div', { class: 'sheet-scrim', onclick: ev => { if (ev.target === scrim) close(); } },
+      h('div', { class: 'sheet att-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': '사진·파일 붙이기' },
+        row('🖼', '사진 보관함', 'image/*,video/*', false),
+        row('📷', '사진 찍기', 'image/*', true),
+        row('🎥', '동영상 찍기', 'video/*', true),
+        row('📎', '파일 선택', '*/*', false),
+        h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => close() })));
+    const close = layer(() => gone(scrim));
+    $('#app').append(scrim);
   }
 
   /** 복사해 둔 사진 붙여 넣기 — 입력칸에 붙이면 첨부로 (글 붙여 넣기는 그대로) */
@@ -2215,7 +2218,7 @@
 
   function openMsgMenu(el) {
     const it = itemOf(el);
-    if (!it || document.querySelector('.msg-menu')) return false;
+    if (!it || document.querySelector('.sheet-scrim:not(.out) .msg-menu')) return false;
     pressOpenedAt = Date.now();
     haptic('tap');
     sfx.play('menu');
@@ -2229,7 +2232,7 @@
         row('copy', '복사', () => copyMsg(it)),
         row('trash', '이 메시지 삭제', () => deleteMsg(it)),
         h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => close() })));
-    const close = layer(() => { scrim.remove(); el.classList.remove('pressed'); });
+    const close = layer(() => { gone(scrim); el.classList.remove('pressed'); });
     $('#app').append(scrim);
     return true;
   }
@@ -2287,7 +2290,7 @@
         h('p', { text: '대화가 모두 지워지고, 지난 대화 보기에서도 나오지 않아요.' }),
         h('button', { class: 'btn danger wide', text: '모두 지우기', onclick: () => { close(); wipeAll(); } }),
         h('button', { class: 'btn ghost wide', text: '그대로 두기', onclick: () => close() })));
-    const close = layer(() => scrim.remove());
+    const close = layer(() => gone(scrim));
     $('#app').append(scrim);
   }
 
@@ -2512,7 +2515,7 @@
       },
     });
     const mic = h('button', { class: 'round mic', onclick: toggleRecording });
-    const plusBtn = h('button', { class: 'round plus', 'aria-label': '사진·파일 붙이기', html: ICON.plus, onclick: ev => { sfx.play('tap'); attachMenu(ev.currentTarget); } });
+    const plusBtn = h('button', { class: 'round plus', 'aria-label': '사진·파일 붙이기', html: ICON.plus, onclick: () => { sfx.play('tap'); attachMenu(); } });
 
     chatEl = h('div', { class: 'chat', onscroll: () => {
       atBottom = nearBottom();
@@ -2607,7 +2610,7 @@
         h('i', { text: m.key === S.model ? '✓' : '' }),
         h('span', { class: 'ml' }, m.label, modelNote(m.label) ? h('small', { text: modelNote(m.label) }) : null))));
     const scrim = h('div', { class: 'menu-scrim', onclick: () => close() });
-    const close = layer(() => { scrim.remove(); menu.remove(); });
+    const close = layer(() => gone(scrim, menu));
     $('#app').append(scrim, menu);
   }
 
@@ -2680,6 +2683,15 @@
   // ── 겹쳐 여는 화면 ─────────────────────
   const pages = [];
   const layers = [];                  // 뒤로 가기로 닫을 것들(메뉴·서랍·확인 창) — 맨 뒤가 먼저
+
+  /** 시트·메뉴를 바로 지우지 않고 올 때의 반대로 움직인 뒤 지운다(2026-11-29) — 닫는 동안 아래 화면은 바로 눌린다(.out 은 터치를 통과시킴). */
+  function gone(...els) {
+    els.forEach(el => {
+      if (!el || !el.isConnected) return;
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 200);
+    });
+  }
 
   /** 닫는 함수를 뒤로 가기 목록에 올린다. 여러 번 불려도 한 번만 닫힌다. */
   function layer(closeFn) {
@@ -2967,7 +2979,7 @@
 
     /** 고정된 카드를 꾹 누르면 — 「고정 해제」 (삭제도 같이) */
     function openPinMenu(it) {
-      if (document.querySelector('.msg-menu')) return;
+      if (document.querySelector('.sheet-scrim:not(.out) .msg-menu')) return;
       haptic('tap'); sfx.play('menu');
       // 꾹 누른 손가락을 뗄 때 생기는 클릭이 방금 뜬 메뉴를 바로 닫거나 줄을 눌러 버리지 않게 — 손가락을 뗀 뒤 0.5초 지나야 받는다
       // (뗀 소식을 못 받아도 굳지 않게 2.5초 뒤엔 무조건 받는다). 아이폰에서 고정 해제 메뉴가 떴다 사라지던 것 대비 (2026-11-23)
@@ -2983,7 +2995,7 @@
           mrow(h('span', { class: 'pin-ic', text: '📌' }), '고정 해제', () => togglePin(it)),
           mrow(svg('trash'), '이 자료 삭제', () => deleteDoc(it), 'danger'),
           h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => close() })));
-      const close = layer(() => { upEvents.forEach(n => document.removeEventListener(n, onUp, true)); clearTimeout(armT); scrim.remove(); });
+      const close = layer(() => { upEvents.forEach(n => document.removeEventListener(n, onUp, true)); clearTimeout(armT); gone(scrim); });
       $('#app').append(scrim);
     }
 
@@ -3926,7 +3938,7 @@
             h('h3', { text: title }), h('p', { text }),
             h('button', { class: 'btn danger wide', text: okLabel, onclick: () => { res = true; close(); } }),
             h('button', { class: 'btn ghost wide', text: '취소', onclick: () => close() })));
-        const close = layer(() => { scrim.remove(); resolve(res); });
+        const close = layer(() => { gone(scrim); resolve(res); });
         $('#app').append(scrim);
       });
     }
@@ -3953,7 +3965,7 @@
         newBox, rowsEl,
         h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => close() }));
       const scrim = h('div', { class: 'sheet-scrim over', onclick: ev => { if (ev.target === scrim) close(); } }, sheet);
-      const close = layer(() => { scrim.remove(); if (!finished) done(false); });
+      const close = layer(() => { gone(scrim); if (!finished) done(false); });
       $('#app').append(scrim);
 
       function drawRows() {
@@ -4070,7 +4082,7 @@
         newBox, listEl3,
         h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => close() }));
       const scrim = h('div', { class: 'sheet-scrim over', onclick: ev => { if (ev.target === scrim) close(); } }, sheet);
-      const close = layer(() => scrim.remove());
+      const close = layer(() => gone(scrim));
       $('#app').append(scrim);
       let busyAdd = false;
 
@@ -4588,7 +4600,7 @@
     const bodyEl = h('div', { class: 'cl-body' });
     const scrim = h('div', { class: 'sheet-scrim over', onclick: ev => { if (ev.target === scrim && !busy) close(); } },
       h('div', { class: 'sheet cl-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': '폰 사진첩 정리' }, bodyEl));
-    const close = layer(() => scrim.remove());
+    const close = layer(() => gone(scrim));
     $('#app').append(scrim);
 
     const size = b => (b >= 1024 ** 3 ? (b / 1024 ** 3).toFixed(1) + 'GB' : Math.max(1, Math.round((b || 0) / 1024 ** 2)) + 'MB');
@@ -4725,7 +4737,7 @@
           h('p', { text: '끄면 새 사진·영상을 더는 올리지 않아요. 이미 올린 사진은 그대로 남아요.' }),
           h('button', { class: 'btn danger wide', text: '끄기', onclick: async () => { close(); try { setState(await Native.backupDisable()); } catch (e) { toast('끄지 못했어요'); } } }),
           h('button', { class: 'btn ghost wide', text: '그대로 두기', onclick: () => close() })));
-      const close = layer(() => scrim.remove());
+      const close = layer(() => gone(scrim));
       $('#app').append(scrim);
     }
 
@@ -5001,7 +5013,7 @@
             : '효딩쓰가 읽고 고친 제안을 다시 올리거나, 말씀대로 진행합니다' }),
           sendBtn,
           h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => close() })));
-      const close = layer(() => scrim.remove());
+      const close = layer(() => gone(scrim));
       $('#app').append(scrim);
       grow(ta);
       ta.focus();                      // 누른 그 자리에서 — 아이폰은 손가락으로 누른 동안에만 키보드를 띄운다
@@ -5483,7 +5495,7 @@
         h('p', { text: '다시 쓰려면 PC 창에서 새 코드를 받아야 해요.' }),
         h('button', { class: 'btn danger wide', text: '연결 끊기', onclick: () => { close(); unpair('연결을 끊었습니다. 다시 쓰려면 PC 창에서 새 코드를 받아 주세요.'); } }),
         h('button', { class: 'btn ghost wide', text: '그대로 두기', onclick: () => close() })));
-    const close = layer(() => scrim.remove());
+    const close = layer(() => gone(scrim));
     $('#app').append(scrim);
   }
 
