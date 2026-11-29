@@ -12,7 +12,7 @@ namespace Redesign0926
     ///  「발견한 장소」 걷다가 4m 안에 들어온 것 하나 (AR 화면이 뜨고 10초 뒤부터 · 백그라운드에서 돌아온 뒤 10초도 쉰다). 닫으면 앱을 끌 때까지 그 장소는 다시 안 뜬다
     ///  「근처 장소」 앱 시작 2초 뒤(설정에서 끌 수 있다) · AR 화면을 아래→위로 밀면 — 목록(필터 · 분류 반영) 가까운 순 10곳. 25m 밖 · AR 에 없는 곳은 사진
     ///  · nearmodal : 발견한 장소 — 10초 · 4m · 4.6m · 5초 머묾 · 순간이동 · 높이 · 하나만 · × / 아래로 밀기 = 앱을 끌 때까지 · 곁의 것은 나갔다 오면 · 누르기 · 꺼짐 · 창이 덮으면 숨김 · 백그라운드
-    ///  · nearmulti : 근처 장소 — 위로 밀기(도크 · 오브젝트 위 · 짧게 · 옆으로는 안 받음) · 목록 순서 그대로 · 3D ↔ 사진 · 사진 받기 · 사진 두 번 톡톡 · 넘기기 · 아래로 밀어 닫기 · 발견한 장소를 바꿔 끼기
+    ///  · nearmulti : 근처 장소 — 위로 밀기(도크 · 오브젝트 위 · 짧게 · 옆으로는 안 받음) · 카드 위 거리 가까운 순(목록 뒤쪽이라도 AR 에서 가까우면 앞 · 11-29) · 3D ↔ 사진 · 사진 받기 · 사진 두 번 톡톡 · 넘기기 · 아래로 밀어 닫기 · 발견한 장소를 바꿔 끼기
     ///  · nearstart : 앱 시작 2초 뒤 · 설정을 끄면 안 뜸(위로 밀면 뜸) · 백그라운드에서 돌아오면 안 뜸 · 설정 줄
     ///  · nearglass : 물방울메뉴 유리 / 기본메뉴 · 고정한 하늘 카드(유리 · 비켜 서기) · 하늘 오브젝트가 떠 있으면 위로 밀기 안 받음
     ///  · nearkinds : 주변 사람 · 보물상자 · 공공데이터 · 공공교통
@@ -322,12 +322,14 @@ namespace Redesign0926
         // ── 근처 장소 10곳 ─────────────────────────────────────
         private static void PlanNearMulti()
         {
-            GameObject x = null, y = null;   // x: 카드에 든 AR 장소 (3m ↔ 40m) · y: 6m 앞 (오브젝트 위에서 민 것)
-            int kx = -1, kp = -1, n = 0;
+            GameObject x = null, y = null, z = null;   // x: 카드에 든 AR 장소 (3m ↔ 40m) · y: 6m 앞 (오브젝트 위에서 민 것) · z: 목록 뒤쪽 AR 장소를 등 뒤 4.5m 로
+            int kx = -1, kp = -1, n = 0, zRow = -1;
             bool ok = false, closingNow = false;
             float pulled = 0f, bright3 = 0f;
             Vector2 freeP = new Vector2(-1f, -1f), yP = new Vector2(-1f, -1f);
             var ids = new List<string>();
+            var openDist = new List<float>();   // 뜨는 순간의 카드 위 거리
+            string zId = null;
             DoubleTap3D dtx = null;
             Func<int> dotsOn = () =>
             {
@@ -391,16 +393,39 @@ namespace Redesign0926
                         && !nmModal.EditorSwipeUp(freeP, freeP - NmUp(0.25f))
                         && nmModal.EditorMode == "None", "짧게 · 옆으로 · 아래로 민 것은 안 받는다");
 
-            // 2) 위로 밀면 — 목록(필터 · 분류 반영) 맨 위부터 10곳, 가까운 순
+            // 2) 위로 밀면 — 목록(필터 · 분류 반영)의 장소 · 사람 가운데 카드 위 거리로 가까운 순 10곳.
+            //    목록 뒤쪽(휴대폰 GPS 로는 먼 곳)의 AR 장소 z 를 등 뒤 4.5m 로 옮겨 둔다 — 목록 순서로 10곳을 먼저 자르면 빠지거나 뒤로 밀린다
+            //    (11-29 대표님 「가까운 거리가 먼저 발생하지 않고 막 랜덤으로」 — 14m 앞의 곳이 「가까운 순 10번째」로 떴다)
             Do(() =>
             {
+                var all = NmListAll();
+                var objs = new List<GameObject>();
+                NmMeasure(all, objs, null);
+                for (int i = all.Count - 1; i >= 1 && z == null; i--)
+                {
+                    var e = all[i];
+                    string nm = (e.name ?? "").Trim();
+                    if (objs[i] == null || objs[i] == y || e.kind != PlaceListManager.EntryKind.Place || nm.Length == 0 || NmPrivate.Contains(nm) || R0926Emoji.ToDisplay(nm) != nm) continue;
+                    z = objs[i];
+                    zId = e.id;
+                    zRow = i;
+                }
+                if (z != null) NmPut(z, 4.5f, 180f);   // 등 뒤 — 맨 AR 자리(화면)를 가리지 않게 · 4m 밖이라 「발견한 장소」로도 안 뜬다
                 ok = nmModal.EditorSwipeUp(freeP, freeP + NmUp(0.25f));
-                var picks = NmListPicks();   // 카드가 막 다시 만든 목록 그대로
+                openDist.Clear();
+                for (int k = 0; k < nmModal.EditorCount; k++) openDist.Add(nmModal.EditorDist(k));
+                var rows = new List<int>();
+                var picks = NmListPicks(rows);   // 카드가 막 다시 만든 목록 · 지금 AR 자리 그대로
                 n = picks.Count;
                 ids.Clear();
                 var names = new List<string>();
-                foreach (var e in picks) { ids.Add(e.id); names.Add(NmShort(e.name) + (e.kind == PlaceListManager.EntryKind.Person ? "(사람)" : "")); }
-                log.Add($"  위로 밀기 → {(ok ? "뜸" : "안 뜸")} · 목록 {n}곳: " + string.Join(", ", names));
+                for (int k = 0; k < n; k++)
+                {
+                    var e = picks[k];
+                    ids.Add(e.id);
+                    names.Add(NmShort(e.name) + (e.kind == PlaceListManager.EntryKind.Person ? "(사람)" : "") + "(목록 " + (rows[k] + 1) + ")");
+                }
+                log.Add($"  위로 밀기 → {(ok ? "뜸" : "안 뜸")} · 가까운 순 {n}곳: " + string.Join(", ", names));
             });
             Wait(() => nmModal.EditorShowing, 3f, "근처 장소 — 카드 뜸");
             Sleep(0.3f);
@@ -411,11 +436,31 @@ namespace Redesign0926
                 for (int k = 0; k < n; k++)
                     if (nmModal.EditorEntryId(k) != ids[k] || nmModal.EditorRank(k) != k + 1)
                     {
-                        log.Add($"  {k + 1}번째가 다르다: 카드 {nmModal.EditorEntryId(k)} · 목록 {ids[k]} · 순번 {nmModal.EditorRank(k)}");
+                        log.Add($"  {k + 1}번째가 다르다: 카드 {nmModal.EditorEntryId(k)} · 가까운 순 {ids[k]} · 순번 {nmModal.EditorRank(k)}");
                         return false;
                     }
                 return true;
-            }, "카드 순서 = 목록 순서 (광고 줄 · 맨 위 축제 · 보물찾기 · 보호소는 빼고)");
+            }, "카드 순서 = 카드 위 거리 가까운 순 10곳 — 목록(휴대폰 GPS) 순서로 먼저 자르지 않는다 (광고 줄 · 맨 위 축제 · 보호소는 빼고)");
+            Check(() =>
+            {
+                for (int k = 0; k + 1 < openDist.Count; k++)
+                    if (openDist[k] > openDist[k + 1] + 0.01f)
+                    {
+                        log.Add($"  뜨는 순간 {k + 1}번째가 {k + 2}번째보다 멀다");
+                        return false;
+                    }
+                return openDist.Count == n;
+            }, "뜨는 순간 카드 위 거리가 1번째부터 오름차순 — 「가까운 순 N번째」 · 점 순서 · 거리가 서로 맞다");
+            Check(() =>
+            {
+                if (z == null) { log.Add("  목록 뒤쪽에 옮길 AR 장소가 없다"); return false; }
+                int kc = -1, kz = ids.IndexOf(zId);
+                for (int k = 0; k < nmModal.EditorCount && kc < 0; k++) if (nmModal.EditorEntryId(k) == zId) kc = k;
+                float d = kc >= 0 && kc < openDist.Count ? openDist[kc] : -1f;
+                log.Add($"  목록 {zRow + 1}번째 '{NmShort(NmName(z))}' 를 등 뒤 4.5m 로 → 카드 {kc + 1}번째 (가까운 순 {kz + 1}번째) · 카드 거리 {d:0.0}m");
+                return kc >= 0 && kc == kz && kc < zRow && nmModal.EditorItem(kc) == z && Mathf.Abs(d - 4.5f) < 0.05f
+                       && (kc > 0 || nmModal.EditorTitle.EndsWith(rank(1)) && nmModal.EditorDistance == "근처 장소 · 4.5m");
+            }, "목록 뒤쪽(휴대폰 GPS 로는 먼 곳)이라도 AR 에서 4.5m 면 카드 앞쪽 — 1번째면 「가까운 순 1번째」 · 「근처 장소 · 4.5m」 (11-29 대표님 14m 가 「가까운 순 10번째」)");
             Check(() =>
             {
                 string t = nmModal.EditorTitle;
@@ -692,7 +737,7 @@ namespace Redesign0926
             }, "내 장소를 지우면 「근처 장소」 카드에서도 바로 빠진다 — 사진으로 남지 않고 · 뒤 칸 번호가 당겨지고 · 보던 자리엔 다음 곳 (11-26 대표님)");
             Do(() => NmButton("close").onClick.Invoke());
             Wait(closed, 2f, "닫힘");
-            Do(() => { NmPut(x, 12f); NmPut(y, 12f); });
+            Do(() => { NmPut(x, 12f); NmPut(y, 12f); NmPut(z, 12f); });
             Do(NmFinish);
         }
 
@@ -1071,7 +1116,7 @@ namespace Redesign0926
             string entryId = "hunt:" + HuntId;
             GameObject chest = null;
             object fake = null;
-            int k = -1, tapped = -1;
+            int k = -1, tapped = -1, want = -1;
             float nextList = 0f;
             var huntT = typeof(R0926HuntTreasure).GetNestedType("Hunt", System.Reflection.BindingFlags.NonPublic);
             Func<System.Collections.IList> hunts = () => (System.Collections.IList)typeof(R0926HuntTreasure).GetField("hunts", NmS).GetValue(null);
@@ -1161,7 +1206,11 @@ namespace Redesign0926
                 }
                 return false;
             }, 6f, "목록에 시험 보물찾기 줄");
-            Do(() => nmModal.EditorOpenNearby());
+            Do(() =>
+            {
+                nmModal.EditorOpenNearby();
+                want = NmListPicks().FindIndex(e => e.id == entryId);   // 뜨는 순간의 가까운 순 (뒤에 목록이 새로 그려져도 카드는 그대로)
+            });
             Wait(() => nmModal.EditorShowing && nmModal.EditorMode == "Nearby", 3f, "「근처 장소」 뜸");
             Do(() => { k = card(); if (k > 0) nmModal.EditorGo(k); });
             Wait(() => k >= 0 && nmModal.EditorTarget == k && NmLine0(nmModal.EditorTitle) == "보물상자", 3f, "보물 카드로 넘김");
@@ -1171,7 +1220,6 @@ namespace Redesign0926
             Shot("near_hunt_far");
             Check(() =>
             {
-                int want = NmListPicks().FindIndex(e => e.id == entryId);
                 log.Add($"  보물 카드 {k + 1}번째 (고를 줄 가운데 {want + 1}번째 · 카드 {nmModal.EditorCount}장) · 제목 {NmLine0(nmModal.EditorTitle)} / {lastLine()} · 안내 「{nmModal.EditorHint}」 · 상자 그림 {(chestIcon() ? "예" : "아니오")}");
                 return k >= 0 && k == want && lastLine() == "가까운 순 " + (k + 1) + "번째"
                        && nmModal.EditorHint == "보물상자는 직접 찾아가서 열 수 있어요" && nmModal.EditorPhoto(k) && chestIcon()
@@ -1373,8 +1421,8 @@ namespace Redesign0926
             return null;
         }
 
-        // 「근처 장소」에 들 목록 줄 — 목록(필터 · 분류 반영) 가까운 순 장소 · 사람 · 보물찾기 10곳 (광고 줄 · 맨 위 줄 · 축제 · 보호소 · 찾은 보물 · 거리 슬라이더 밖 보물은 빼고 — R0926NearModal.OpenNearby 와 같게)
-        private static List<PlaceListManager.ListEntry> NmListPicks()
+        // 「근처 장소」 후보 — 목록(필터 · 분류 반영)의 장소 · 사람 · 보물찾기, 목록 순서 (광고 줄 · 맨 위 줄 · 축제 · 보호소 · 찾은 보물 · 거리 슬라이더 밖 보물은 빼고 — R0926NearModal.OpenNearby 와 같게)
+        private static List<PlaceListManager.ListEntry> NmListAll()
         {
             var r = new List<PlaceListManager.ListEntry>();
             var pl = UnityEngine.Object.FindAnyObjectByType<PlaceListManager>(FindObjectsInactive.Include);
@@ -1393,8 +1441,113 @@ namespace Redesign0926
             }
             if (r.Exists(x => x.kind == PlaceListManager.EntryKind.Hunt))
                 r = System.Linq.Enumerable.ToList(System.Linq.Enumerable.OrderBy(r, x => x.distance));   // 같은 거리면 목록 순서 (OrderBy 는 안정 정렬)
-            if (r.Count > 10) r.RemoveRange(10, r.Count - 10);
             return r;
+        }
+
+        // 「근처 장소」에 들 10곳 — 후보(NmListAll)를 카드 위 거리(NmMeasure)로 가까운 순, 같은 거리면 후보 순서 (R0926NearModal.OpenNearby 와 같게).
+        // rows — 고른 곳마다 후보 가운데 몇 번째였나. 11-29 대표님 「가까운 거리가 먼저 발생하지 않고 막 랜덤으로」 — 예전 카드는 목록 거리(휴대폰 GPS) 순서로 10곳을 잘라 카드 위 거리(AR 자리)와 어긋났다
+        private static List<PlaceListManager.ListEntry> NmListPicks(List<int> rows = null)
+        {
+            var all = NmListAll();
+            var dist = new List<float>(all.Count);
+            NmMeasure(all, null, dist);
+            var order = new List<int>(all.Count);
+            for (int i = 0; i < all.Count; i++) order.Add(i);
+            order.Sort((a, b) => dist[a] != dist[b] ? dist[a].CompareTo(dist[b]) : a.CompareTo(b));
+            var r = new List<PlaceListManager.ListEntry>();
+            for (int k = 0; k < order.Count && r.Count < 10; k++)
+            {
+                r.Add(all[order[k]]);
+                rows?.Add(order[k]);
+            }
+            return r;
+        }
+
+        // 후보마다 카드가 짝지을 AR 물체(없으면 null · 같은 물체는 앞선 줄만)와 카드 위 거리 — AR 에 떠 있으면 카메라와 수평 거리(사람은 원 자리),
+        // 아니면 가상 위치에서 줄의 좌표까지, 좌표가 없으면 목록 거리 (R0926NearModal.FindObj · NowDist 와 같게 · 에디터엔 앵커가 늘 있다)
+        private static void NmMeasure(List<PlaceListManager.ListEntry> all, List<GameObject> objs, List<float> dists)
+        {
+            var cam = Camera.main;
+            var vl = VirtualLocation.Instance;
+            var roots = NmRoots();
+            var used = new HashSet<GameObject>();
+            foreach (var e in all)
+            {
+                var go = NmObjOf(e, roots);
+                if (go != null && !used.Add(go)) go = null;
+                objs?.Add(go);
+                if (dists == null) continue;
+                float d = e.distance;
+                if (cam != null && go != null)
+                {
+                    Vector3 p = e.kind == PlaceListManager.EntryKind.Person && go.TryGetComponent(out P2PAvatarPlacer av) ? av.Position : go.transform.position;
+                    Vector3 me = cam.transform.position;
+                    float dx = p.x - me.x, dz = p.z - me.z;
+                    d = Mathf.Sqrt(dx * dx + dz * dz);
+                }
+                else if (vl != null && (e.lat != 0f || e.lon != 0f)) d = (float)GeoHere.Meters(vl.Latitude, vl.Longitude, e.lat, e.lon);
+                dists.Add(d);
+            }
+        }
+
+        // 매니저가 띄운 것의 Target → 뿌리 (우팡 · 공공데이터 · 공공교통 · 가게)
+        private static Dictionary<Target, GameObject> NmRoots()
+        {
+            var r = new Dictionary<Target, GameObject>();
+            void Add<TKey>(Dictionary<TKey, GameObject> d)
+            {
+                if (d == null) return;
+                foreach (var go in d.Values)
+                {
+                    if (go == null || !go.activeInHierarchy) continue;
+                    var t = go.GetComponentInChildren<Target>(true);
+                    if (t != null) r[t] = go;
+                }
+            }
+            Add(UnityEngine.Object.FindAnyObjectByType<DataManager>()?.GetSpawnedObjects());
+            Add(UnityEngine.Object.FindAnyObjectByType<TourAPIManager>()?.GetSpawnedObjects());
+            Add(UnityEngine.Object.FindAnyObjectByType<SubwayManager>()?.GetSpawnedObjects());
+            Add(UnityEngine.Object.FindAnyObjectByType<TrainStationManager>()?.GetSpawnedObjects());
+            Add(UnityEngine.Object.FindAnyObjectByType<TerminalManager>()?.GetSpawnedObjects());
+            Add(UnityEngine.Object.FindAnyObjectByType<StoreManager>()?.GetSpawnedObjects());
+            return r;
+        }
+
+        // 목록 줄의 AR 물체 — 보물찾기는 상자, 사람은 아바타(앱을 꺼 둔 지도 친구는 빼고), 장소는 아이디 + 이름 → 아이디 → 이름(아이디 없는 공공교통만)
+        private static GameObject NmObjOf(PlaceListManager.ListEntry e, Dictionary<Target, GameObject> roots)
+        {
+            if (e.kind == PlaceListManager.EntryKind.Hunt)
+                return R0926HuntTreasure.SpawnedObjects.TryGetValue("hunt_" + e.huntId, out var chest) && chest != null && chest.activeInHierarchy ? chest : null;
+            if (e.kind == PlaceListManager.EntryKind.Person)
+            {
+                var p2p = P2PManager.Instance;
+                if (p2p == null || string.IsNullOrEmpty(e.id) || p2p.IsStale(e.id)) return null;
+                var avatars = p2p.GetActiveAvatars();
+                return avatars != null && avatars.TryGetValue(e.id, out var av) && av != null && av.activeInHierarchy ? av : null;
+            }
+            if (e.target != null && roots.TryGetValue(e.target, out var root) && NmSameName(e.target, e.name)
+                && (string.IsNullOrEmpty(e.target.placeId) || e.target.placeId == e.id)) return root;
+            GameObject idOnly = null, nameOnly = null;
+            foreach (var kv in roots)
+            {
+                var t = kv.Key;
+                if (t == null) continue;
+                bool nameOk = NmSameName(t, e.name);
+                if (!string.IsNullOrEmpty(e.id) && t.placeId == e.id)
+                {
+                    if (nameOk) return kv.Value;
+                    if (idOnly == null) idOnly = kv.Value;
+                }
+                else if (nameOk && nameOnly == null && string.IsNullOrEmpty(t.placeId)) nameOnly = kv.Value;
+            }
+            return idOnly != null ? idOnly : nameOnly;
+        }
+
+        private static bool NmSameName(Target t, string name)
+        {
+            string p = t.PlaceName;
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(p)) return false;
+            return p == name || name.Length == p.Length + 1 && name[0] == '@' && string.CompareOrdinal(name, 1, p, 0, p.Length) == 0;
         }
 
         // 목록에 n곳이 들 때까지 — 목록 창이 닫혀 있으면 줄이 묵어 있어 1초마다 다시 만든다
@@ -1403,7 +1556,7 @@ namespace Redesign0926
             float next = 0f;
             Wait(() =>
             {
-                if (NmListPicks().Count >= n) return true;
+                if (NmListAll().Count >= n) return true;
                 if (Time.unscaledTime >= next)
                 {
                     next = Time.unscaledTime + 1f;

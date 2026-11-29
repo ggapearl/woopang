@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// 근처 카드 — 같은 카드 · 같은 디자인으로 두 가지 (11-15 대표님 (C) · 11-18 J/M1):
 ///  ① 「발견한 장소」 — 걸어서 4m 안에 들어온 오브젝트 하나만. AR 화면이 뜨고 10초 뒤부터 · 설정 없음(늘 켜짐).
 ///     닫으면(× · 아래로 밀기) 앱을 끌 때까지 그 장소는 다시 안 뜬다. 한 번 뜨면 5초는 4m 밖이어도 머물고, 그 뒤엔 4.6m 안에 있는 동안.
-///  ② 「근처 장소」 — 목록(필터 · 분류 반영) 가까운 순 10곳, 한 번 뜨면 그 10곳 고정. 앱을 껐다 켤 때 2초 뒤 한 번
+///  ② 「근처 장소」 — 목록(필터 · 분류 반영) 가까운 순 10곳(카드 위 거리 — AR 자리 · 지금 위치로 잰 순서 · 11-29), 한 번 뜨면 그 10곳 고정. 앱을 껐다 켤 때 2초 뒤 한 번
 ///     (설정 「앱 시작 시 근처 장소 보기」 · 백그라운드에서 돌아올 땐 안 뜸 · 첫 설치는 사용가이드가 끝나고 1초 뒤 — 11-26 26번 ShowAfterGuide), 그리고 AR 화면을 아래→위로 밀면 언제든
 ///     (하늘 오브젝트가 떠 있을 때 · 오브젝트를 만지며 민 손가락 · 창 위에서 민 것은 빼고).
 ///     반대로 위→아래로 밀면 하늘 판을 화면 위쪽에 고정해 편다 — 휴대폰을 하늘로 들지 않아도 (11-24 대표님 「상단에서 아래로 스와이프하면 바로 하늘보기 발생하도록」 · R0926SkyWeather.ShowAtTop).
@@ -88,7 +88,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
         public float size, goalSize, offSince = -1f;
         // 「근처 장소」
         public bool listed, solid;
-        public int rank;
+        public int rank, order;              // order — 목록에서의 차례 (같은 물체를 두 줄이 가리키면 앞선 줄이 갖는다 · BindAll)
         public PlaceListManager.ListEntry entry;
         public float mix;                    // 0 = 3D · 1 = 사진
         public string photoKey;              // 주소 · "res:" 앱 그림 · "" 없음 · null 아직 모름 (상세를 받는 중)
@@ -110,8 +110,12 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
     }
 
     private struct Near { public GameObject obj; public Kind kind; public float dist; public string key; }
+    private struct Pick { public int order; public float dist; }   // 「근처 장소」를 고를 때 — 줄마다 카드에 보일 거리 (RankPicks)
 
     private static readonly System.Comparison<Near> NearOrder = (a, b) => a.dist.CompareTo(b.dist);
+    private static readonly System.Comparison<Pick> PickOrder = (a, b) => a.dist != b.dist ? a.dist.CompareTo(b.dist) : a.order.CompareTo(b.order);   // 같은 거리면 목록 순서
+    private static readonly System.Comparison<Item> NearFirst = (a, b) => a.dist != b.dist ? a.dist.CompareTo(b.dist) : a.order.CompareTo(b.order);
+    private static readonly System.Comparison<Item> ListOrder = (a, b) => a.order.CompareTo(b.order);
 
     private static readonly HashSet<string> closedFound = new HashSet<string>();   // 「발견한 장소」에서 닫은 것 — 앱을 끌 때까지 다시 안 띄운다
     private static bool startShown;                                                // 이번 실행의 시작 「근처 장소」를 띄웠다 (또는 건너뛰었다)
@@ -165,6 +169,10 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
     private readonly Dictionary<GameObject, Target> targetOf = new Dictionary<GameObject, Target>();
     private readonly HashSet<GameObject> bound = new HashSet<GameObject>();
     private readonly List<PlaceListManager.ListEntry> picks = new List<PlaceListManager.ListEntry>();
+    private readonly List<Pick> ranked = new List<Pick>();
+    private readonly List<Item> byList = new List<Item>();           // 짝짓는 차례 — 칸은 가까운 순이라 목록 순서로 따로 돈다 (BindAll)
+    private readonly HashSet<string> onAR = new HashSet<string>();   // 지금 AR 에 떠 있는 것의 아이디 · 이름 — 짝이 될 수 없는 줄은 FindObj 를 건너뛴다 (RankPicks)
+    private readonly Item probe = new Item { listed = true };        // RankPicks 가 줄 하나씩 FindObj 에 넘길 때
     private float nextMap;
 
     // 사진 · 우팡 장소 상세
@@ -458,7 +466,6 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
             picks.Clear();
             picks.AddRange(sorted);
         }
-        if (picks.Count > NearbyCount) picks.RemoveRange(NearbyCount, picks.Count - NearbyCount);
 
         FreePhotos();
         items.Clear();
@@ -467,24 +474,37 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
         closing = sliding = pulling = false;
         pull = pullV = 0f;
         tapItem = null;
-        for (int i = 0; i < picks.Count; i++)
+        // 가까운 순은 카드 위 거리(NowDist)로 다시 잰 뒤 10곳을 자른다 — 목록 거리는 휴대폰 GPS 라 AR 자리 · VPS 와 수십 m 어긋나
+        // 14m 앞의 곳이 「가까운 순 10번째」로 뜨는 등 순서가 뒤섞였다 (11-29 대표님 「가까운 거리가 먼저 발생하지 않고 막 랜덤으로」)
+        var main = Camera.main;
+        Vector3 me = main != null ? main.transform.position : Vector3.zero;
+        bool gps = Here(out double la, out double lo);
+        RankPicks(main != null, me, gps, la, lo);
+        int count = Mathf.Min(NearbyCount, ranked.Count);
+        for (int k = 0; k < count; k++)
         {
+            int i = ranked[k].order;
             var e = picks[i];
-            bool person = e.kind == PlaceListManager.EntryKind.Person;
             var it = new Item
             {
-                kind = person ? Kind.Person : e.kind == PlaceListManager.EntryKind.Hunt ? Kind.Hunt : Kind.Place,
+                kind = KindOf(e),
                 entry = e,
                 listed = true,
-                rank = i + 1,
+                order = i,
                 since = now,
-                dist = e.distance,
+                dist = ranked[k].dist,
                 name = string.IsNullOrEmpty(e.name) ? null : e.name.StartsWith("@") ? e.name.Substring(1) : e.name,
                 ring = ProfileManager.OutlineColor(e.data is NearbyUserData u ? u.visibility_mode : null),
             };
             items.Add(it);
         }
+        ranked.Clear();
+        picks.Clear();
         BindAll();
+        // 짝지은 그대로 한 번 더 재서 세운다 — 번호(가까운 순 N번째) · 점 · 거리가 뜨는 순간 서로 맞게. 뜬 뒤엔 10곳 · 순서 그대로 (거리만 0.25초마다)
+        foreach (var it in items) it.dist = NowDist(it.kind, it.entry, main != null ? it.obj : null, me, gps, la, lo, it.dist);
+        items.Sort(NearFirst);
+        for (int k = 0; k < items.Count; k++) items[k].rank = k + 1;
         nextMap = now + RemapEvery;
         foreach (var it in items)
         {
@@ -566,18 +586,24 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
         foreach (var it in items)
         {
             if (!closing) it.solid = Solid(it);
-            if (Live(it) && Anchored(it.obj)) it.dist = Flat(At(it.obj, it.kind), me, out _);
-            else
-            {
-                if (!asked) { asked = true; gps = Here(out la, out lo); }
-                var e = it.entry;
-                if (gps && (e.lat != 0f || e.lon != 0f)) it.dist = (float)GeoHere.Meters(la, lo, e.lat, e.lon);
-            }
+            if (!asked && !OnAR(it.obj)) { asked = true; gps = Here(out la, out lo); }
+            it.dist = NowDist(it.kind, it.entry, it.obj, me, gps, la, lo, it.dist);
             if (it.photoKey == null) it.photoKey = PhotoKeyFor(it.entry);
         }
         PumpDetails();
         PumpPhotos(now);
     }
+
+    // 카드 위 거리 — AR 에 떠 있고 앵커가 있으면 그 물체까지(카메라와 수평), 아니면 지금 위치(VPS → 휴대폰 위치)에서 줄의 좌표까지, 둘 다 없으면 그대로(was).
+    // 고를 때(OpenNearby · RankPicks)와 떠 있는 동안(TickNearby) 같은 셈 — 뜨는 순간 「가까운 순 N번째」와 카드 위 거리가 맞는다 (뜬 뒤 걸으면 거리만 바뀐다)
+    private static float NowDist(Kind kind, PlaceListManager.ListEntry e, GameObject go, Vector3 me, bool gps, double la, double lo, float was)
+    {
+        if (OnAR(go)) return Flat(At(go, kind), me, out _);
+        if (gps && (e.lat != 0f || e.lon != 0f)) return (float)GeoHere.Meters(la, lo, e.lat, e.lon);
+        return was;
+    }
+
+    private static bool OnAR(GameObject go) => go != null && go.activeInHierarchy && Anchored(go);
 
     private static bool Here(out double lat, out double lon)
     {
@@ -722,18 +748,60 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
         }
     }
 
-    // 같은 물체는 한 칸에만
+    // 같은 물체는 한 칸에만 — 두 줄이 같은 물체를 가리키면 목록에서 앞선 줄이 갖는다 (칸은 가까운 순이라 목록 순서로 따로 돈다 · RankPicks 와 같은 차례)
     private void BindAll()
     {
         MapTargets();
         bound.Clear();
-        foreach (var it in items)
+        byList.Clear();
+        byList.AddRange(items);
+        byList.Sort(ListOrder);
+        foreach (var it in byList)
         {
             var go = FindObj(it);
             if (go != null && !bound.Add(go)) go = null;
             Bind(it, go);
         }
+        byList.Clear();
     }
+
+    // 「근처 장소」 후보(picks — 목록 순서) 전부를 카드에 보일 거리로 재어 가까운 순으로 (ranked). 짝짓기는 BindAll 과 같다 —
+    // 목록에서 앞선 줄부터 FindObj · 같은 물체는 한 줄에만. AR 에 아이디 · 이름이 같은 것이 없는 줄은 사진 자리라 FindObj 없이 지금 위치로 잰다
+    private void RankPicks(bool cam, Vector3 me, bool gps, double la, double lo)
+    {
+        ranked.Clear();
+        MapTargets();
+        onAR.Clear();
+        foreach (var t in rootOf.Keys)
+        {
+            if (t == null) continue;
+            if (!string.IsNullOrEmpty(t.placeId)) onAR.Add(t.placeId);
+            string p = t.PlaceName;
+            if (!string.IsNullOrEmpty(p)) onAR.Add(p);
+        }
+        bound.Clear();
+        for (int i = 0; i < picks.Count; i++)
+        {
+            var e = picks[i];
+            probe.kind = KindOf(e);
+            probe.entry = e;
+            var go = probe.kind != Kind.Place || MaybeOnAR(e) ? FindObj(probe) : null;
+            if (go != null && !bound.Add(go)) go = null;
+            ranked.Add(new Pick { order = i, dist = NowDist(probe.kind, e, cam ? go : null, me, gps, la, lo, e.distance) });
+        }
+        ranked.Sort(PickOrder);
+        probe.entry = default;
+        bound.Clear();
+        onAR.Clear();
+    }
+
+    // FindObj 가 짝을 찾을 수 있는 줄인가 — 아이디나 이름(사람 '@이름' 은 '@' 뺀 것)이 같은 것이 AR 에 떠 있어야 한다 (FindObj · SameName 의 조건)
+    private bool MaybeOnAR(PlaceListManager.ListEntry e)
+        => !string.IsNullOrEmpty(e.id) && onAR.Contains(e.id)
+        || !string.IsNullOrEmpty(e.name) && (onAR.Contains(e.name) || e.name[0] == '@' && onAR.Contains(e.name.Substring(1)));
+
+    private static Kind KindOf(PlaceListManager.ListEntry e)
+        => e.kind == PlaceListManager.EntryKind.Person ? Kind.Person : e.kind == PlaceListManager.EntryKind.Hunt ? Kind.Hunt : Kind.Place;
 
     private GameObject FindObj(Item it)
     {
@@ -1971,6 +2039,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
     public bool EditorClosedFound(GameObject go) { string k = KeyOf(go); return k != null && closedFound.Contains(k); }
     public void EditorForget() { closedFound.Clear(); dismissed.Clear(); }
     public int EditorRank(int k) => k >= 0 && k < items.Count ? items[k].rank : 0;
+    public float EditorDist(int k) => k >= 0 && k < items.Count ? items[k].dist : -1f;
     public string EditorEntryId(int k) => k >= 0 && k < items.Count && items[k].listed ? items[k].entry.id : null;
     public object EditorEntryData(int k) => k >= 0 && k < items.Count && items[k].listed ? items[k].entry.data : null;
     public bool EditorPhoto(int k) => k >= 0 && k < items.Count && items[k].listed && items[k].mix > 0.5f;
