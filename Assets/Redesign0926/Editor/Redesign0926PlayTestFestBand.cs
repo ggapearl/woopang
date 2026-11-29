@@ -150,6 +150,17 @@ namespace Redesign0926
             }, "맨 위 축제 줄 바탕 = 축제 칩 색 (FF6B57) · 보호소 줄처럼 투명도 없이 (11-29) · 물방울 창 스킨이 옅게 하지 않음");
             Check(() =>
             {
+                var chip = Chip("FestivalToggle")?.GetComponent<R0926FilterChip>();
+                const BindingFlags NPI = BindingFlags.NonPublic | BindingFlags.Instance;
+                var body = chip != null ? typeof(R0926FilterChip).GetField("body", NPI)?.GetValue(chip) as Image : null;
+                var label = chip != null ? typeof(R0926FilterChip).GetField("label", NPI)?.GetValue(chip) as Text : null;
+                var b = bandOf(topRow());
+                log.Add($"  켜진 축제 칩 바탕 {(body != null ? hex(body.color) : "-")} · 글자 {(label != null ? hex(label.color) : "-")} · 줄 바탕 {(b != null ? hex(b.color) : "-")}");
+                return chip != null && body != null && label != null && b != null && body.color.a > 0.999f && same(body.color, b.color, 0.01f)
+                       && same(label.color, Color.white, 0.01f) && chip.GetComponent<R0926SkinIgnore>() != null && body.GetComponent<R0926WindowFill>() == null;
+            }, "켜진 축제 칩 = 맨 위 축제 줄과 같은 꽉 찬 FF6B57 · 흰 글자 · 물방울 창 스킨에서 뺌 (11-29 — 애견동반 칩 · 보호소 줄처럼)");
+            Check(() =>
+            {
                 var name = topRow()?.Find("Name")?.GetComponent<Text>();
                 var dist = topRow()?.Find("Dist")?.GetComponent<Text>();
                 var b = bandOf(topRow());

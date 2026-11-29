@@ -12,6 +12,8 @@ using Newtonsoft.Json;
 ///  · 띄우기는 FilterManager 중앙 배분(IPlaceCacheProvider) · 사진이 있으면 다 받은 뒤에(PlaceSpawnGate, 11-19 P1) · 없으면 분류 스티커(Resources/PublicIcons)
 ///  · 걸으면서 25m 마다 다시 묻는다 (배분의 1km 다시 받기로는 50m 반경을 따라가지 못한다) · 차로 달리는 중(25km/h 넘음)엔 묻지 않는다
 ///  · 서버에 아직 길이 없거나(404) 자료를 받기 전(not_ready)이면 30분 쉬었다 다시 묻는다
+///  · 「숙소」를 고른 동안만 숙박업(호텔 · 모텔 · 펜션 · 캠핑)을 넓게(10km · 100곳) 따로 받는다 — 벗어나면 버린다
+///    (11-29 대표님 「숙소」 — 관광공사 숙박이 근처에 없는 곳이 많다 · /api/stores/stay)
 /// </summary>
 public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadTime
 {
@@ -42,6 +44,16 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
             return ApiConfig.STORES_NEAR;
         }
     }
+    private static string StayUrl
+    {
+        get
+        {
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(EditorBase)) return EditorBase.TrimEnd('/') + "/api/stores/stay";
+#endif
+            return ApiConfig.STORES_STAY;
+        }
+    }
 
     public GameObject samplePrefab;
     [SerializeField] private GameObject indicatorOnlyPrefab;
@@ -60,6 +72,16 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
     [Tooltip("서버에 가게 자료가 아직 없을 때(404 · not_ready) 쉬는 시간 (초)")]
     [SerializeField] private float dormantSeconds = 1800f;
     [SerializeField] private int poolSize = 8;
+
+    [Header("숙소 — 「숙소」를 고른 동안만")]
+    [Tooltip("이 반경(m) 안의 숙박업을 받는다 — 서버 허용 500~20000")]
+    [SerializeField] private int stayRadius = 10000;
+    [Tooltip("한 번에 받는 숙박업 수 (가까운 순) — 서버 허용 1~150")]
+    [SerializeField] private int stayLimit = 100;
+    [Tooltip("마지막으로 받은 자리에서 이만큼(m) 움직이면 다시 묻는다")]
+    [SerializeField] private float stayRefetchMeters = 1000f;
+    [Tooltip("같은 자리여도 이만큼(초) 지나면 다시 묻는다")]
+    [SerializeField] private float stayRefreshSeconds = 1800f;
 
     private readonly Dictionary<string, GameObject> spawnedObjects = new Dictionary<string, GameObject>();
     private readonly Dictionary<string, StoreData> placeDataMap = new Dictionary<string, StoreData>();
@@ -82,6 +104,13 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
     private int fails;
     private bool parseErrorLogged;
     private FilterManager fm;
+
+    private List<StoreData> nearItems;   // 가까운 가게 (반경 50m)
+    private List<StoreData> stayItems;   // 「숙소」를 고른 동안 받은 숙박업 (10km) — 고르지 않으면 null
+    private bool stayFetching, stayHasPos;
+    private double stayLat, stayLon;
+    private float stayAt = -999f, stayBackoffUntil;
+    private int stayFails, stayGen;
 
     private readonly Queue<string> photoReadyQueue = new Queue<string>();
     private Coroutine photoReadyLoop;
@@ -117,6 +146,7 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
     private void OnDisable()
     {
         fetching = false;        // 꺼지면 받던 코루틴이 멈춘다 — 다시 켜지면 새로 묻게
+        stayFetching = false;
         photoReadyLoop = null;   // 다음 준비 완료 때 다시 시작하게
     }
 
@@ -161,7 +191,9 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
         while (true)
         {
             yield return wait;
-            if (!isCacheReady || fetching || BootOverlay.Showing) continue;
+            if (BootOverlay.Showing) continue;
+            StayTick(true);
+            if (!isCacheReady || fetching) continue;
             float now = Time.realtimeSinceStartup;
             if (now < dormantUntil || now < backoffUntil) continue;
             if (!TryHere(out double lat, out double lon)) continue;
@@ -233,44 +265,165 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
 
     private void Adopt(List<StoreData> items, double lat, double lon)
     {
-        bool wasReady = isCacheReady;
         hasFetchPos = true;
         fetchLat = lat;
         fetchLon = lon;
+        nearItems = items;
+        Rebuild(true, true);
+    }
+
+    // ── 숙소 (「숙소」를 고른 동안만 넓게 — 11-29) ──
+
+    private bool WantsStays => currentFilters != null
+        && currentFilters.TryGetValue("categoryFilter", out bool categoryActive) && categoryActive
+        && !(currentFilters.TryGetValue("petFriendlyOnly", out bool petOnly) && petOnly)
+        && FilterManager.ActiveCategoryNow == "stay";
+
+    /// <summary>「숙소」면 멀리 움직였거나 오래됐을 때 다시 묻고, 벗어났으면 받은 숙박업을 버린다</summary>
+    private void StayTick(bool reallocate)
+    {
+        if (!WantsStays)
+        {
+            if (stayItems == null && !stayFetching) return;
+            stayGen++;   // 보내 둔 물음의 답은 버린다
+            stayFetching = false;
+            stayItems = null;
+            stayHasPos = false;
+            Rebuild(false, reallocate);
+            return;
+        }
+        if (stayFetching || !isActiveAndEnabled) return;
+        float now = Time.realtimeSinceStartup;
+        if (now < stayBackoffUntil || !TryHere(out double lat, out double lon)) return;
+        if (stayHasPos && now - stayAt < stayRefreshSeconds && GeoHere.Meters(stayLat, stayLon, lat, lon) < stayRefetchMeters) return;
+        StartCoroutine(FetchStays(lat, lon));
+    }
+
+    private IEnumerator FetchStays(double lat, double lon)
+    {
+        stayFetching = true;
+        int gen = stayGen;
+        stayAt = Time.realtimeSinceStartup;
+        string url = StayUrl
+            + "?lat=" + lat.ToString("F6", CultureInfo.InvariantCulture)
+            + "&lon=" + lon.ToString("F6", CultureInfo.InvariantCulture)
+            + "&radius=" + stayRadius.ToString(CultureInfo.InvariantCulture)
+            + "&limit=" + stayLimit.ToString(CultureInfo.InvariantCulture);
+        using (UnityWebRequest req = UnityWebRequest.Get(url))
+        {
+            req.timeout = 10;
+            yield return req.SendWebRequest();
+            if (this == null || gen != stayGen) yield break;   // 그새 「숙소」를 벗어났다
+            stayFetching = false;
+            float now = Time.realtimeSinceStartup;
+
+            if (req.result != UnityWebRequest.Result.Success && req.responseCode != 404)
+            {
+                stayBackoffUntil = now + (req.responseCode == 429 ? 60f : StayFailWait());   // 너무 자주 물었다 · 끊김 · 서버 오류
+                yield break;
+            }
+            StoresResponse res = null;
+            if (req.result == UnityWebRequest.Result.Success)
+            {
+                try { res = JsonConvert.DeserializeObject<StoresResponse>(req.downloadHandler.text); }
+                catch (System.Exception ex)
+                {
+                    if (!parseErrorLogged) { parseErrorLogged = true; Debug.LogError($"[StoreManager] 숙박업 목록을 읽지 못함: {ex.Message}"); }
+                }
+            }
+            if (res == null || res.status == "not_ready") { stayBackoffUntil = now + dormantSeconds; yield break; }   // 서버에 아직 숙소 길(404) · 자료가 없다 — 30분 쉰다
+            if (!res.ok) { stayBackoffUntil = now + StayFailWait(); yield break; }
+            stayFails = 0;
+            stayHasPos = true;
+            stayLat = lat;
+            stayLon = lon;
+            stayItems = res.items ?? new List<StoreData>();
+            Rebuild(true, true);
+        }
+    }
+
+    private float StayFailWait() => Mathf.Min(120f, 8f * Mathf.Pow(2f, Mathf.Min(++stayFails, 4)));
+
+    /// <summary>
+    /// 가까운 가게 ∪ 숙박업 — 같은 번호는 한 번만 (가까운 가게 쪽이 먼저).
+    /// 관광공사 숙박과 같은 곳(이름이 같고 150m 안)은 관광공사 쪽만 둔다 (사진 · 소개가 있다)
+    /// </summary>
+    private void Rebuild(bool markReady, bool reallocate)
+    {
+        bool wasReady = isCacheReady;
         lightCache.Clear();
         var keep = new HashSet<string>();
-        if (items != null)
-        {
-            foreach (var s in items)
-            {
-                if (s == null || string.IsNullOrEmpty(s.id) || (s.lat == 0 && s.lon == 0) || !keep.Add(s.id)) continue;
-                if (!Known(s.category)) s.category = "shop";
-                placeDataMap[s.id] = s;
-                lightCache.Add(new CachedPlaceData
-                {
-                    uniqueId = Prefix + s.id,
-                    rawId = s.id,
-                    displayName = s.name ?? "",
-                    latitude = s.lat,
-                    longitude = s.lon,
-                    altitude = 0,
-                    category = s.category,
-                    sourceManager = "Store",
-                    modelType = "cube",
-                    petFriendly = false,   // 가게 자료엔 애견동반이 없다 — 애견동반을 켜면 숨는다 (FilterManager.PetAllowed)
-                    filterKey = KeyName
-                });
-                if (lightCache.Count >= MaxCacheSize) break;
-            }
-        }
+        Take(nearItems, keep, null);
+        if (stayItems != null && stayItems.Count > 0) Take(stayItems, keep, TourStays());
         // 떠 있는 곳 정보는 배분이 거둘 때까지 둔다
         var drop = new List<string>();
         foreach (var id in placeDataMap.Keys)
             if (!keep.Contains(id) && !spawnedObjects.ContainsKey(id) && !indicatorOnlyObjects.ContainsKey(id)) drop.Add(id);
         foreach (var id in drop) placeDataMap.Remove(id);
 
-        MarkCacheReady();
-        if (wasReady && FindFm() != null) fm.TriggerReallocation();   // 처음은 CacheBecameReady 로 배분이 다시 돈다
+        if (markReady) MarkCacheReady();
+        if (reallocate && wasReady && FindFm() != null) fm.TriggerReallocation();   // 처음은 CacheBecameReady 로 배분이 다시 돈다
+    }
+
+    private void Take(List<StoreData> items, HashSet<string> keep, List<(string name, double lat, double lon)> tourStays)
+    {
+        if (items == null) return;
+        foreach (var s in items)
+        {
+            if (lightCache.Count >= MaxCacheSize) return;
+            if (s == null || string.IsNullOrEmpty(s.id) || (s.lat == 0 && s.lon == 0) || keep.Contains(s.id)) continue;
+            if (!Known(s.category)) s.category = "shop";
+            if (tourStays != null && SameAsTour(s, tourStays)) continue;
+            keep.Add(s.id);
+            placeDataMap[s.id] = s;
+            lightCache.Add(new CachedPlaceData
+            {
+                uniqueId = Prefix + s.id,
+                rawId = s.id,
+                displayName = s.name ?? "",
+                latitude = s.lat,
+                longitude = s.lon,
+                altitude = 0,
+                category = s.category,
+                sourceManager = "Store",
+                modelType = "cube",
+                petFriendly = false,   // 가게 자료엔 애견동반이 없다 — 애견동반을 켜면 숨는다 (FilterManager.PetAllowed)
+                filterKey = KeyName
+            });
+        }
+    }
+
+    // 지금 받아 둔 관광공사 숙박 (이름 비교 값 · 자리)
+    private static List<(string name, double lat, double lon)> TourStays()
+    {
+        var list = new List<(string name, double lat, double lon)>();
+        var map = TourAPIManager.Instance != null ? TourAPIManager.Instance.GetPlaceDataMap() : null;
+        if (map == null) return list;
+        foreach (var p in map.Values)
+            if (p != null && TourAPIManager.CategoryOf(p) == "stay" && (p.mapy != 0 || p.mapx != 0)) list.Add((NameKey(p.title), p.mapy, p.mapx));
+        return list;
+    }
+
+    private static bool SameAsTour(StoreData s, List<(string name, double lat, double lon)> tourStays)
+    {
+        string key = NameKey(s.name);
+        if (key.Length < 2) return false;
+        foreach (var t in tourStays)
+        {
+            if (t.name.Length < 2) continue;
+            bool same = t.name == key || (System.Math.Min(t.name.Length, key.Length) >= 3 && (t.name.Contains(key) || key.Contains(t.name)));
+            if (same && GeoHere.Meters(s.lat, s.lon, t.lat, t.lon) <= 150) return true;
+        }
+        return false;
+    }
+
+    /// <summary>이름 비교용 — 글자 · 숫자만, 소문자 (「롯데호텔 서울」 = 「롯데호텔서울」)</summary>
+    public static string NameKey(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return "";
+        var sb = new System.Text.StringBuilder(name.Length);
+        foreach (char ch in name) if (char.IsLetterOrDigit(ch)) sb.Append(char.ToLowerInvariant(ch));
+        return sb.ToString();
     }
 
     private void MarkCacheReady()
@@ -291,8 +444,20 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
         if (!fetching && isActiveAndEnabled && TryHere(out double lat, out double lon)) StartCoroutine(Fetch(lat, lon));
     }
 
+    /// <summary>시험용 — 숙박업 쉬는 시간을 풀고 다시 묻게 한다</summary>
+    public void EditorStayRefetch()
+    {
+        stayBackoffUntil = 0f;
+        stayFails = 0;
+        stayHasPos = false;
+        StayTick(true);
+    }
+
     public bool EditorDormant => Time.realtimeSinceStartup < dormantUntil;
     public bool EditorFetching => fetching;
+    public bool EditorStayFetching => stayFetching;
+    public bool EditorStayResting => Time.realtimeSinceStartup < stayBackoffUntil;
+    public int EditorStayCount => stayItems != null ? stayItems.Count : -1;
 #endif
 
     // ── 보이기 ──
@@ -400,6 +565,7 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
     {
         if (filters == null) return;
         currentFilters = new Dictionary<string, bool>(filters);
+        StayTick(false);   // 배분은 FilterManager.ApplyAllFilters 가 바로 다시 돌린다
         foreach (var kvp in spawnedObjects)
             if (kvp.Value != null) kvp.Value.SetActive(ShouldShow(CategoryOfId(kvp.Key)));
         foreach (var kvp in indicatorOnlyObjects)
@@ -619,7 +785,7 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
     // ============================================================
 
     public string FilterKey => KeyName;
-    public int MaxCacheSize => 50;
+    public int MaxCacheSize => 150;   // 가까운 가게 20 + 숙소 100 (11-29)
     public bool IsCacheReady => isCacheReady;
     public float LastLoadedAt { get; private set; } = -1f;
 
@@ -707,6 +873,7 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
 
     public void RefreshCache(float lat, float lon)
     {
+        StayTick(true);
         float now = Time.realtimeSinceStartup;
         if (now < dormantUntil)
         {
@@ -738,7 +905,7 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
     }
 }
 
-/// <summary>근처 가게 한 곳 — 서버 /api/stores/near 의 items 한 줄</summary>
+/// <summary>근처 가게 한 곳 — 서버 /api/stores/near · /api/stores/stay 의 items 한 줄</summary>
 [System.Serializable]
 public class StoreData
 {

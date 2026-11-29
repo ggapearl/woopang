@@ -203,6 +203,7 @@ namespace Redesign0926
             else if (mode == "chatmulti") PlanChatMulti();
             else if (mode == "filter3d") PlanFilter3D();
             else if (mode == "stores") PlanStores();   // 11-20 N8a 근처 가게 (가짜 가게 서버 5795)
+            else if (mode == "storestay") PlanStoreStay();   // 11-29 「숙소」 — 상가정보 숙박업을 넓게 (가짜 가게 서버 5795)
             else if (mode == "huntsample") PlanHuntSample();
             else if (mode == "dtfade") PlanDtFade();
             else if (mode == "boxscale") PlanBoxScale();

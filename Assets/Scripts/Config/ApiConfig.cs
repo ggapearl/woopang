@@ -80,6 +80,8 @@ public static class ApiConfig
 
     // 근처 가게 (소상공인시장진흥공단 상가(상권)정보 — 서버가 분기마다 받아 둔 것 · 앱은 가까운 몇 개만)
     public const string STORES_NEAR = MAIN_SERVER + "/api/stores/near";
+    // 「숙소」를 고른 동안만 — 같은 상가정보의 숙박업을 넓게(10km · 가까운 100곳) (11-29)
+    public const string STORES_STAY = MAIN_SERVER + "/api/stores/stay";
 
     // 친구 지도 깊은 확대용 지도 타일 — 서버가 지도 회사 키를 붙이고 캐시한다 (앱은 우팡 서버만 부른다)
     public const string MAP_TILES_INFO = MAIN_SERVER + "/api/map/tiles/info";
