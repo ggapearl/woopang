@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-11-29a';
+  const WEB_VERSION = '2026-11-29b';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -1116,6 +1116,8 @@
   /** action = { label, run } 이면 글 옆에 누를 수 있는 단추(예: 「되돌리기」)가 붙고, 그동안은 화면 아래쪽에 떠서 사진을 가리지 않는다 */
   function toast(text, action) {
     const el = $('#toast');
+    toastSwipe.cancel();
+    el.style.transition = el.style.transform = el.style.opacity = '';
     el.textContent = '';
     el.classList.toggle('act', !!action);
     if (action) {
@@ -1125,6 +1127,69 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('on'), action ? 6500 : 3200);
   }
+
+  /** 위에서 내려온 알림(#toast)을 위로 쓸어 올리면 닫힌다 (2026-11-29 대표님).
+      쓰는 동안은 손가락을 따라가고, 일정 거리(또는 빠른 쓸기)를 넘으면 위로 올라가며 닫히고, 아니면 제자리로 돌아온다. 자동으로 사라지는 시간·눌러서 쓰는 단추(「되돌리기」)는 그대로.
+      알림 칸은 터치를 통과시키는 게 원래 모습(아래 단추가 그대로 눌려야 한다)이라, 칸을 막지 않고 알림 위에서 시작한 손짓만 문서 전체에서 지켜본다.
+      쓸어 올리기로 정해진 뒤에만 스크롤을 막는다 — 막는 리스너는 알림 위에서 시작했을 때만 잠깐 단다. */
+  const toastSwipe = (() => {
+    const GO = 32, SLOP = 8;           // 이만큼(px) 올리면 닫는다 / 이보다 덜 움직인 건 아직 모른다
+    let g = null;                      // { x, y, el, locked, dy, vy, ly, lt }
+    const plain = el => { el.style.transition = el.style.transform = el.style.opacity = ''; };
+    function detach() {
+      document.removeEventListener('touchmove', move);
+      document.removeEventListener('touchend', end);
+      document.removeEventListener('touchcancel', end);
+    }
+    function start(ev) {
+      if (g || ev.touches.length !== 1) return;
+      const el = document.getElementById('toast');
+      if (!el || !el.classList.contains('on')) return;
+      const r = el.getBoundingClientRect(), t = ev.touches[0];
+      if (t.clientX < r.left - 6 || t.clientX > r.right + 6 || t.clientY < r.top - 10 || t.clientY > r.bottom + 10) return;
+      g = { x: t.clientX, y: t.clientY, el, locked: false, dy: 0, vy: 0, ly: t.clientY, lt: ev.timeStamp };
+      document.addEventListener('touchmove', move, { passive: false });
+      document.addEventListener('touchend', end);
+      document.addEventListener('touchcancel', end);
+    }
+    function move(ev) {
+      if (!g || !ev.touches.length) return;
+      const t = ev.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+      if (!g.locked) {
+        if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
+        if (dy >= 0 || Math.abs(dx) > Math.abs(dy)) { detach(); g = null; return; }      // 아래로·옆으로 간 손짓은 알림 것이 아니다
+        g.locked = true;
+        g.el.style.transition = 'none';
+        clearTimeout(toastTimer);
+      }
+      if (ev.cancelable) ev.preventDefault();
+      const dt = ev.timeStamp - g.lt;
+      if (dt > 0) g.vy = (t.clientY - g.ly) / dt;
+      g.ly = t.clientY; g.lt = ev.timeStamp;
+      g.dy = Math.min(0, dy);
+      g.el.style.transform = 'translate(-50%,' + g.dy + 'px)';
+      g.el.style.opacity = String(Math.max(0.35, 1 + g.dy / 110));
+    }
+    function end(ev) {
+      detach();
+      const s = g;
+      g = null;
+      if (!s || !s.locked) return;
+      const el = s.el;
+      if (ev.type !== 'touchcancel' && (s.dy <= -GO || (s.vy < -0.35 && s.dy < -14))) {
+        el.style.transition = 'opacity .2s ease-in,transform .24s ease-in';
+        el.style.transform = el.style.opacity = '';                    // 놓은 자리에서 위로 올라가며 사라진다
+        el.classList.remove('on');
+        setTimeout(() => { if (!el.classList.contains('on')) el.style.transition = ''; }, 300);
+        haptic('tap');
+      } else {
+        plain(el);                                                      // 제자리로 — 자동으로 사라지는 시간은 다시 잰다
+        toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
+      }
+    }
+    document.addEventListener('touchstart', start, { passive: true });
+    return { cancel() { if (g) { detach(); g = null; } } };
+  })();
 
   function show(e) {
     if (e && e.status === 401) { unpair(e.message, false); return; }
