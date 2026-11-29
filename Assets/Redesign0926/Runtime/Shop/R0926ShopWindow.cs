@@ -11,7 +11,8 @@ using UnityEngine.UI;
 ///  · 「단골 되기」(금색) — 사장님이 단골 선결제를 켠 가게만. 이미 단골이면 분홍 「단골 · 잔액 6.2만」 → 잔액 시트(D4)
 ///  · 「Created by WOOPANG」 줄 — 사장님 확인이 끝난 가게는 「영업 중 · 준비 약 15분」 (「사장님 확인 ✓」은 뺐다 — 11-29 대표님 「왜 필요하지?」)
 ///  · 등록한 가게(「메뉴」 알약이 뜨는 곳)는 장소 창이 사진부터 — 가게 사진 + 메뉴 대표 사진(10장까지) · 정보 글은 「메뉴」 창 맨 아래로 (사진이 없으면 지금처럼 정보 글)
-///  · ⋯ 시트 맨 위 한 줄 — 「사장님이세요? 가게 등록하기 ›」 · 「내 가게 관리 ›」 · 「등록 확인 중이에요 ›」 · 「이미 등록된 가게예요」
+///  · ⋯ 시트 맨 위 한 줄 — 「가게등록」 · 「내 가게 관리 ›」 · 「등록 확인 중이에요 ›」 · 「이미 등록된 가게예요」
+///    공공 가게(st_)는 누구에게나, 사람이 올린 장소(pl_&lt;장소번호&gt;)는 올린 사람에게만 뜬다 (11-30)
 /// 가게 요약은 서버(/api/shop/&lt;id&gt;/summary)에 묻고 60초 기억한다. 메뉴가 없는 가게(대부분)는 창이 지금 그대로다.
 /// Redesign0926 적용이 Shop0926 에 붙이고 칸을 잇는다 — 비어 있으면 이름으로 찾는다.
 /// </summary>
@@ -48,6 +49,7 @@ public class R0926ShopWindow : MonoBehaviour
     private string asking;
     private float moreBaseH = -1f, tilesBaseTop;
     private bool ownerShown;
+    private bool ownPlace;           // 지금 창의 장소를 내가 올렸다 (pl_)
     private Text menuText, prepaidText;
     private Image menuBg, prepaidBg;
 
@@ -206,6 +208,12 @@ public class R0926ShopWindow : MonoBehaviour
         var store = dt != null ? dt.InfoSource as StoreData : null;
         string id = store != null && !string.IsNullOrEmpty(store.id) ? store.id : null;
         if (store != null && id != null) places[id] = store;
+        ownPlace = false;
+        if (id == null && dt != null && DataManager.Instance != null)
+        {
+            var p = DataManager.Instance.PlaceOf(dt);   // 사람이 올린 장소 — 가게로 등록했으면 알약, 내가 올렸으면 「가게등록」 (11-30)
+            if (p != null && p.id > 0) { id = "pl_" + p.id; ownPlace = RemoveRequest.LooksMine(p); }
+        }
 
         if (id != current)
         {
@@ -407,18 +415,20 @@ public class R0926ShopWindow : MonoBehaviour
     private void Owner(string id)
     {
         if (ownerRow == null || moreSheet == null) return;
-        bool show = id != null && moreSheet.gameObject.activeInHierarchy;
+        var s = Current;
+        string claim = s != null ? s.claim : "none";
+        // 공공 가게(st_)는 누구에게나 · 사람이 올린 장소(pl_)는 올린 사람에게만 (11-30 대표님 「내가 올린 오브젝트임에도 … 없던데?」)
+        bool can = id != null && (!id.StartsWith("pl_") || ownPlace || (s != null && s.canClaim) || claim == "mine" || claim == "pending");
+        bool show = can && moreSheet.gameObject.activeInHierarchy;
         if (show)
         {
-            var s = Current;
-            string claim = s != null ? s.claim : "none";
             string text;
             switch (claim)
             {
                 case "mine": text = "내 가게 관리 ›"; break;
                 case "taken": text = "이미 등록된 가게예요 — 내 가게가 맞다면 문의"; break;
                 case "pending": text = "등록 확인 중이에요 ›"; break;
-                default: text = "사장님이세요? 가게 등록하기 ›"; break;
+                default: text = "가게등록"; break;
             }
             if (ownerText != null && ownerText.text != text)
             {

@@ -11,7 +11,7 @@ namespace Redesign0926
     ///    모양(R0926ShopStyle) · 화면 쌓기(Sheet) · 주문 지켜보기(Orders) · 들어오는 길(Links) · 가게 창 버튼(Window) · 진동벨 소리
     ///  · OrderPill0926 — 노치 아래 한 줄(하늘 칩 자리)에 진행 중인 주문 「A-17 만드는 중 ›」 — 떠 있는 동안 하늘 칩은 비켜 준다
     ///  · ShopPills0926 — 가게 창 만든 사람 줄 아래 「메뉴 · 주문」 · 「단골 되기」
-    ///  · OwnerRow0926 — 가게 창 ⋯ 시트 맨 위 「사장님이세요? 가게 등록하기 ›」
+    ///  · OwnerRow0926 — 가게 창 ⋯ 시트 맨 위 「가게등록」
     ///  · ShopRow0926 — 내 프로필 카드 「단골 가게 3곳 · 크레딧 …」 (카드 배치 항목 — 보물찾기 칸 앞)
     /// 화면(메뉴판 · 장바구니 · 결제 …)은 코드가 그 자리에서 만든다 (R0926ShopUI). 크기 · 색은 R0926ShopStyle Inspector.
     /// 창 스킨(ApplyWindowSkin) 뒤 · 시작 패널 닫기 앞에 돈다 — 프로필 카드 배치(ApplyHuntProfile)가 항목을 다 깐 뒤.
@@ -219,7 +219,7 @@ namespace Redesign0926
             Stretch(RT(label));
             RT(label).offsetMin = new Vector2(40, 0);
             RT(label).offsetMax = new Vector2(-40, 0);
-            var t = Txt(label, "사장님이세요? 가게 등록하기 ›", 44, style.gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var t = Txt(label, "가게등록", 44, style.gold, TextAnchor.MiddleCenter, FontStyle.Bold);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             row.SetActive(false);

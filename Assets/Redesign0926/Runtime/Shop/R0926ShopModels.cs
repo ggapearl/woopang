@@ -13,6 +13,8 @@ public class R0926ShopSummary
 {
     public string id, name, state, byline, hours, nextOpen, closedNote, claim, regularLabel;
     public bool verified, menuButton, prepaidButton, orderOpen, prepaidOpen, owner, regular;
+    /// <summary>내가 가게로 등록할 수 있다 — 사람이 올린 장소(pl_)는 올린 사람만 (서버가 판단)</summary>
+    public bool canClaim;
     public bool gateMenu, gateOrder, gateTable, gatePrepaid, gateOwner;
     public int prepMin, menuVer, menuCount, regularCoupons;
     public long regularBalance;
@@ -58,6 +60,7 @@ public class R0926ShopSummary
             regularLabel = reg ? R0926ShopApi.Str(r["label"]) : "",
             claim = R0926ShopApi.Obj(me) ? R0926ShopApi.Str(me["claim"]) : "none",
             owner = R0926ShopApi.Obj(me) && me["owner"].AsBool,
+            canClaim = R0926ShopApi.Obj(me) && me["can_claim"].AsBool,
             at = Time.realtimeSinceStartup,
         };
         if (R0926ShopApi.Obj(s)) sum.photos.AddRange(R0926ShopApi.Strings(s["photos"]));

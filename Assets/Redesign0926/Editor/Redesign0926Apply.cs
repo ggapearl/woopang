@@ -801,7 +801,8 @@ namespace Redesign0926
             var fc = Ensure<R0926FilterChip>(chip);
             // 애견동반은 물방울 모드에서도 꽉 찬 진한 노랑 — 창 바탕 맞춤(버튼 바탕 .4)에서 뺀다 (11-26 대표님 「짠한 노란색으로 기존에 발생하던 것처럼」)
             // 축제도 켜면 맨 위 축제 줄과 같은 꽉 찬 색 (11-29 — 보호소 줄 · 애견동반 칩처럼)
-            if (def.kind == R0926FilterChip.Kind.Pet || chip.name == "FestivalToggle") Ensure<R0926SkinIgnore>(chip);
+            // 분류 칩(「전체」)도 — 흰 바탕이 흰 .2 로 비치면 어두운 글자가 안 보인다 (11-30)
+            if (def.kind == R0926FilterChip.Kind.Pet || def.kind == R0926FilterChip.Kind.Category || chip.name == "FestivalToggle") Ensure<R0926SkinIgnore>(chip);
             var so = new SerializedObject(fc);
             so.FindProperty("kind").enumValueIndex = (int)def.kind;
             ColorUtility.TryParseHtmlString(def.hex, out var col);

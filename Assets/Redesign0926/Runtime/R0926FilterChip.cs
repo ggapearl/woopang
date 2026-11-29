@@ -95,6 +95,12 @@ public class R0926FilterChip : MonoBehaviour, IPointerDownHandler, IPointerUpHan
         menu = GetComponent<R0926CategoryMenu>();
         if (label != null) baseFont = label.fontSize;
         if (dot != null) { dotSprite = dot.sprite; dotSize = dot.rectTransform.sizeDelta; }
+        // 분류 칩(「전체」)은 물방울 창에서도 꽉 찬 흰 바탕 — 창 바탕 맞춤이 흰 .2 로 비춰 글자가 안 보였다 (11-30 대표님)
+        if (kind == Kind.Category && GetComponent<R0926SkinIgnore>() == null)
+        {
+            gameObject.AddComponent<R0926SkinIgnore>();
+            foreach (var f in GetComponentsInChildren<R0926WindowFill>(true)) Destroy(f);
+        }
     }
 
     public void OnPointerDown(PointerEventData e)
@@ -156,7 +162,8 @@ public class R0926FilterChip : MonoBehaviour, IPointerDownHandler, IPointerUpHan
         bool filled = st == 1 && dim >= 1f && (solid || solidOn || c.r > 0.85f && c.g > 0.85f && c.b > 0.85f);
         bool ink = filled && !solidOn;   // 밝은 바탕엔 어두운 글자·점
 
-        body.color = filled ? new Color(c.r, c.g, c.b, solidOn ? 1f : 0.94f)
+        body.color = filled && kind == Kind.Category ? Color.white   // 「전체」 = 꽉 찬 흰색 (11-30)
+                   : filled ? new Color(c.r, c.g, c.b, solidOn ? 1f : 0.94f)
                    : st == 1 ? new Color(c.r, c.g, c.b, 0.26f * dim)
                    : new Color(1f, 1f, 1f, 0.035f * dim);
         label.color = ink ? InkOnWhite : filled ? Color.white

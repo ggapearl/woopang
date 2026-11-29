@@ -7,7 +7,7 @@ namespace Redesign0926
     public static partial class Redesign0926PlayTest
     {
         // 11-29 우팡 다음(가게 · 단골 선결제) 앱 화면 — documents/woopang_next_flow.html
-        //  · 가게 창 위 알약: 「메뉴 · 주문」(보라) · 「단골 되기」(금색) · 사장님 확인 줄 / 준비중 가게(503)는 알약 없음 · ⋯ 시트 맨 위 「사장님이세요? 가게 등록하기 ›」
+        //  · 가게 창 위 알약: 「메뉴 · 주문」(보라) · 「단골 되기」(금색) · 사장님 확인 줄 / 준비중 가게(503)는 알약 없음 · ⋯ 시트 맨 위 「가게등록」
         //  · 단골 선결제: D1 소개 → D2 고르기(넘는 상품은 흐리게 + 남은 한도) → D3 확인 네 줄(다 눌러야 결제) → 결제 화면(앱 안 브라우저 · 열지 않음) →
         //    결제창에서 돌아옴(woopang://pay?prepaid=) → 서버에 다시 물어 「단골이 됐어요」 → 내 크레딧(D6) · 쿠폰 쓰기 · 돌려받기 → 「가게 창 열기」 → 분홍 알약 → 잔액 시트(D4)
         //  · 주문 알약(만드는 중) → 준비 완료 → 진동벨 → 「받았어요」 → 알약 사라짐
@@ -87,6 +87,13 @@ namespace Redesign0926
                 + ",\"items\":[{\"name\":\"아메리카노\",\"qty\":2},{\"name\":\"크루아상\",\"qty\":1}],\"pay_amount\":12600,\"calls\":0,"
                 + "\"ready_eta\":\"" + Iso(System.DateTime.Now.AddMinutes(12)) + "\",\"ready_at\":\"" + (status == "ready" ? Iso(System.DateTime.Now) : "") + "\"}";
 
+            // 사람이 올린 장소(pl_<장소번호>) — 등록 전이라 알약 없음 · can_claim 은 서버가 「올린 사람인가」로 정한다 (11-30)
+            const string PlMine = "pl_990001", PlOther = "pl_990002";
+            string PlSummary(string id, bool canClaim) => "{\"ok\":true,\"shop\":{\"id\":\"" + id + "\",\"name\":\"시험 장소\",\"state\":\"open\",\"verified\":false,\"byline\":\"\","
+                + "\"prep_min\":15,\"menu_count\":0,\"menu_ver\":0,\"photos\":[]},\"buttons\":{\"menu\":false,\"prepaid\":false},"
+                + "\"gates\":{\"menu\":true,\"order\":true,\"table_qr\":true,\"prepaid\":true,\"owner\":true},\"order_open\":false,\"prepaid_open\":false,\"regular\":null,"
+                + "\"me\":{\"claim\":\"none\",\"owner\":false,\"can_claim\":" + (canClaim ? "true" : "false") + "}}";
+
             KeyValuePair<long, string>? Fake(string method, string path, string body)
             {
                 string p = path;
@@ -94,6 +101,8 @@ namespace Redesign0926
                 if (q >= 0) p = p.Substring(0, q);
                 if (method == "GET" && p == "/api/shop/" + ShShop + "/summary") return R(200, Summary(ShShop, ShName));
                 if (method == "GET" && p == "/api/shop/" + ShPrep + "/summary") return R(503, "{\"ok\":false,\"error\":\"PREPARING\",\"message\":\"서비스 준비중입니다\"}");
+                if (method == "GET" && p == "/api/shop/" + PlMine + "/summary") return R(200, PlSummary(PlMine, true));
+                if (method == "GET" && p == "/api/shop/" + PlOther + "/summary") return R(200, PlSummary(PlOther, false));
                 if (method == "GET" && p == "/api/prepaid/" + ShShop + "/products") return R(200, Products());
                 if (method == "GET" && p == "/api/shop/" + ShShop + "/menu") return R(200, MenuJson());
                 if (method == "POST" && p == "/api/prepaid/" + ShShop + "/quote")
@@ -219,6 +228,29 @@ namespace Redesign0926
                 return Sheet() != null && win != null && orders != null && win.menuPill != null && win.prepaidPill != null && win.createdBy != null && orders.pill != null && R0926ShopStyle.I != null;
             }, "장면에 가게 부품이 붙어 있다 (Shop0926 · 창 알약 · 주문 알약 · 글 모양)");
 
+            // ── 0) 목록 위 분류 칩 「전체」 — 꽉 찬 흰 바탕 + 어두운 글자 (11-30 대표님 「배경은 흰색으로 해줘야 글자가 보여」) ──
+            Do(() => Click("Dock0926/List_Button"));
+            Wait(() => Active("ListPanel"), 3f, "목록 열림");
+            Sleep(1.2f);
+            Shot("shop_cat_all_chip");
+            Check(() =>
+            {
+                R0926FilterChip chip = null;
+                foreach (var x in Object.FindObjectsByType<R0926FilterChip>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (x.name == "CategoryToggle" && x.transform.parent != null && x.transform.parent.name == "FilterButtonPanel") chip = x;
+                var fm = Object.FindAnyObjectByType<FilterManager>();
+                bool all = fm != null && (int)fm.CategoryState == 0;
+                var img = chip != null ? chip.GetComponent<Image>() : null;
+                var label = chip != null ? typeof(R0926FilterChip).GetField("label", F)?.GetValue(chip) as Text : null;
+                int fills = chip != null ? chip.GetComponentsInChildren<R0926WindowFill>(true).Length : -1;
+                log.Add($"  분류 칩 「{(label != null ? label.text : "-")}」 — 바탕 {(img != null ? "#" + ColorUtility.ToHtmlStringRGBA(img.color) : "없음")} · 글자 {(label != null ? "#" + ColorUtility.ToHtmlStringRGB(label.color) : "-")} · 물방울 {R0926MenuStyle.Droplet} · 창 바탕 맞춤 {fills}개");
+                return !all || (chip != null && img != null && img.color == Color.white && label != null && label.color == R0926FilterChip.InkOnWhite
+                    && chip.GetComponent<R0926SkinIgnore>() != null && fills == 0);
+            }, "분류 칩 「전체」 — 물방울 창에서도 꽉 찬 흰 바탕 · 어두운 글자 (창 바탕 맞춤에서 빠짐)");
+            Do(() => Click("ListPanel/DockMirror0926/XButton_List/ClosePx0926"));
+            Wait(() => !Active("ListPanel"), 3f, "목록 닫힘");
+            Sleep(0.5f);
+
             // ── 1) 준비중 가게 — 알약 없음 ──
             Do(() => OpenStore(prep));
             Wait(WinOpen, 5f, "준비중 가게 창 열림");
@@ -324,8 +356,8 @@ namespace Redesign0926
             Check(() =>
             {
                 log.Add($"  ⋯ 시트 맨 위 「{(win.ownerText != null ? win.ownerText.text : "-")}」");
-                return win.ownerRow != null && win.ownerRow.gameObject.activeInHierarchy && win.ownerText != null && win.ownerText.text == "사장님이세요? 가게 등록하기 ›";
-            }, "⋯ 시트 맨 위 「사장님이세요? 가게 등록하기 ›」");
+                return win.ownerRow != null && win.ownerRow.gameObject.activeInHierarchy && win.ownerText != null && win.ownerText.text == "가게등록";
+            }, "⋯ 시트 맨 위 「가게등록」");
             Do(() => { if (win.moreCancel != null) win.moreCancel.onClick.Invoke(); });
             Sleep(0.6f);
 
@@ -544,6 +576,30 @@ namespace Redesign0926
             Sleep(0.5f);
             Do(() => Click("FullProfilePanel/DockMirror0926/ProfileToggle0926"));
             Wait(() => !Active("FullProfilePanel"), 2f, "프로필 닫힘");
+
+            // ── 6) 사람이 올린 장소 — 내가 올린 곳만 ⋯ 시트 맨 위 「가게등록」 · 남이 올린 곳은 없음 (11-30 대표님 「내가 올린 오브젝트임에도 … 없던데?」) ──
+            var placeMine = new PlaceData { id = 990001, name = "시험 내가 올린 장소", username = SfMe, latitude = 37.5761, longitude = 126.9770, category = "cafe", sub_photos = new List<List<string>>() };
+            var placeOther = new PlaceData { id = 990002, name = "시험 남이 올린 장소", username = "someone_else_t", latitude = 37.5762, longitude = 126.9771, category = "cafe", sub_photos = new List<List<string>>() };
+            foreach (var (pl, mineRow) in new[] { (placeMine, true), (placeOther, false) })
+            {
+                Do(() => { host = R0926PlaceInfo.Host(); if (host != null && host.IsReady && R0926PlaceInfo.Fill(host, pl)) host.OpenInfo(); });
+                Wait(WinOpen, 5f, pl.name + " 창 열림");
+                Wait(() => R0926ShopApi.EditorCalls.Contains("GET /api/shop/pl_" + pl.id + "/summary"), 3f, pl.name + " 요약 물음");
+                Sleep(0.6f);
+                Do(() => { if (Active(MoreBtn)) Click(MoreBtn); else log.Add("  ⋯ 버튼 없음"); });
+                Sleep(1.0f);
+                if (mineRow) Shot("shop_place_mine_more");
+                Check(() =>
+                {
+                    bool shown = win.ownerRow != null && win.ownerRow.gameObject.activeInHierarchy;
+                    log.Add($"  {pl.name}: 알약 {(PillsShown() ? "보임" : "없음")} · ⋯ 시트 맨 위 {(shown ? "「" + win.ownerText.text + "」" : "없음")}");
+                    return !PillsShown() && (mineRow ? shown && win.ownerText.text == "가게등록" : !shown);
+                }, mineRow ? "내가 올린 장소 — ⋯ 시트 맨 위 노란 「가게등록」 (알약은 등록 전이라 없음)" : "남이 올린 장소 — ⋯ 시트에 「가게등록」 없음");
+                Do(() => { if (win.moreCancel != null) win.moreCancel.onClick.Invoke(); });
+                Sleep(0.5f);
+                Do(() => DoubleTap3D.CloseShown());
+                Wait(WinClosed, 5f, "창 닫힘");
+            }
 
             Do(() => log.Add("  가게 서버 부름 " + R0926ShopApi.EditorCalls.Count + "번 (모두 시험 대답 · 운영 서버 0번)"));
             Do(ShFinish);
