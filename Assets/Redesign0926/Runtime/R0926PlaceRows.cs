@@ -177,12 +177,12 @@ public class R0926PlaceRows : MonoBehaviour
     private Dictionary<string, Sprite> catIconMap;
     /// <summary>애견동반 되는 장소의 이름 — 애견동반 칩과 같은 노랑 (10-27 대표님 「'애견동반' 의 경우 목록에서 글자색이 흰색으로 발생하지 않고 노란색으로」)</summary>
     public static readonly Color PetName = new Color32(0xFF, 0xC1, 0x07, 0xFF);
-    /// <summary>애견동반을 켜면 맨 위 보호소 줄 바탕 — 켜진 애견동반 칩과 같은 진한 노랑 (칩 꽉 참 0.94). 글자는 칩 글자색 (11-16 대표님 D5)</summary>
-    private static readonly Color ShelterBand = new Color(PetName.r, PetName.g, PetName.b, 0.94f);
+    /// <summary>애견동반을 켜면 맨 위 보호소 줄 바탕 — 애견동반 칩과 같은 진한 노랑, 투명도 없이 (11-29 대표님 「투명도 넣지 않고」). 글자는 칩 글자색 (11-16 대표님 D5)</summary>
+    private static readonly Color ShelterBand = PetName;
     /// <summary>바탕 있는 줄의 방향 · 거리 — 노랑 위에서 적당히 보이는 회색 (D5 「적당히 보일 정도로 회색으로」)</summary>
     private static readonly Color BandGray = new Color32(0x55, 0x55, 0x55, 0xFF);
-    /// <summary>축제 칩을 켜면 맨 위 축제 줄 바탕 — 축제 색(칩 · 축제 줄 색 R0926Nearby.FestivalHex FF6B57)을 보호소 줄처럼 꽉 차게(0.94). 글자는 흰색 (11-17 대표님 K1)</summary>
-    private static readonly Color FestivalBand = new Color32(0xFF, 0x6B, 0x57, 0xF0);
+    /// <summary>축제 칩을 켜면 맨 위 축제 줄 바탕 — 축제 색(칩 · 축제 줄 색 R0926Nearby.FestivalHex FF6B57)을 보호소 줄처럼 투명도 없이. 글자는 흰색 (11-17 대표님 K1)</summary>
+    private static readonly Color FestivalBand = new Color32(0xFF, 0x6B, 0x57, 0xFF);
     /// <summary>축제 바탕 줄의 날짜 · 거리 — 이름(흰색)보다 살짝 옅은 흰색</summary>
     private static readonly Color BandWhiteSoft = new Color(1f, 1f, 1f, 0.9f);
     private enum Band { None, Shelter, Festival }
@@ -618,8 +618,9 @@ public class R0926PlaceRows : MonoBehaviour
         }
         hg.SetActive(false);
 
-        // 맨 위 고정 줄 바탕 (애견동반을 켜면 맨 위 보호소 줄 — 11-17 D5) — 금빛 바탕과 같은 자리 · 모양으로 맨 뒤. 그 줄일 때만 켠다
-        var bd = new GameObject("Band", typeof(RectTransform), typeof(Image));
+        // 맨 위 고정 줄 바탕 (애견동반을 켜면 맨 위 보호소 줄 — 11-17 D5) — 금빛 바탕과 같은 자리 · 모양으로 맨 뒤. 그 줄일 때만 켠다.
+        // 창 스킨에서 뺀다 — 바탕 상자로 붙으면 물방울 모드에서 알파 .4 로 옅어지고 글자도 흰색이 된다 (11-29 대표님 「투명도 넣지 않고」)
+        var bd = new GameObject("Band", typeof(RectTransform), typeof(Image), typeof(R0926SkinIgnore));
         bd.layer = go.layer;
         var brt = (RectTransform)bd.transform;
         brt.SetParent(go.transform, false);

@@ -11,6 +11,7 @@ namespace Redesign0926
 {
     /// <summary>
     /// 11-17 D5 — 애견동반을 켜면 목록 맨 위에 뜨는 보호소 줄: 애견동반 칩(켜짐)처럼 진한 노랑 바탕 · 검정 글자, 오른쪽 방향 · 거리는 보일 만큼 회색.
+    /// 11-29 「투명도 넣지 않고」 — 바탕은 알파 1, 물방울 모드 창 스킨(R0926WindowFill)이 옅게 · 글자를 희게 바꾸지 않는다 (그리는 정점 색으로 확인).
     ///  · shelterband : 보호소 세 곳을 앱 안에 바로 넣고(서버는 닫힌 포트 — 운영 서버에 묻지 않음) 애견동반을 켠다 →
     ///    맨 위 보호소 줄 바탕 = 켜진 칩 바탕색 · 이름 = 칩 글자색 · 방향/거리 회색(노랑과 대비 4.5 이상) · 다른 줄은 그대로 /
     ///    누르면 묻는 창 없이 카카오맵 쪽 / 애견동반을 끄면 그 줄을 다시 쓰는 줄이 원래 색으로
@@ -33,6 +34,15 @@ namespace Redesign0926
             };
             Func<Color, Color, float, bool> same = (a, b, tol) => Mathf.Abs(a.r - b.r) < tol && Mathf.Abs(a.g - b.g) < tol && Mathf.Abs(a.b - b.b) < tol && Mathf.Abs(a.a - b.a) < tol;
             Func<Color, string> hex = c => "#" + ColorUtility.ToHtmlStringRGBA(c);
+            bool dropWas = true;
+            // 실제로 그리는 정점 색 (창 스킨 · 메시 효과를 거친 뒤) — 다르면 처음 다른 색
+            Func<Graphic, List<Color32>> drawn = gr =>
+            {
+                var m = gr != null ? gr.canvasRenderer.GetMesh() : null;
+                var l = new List<Color32>();
+                if (m != null) m.GetColors(l);
+                return l;
+            };
             // 두 색의 명암 대비 (WCAG) — 바탕(불투명도 a)은 어두운 목록 칸 위에 얹힌 색으로
             Func<Color, Color, float> contrast = (fg, bg) =>
             {
@@ -68,6 +78,9 @@ namespace Redesign0926
             Sleep(1.5f);
             Do(() =>
             {
+                // 물방울 모드(기본)에서 본다 — 창 스킨이 상자를 옅게 만드는 모드
+                dropWas = R0926MenuStyle.Droplet;
+                R0926MenuStyle.Droplet = true;
                 fm = UnityEngine.Object.FindAnyObjectByType<FilterManager>();
                 petWas = fm != null ? fm.PetState : FilterManager.PetFriendlyFilterState.All;
                 // 보호소는 운영 서버에 묻지 않는다 — 닫힌 포트로 돌리고(받기 실패 → 넣은 목록 그대로) 가까운 세 곳을 앱 안에 바로 넣는다
@@ -99,8 +112,25 @@ namespace Redesign0926
                 var cb = chip != null ? chip.GetComponent<Image>() : null;
                 var b = bandOf(topRow());
                 log.Add($"  칩 바탕 {(cb != null ? hex(cb.color) : "-")} · 줄 바탕 {(b != null ? hex(b.color) : "-")}");
-                return cb != null && b != null && same(cb.color, b.color, 0.01f);
-            }, "보호소 줄 바탕 = 켜진 애견동반 칩 바탕 (진한 노랑 · 같은 불투명도)");
+                return cb != null && b != null && same(new Color(cb.color.r, cb.color.g, cb.color.b, 1f), b.color, 0.01f);
+            }, "보호소 줄 바탕 = 애견동반 칩과 같은 진한 노랑 · 투명도 없음 (11-29)");
+            Check(() =>
+            {
+                var b = bandOf(topRow());
+                var vs = drawn(b);
+                Color32 want = R0926PlaceRows.PetName;
+                int odd = vs.FindIndex(c => Mathf.Abs(c.r - want.r) > 1 || Mathf.Abs(c.g - want.g) > 1 || Mathf.Abs(c.b - want.b) > 1 || c.a < 254);
+                log.Add($"  그리는 바탕 정점 {vs.Count}개 · {(odd < 0 ? "모두 " + hex(want) : odd + "번째 " + hex(vs[odd]))} · 창 스킨 {(b != null && b.GetComponent<R0926WindowFill>() != null ? "붙음" : "안 붙음")}");
+                return b != null && vs.Count > 0 && odd < 0 && b.GetComponent<R0926WindowFill>() == null;
+            }, "물방울 모드에서도 실제로 그리는 바탕이 진한 노랑 그대로 (창 스킨이 옅게 하지 않음)");
+            Check(() =>
+            {
+                var name = topRow()?.Find("Name")?.GetComponent<Text>();
+                var vs = drawn(name);
+                int light = vs.FindIndex(c => c.a > 0 && Mathf.Max(c.r, Mathf.Max(c.g, c.b)) > 60);
+                log.Add($"  그리는 이름 정점 {vs.Count}개 · {(light < 0 ? "모두 어두움" : light + "번째 " + hex(vs[light]))}");
+                return vs.Count > 0 && light < 0;
+            }, "실제로 그리는 보호소 이름도 검정 그대로 (창 스킨이 희게 바꾸지 않음)");
             Check(() =>
             {
                 var chipLabel = Chip("PetFriendlyToggle")?.Find("Label")?.GetComponent<Text>();
@@ -130,7 +160,19 @@ namespace Redesign0926
                 }
                 return l.Count > 1 && !same(tplDist.color, new Color32(0x55, 0x55, 0x55, 0xFF), 0.02f);
             }, "다른 줄은 바탕 없이 원래 색 그대로");
-            Check(() => { var b = bandOf(topRow()); return b != null && b.transform.GetSiblingIndex() == 0 && b.sprite != null && !b.raycastTarget; }, "바탕은 줄 맨 뒤 (분홍 누름 바탕 · 글자 · 사진 아래) · 누름은 줄이 받음");
+            Check(() =>
+            {
+                var b = bandOf(topRow());
+                if (b == null || b.sprite == null || b.raycastTarget) return false;
+                // 앞에는 꺼 둔 네온 강조 줄만 (네온은 바탕 줄에서 켜지지 않는다)
+                for (int i = 0; i < b.transform.GetSiblingIndex(); i++)
+                {
+                    var s = b.transform.parent.GetChild(i);
+                    if (s.name != "Neon" || s.gameObject.activeSelf) return false;
+                }
+                var fl = b.transform.parent.Find("Flash");
+                return fl != null && fl.GetSiblingIndex() > b.transform.GetSiblingIndex();
+            }, "바탕은 줄 맨 뒤 (분홍 누름 바탕 · 글자 · 사진 아래) · 누름은 줄이 받음");
 
             // 누르면 묻는 창 없이 카카오맵 쪽 (보호소는 길안내 줄이 아니다 — D4 묻는 창과 겹치지 않음)
             Do(() => { R0926Nearby.EditorOpened.Clear(); ListRows()[0].GetComponent<Button>().onClick.Invoke(); });
@@ -166,6 +208,7 @@ namespace Redesign0926
             Do(() =>
             {
                 if (fm != null && fm.PetState != petWas) ClickToggle("PetFriendlyToggle");
+                R0926MenuStyle.Droplet = dropWas;
                 R0926Nearby.EditorForget();
                 R0926Nearby.EditorBase = null;
                 R0926Nearby.EditorOpened = null;

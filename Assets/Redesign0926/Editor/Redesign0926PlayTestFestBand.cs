@@ -145,8 +145,9 @@ namespace Redesign0926
                 ColorUtility.TryParseHtmlString("#" + R0926Nearby.FestivalHex, out var fh);
                 log.Add($"  줄 바탕 {(b != null ? hex(b.color) : "-")} · 축제 칩 색 {hex(cc)} · 축제 색 {hex(fh)}");
                 return b != null && same(new Color(b.color.r, b.color.g, b.color.b, 1f), new Color(cc.r, cc.g, cc.b, 1f), 0.01f)
-                       && same(new Color(fh.r, fh.g, fh.b, 1f), new Color(cc.r, cc.g, cc.b, 1f), 0.01f) && Mathf.Abs(b.color.a - 0.94f) < 0.01f;
-            }, "맨 위 축제 줄 바탕 = 축제 칩 색 (FF6B57) · 보호소 줄처럼 꽉 차게 (0.94)");
+                       && same(new Color(fh.r, fh.g, fh.b, 1f), new Color(cc.r, cc.g, cc.b, 1f), 0.01f) && b.color.a > 0.999f
+                       && b.GetComponent<R0926WindowFill>() == null;
+            }, "맨 위 축제 줄 바탕 = 축제 칩 색 (FF6B57) · 보호소 줄처럼 투명도 없이 (11-29) · 물방울 창 스킨이 옅게 하지 않음");
             Check(() =>
             {
                 var name = topRow()?.Find("Name")?.GetComponent<Text>();
