@@ -37,6 +37,9 @@ Shader "Universal Render Pipeline/T5EdgeLine"
         _PetGlow ("Pet Friendly Glow (0 = off)", Range(0, 1)) = 0
         _PetColor ("Pet Glow Color", Color) = (1, 0.91, 0.58, 1)
         _PetCorner ("Pet Corner Glow Size", Range(0.05, 0.7)) = 0.32
+
+        [Header(Sky Landmark)]
+        _SkyShade ("Sky Shade (0 = off)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -119,6 +122,7 @@ Shader "Universal Render Pipeline/T5EdgeLine"
                 half4 _PetColor;
                 half _PetGlow;
                 half _PetCorner;
+                half _SkyShade;
             CBUFFER_END
 
             Varyings vert(Attributes input)
@@ -172,6 +176,17 @@ Shader "Universal Render Pipeline/T5EdgeLine"
                 return col + corner * corner * corner * twinkle * 0.8;   // 꼭짓점 한가운데 — 하얗게 반짝
             }
 
+            // 하늘 랜드마크 (11-30, R0926SkyLandmark 가 켠다) — 위에서 빛을 받아 떠 있는 것처럼:
+            // 윗면 조금 밝게 · 옆면은 아래로 갈수록 어둡게 · 밑면 가장 어둡게. _SkyShade 0 이면 1 (그대로)
+            half SkyShade(float3 nWS, float3 pos)
+            {
+                half up = nWS.y;
+                half side = lerp(0.55, 1.0, saturate(pos.y + 0.5));
+                half cap = up > 0.0 ? 1.1 : 0.38;
+                half s = lerp(side, cap, saturate(abs(up) * 2.0 - 1.0));
+                return lerp(1.0, s, _SkyShade);
+            }
+
             half4 fragBack(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -200,6 +215,8 @@ Shader "Universal Render Pipeline/T5EdgeLine"
                     baseColor = baseMap.rgb * _BaseColor.rgb;
                     baseAlpha = baseMap.a;
                 }
+
+                baseColor *= SkyShade(normalize(input.normalWS), input.positionOS);
 
                 // 모서리 글로우
                 half edgeDist = GetEdgeDistance(input.positionOS);
@@ -292,6 +309,7 @@ Shader "Universal Render Pipeline/T5EdgeLine"
                 half4 _PetColor;
                 half _PetGlow;
                 half _PetCorner;
+                half _SkyShade;
             CBUFFER_END
 
             Varyings vert(Attributes input)
@@ -361,6 +379,17 @@ Shader "Universal Render Pipeline/T5EdgeLine"
                 return col + corner * corner * corner * twinkle * 0.8;   // 꼭짓점 한가운데 — 하얗게 반짝
             }
 
+            // 하늘 랜드마크 (11-30, R0926SkyLandmark 가 켠다) — 위에서 빛을 받아 떠 있는 것처럼:
+            // 윗면 조금 밝게 · 옆면은 아래로 갈수록 어둡게 · 밑면 가장 어둡게. _SkyShade 0 이면 1 (그대로)
+            half SkyShade(float3 nWS, float3 pos)
+            {
+                half up = nWS.y;
+                half side = lerp(0.55, 1.0, saturate(pos.y + 0.5));
+                half cap = up > 0.0 ? 1.1 : 0.38;
+                half s = lerp(side, cap, saturate(abs(up) * 2.0 - 1.0));
+                return lerp(1.0, s, _SkyShade);
+            }
+
             half4 frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -401,6 +430,8 @@ Shader "Universal Render Pipeline/T5EdgeLine"
                     baseColor = baseMap.rgb * _BaseColor.rgb;
                     baseAlpha = baseMap.a; // 텍스처 알파값 사용
                 }
+
+                baseColor *= SkyShade(normalize(input.normalWS), input.positionOS);   // 하늘 랜드마크 명암 (꺼져 있으면 1)
 
                 // 모서리까지의 거리 계산
                 half edgeDist = GetEdgeDistance(input.positionOS);

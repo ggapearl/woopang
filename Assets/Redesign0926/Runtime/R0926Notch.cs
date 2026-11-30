@@ -22,6 +22,8 @@ using UnityEngine.XR.ARSubsystems;
 ///  · 목록에서 장소를 고르면 화살표 + 거리 '↑ 45m' — 멀어서 AR 에 없어도 어느 쪽으로 얼마나 가면 되는지 (11-09 대표님 「노치 화면에 화살표로
 ///    방향과 거리를 추적해서」). 처음 3초는 넓게 펴져 장소 이름과 '누르면 안내를 끝내요' — 그동안만 상태 막대를 숨긴다(판이 노치 양옆까지 덮는다).
 ///    작을 때 누르면 다시 이름, 이름이 보일 때 누르면 끝.
+///    → 11-30 꺼 둠(GuideInNotch): 대표님 「다른앱이나 백그라운드에서 방향, 거리가 잘 발생하거든? 프론트그라운드 상태에서는 상단 노치의 방향안내 및 설명이
+///      없어도 될 것 같아」 — 앱 안의 안내는 아래 3D 화살표(R0926GuideArrow), 홈 · 다른 앱에선 실시간 현황(R0926LiveGuide). 안내 중에도 노치는 하늘(날씨) 그대로
 ///    아래 화살표(R0926GuideArrow)가 같은 곳을 안내하는 동안은 거리 · 도착을 화살표가 정하고 노치는 같은 순간 '도착했어요', 끝도 같이 — 10m · 한 번만
 ///    (11-16 둘째 대표님 「노치 위 표시에서도 10m 거리까지 도착하면 완성 … 두번 도착했다고 나오지 않도록」). 화살표가 없을 때만 스스로 10m 안에 1.5초. 20분이 지나도 끝
 ///  · 창(목록 · 메세지 · 프로필 …)이 화면을 덮으면 숨는다 — 안내는 이어지고 창을 닫으면 다시 보인다
@@ -31,6 +33,10 @@ using UnityEngine.XR.ARSubsystems;
 ///    3초 이름 판 · '터치하면 돌아가요'는 예전처럼 잠깐만 아래로 펴진다. 노치 아이폰(X ~ 14 · 16e)은 양옆이 시계 · 배터리로 차 있어 아래 한 줄 그대로
 ///    → 11-28 꺼 둠(IslandSides): 대표님 실기기(1.2.72)에서 눌러도 안 펴지고 날씨 그림이 신호 막대에 닿았다 — 양옆은 상태 막대 줄 안이라 아이폰이
 ///      손가락을 앱에 넘기지 않고, 신호 쪽 빈칸도 실제로는 약 22pt 다. 아일랜드도 다시 아래 한 줄 (그 줄의 아래쪽은 상태 막대 밖이라 눌린다)
+///    → 11-30 다시 양옆: 대표님 「날씨상태와 온도가 있는 노치가 … 그 아래에 노치모습처럼 레이아웃을 추가로 늘려서 발생하는데 노치 내부에 발생하도록 할 수 없나? …
+///      (백그라운드에서 발생하는 사이즈처럼 발생해도 돼)」 — 홈 화면 실시간 현황(Live Activity)과 같은 크기(글 13.5pt · 그림 14pt)로, 신호 쪽은 20pt 안(신호 막대까지 약 22pt).
+///      그 줄은 손가락이 앱에 오지 않으니 누르기는 아이폰의 '상태 막대 누르기'(맨 위로)를 받아 노치를 누른 것으로 친다 (StatusBarStylePlugin.mm _WoopangStatusTap).
+///      노치 아이폰(X ~ 14 · 16e)은 노치 양옆이 시계 · 배터리로 차 있어 그대로 아래 한 줄
 ///  · 누르는 자리는 판보다 양옆 · 아래로 조금 넓다 (위쪽은 상태 막대가 가져가므로). 하늘 장을 아래로 끌어도 편다 (11-28 「위에서 아래로 스와이프해도 날씨내용 자체가 아예 안나와」)
 /// 노치 자리: Screen.cutouts(맞아 보일 때만) → 기기 이름 · 위쪽 안전영역으로 고른 표. Unity 의 아이폰 노치 표는 새 기기에서 비어 있거나 틀린다(UUM-56430).
 /// 판은 진짜 노치보다 조금 작은 크기에서 열리고 닫힌 뒤엔 꺼 둔다 — 표가 몇 pt 틀려도 노치 밖으로 삐져나오지 않게.
@@ -69,6 +75,22 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
     [SerializeField] private GameObject[] covers;
     [SerializeField] private R0926SkyWeather sky;
 
+    [Header("다이내믹 아일랜드 양옆 (pt) — 11-30 홈 화면 실시간 현황과 같은 크기")]
+    [Tooltip("시계 쪽(왼쪽)으로 늘리는 폭 — 기온 · 거리 글이 들어간다")]
+    [SerializeField] private float sideLeftPt = 40f;
+    [Tooltip("신호 쪽(오른쪽)으로 늘리는 폭 — 날씨 그림이 들어간다. 실기기(아이폰 15) 신호 막대까지 약 22pt 라 그보다 좁게")]
+    [SerializeField] private float sideRightPt = 20f;
+    [Tooltip("글 가운데가 아일랜드 왼쪽 끝에서 떨어진 거리")]
+    [SerializeField] private float sideTextAtPt = 17.5f;
+    [Tooltip("그림 가운데가 아일랜드 오른쪽 끝에서 떨어진 거리")]
+    [SerializeField] private float sideIconAtPt = 9.5f;
+    [Tooltip("날씨 · 장 그림 크기 (실시간 현황 화살표 14pt)")]
+    [SerializeField] private float sideIconPt = 14f;
+    [Tooltip("기온 글 크기 (실시간 현황 거리 글 13.5pt)")]
+    [SerializeField] private float sideTextPt = 13.5f;
+    [Tooltip("거리 · 장 글 크기")]
+    [SerializeField] private float sideDistPt = 13f;
+
     private enum Mode { None, Sky, Guide }
 
     // 크기 (pt — 기기 배율로 캔버스 단위로 바꾼다)
@@ -82,12 +104,13 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
     private const float FlingPt = 260f;      // 이보다 빨리 튕기면 조금만 밀어도 옆 장 (pt/초)
     private const float ExpandTime = 3f, NoteTime = 2.6f, FoldWait = 2f;
     private const float SoloArriveMeters = 10f, ArriveHold = 1.5f, ArriveShow = 4f, MaxGuideSeconds = 20f * 60f;
-    // 다이내믹 아일랜드 양옆 (아이폰 15 실측 시안) — 늘리는 폭 · 글 가운데 / 그림 가운데가 아일랜드 끝에서 떨어진 거리 · 글 칸 폭
-    private const float SideLeftPt = 40f, SideRightPt = 26f, SideTextAtPt = 17.5f, SideIconAtPt = 12f, SideTextRoomPt = 30f;
-    private const float SideIconPt = 19f, SideArrowPt = 15f, SideTextPt = 15f, SideDistPt = 13.5f;
+    // 다이내믹 아일랜드 양옆 — 글 칸 폭 · 화살표 크기 (크기 · 자리는 아래 Inspector 칸)
+    private const float SideTextRoomPt = 30f, SideArrowPt = 14f;
     private const float SideEdgePt = 2f, SideMinPt = 9f;   // 긴 말(12.3km · 3km 이내)은 왼쪽 칸 양끝 2pt 까지 · 9pt 까지 줄인다
-    // 아일랜드 양옆 배치 — 11-28 꺼 둠 (요약 주석). 홈 화면 실시간 현황(Live Activity)을 만들면 앱 안도 그 모양에 맞출 때 다시 쓴다
-    private static readonly bool IslandSides = false;
+    // 아일랜드 양옆 배치 — 11-28 꺼 뒀다가 11-30 다시 켬 (요약 주석)
+    private static readonly bool IslandSides = true;
+    // 앱 화면의 노치 길안내(화살표 · 거리 · 3초 이름 판) — 11-30 꺼 둠 (요약 주석). false 면 Guide() 가 false 를 돌려줘 부른 쪽은 아래 화살표만으로 안내
+    private static readonly bool GuideInNotch = false;
     private const float HitSidePt = 8f, HitBelowPt = 6f;   // 누르는 자리를 판 양옆 · 아래로 넓히는 만큼 (아래는 칩까지의 틈 DropGap 만큼만)
     private bool Sides => island && IslandSides;
 
@@ -133,7 +156,7 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
         if (n == null || !n.isActiveAndEnabled) return false;
         n.Measure();
         if (!n.hasCut) return false;
-        float x = n.Sides ? (SideRightPt - SideLeftPt) * 0.5f * n.ppt : 0f;
+        float x = n.Sides ? (n.sideRightPt - n.sideLeftPt) * 0.5f * n.ppt : 0f;
         float midPt = n.Sides ? n.cutTopPt + n.cutHpt * 0.5f : n.RowTopPt + RowPt * 0.5f;
         screen = new Vector2(UnityEngine.Device.Screen.width * 0.5f + x, UnityEngine.Device.Screen.height - midPt * n.ppt);
         return true;
@@ -210,6 +233,7 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
     private void OnDisable()
     {
         StatusBar(false);
+        StatusTap(false);
         DropPx = 0f;
     }
 
@@ -220,8 +244,9 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
 
 #if UNITY_IOS && !UNITY_EDITOR
     [DllImport("__Internal")] private static extern void _SetStatusBarHidden(bool hidden);
+    [DllImport("__Internal")] private static extern void _WoopangStatusTap(bool on);
 #endif
-    private bool barHidden;
+    private bool barHidden, statusTapOn;
 
     // 판이 넓게 펴진 동안(안내 시작 · 도착 — 노치 양옆까지 덮는다)만 상태 막대를 숨기고 접히면 다시 보인다 (StatusBarStylePlugin.mm)
     private void StatusBar(bool hide)
@@ -231,6 +256,24 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
 #if UNITY_IOS && !UNITY_EDITOR
         _SetStatusBarHidden(hide);
 #endif
+    }
+
+    // 아일랜드 양옆에 하늘 장이 떠 있는 동안만 — 상태 막대 줄을 누르면 아이폰이 '맨 위로'를 묻는 길로 받는다 (그 줄은 손가락이 앱에 오지 않는다)
+    private void StatusTap(bool on)
+    {
+        if (on == statusTapOn) return;
+        statusTapOn = on;
+#if UNITY_IOS && !UNITY_EDITOR
+        _WoopangStatusTap(on);
+#endif
+    }
+
+    /// <summary>상태 막대를 눌렀다 (StatusBarStylePlugin.mm → UnitySendMessage) — 아일랜드 양옆에 하늘 장이 떠 있으면 노치를 누른 것과 같다</summary>
+    public void OnStatusBarTap(string _)
+    {
+        if (!Sides || shown != Mode.Sky || open < 0.5f || sliding || !shape.gameObject.activeSelf || Covered()) return;
+        Haptic();
+        UnfoldSky();
     }
 
     // ── 노치 자리 ─────────────────────────────────────────────
@@ -355,6 +398,7 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
 
     private bool StartGuide(float lat, float lon, Target target, string name)
     {
+        if (!GuideInNotch) return false;
         Measure();
         if (!hasCut || lat == 0f && lon == 0f) return false;
         guiding = true;
@@ -547,6 +591,7 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
 
         bool on = show || open > 0f;
         StatusBar(on && expand > 0.3f);
+        StatusTap(show && Sides && shown == Mode.Sky);
         if (shape.gameObject.activeSelf != on) shape.gameObject.SetActive(on);
         if (!on) { DropPx = 0f; return; }
         if (!sliding) slide = Mathf.Abs(slide) < 0.5f ? 0f : Mathf.SmoothDamp(slide, 0f, ref slideVel, 0.13f, Mathf.Infinity, dt);
@@ -592,7 +637,7 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
         // 누르는 자리 — 판보다 양옆 · 아래로 조금 넓게 (음수 = 넓힘 · x 왼 y 아래 z 오른 w 위)
         shapeImage.raycastPadding = new Vector4(-HitSidePt, -HitBelowPt, -HitSidePt, 0f) * upt;
         // 아일랜드 양옆은 오른쪽 칸이 26pt 라 그림을 조금 작게 (시안 날씨 19pt · 화살표 15pt)
-        float iconPt = Sides ? SideIconPt : IconPt, arrowPt = Sides ? SideArrowPt : ArrowPt;
+        float iconPt = Sides ? sideIconPt : IconPt, arrowPt = Sides ? SideArrowPt : ArrowPt;
         Vector2 icon = Vector2.one * iconPt * upt;
         if (weatherIcon != null) ((RectTransform)weatherIcon.transform).sizeDelta = icon;
         if (pageIcon != null) pageIcon.rectTransform.sizeDelta = icon;
@@ -670,8 +715,8 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
     {
         if (rightText == null || upt <= 0f) return;
         if (!Sides) { Fit(rightText, TextPt, (cutWpt - 2f * RowPad - IconPt - RowGap) * upt); return; }
-        Fit(rightText, weatherText ? SideTextPt : SideDistPt, SideTextRoomPt * upt);
-        float room = (SideLeftPt - 2f * SideEdgePt) * upt;
+        Fit(rightText, weatherText ? sideTextPt : sideDistPt, SideTextRoomPt * upt);
+        float room = (sideLeftPt - 2f * SideEdgePt) * upt;
         if (rightText.preferredWidth > room) Fit(rightText, rightText.fontSize / upt, room, SideMinPt);
     }
 
@@ -684,7 +729,7 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
         float rowTop = Sides ? 1f * upt : RowTopPt * upt - topOpen;
         float band = Sides ? rowTop + cutH + 1f * upt : rowTop + row;
         float hOpen = band + note * (NoteLine + NoteBottom) * upt;
-        float wOpen = Sides ? cutW + (SideLeftPt + SideRightPt) * upt : cutW;
+        float wOpen = Sides ? cutW + (sideLeftPt + sideRightPt) * upt : cutW;
         float bodyExp = Mathf.Min(Mathf.Max(wOpen, ExpandMinW * upt), rootW - 24f * upt - 2f * shoulder);
         float hExp = band + (ExpandGap + TitleLine + HintLine + ExpandBottom) * upt;
         float bodyClosed = cutW * 0.92f, hClosed = cutH * 0.92f;   // 진짜 노치 뒤에 숨는 크기에서 열린다
@@ -692,7 +737,7 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
         float h = Mathf.LerpUnclamped(Mathf.LerpUnclamped(hClosed, hOpen, open), hExp, expand);
         float topClosed = island ? cutTopPt * upt + (cutH - hClosed) * 0.5f : 0f;
         // 아일랜드 양옆은 시계 쪽이 더 넓어 판 가운데가 아일랜드보다 왼쪽 — 넓게 펴지면 다시 화면 가운데
-        float shift = Sides ? (SideRightPt - SideLeftPt) * 0.5f * upt * Mathf.Clamp01(open) * (1f - Mathf.Clamp01(expand)) : 0f;
+        float shift = Sides ? (sideRightPt - sideLeftPt) * 0.5f * upt * Mathf.Clamp01(open) * (1f - Mathf.Clamp01(expand)) : 0f;
         shape.anchoredPosition = new Vector2(shift, -Mathf.LerpUnclamped(topClosed, topOpen, Mathf.Clamp01(open)));
         shape.sizeDelta = new Vector2(Mathf.Max(0f, w + 2f * shoulder), Mathf.Max(0f, h));
 
@@ -702,9 +747,9 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
             // 아일랜드 양옆 — 왼쪽(시계 쪽)에 글, 오른쪽(신호 쪽)에 그림. 자리는 아일랜드 기준(판이 치우친 만큼 되돌림) · 미는 동안은 손가락을 따라 옆으로
             float midY = -(rowTop + cutH * 0.5f), cx = slide - shift;
             // 글 가운데는 아일랜드에서 17.5pt — 긴 말은 칸(40pt) 양끝 2pt 안으로 밀어 넣는다
-            float edge = SideEdgePt * upt, leftW = SideLeftPt * upt;
-            float at = textW > leftW - 2f * edge ? leftW * 0.5f : Mathf.Clamp(SideTextAtPt * upt, edge + textW * 0.5f, leftW - edge - textW * 0.5f);
-            if (leftSlot != null) leftSlot.anchoredPosition = new Vector2(cx + cutW * 0.5f + SideIconAtPt * upt, midY);
+            float edge = SideEdgePt * upt, leftW = sideLeftPt * upt;
+            float at = textW > leftW - 2f * edge ? leftW * 0.5f : Mathf.Clamp(sideTextAtPt * upt, edge + textW * 0.5f, leftW - edge - textW * 0.5f);
+            if (leftSlot != null) leftSlot.anchoredPosition = new Vector2(cx + cutW * 0.5f + sideIconAtPt * upt, midY);
             if (rightSlot != null)
             {
                 rightSlot.anchoredPosition = new Vector2(cx - cutW * 0.5f - at, midY);
@@ -909,5 +954,9 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
     public bool EditorFaceShown => face != null && face.gameObject.activeInHierarchy;
     public bool EditorIconShown => pageIcon != null && pageIcon.gameObject.activeInHierarchy && pageIcon.sprite != null;
     public bool EditorWeatherShown => weatherIcon != null && weatherIcon.gameObject.activeInHierarchy;
+    public bool EditorSides => Sides;
+    public bool EditorStatusTap => statusTapOn;
+    public Vector2 EditorSidePt => new Vector2(sideLeftPt, sideRightPt);
+    public float EditorSideIconPt => sideIconPt;
 #endif
 }

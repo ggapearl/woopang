@@ -34,4 +34,7 @@ public class CachedPlaceData
 
     /// <summary>필터 키 (publicData, subway, train, terminal 등)</summary>
     public string filterKey;
+
+    /// <summary>하늘 랜드마크 (우팡M 「하늘에 띄우기」) — FilterManager 가 거리 밀어 주기와 따로 skyObjectRadius 안이면 3D 로 띄운다</summary>
+    public bool sky;
 }

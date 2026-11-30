@@ -25,7 +25,7 @@ namespace Redesign0926
             SetRect(RT(sheet), Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             var logic = Ensure<R0926CommentReportSheet>(sheet);
 
-            const float rowH = 140f, head = 150f, bottom = 40f, cancelH = 150f, gap = 16f;
+            const float rowH = 140f, head = 150f, bottom = OverDockY, cancelH = 150f, gap = 16f;
             string[][] reasons =
             {
                 new[] { "spam", "스팸·광고", "Spam or ads", "スパム・広告", "垃圾广告", "Spam" },

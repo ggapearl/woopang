@@ -18,6 +18,9 @@ using UnityEngine.UI;
 ///  · 핫플: 3km 안 요즘 좋아요 · 댓글이 많은 곳 (서버 /api/nearby/hot) — 누르면 AR 의 그 박스를 짚어 준다
 ///  · 축제 · 핫플 맨 위의 광고 줄(관리자가 띄운 협력 업체): '광고 · …' · 고른 이모지 그림 — 누르면 업체 링크(없으면 카카오맵의 그 자리). 보이면 노출 · 누르면 클릭을 센다
 ///  · 친구: 위치를 서로 공유하는 맞팔 친구 중 20km 안 (친구 지도와 같은 길) — 누르면 프로필
+///    거리는 목록(근처 장소)의 친구 줄과 같게 (11-30 대표님 「친구의 경우 10m 거리에 있는데 '하늘보기' 상태에서 해당 친구가 1km 로 발생하는데 … 그냥 실제로
+///    '근처장소' 에서 위치하는 친구목록에 따른 거리가 발생하도록」) — AR 에 떠 있으면 카메라에서 그 사람까지 땅 위 거리, 아니면 지금 자리(근처 사람) · 서버가 준 마지막 자리.
+///    예전엔 서버가 11-05 부터 정확한 자리(precise)를 주는데도 받지 않아 근처 사람 목록에 없으면 1km 아래를 모두 '1km' 로 썼다
 ///  · 라이브: 언론사 유튜브 생방송
 /// 데이터는 휴대폰을 하늘 쪽으로 들 때만 묻는다 (설정한 각도보다 조금 아래부터 — 판이 뜰 때 이미 와 있게).
 /// 판(SkyWeather0926)은 보일 때만 켜져 있어 이 스크립트는 늘 켜진 표식에 두고, 손가락은 판 틀의 R0926SkyBoardInput 이 넘겨준다.
@@ -132,7 +135,7 @@ public class R0926SkyPages : MonoBehaviour
     private readonly Dictionary<Text, string> raw = new Dictionary<Text, string>();
 
     // ── 친구 (친구 지도와 같은 서버 길 — 서로 위치를 공유하는 맞팔만 온다) ──
-    [Serializable] private class Friend { public string user_id; public string username; public string avatar_url; public float lat; public float lon; public int ago; }
+    [Serializable] private class Friend { public string user_id; public string username; public string avatar_url; public double lat; public double lon; public int ago; public bool precise; }
     [Serializable] private class FriendsResp { public string status; public bool sharing; public Friend[] friends; }
     private struct Mate { public Friend f; public float km; public bool exact; }
     private readonly List<Friend> friends = new List<Friend>();
@@ -293,18 +296,43 @@ public class R0926SkyPages : MonoBehaviour
         if (hasMe)
         {
             var p2p = P2PManager.Instance;
+            var avatars = p2p != null ? p2p.GetActiveAvatars() : null;
+            var cam = Camera.main;
             foreach (var f in friends)
             {
                 double la = f.lat, lo = f.lon;
-                bool exact = false;
-                // 근처(P2P 공유 반경 안)면 AR 과 같은 정확한 자리 — 서버 자리는 약 1km 칸 (친구 지도와 같다)
+                // 서버가 준 마지막 자리 (precise — 11-05 부터 약 1km 칸 대신 그 자리 · 친구 지도와 같다). 근처(P2P 공유 반경 안)면 지금 자리
+                bool exact = f.precise;
                 if (p2p != null && p2p.TryGetNearbyUser(f.user_id, out var u) && (u.latitude != 0 || u.longitude != 0)) { la = u.latitude; lo = u.longitude; exact = true; }
-                float km = (float)(R0926Nearby.Meters(myLat, myLon, la, lo) / 1000.0);
+                float m = (float)R0926Nearby.Meters(myLat, myLon, la, lo);
+                // AR 에 떠 있으면 목록(근처 장소)처럼 카메라에서 그 사람까지 땅 위 거리 (요약 주석 11-30)
+                if (ArMeters(avatars, cam, f.user_id, out float arM)) { m = arM; exact = true; }
+                float km = m / 1000f;
                 if (km <= friendKm) mates.Add(new Mate { f = f, km = km, exact = exact });
             }
             mates.Sort((a, b) => a.f.ago != b.f.ago ? a.f.ago.CompareTo(b.f.ago) : a.km.CompareTo(b.km));   // 마지막 접속이 가까운 친구가 위 (10-29)
         }
         CollectHot();
+    }
+
+    // 목록(PlaceListManager)의 1순위와 같다 — AR 에 떠 있는 그 사람(Target)까지 카메라에서 땅 위 거리 (높이는 보지 않는다)
+    private static bool ArMeters(Dictionary<string, GameObject> avatars, Camera cam, string id, out float m)
+    {
+        m = 0f;
+        if (avatars == null || cam == null || string.IsNullOrEmpty(id) || !avatars.TryGetValue(id, out var av) || av == null || !av.activeInHierarchy) return false;
+        var t = av.GetComponentInChildren<Target>();
+        if (t == null || !t.gameObject.activeInHierarchy) return false;
+        Vector3 d = t.transform.position - cam.transform.position;
+        m = Mathf.Sqrt(d.x * d.x + d.z * d.z);
+        return true;
+    }
+
+    // 친구 거리 글 — 목록(근처 장소)의 친구 줄과 같게 '8m' · '1.4km'. 서버가 약 1km 칸으로만 준 자리(예전 서버)는 친구 지도처럼 '1km'
+    private static string MateDist(Mate m)
+    {
+        if (!m.exact) return R0926FriendsMap.Dist(m.km, false);
+        int meters = Mathf.FloorToInt(m.km * 1000f);
+        return meters >= 1000 ? (meters / 1000f).ToString("0.0", CultureInfo.InvariantCulture) + "km" : meters + "m";
     }
 
     // '근처 핫플' 장 — 돈 낸 상단 노출(광고) · 축제를 먼저, 그 뒤 좋아요 · 댓글 많은 곳 (서버 순서)
@@ -465,7 +493,7 @@ public class R0926SkyPages : MonoBehaviour
                 Face(row, m.f);
                 title = string.IsNullOrEmpty(m.f.username) ? "?" : m.f.username;
                 sub = R0926FriendsMap.Ago(m.f.ago);
-                right = R0926FriendsMap.Dist(m.km, m.exact);
+                right = MateDist(m);
                 break;
             }
             default: return;
@@ -678,7 +706,7 @@ public class R0926SkyPages : MonoBehaviour
                 it.faceColor = FaceColor(m.f);
                 it.initial = Initial(m.f);
                 it.photo = Avatar(m.f);
-                it.text = R0926FriendsMap.Dist(m.km, m.exact);
+                it.text = MateDist(m);
                 return true;
             }
             default: return false;
@@ -1113,6 +1141,8 @@ public class R0926SkyPages : MonoBehaviour
 
 #if UNITY_EDITOR
     /// <summary>플레이 시험 — 지금 보는 장 · 넣은 장 수</summary>
+    public string EditorFriendDist(int i) => i >= 0 && i < mates.Count ? MateDist(mates[i]) : null;
+    public string EditorFriendId(int i) => i >= 0 && i < mates.Count ? mates[i].f.user_id : null;
     public Kind EditorCurrent => shown.Count > 0 ? pages[shown[Mathf.Clamp(target, 0, shown.Count - 1)]].kind : Kind.Weather;
     public int EditorPageCount => shown.Count;
     public void EditorGo(Kind k)

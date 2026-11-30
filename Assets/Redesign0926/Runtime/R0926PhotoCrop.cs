@@ -10,6 +10,7 @@ using UnityEngine.UI;
 /// 10-20 대표님 「사진 크롭이 온전하지 않은데 버튼이랑 효과음 잘 정리해서 만들어볼래? 지금 껀 옛날에 어디서 따와서 쓴 건데 쓰기가 여간 불편」
 /// — 예전 ImageCropper(yasirkula)는 작은 네모를 모서리 손잡이로 줄이고 옮기는 방식(사진 확대 없음)에 위쪽 작은 아이콘 버튼, 소리 없음이었다.
 /// 장소 추가·장소 수정·프로필 사진이 같이 쓴다(프로필은 제목만 '프로필 사진'). 화면은 Redesign0926ApplyCrop 이 만들어 꺼 둔다
+/// 열려 있는 동안 하단 탭과 X '닫기'는 이 화면 위 제자리에 보인다(누름 없음) — 아래 카드는 그 위로 (R0926DockKeep · 11-30 대표님 「하단탭 x닫기 버튼이 아예 사라지거든?」)
 /// </summary>
 public class R0926PhotoCrop : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler, IPointerClickHandler
 {
@@ -41,7 +42,7 @@ public class R0926PhotoCrop : MonoBehaviour, IPointerDownHandler, IPointerUpHand
     private int dragId = NoPointer;
     private bool pinching, cropping;
     private float prevDist, gridTarget;
-    private Vector2 prevMid, laidFor;
+    private Vector2 prevMid, laidFor, laidKeep;
     private Rect laidSafe;
     private Canvas rootCanvas;
 
@@ -64,6 +65,8 @@ public class R0926PhotoCrop : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         gridTarget = 0f;
         if (grid != null) grid.alpha = 0f;
         gameObject.SetActive(true);
+        var own = GetComponent<Canvas>();
+        R0926DockKeep.Lift(this, own != null ? own.sortingOrder : 0);
         photo.texture = tex;
         Layout();
         scale = Cover;
@@ -98,10 +101,13 @@ public class R0926PhotoCrop : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         rootCanvas = c != null ? c.rootCanvas : null;
     }
 
+    private void OnDisable() => R0926DockKeep.Drop(this);
+
     private void Update()
     {
         if (tex == null) return;
-        if (laidFor != ((RectTransform)transform).rect.size || laidSafe != Screen.safeArea) Relayout();
+        var rt = (RectTransform)transform;
+        if (laidFor != rt.rect.size || laidSafe != Screen.safeArea || (laidKeep - R0926DockKeep.Reserve(rt)).sqrMagnitude > 0.25f) Relayout();
         Pinch();
         if (grid != null && grid.alpha != gridTarget) grid.alpha = Mathf.MoveTowards(grid.alpha, gridTarget, Time.unscaledDeltaTime * 5f);
     }
@@ -204,6 +210,7 @@ public class R0926PhotoCrop : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         onCancel = null;
         dragId = NoPointer;
         pinching = false;
+        R0926DockKeep.Drop(this);
         gameObject.SetActive(false);
     }
 
@@ -267,11 +274,11 @@ public class R0926PhotoCrop : MonoBehaviour, IPointerDownHandler, IPointerUpHand
     }
 
     // ── 손가락 ─────────────────────────────────────────────
-    // 아래 카드(버튼 칸 사이 포함)에서 시작한 건 사진을 움직이지 않는다
+    // 아래 카드(버튼 칸 사이 포함) · 위에 보이는 하단 탭에서 시작한 건 사진을 움직이지 않는다
     private bool OnStage(PointerEventData e)
     {
         var go = e.pointerPressRaycast.gameObject;
-        return go != null && (bar == null || !go.transform.IsChildOf(bar));
+        return go != null && (bar == null || !go.transform.IsChildOf(bar)) && !R0926DockKeep.Covers(e.pressPosition);
     }
 
     private Vector2 Local(Vector2 screen)
@@ -364,6 +371,7 @@ public class R0926PhotoCrop : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         if (!pinching)
         {
             if (bar != null && (RectTransformUtility.RectangleContainsScreenPoint(bar, a, null) || RectTransformUtility.RectangleContainsScreenPoint(bar, b, null))) return;
+            if (R0926DockKeep.Covers(a) || R0926DockKeep.Covers(b)) return;
             pinching = true;
             StopAnim();
             gridTarget = 1f;
@@ -409,13 +417,14 @@ public class R0926PhotoCrop : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         Refresh();
     }
 
-    // 세로: 위 제목 · 가운데 틀 · 아래 한 줄 세 칸. 가로: 오른쪽에 세 칸을 세로로, 왼쪽 남은 자리에 틀
+    // 세로: 위 제목 · 가운데 틀 · 아래 한 줄 세 칸 (하단 탭 위). 가로: 오른쪽에 세 칸을 세로로 (오른쪽 탭 막대 왼쪽), 왼쪽 남은 자리에 틀
     private void Layout()
     {
         var root = (RectTransform)transform;
         Vector2 size = root.rect.size;
         laidFor = size;
         laidSafe = Screen.safeArea;
+        Vector2 keep = laidKeep = R0926DockKeep.Reserve(root);   // 위에 보이는 하단 탭 자리 (x: 오른쪽 · y: 아래)
         if (size.x <= 1f || size.y <= 1f) return;
         float s = CanvasScale;
         Rect sa = laidSafe;
@@ -427,14 +436,15 @@ public class R0926PhotoCrop : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         if (!land)
         {
             Stretch(header, new Vector2(0, 1), new Vector2(1, 1), new Vector2(insL + Side, -headTop - HeaderH), new Vector2(-insR - Side, -headTop));
-            Stretch(bar, new Vector2(0, 0), new Vector2(1, 0), new Vector2(insL + BarSide, insB + BarBottom), new Vector2(-insR - BarSide, insB + BarBottom + BarH));
-            float bottom = insB + BarBottom + BarH + Gap, top = size.y - headTop - HeaderH - Gap;
+            float barY = Mathf.Max(insB + BarBottom, keep.y);
+            Stretch(bar, new Vector2(0, 0), new Vector2(1, 0), new Vector2(insL + BarSide, barY), new Vector2(-insR - BarSide, barY + BarH));
+            float bottom = barY + BarH + Gap, top = size.y - headTop - HeaderH - Gap;
             area = Rect.MinMaxRect(insL + Side, bottom, size.x - insR - Side, top);
         }
         else
         {
-            float right = insR + BarSide + BarW;
-            Stretch(bar, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-right, insB + BarSide), new Vector2(-insR - BarSide, -insT - BarSide));
+            float barR = Mathf.Max(insR + BarSide, keep.x), right = barR + BarW;
+            Stretch(bar, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-right, insB + BarSide), new Vector2(-barR, -insT - BarSide));
             Stretch(header, new Vector2(0, 1), new Vector2(1, 1), new Vector2(insL + Side, -headTop - HeaderH), new Vector2(-right - Gap, -headTop));
             area = Rect.MinMaxRect(insL + Side, insB + Gap, size.x - right - Gap, size.y - headTop - HeaderH - Gap * 0.5f);
         }

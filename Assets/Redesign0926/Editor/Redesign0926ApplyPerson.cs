@@ -16,7 +16,7 @@ namespace Redesign0926
     public static partial class Redesign0926Apply
     {
         private const string PersonDiscMatPath = "Assets/Redesign0926/Materials/PersonDisc_Mat.mat";
-        private const float PersonDiscScale = 1.5f;      // 원 지름(판의 72%)이 예전 육면체 한 변과 비슷하게
+        private const float PersonDiscScale = 1.5f;      // 원 지름(판의 72%)이 예전 육면체 한 변과 비슷하게 — 실제 지름(m)은 P2PUserInfo 'discM' 에 맞춰 P2PManager 가 정한다 (11-30)
         private const float PersonTouchSize = 0.76f;     // 누르는 칸 — 원 + 숨쉬는 테두리
 
         private static void ApplyPerson(Scene scene, List<string> log)

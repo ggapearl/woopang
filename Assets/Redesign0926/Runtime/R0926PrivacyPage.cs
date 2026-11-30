@@ -5,7 +5,9 @@ using UnityEngine.UI;
 /// 설정 › 앱 정보 › 개인정보처리방침 — 설정 쪽을 덮고 바로 보인다 (2026-10-23 대표님: 홈페이지로 보내지 말고 바로 보이게).
 /// 글은 Text/privacy_ko.txt · privacy_en.txt (일본어·중국어·스페인어는 영어). 줄 머리: '## ' 제목 · '### ' 작은 제목 · '- ' 점 목록 ·
 /// '  - ' 안쪽 목록 · '> ' 흐린 줄 · 빈 줄은 띄움. 오른쪽에서 밀려 들어오고, ‹ · 안드로이드 뒤로가기 · 설정 탭으로 닫는다.
-/// 오픈소스 라이선스 장(LicensePage0926)도 이 부품 — 글만 Text/licenses_*.txt (11-02).
+/// 오픈소스 라이센스 장(LicensePage0926)도 이 부품 — 글만 Text/licenses_*.txt (11-02).
+/// 들어오는 동안 밑의 설정 목록(under)은 왼쪽으로 같이 밀려 나가며 사라진다 — 물방울 · 네온 모드에선 이 장의 바탕을 그리지 않아
+/// (창 바탕이 대신 · R0926WindowFill) 설정 줄이 겹쳐 비쳤다 (11-30 대표님 「기존 것들이 함께 슬라이드 이동하면서 안보이고 해당 관련 내용만 보이도록」).
 /// </summary>
 public class R0926PrivacyPage : MonoBehaviour
 {
@@ -17,12 +19,17 @@ public class R0926PrivacyPage : MonoBehaviour
     [SerializeField] private Text subTemplate;
     [SerializeField] private Text bodyTemplate;
     [SerializeField] private Text noteTemplate;
+    [Tooltip("이 장이 들어오면 왼쪽으로 밀려 나가며 사라지는 밑의 목록 (설정 탭의 Viewport)")]
+    [SerializeField] private RectTransform under;
 
     private const float SlideTime = 0.22f;
     private RectTransform rt;
     private string builtLang;
     private float slide = 1f;   // 0 = 오른쪽 밖 · 1 = 제자리
     private bool closing;
+    private CanvasGroup underGroup;
+    private float underX;
+    private bool underKnown;
 
     public void Open()
     {
@@ -40,7 +47,16 @@ public class R0926PrivacyPage : MonoBehaviour
 
     public void Close()
     {
-        if (!gameObject.activeInHierarchy) { gameObject.SetActive(false); return; }
+        if (!gameObject.activeSelf) return;   // 이미 닫힘 — 다른 장이 열려 있으면 그 장이 밑의 목록을 맡는다
+        if (!gameObject.activeInHierarchy)
+        {
+            // 설정 쪽이 꺼진 채(목록 · 지도 탭에서 설정 탭을 누름) 닫힌다 — OnDisable 이 안 불리니 밑의 목록을 여기서 제자리로
+            closing = false;
+            slide = 0f;
+            Place();
+            gameObject.SetActive(false);
+            return;
+        }
         closing = true;
     }
 
@@ -54,8 +70,8 @@ public class R0926PrivacyPage : MonoBehaviour
         }
         if (closing && slide <= 0f)
         {
+            gameObject.SetActive(false);   // closing 인 채로 끈다 — OnDisable 이 밑의 목록을 제자리로 둔다
             closing = false;
-            gameObject.SetActive(false);
         }
     }
 
@@ -70,7 +86,15 @@ public class R0926PrivacyPage : MonoBehaviour
     {
         if (rt == null) rt = (RectTransform)transform;
         float e = 1f - Mathf.Pow(1f - slide, 3f);
-        rt.anchoredPosition = new Vector2((1f - e) * rt.rect.width, rt.anchoredPosition.y);
+        float w = rt.rect.width;
+        rt.anchoredPosition = new Vector2((1f - e) * w, rt.anchoredPosition.y);
+        if (under == null) return;
+        // 밑의 목록 — 이 장 왼쪽 끝에 붙어 같이 밀려 나가고, 들어올수록 옅어진다 (다 들어오면 안 보이고 안 눌린다)
+        if (!underKnown) { underX = under.anchoredPosition.x; underKnown = true; }
+        under.anchoredPosition = new Vector2(underX - e * w, under.anchoredPosition.y);
+        if (underGroup == null && !under.TryGetComponent(out underGroup)) underGroup = under.gameObject.AddComponent<CanvasGroup>();
+        underGroup.alpha = 1f - e;
+        underGroup.blocksRaycasts = e < 0.5f;
     }
 
     private void Build()

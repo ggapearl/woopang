@@ -45,7 +45,7 @@ public class R0926DetailGuide : MonoBehaviour
     private void OnTap()
     {
         if (!Resolve(out float lat, out float lon, out Target target, out string name)) return;
-        bool guide = R0926Notch.Guide(lat, lon, target, name);   // 노치가 있는 아이폰은 노치에도
+        bool guide = R0926Notch.Guide(lat, lon, target, name);   // 노치가 있는 아이폰은 노치에도 (11-30 꺼 둠 — R0926Notch.GuideInNotch)
         if (R0926GuideArrow.Guide(lat, lon, target, name)) guide = true;
         if (!guide) return;
         if (UIFeedbackManager.Instance != null) UIFeedbackManager.Instance.TriggerLightHaptic();

@@ -116,6 +116,7 @@ public class FirstTimeGuide : MonoBehaviour
     private int pageCount;
     private float delayBeforeGuide = 6f;
     private bool firstRun;   // 첫 설치의 안내 — 끝나면 1초 뒤 「근처 장소」 (11-26 대표님 26번 · 설정에서 다시 본 것은 아님)
+    private System.Action replayDone;   // 다시 보기를 끄면 할 일 (Replay 의 done)
 
     // 지금 보이는 쪽 · 쪽 수 (R0926GuideOverlay 가 마지막 쪽 판정에 쓴다)
     public int CurrentPage => cards != null ? cards.Index : currentPage;
@@ -615,6 +616,7 @@ public class FirstTimeGuide : MonoBehaviour
         if (IsFirstTime())
         {
             firstRun = true;
+            replayDone = null;
             ShowGuide();
             SetFirstTimeFlag();
         }
@@ -629,25 +631,30 @@ public class FirstTimeGuide : MonoBehaviour
     /// waitFor(설정이 든 목록 시트)가 닫힌 뒤에 — 안내가 비추는 하단 버튼 · AR 화면이 보이게 (1.5초 넘게 안 닫히면 그대로).
     /// 첫 실행 기록은 건드리지 않는다 (ForceShowGuide 는 지워서 다음 실행에 또 뜬다). 끝나도 「근처 장소」는 띄우지 않는다 — 첫 설치만
     /// </summary>
-    public void Replay(Behaviour waitFor)
+    public void Replay(Behaviour waitFor, System.Action done = null)
     {
         if (!Application.isPlaying || guidePanel == null || Showing || !isActiveAndEnabled) return;
-        StartCoroutine(ReplayAfter(waitFor));
+        StartCoroutine(ReplayAfter(waitFor, done));
     }
 
-    private IEnumerator ReplayAfter(Behaviour waitFor)
+    private IEnumerator ReplayAfter(Behaviour waitFor, System.Action done)
     {
         float until = Time.unscaledTime + 1.5f;
         while (waitFor != null && waitFor.isActiveAndEnabled && Time.unscaledTime < until) yield return null;
         if (Showing) yield break;
         firstRun = false;
+        replayDone = done;
         ShowGuide();
     }
 
-    // 안내가 다 닫혔다 — 첫 설치의 안내였으면 1초 뒤 「근처 장소」
+    // 안내가 다 닫혔다 — 다시 보기였으면 부른 쪽이 맡긴 일(설정 › 사용가이드는 설정 탭으로 돌아가기 · 11-30),
+    // 첫 설치의 안내였으면 1초 뒤 「근처 장소」
     // (11-26 대표님 26번 「처음 앱 설치한 사람도 사용가이드 끝나면 '근처 장소' 1초 후에 바로 보이도록」 — 첫 실행엔 권한 창이 앱을 잠깐 멈춰 「앱 시작 시 근처 장소」가 건너뛰어졌다)
     private void AfterClose()
     {
+        var done = replayDone;
+        replayDone = null;
+        if (done != null) { done(); return; }
         if (!firstRun) return;
         firstRun = false;
         R0926NearModal.ShowAfterGuide(1f);
@@ -1207,6 +1214,7 @@ public class FirstTimeGuide : MonoBehaviour
     {
         if (Showing) return;
         firstRun = true;
+        replayDone = null;
         ShowGuide();
     }
     public bool EditorFirstRunPending => firstRun;

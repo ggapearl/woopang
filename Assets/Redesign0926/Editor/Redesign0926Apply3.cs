@@ -593,7 +593,7 @@ namespace Redesign0926
                 Img(pCard, Spr("r0926_pill"), Card, Image.Type.Sliced, 64f / 56f);
                 var crt = RT(pCard);
                 crt.anchorMin = new Vector2(0, 0); crt.anchorMax = new Vector2(1, 0); crt.pivot = new Vector2(0.5f, 0);
-                crt.anchoredPosition = new Vector2(0, 40); crt.sizeDelta = new Vector2(-CardSide * 2, PhotoTileH + pad * 2);
+                crt.anchoredPosition = new Vector2(0, OverDockY); crt.sizeDelta = new Vector2(-CardSide * 2, PhotoTileH + pad * 2);
                 Ensure<R0926SafeInset>(pCard).SetEdge(R0926SafeInset.Edge.Bottom);
                 var row = Find(pCard.transform, "ButtonRow");
                 if (row != null)
@@ -615,7 +615,7 @@ namespace Redesign0926
                 var crt = RT(cCard);
                 crt.anchorMin = new Vector2(0, 0); crt.anchorMax = new Vector2(1, 0); crt.pivot = new Vector2(0.5f, 0);
                 // 사진을 찍은 뒤 이어서 뜨는 시트 — 사진 고르기 시트와 함께 글자·버튼을 키웠다 (10-20)
-                crt.anchoredPosition = new Vector2(0, 40); crt.sizeDelta = new Vector2(-CardSide * 2, 500);
+                crt.anchoredPosition = new Vector2(0, OverDockY); crt.sizeDelta = new Vector2(-CardSide * 2, 500);
                 Ensure<R0926SafeInset>(cCard).SetEdge(R0926SafeInset.Edge.Bottom);
                 var title = Find(cCard.transform, "TitleText");
                 if (title != null) { var t = title.GetComponent<Text>(); t.fontSize = 50; t.fontStyle = FontStyle.Bold; t.color = Ink; }
@@ -703,7 +703,8 @@ namespace Redesign0926
             => SheetTile(btn, index, 3, icon, labelWords != null ? Muted : Ink, labelWords, labelWords != null);   // 글자를 따로 받는 칸 = 취소
 
         // 한 줄 큰 칸 (사진 고르기 셋 · 장소 '···' 넷). 칸 글자가 길면(외국어) 칸 안에 들게 줄인다
-        private static void SheetTile(GameObject btn, int index, int count, string icon, Color fg, string[] labelWords, bool quiet)
+        private static void SheetTile(GameObject btn, int index, int count, string icon, Color fg, string[] labelWords, bool quiet,
+            float iconSize = 108f, float iconY = 44f, float labelY = 40f)
         {
             if (btn == null) return;
             const float gap = 20f;
@@ -711,8 +712,8 @@ namespace Redesign0926
             var rt = RT(btn);
             rt.anchorMin = new Vector2(index / (float)count, 0); rt.anchorMax = new Vector2((index + 1) / (float)count, 1);
             rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.offsetMin = new Vector2(index == 0 ? 0 : gap / 2, 0);
-            rt.offsetMax = new Vector2(index == count - 1 ? 0 : -gap / 2, 0);
+            rt.offsetMin = new Vector2(gap * index / count, 0);   // 칸 폭이 모두 같게 (11-30 — 양 끝 칸만 10 넓던 것)
+            rt.offsetMax = new Vector2(-gap * (count - 1 - index) / count, 0);
             EditorUtility.SetDirty(rt);
             // 반투명 흰색은 리니어 색 공간에서 훨씬 밝게 섞인다 — 취소가 다른 두 칸보다 밝아 보였다. 둘 다 불투명으로
             var bg = Color.Lerp(Card, Color.white, quiet ? 0.035f : 0.08f);
@@ -722,7 +723,7 @@ namespace Redesign0926
 
             var ic = FindOrCreate(btn.transform, "Icon0926");
             Img(ic, Spr(icon), fg, Image.Type.Simple).raycastTarget = false;
-            SetRect(RT(ic), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 44), new Vector2(108, 108));
+            SetRect(RT(ic), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, iconY), new Vector2(iconSize, iconSize));
             if (labelWords != null)
             {
                 var lb = FindOrCreate(btn.transform, "Label0926");
@@ -736,7 +737,7 @@ namespace Redesign0926
                 t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
                 t.resizeTextForBestFit = true; t.resizeTextMinSize = 38; t.resizeTextMaxSize = 50;
                 if (font != null) t.font = font;
-                SetRect(t.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(-24, 72));
+                SetRect(t.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, labelY), new Vector2(-24, 72));
                 EditorUtility.SetDirty(t);
             }
         }

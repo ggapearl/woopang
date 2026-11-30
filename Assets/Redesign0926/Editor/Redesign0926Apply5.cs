@@ -127,7 +127,7 @@ namespace Redesign0926
             SetRect(RT(sheet), Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             OnTop(sheet);
 
-            const float rowH = 140f, head = 140f, bottom = 40f, cancelH = 150f, gap = 16f;
+            const float rowH = 140f, head = 140f, bottom = OverDockY, cancelH = 150f, gap = 16f;
             var items = new (string key, string icon, UnityAction act, string[] w)[]
             {
                 ("ChatGPT", "r0926_i_chat", ask.AskChatGPT, new[] { "ChatGPT에서 묻기", "Ask ChatGPT", "ChatGPTで聞く", "在 ChatGPT 中提问", "Preguntar en ChatGPT" }),

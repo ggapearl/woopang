@@ -11,6 +11,7 @@ namespace Redesign0926
         // 설정탭 '앱정보' 맨 위에 (문의 위쪽)  버튼을 하나 만들어서 누르면 사용가이드 나오도록 해주고, 처음 앱 설치한 사람도 사용가이드 끝나면 '근처 장소' 1초 후에 바로 보이도록 해줘」
         //  ① 카드를 손가락으로 넘기면 진동만(UIFeedbackManager.HapticOnly · 소리 없음) — 넘어갈 때만, 덜 밀거나 첫 장 너머는 조용히 · 버튼은 예전처럼 소리 + 진동
         //  ② 설정 › 앱 정보 맨 위(문의 위) 「사용가이드」 → 목록 시트를 내리고 첫 장부터 · 첫 실행 기록은 그대로 · 끝나도 근처 장소는 안 뜬다
+        //     끄면 목록 시트가 설정 탭으로 다시 열린다 · 안내 중 하단 버튼으로 다른 창을 열었으면 돌아오지 않는다 (11-30 대표님 「이걸 끄면 다시 원래대로 '설정탭' 이 있어야 하는데」)
         //  ③ 첫 설치 안내가 끝나면 1초 뒤 「근처 장소」 — 1초 전엔 안 뜸 · 안내 중 하단 버튼으로 창을 열었으면 건너뜀 (닫아도 뒤늦게 안 튀어나옴)
         private static bool g26Run;
         private static int g26Key = int.MinValue;   // 첫 실행 기록 (없으면 -1)
@@ -123,7 +124,25 @@ namespace Redesign0926
             Do(() => cards.Skip());
             Wait(() => !guide.Showing, 2f, "안내 닫힘");
             Sleep(1.6f);
-            Check(() => { log.Add("  닫고 1.6초: 근처 " + Near()); return nmModal.EditorMode != "Nearby" && !nmModal.EditorAfterGuidePending; }, "설정에서 다시 본 안내는 끝나도 근처 장소가 안 뜬다 (첫 설치만)");
+            Check(() =>
+            {
+                log.Add($"  닫고 1.6초: 열린 창 {OpenPanels()} · 탭 {Modes()?.Current} · 근처 {Near()}");
+                return Active("ListPanel") && Modes()?.Current == 2 && nmModal.EditorMode != "Nearby" && !nmModal.EditorAfterGuidePending;
+            }, "설정에서 다시 본 안내를 끄면 목록 시트가 설정 탭으로 다시 열린다 (11-30) · 근처 장소는 안 뜬다 (첫 설치만)");
+            Shot("g26_back_settings");
+
+            // ②-2 다시 보기 중 하단 「추가」를 눌렀다 — 추가 창이 열리고 안내는 닫힌다 · 설정으로 돌아오지 않는다 (11-30)
+            Do(() => Click(C + "GroupInfo/RowGuide"));
+            Wait(() => guide.Showing && cards.IsOpen, 3f, "안내 다시 열림");
+            Sleep(0.6f);
+            Do(() => Click("Dock0926/PlusButton"));
+            Wait(() => !guide.Showing, 2f, "하단 「추가」로 안내 닫힘");
+            Sleep(1.6f);
+            Check(() => { log.Add($"  추가 연 채 1.6초: 열린 창 {OpenPanels()} · 추가 창 {(Active("UploadPage") ? "열림" : "닫힘")}"); return Active("UploadPage") && !Active("ListPanel"); },
+                "안내 중 하단 버튼으로 다른 창(추가)을 열었으면 설정으로 돌아오지 않는다");
+            Back();   // 누르고 떼기 — 뒤의 ③-2 뒤로가기가 새로 눌리게
+            Sleep(1.2f);
+            Check(() => { log.Add($"  뒤로가기: 열린 창 {OpenPanels()} · 추가 창 {(Active("UploadPage") ? "열림" : "닫힘")}"); return OpenCount() == 0 && !Active("UploadPage"); }, "추가 창 닫힘 — 남는 창 없음");
 
             // ③ 첫 설치 — 안내가 끝나고 1초 뒤 「근처 장소」
             Do(() => guide.EditorFirstRun());

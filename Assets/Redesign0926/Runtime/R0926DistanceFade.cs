@@ -78,6 +78,7 @@ public class R0926DistanceFade : MonoBehaviour
         public Renderer[] renderers;
         public CustomARGeospatialCreatorAnchor anchor;
         public GLBSpawnEffect glb;   // 장소 3D — 드러나는 동안 재질 투명도가 바뀐다
+        public R0926SkyLandmark sky;  // 하늘 랜드마크 — 멀어도 옅게 하지 않는다 (11-30)
         public float refreshAt;
     }
 
@@ -246,6 +247,7 @@ public class R0926DistanceFade : MonoBehaviour
                 renderers = go.GetComponentsInChildren<Renderer>(true),
                 anchor = go.GetComponentInChildren<CustomARGeospatialCreatorAnchor>(true),
                 glb = go.GetComponentInChildren<GLBSpawnEffect>(true),
+                sky = go.GetComponent<R0926SkyLandmark>(),
                 refreshAt = Time.unscaledTime + 2f,
             };
             cache[id] = e;
@@ -301,7 +303,8 @@ public class R0926DistanceFade : MonoBehaviour
     private void VisitOne(GameObject go, int id, Entry e)
     {
         Reborn(id, e);
-        float u = level > 0 ? Mathf.InverseLerp(cur.near, cur.far, Vector3.Distance(cam.transform.position, go.transform.position)) : 0f;
+        bool sky = e.sky != null && e.sky.isActiveAndEnabled;   // 하늘 랜드마크는 멀리서도 또렷하게 — 안개만 조금 (카메라 쪽으로 당겨 그린 자리 기준)
+        float u = level > 0 && !sky ? Mathf.InverseLerp(cur.near, cur.far, Vector3.Distance(cam.transform.position, go.transform.position)) : 0f;
         float t = 1f - (1f - u) * (1f - u);                   // ease-out — near 를 넘자마자 옅어지기 시작
         float appear = Appear(id, e.renderers);               // 처음 보일 때 0→1 (큐브만 — 장소 3D 는 GLBSpawnEffect 가 같은 0.2초로)
         // 장소 3D 가 드러나는 동안은 매 프레임 — 아래 색 덮어쓰기(MPB)가 그때의 재질 투명도를 다음 갱신(0.2초)까지 붙잡아 멈췄다 튀지 않게 (11-20)

@@ -92,9 +92,11 @@ namespace Redesign0926
             var bIn = PeInput(PeGroup(content, "F_bio", new[] { "소개", "Bio", "自己紹介", "简介", "Biografía" }), "Input", 260,
                 new[] { "나를 한두 줄로 소개해 주세요", "Tell people about yourself in a line or two", "一言二言で自己紹介してください", "用一两句话介绍一下自己", "Preséntate en una o dos líneas" },
                 true, 150, InputField.ContentType.Standard, TouchScreenKeyboardType.Default);
+            // 전화번호 — 칸 왼쪽 「+82 (KR)」 칩 + 번호 (11-30). 번호는 15자리까지 — 앞의 0 을 떼고 「+998 」을 붙여도 서버 20자 안
             var pIn = PeInput(PeGroup(content, "F_phone", new[] { "전화번호", "Phone", "電話番号", "电话号码", "Teléfono" }), "Input", 140,
                 new[] { "나만 볼 수 있어요", "Only you can see this", "自分だけが見られます", "仅自己可见", "Solo tú puedes verlo" },
-                false, 20, InputField.ContentType.Custom, TouchScreenKeyboardType.PhonePad);
+                false, 15, InputField.ContentType.Custom, TouchScreenKeyboardType.PhonePad);
+            var dial = PeDialChip(pIn, logic, out var dialLabel);
             var iIn = PeInput(PeGroup(content, "F_instagram", new[] { "인스타그램", "Instagram", "Instagram", "Instagram", "Instagram" }), "Input", 140,
                 new[] { "인스타그램 아이디", "Instagram username", "Instagramのユーザー名", "Instagram 用户名", "Usuario de Instagram" },
                 false, 50, InputField.ContentType.Custom, TouchScreenKeyboardType.EmailAddress);
@@ -153,6 +155,7 @@ namespace Redesign0926
             mso2.ApplyModifiedPropertiesWithoutUndo();
 
             Grab(card);
+            var picker = PeDialPicker(card, view, log);
 
             // 끌어내리기 · X · 뒤로가기 = 닫기 (바깥 누르기는 고치던 글이 날아가 넣지 않는다)
             BackCloses(x.transform, "프로필 편집 X", log);
@@ -197,6 +200,9 @@ namespace Redesign0926
             S("removeLabel", removeLabel);
             S("editMark", mark);
             S("displaySeg", displayGroup.transform.Find("Seg0926"));
+            S("dialChip", dial);
+            S("dialLabel", dialLabel);
+            S("dialPicker", picker);
             so.ApplyModifiedPropertiesWithoutUndo();
             if (FindInScene<R0926PhotoCrop>(root.gameObject) == null) log.Add("프로필 편집: 자르기 화면 없음");
 
@@ -252,7 +258,7 @@ namespace Redesign0926
         private static Transform PeModelRow(Transform content, R0926ProfileEdit logic, out Text label, out R0926ProfileModelView view)
         {
             var mask = PeCircleRow(content, "Model0926", logic.PickModel, "r0926_i_plus", null,
-                new[] { "GLB 파일 60MB까지 · 앱에서 바로 보이도록 가볍게 줄여요", "GLB files up to 60 MB · made lighter so it shows right away", "GLBファイル60MBまで · すぐ表示できるよう軽くします", "GLB 文件，最大 60MB · 自动压缩以便立即显示", "Archivos GLB de hasta 60 MB · se aligeran para verse al instante" }, out label);
+                new[] { "GLB 파일 10MB까지 · 앱에서 바로 보이도록 가볍게 줄여요", "GLB files up to 10 MB · made lighter so it shows right away", "GLBファイル10MBまで · すぐ表示できるよう軽くします", "GLB 文件，最大 10MB · 自动压缩以便立即显示", "Archivos GLB de hasta 10 MB · se aligeran para verse al instante" }, out label);
             var empty = FindOrCreate(mask.transform, "Empty0926");
             Stretch(RT(empty));
             Img(empty, null, new Color(1, 1, 1, 0.08f), Image.Type.Simple).raycastTarget = false;
@@ -372,6 +378,140 @@ namespace Redesign0926
             st.horizontalOverflow = HorizontalWrapMode.Wrap; st.verticalOverflow = VerticalWrapMode.Overflow;
             Loc(sub, subWords[0], subWords[1], subWords[2], subWords[3], subWords[4]);
             return mask;
+        }
+
+        private const float DialChipW = 300f, DialChipH = 108f, DialChipX = 16f, DialGap = 26f;
+
+        // 전화번호 칸 왼쪽 「+82 (KR)」 칩 — 누르면 국가 번호 고르기 (칸을 누른 게 아니라 키보드는 안 뜬다). 글은 런타임이 나라마다 넣는다
+        private static Button PeDialChip(InputField input, R0926ProfileEdit logic, out Text label)
+        {
+            var chip = FindOrCreate(input.transform, "Dial0926");
+            chip.transform.SetAsLastSibling();
+            SetRect(RT(chip), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(DialChipX, 0), new Vector2(DialChipW, DialChipH));
+            var bg = Img(chip, Spr("r0926_pill"), new Color(1, 1, 1, 0.08f), Image.Type.Sliced, 64f / (DialChipH / 2f));
+            bg.raycastTarget = true;
+            var b = Ensure<Button>(chip);
+            b.targetGraphic = bg;
+            b.transition = Selectable.Transition.None;
+            ResetListeners(b);
+            UnityEventTools.AddPersistentListener(b.onClick, logic.OpenDialPicker);
+            var lb = FindOrCreate(chip.transform, "Label0926");
+            Stretch(RT(lb)); RT(lb).offsetMin = new Vector2(30, 0); RT(lb).offsetMax = new Vector2(-70, 0);
+            label = Txt(lb, "+82 (KR)", 44, Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var ic = FindOrCreate(chip.transform, "Icon0926");
+            SetRect(RT(ic), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-26, 0), new Vector2(36, 36));
+            Img(ic, Spr("r0926_i_down"), Muted, Image.Type.Simple).raycastTarget = false;
+            // 번호 글 · 안내 글은 칩 오른쪽부터 (런타임 AlignPhone 이 칩 크기를 따라 다시 맞춘다)
+            foreach (var n in new[] { "Text", "Placeholder" })
+            {
+                var t = input.transform.Find(n) as RectTransform;
+                if (t == null) continue;
+                t.offsetMin = new Vector2(DialChipX + DialChipW + DialGap, t.offsetMin.y);
+                EditorUtility.SetDirty(t);
+            }
+            return b;
+        }
+
+        // 국가 번호 고르기 — 카드 안에서 오른쪽에서 밀려 들어오는 장. 바탕은 카드 것(물방울·네온 모양도 그대로) — 밑의 칸들은 밀려 나가며 사라진다
+        private static R0926DialPicker PeDialPicker(GameObject card, GameObject formView, List<string> log)
+        {
+            const float topH = 150f, jumpH = 100f;
+            var page = FindOrCreate(card.transform, "DialPicker0926");
+            page.transform.SetAsLastSibling();
+            Stretch(RT(page));
+            Img(page, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;   // 밑의 칸을 누르지 않게
+
+            // 맨 위 '‹ 국가 번호' — 줄 전체가 닫기 버튼 (안드로이드 뒤로가기도 이 버튼)
+            var top = FindOrCreate(page.transform, "Top0926");
+            SetRect(RT(top), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(0, topH));
+            Img(top, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
+            var backBtn = Ensure<Button>(top);
+            backBtn.transition = Selectable.Transition.None;
+            var icon = FindOrCreate(top.transform, "Icon0926");
+            SetRect(RT(icon), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(UP - 20, 0), new Vector2(72, 72));
+            Img(icon, Spr("r0926_i_back"), Ink, Image.Type.Simple).raycastTarget = false;
+            var title = FindOrCreate(top.transform, "Title");
+            SetRect(RT(title), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(UP + 64, 0), new Vector2(-(UP * 2 + 64), topH));
+            Txt(title, "국가 번호", 52, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            // 첫소리 줄 — 누르면 그 묶음으로
+            var jump = FindOrCreate(page.transform, "Jump0926");
+            SetRect(RT(jump), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -20 - topH), new Vector2(-UP * 2 + 24, jumpH));
+            var hl = Ensure<HorizontalLayoutGroup>(jump);
+            hl.childControlWidth = true; hl.childControlHeight = true; hl.childForceExpandWidth = true; hl.childForceExpandHeight = true;
+            hl.spacing = 0; hl.padding = new RectOffset(0, 0, 0, 0);
+            EditorUtility.SetDirty(hl);
+            const string initials = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ";
+            var jumps = new Button[initials.Length];
+            for (int i = 0; i < initials.Length; i++)
+            {
+                var j = FindOrCreate(jump.transform, "J" + i);
+                Img(j, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
+                var jb = Ensure<Button>(j);
+                jb.transition = Selectable.Transition.None;
+                var jt = FindOrCreate(j.transform, "Text");
+                Stretch(RT(jt));
+                Txt(jt, initials[i].ToString(), 40, Soft, TextAnchor.MiddleCenter, FontStyle.Bold);
+                jumps[i] = jb;
+            }
+            var line = FindOrCreate(page.transform, "Line0926");
+            SetRect(RT(line), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -20 - topH - jumpH - 6), new Vector2(-UP * 2, 2));
+            Img(line, null, new Color(1, 1, 1, 0.07f), Image.Type.Simple).raycastTarget = false;
+
+            // 나라 목록 (세로로만) — 줄은 런타임이 처음 열 때 틀에서 만든다
+            var content = HuntScroll(page.transform, "List0926", out var lv, out var lsr);
+            var lrt = RT(lv);
+            lrt.offsetMin = new Vector2(0, 24); lrt.offsetMax = new Vector2(0, -(20 + topH + jumpH + 12));
+            EditorUtility.SetDirty(lrt);
+            var vl = content.GetComponent<VerticalLayoutGroup>();
+            vl.padding = new RectOffset((int)UP - 12, (int)UP - 12, 4, 80); vl.spacing = 0;
+            EditorUtility.SetDirty(vl);
+
+            var head = FindOrCreate(content, "HeadTpl");
+            Ensure<LayoutElement>(head).preferredHeight = 84;
+            var ht = Txt(head, "ㄱ", 38, Muted, TextAnchor.LowerLeft, FontStyle.Bold);
+            ht.horizontalOverflow = HorizontalWrapMode.Overflow;
+            head.SetActive(false);
+
+            var row = FindOrCreate(content, "RowTpl");
+            Ensure<LayoutElement>(row).preferredHeight = 124;
+            var rbg = Img(row, Spr("r0926_pill"), new Color(1, 1, 1, 0), Image.Type.Sliced, 64f / 40f);
+            rbg.raycastTarget = true;
+            var rb = Ensure<Button>(row);
+            rb.targetGraphic = rbg;
+            rb.transition = Selectable.Transition.None;
+            var rn = FindOrCreate(row.transform, "Name");
+            Stretch(RT(rn)); RT(rn).offsetMin = new Vector2(28, 0); RT(rn).offsetMax = new Vector2(-200, 0);
+            Txt(rn, "대한민국", 46, Ink, TextAnchor.MiddleLeft, FontStyle.Normal).horizontalOverflow = HorizontalWrapMode.Wrap;
+            var rc = FindOrCreate(row.transform, "Code");
+            Stretch(RT(rc)); RT(rc).offsetMin = new Vector2(28, 0); RT(rc).offsetMax = new Vector2(-28, 0);
+            Txt(rc, "+82", 42, Muted, TextAnchor.MiddleRight, FontStyle.Normal).horizontalOverflow = HorizontalWrapMode.Overflow;
+            row.SetActive(false);
+
+            var dp = Ensure<R0926DialPicker>(page);
+            var so = new SerializedObject(dp);
+            so.FindProperty("scroll").objectReferenceValue = lsr;
+            so.FindProperty("content").objectReferenceValue = RT(content.gameObject);
+            so.FindProperty("rowTemplate").objectReferenceValue = rb;
+            so.FindProperty("headTemplate").objectReferenceValue = ht;
+            SetArray(so.FindProperty("jumps"), jumps);
+            // 들어오는 동안 카드의 다른 칸은 모두 왼쪽으로 같이 밀려 나가며 사라진다 — 칸 목록은 안의 Viewport 를 민다
+            // (칸 목록 자체의 CanvasGroup 은 불러오기·저장 중 잠금 몫이라 겹쳐 쓰지 않는다)
+            var under = new List<RectTransform>();
+            foreach (Transform c in card.transform)
+            {
+                if (c == page.transform) continue;
+                if (c.gameObject == formView) { var vp = c.Find("Viewport") as RectTransform; if (vp != null) under.Add(vp); continue; }
+                under.Add((RectTransform)c);
+            }
+            SetArray(so.FindProperty("under"), under.ToArray());
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Wire(backBtn, dp.Close);
+            if (top.GetComponent<ClickButtonOnBack>() == null) top.AddComponent<ClickButtonOnBack>();
+            page.SetActive(false);
+            log.Add($"국가 번호 고르기 ok (밀려 나가는 칸 {under.Count})");
+            return dp;
         }
 
         // 칸 묶음 — 이름 한 줄 + 칸 (+ 안내)

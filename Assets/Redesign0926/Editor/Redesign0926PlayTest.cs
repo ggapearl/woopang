@@ -103,6 +103,7 @@ namespace Redesign0926
             else if (mode == "caret") PlanCaret();
             else if (mode == "store3") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; PlanStore3(); }
             else if (mode == "sky") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; PlanSky(); }
+            else if (mode == "skyland") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; PlanSkyLandmark(); }   // 11-30 하늘 랜드마크 — 500m 밖 · 최소 크기 · 누르기 · 배분 · 명암/빛무리 (기기 안에서만)
             else if (mode == "credits") { storeSrc = ""; PlanCredits(); }
             else if (mode == "skypages")
             {
@@ -166,6 +167,14 @@ namespace Redesign0926
             else if (mode == "pickers") PlanPickers();
             else if (mode == "photoload") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; PlanPhotoLoad(); }
             else if (mode == "crop") PlanCrop();
+            else if (mode == "dockkeep") PlanDockKeep();   // 11-30 하단 탭 · X 가 자르기 · AR 미리보기 · 사진 보기 · 아래 시트에 가려지지 않게
+            else if (mode == "setpages") PlanSetPages();   // 11-30 설정 › 개인정보처리방침 · 오픈소스 라이센스 — 밑의 설정 목록이 같이 밀려 나가 겹쳐 비치지 않게
+            else if (mode == "chatkb") PlanChatKbBack();   // 11-30 키패드가 뜬 채 대화방에서 ‹ · 뒤로가기 — 오른쪽으로만 빠지고 키패드도 같이 내려감
+            else if (mode == "glb10") PlanGlb10();   // 11-30 프로필 GLB 10MB — 칸 안내 다섯 언어 · 10MB 넘으면 안 보냄 (시험 서버 없이)
+            else if (mode == "dial") PlanDial();     // 11-30 전화번호 칸 「+82 (KR)」 칩 · 국가 번호 고르기 · 저장 값 「+82 1012345678」 (시험 서버 없이)
+            else if (mode == "catpeople") PlanCatPeople();   // 11-30 목록에서 분류를 골라도 사람 칩은 잠기지 않고 근처 사람이 목록 · AR 에 그대로 (시험 서버 없이)
+            else if (mode == "skyfriend") PlanSkyFriend();   // 11-30 하늘 친구 장 · 노치의 거리 = 목록(근처 장소) 친구 줄 거리 (예전엔 1km 아래를 '1km') (시험 서버 없이)
+            else if (mode == "persondisc") PlanPersonDisc();   // 11-30 AR 사람 원 지름 1m (예전 약 2.16m) · 3D 프로필 모델 가장 긴 변 1.2m · 핀치 줌 그대로 (시험 서버 없이)
             else if (mode == "fixclose") PlanFixClose();
             else if (mode == "petglow") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; PlanPetGlow(); }
             else if (mode == "dockswitch") PlanDockSwitch();
@@ -3560,12 +3569,12 @@ namespace Redesign0926
             Do(() =>
             {
                 toastClear();
-                var huge = new byte[60 * 1024 * 1024 + 1];
+                var huge = new byte[10 * 1024 * 1024 + 1];
                 huge[0] = (byte)'g'; huge[1] = (byte)'l'; huge[2] = (byte)'T'; huge[3] = (byte)'F';
                 pe.EditorPickModel(huge);
             });
             Sleep(0.3f);
-            Check(() => toastHas("파일이 너무 커요") && row().model_files.Length == 0, "60MB 넘는 파일 → 보내지 않고 안내");
+            Check(() => toastHas("파일이 너무 커요") && row().model_files.Length == 0, "10MB 넘는 파일 → 보내지 않고 안내");
 
             // 올리기 — 시트 위 진행 안내 → 칸에 모델 · 고르기 칸 · 뒤의 프로필 카드
             fail("{\"delay\":1.2}");
@@ -6153,6 +6162,7 @@ namespace Redesign0926
             KbRetryTap(0, name);
             Sleep(2.0f);
             Check(() => KbRetryUp() && WiredMirror()?.ActiveSource == name(), "장소 이름칸 → 키보드 위 입력줄");
+            Check(() => WiredMirror()?.UnderFill != null, "… 입력줄 밑(키보드 자리)을 입력줄 색으로 채움 — 키보드와 사이 틈이 비치지 않게 (11-30)");
             Check(keyShown, "… 입력줄 오른쪽에 이모지 단추");
             Check(textClear, "… 입력줄 글은 이모지 단추 앞에서 끝남 (겹치지 않음)");
             Do(() => { var m = WiredMirror(); if (m != null) m.Bar.text = "남산"; });
@@ -6167,6 +6177,7 @@ namespace Redesign0926
             Check(() => EmojiOpenFor(WiredMirror()?.Bar), "이모지 단추 → 이모지 창");
             Check(() => !KbRetryUp(), "… 키보드는 내려감");
             Check(() => WiredMirror()?.ActiveSource == name() && WiredMirror().AccessoryHolding, "… 입력줄은 닫히지 않음 (키보드가 내려가도)");
+            Check(() => WiredMirror()?.UnderFill == null, "… 이모지 창이 떠 있는 동안 입력줄 밑 채움은 숨음 (이모지 창을 가리지 않게)");
             Check(() => barOnSheet("장소 이름"), "… 입력줄이 이모지 창 바로 위");
             Check(() => { var i = key()?.Find("Icon0926")?.GetComponent<Image>(); return i != null && i.sprite != null && i.sprite.name.Contains("keyboard"); }, "… 떠 있는 동안 단추는 ⌨");
             Wait(() => { var g = EmojiGrids(); if (g == null) return false; foreach (var x in g) if (x.Page == null) return false; return true; }, 4f, "키패드 그림 다 읽음");
@@ -10237,6 +10248,7 @@ namespace Redesign0926
         //    「노치를 터치해서는 … 화면 상단에 고정해둬. 그리고 아래로 스와이프하면 이제 사라지도록 … 다시 위로 하늘을 비추면 원래대로」 ·
         //    「리스트에서 선택을 하면 … '노치' 화면에 화살표로 방향과 거리를」 · 「'하늘접기' 버튼이 너무 작은데 아주 조금만 더 크게」 ·
         //    「안드로이드는 문제없이 iOS환경이고, 노치가 있는 경우에만」 ──
+        //    11-30 노치 길안내는 꺼 둠 (「프론트그라운드 상태에서는 상단 노치의 방향안내 및 설명이 없어도 될 것 같아」) — 7) ~ 10) 은 안내 중에도 노치가 날씨 그대로인지 본다
         private static void PlanNotch()
         {
             const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -10493,217 +10505,180 @@ namespace Redesign0926
             Wait(() => pickRow() != null, 15f, "목록에 장소 줄");
             Shot("notch_list_open");
 
-            // 7) 장소 줄을 누르면 (AR 에 없어도) 목록이 내려가고 노치에 화살표 · 거리, 처음 3초는 아래로 늘어나 이름
+            // 7) 장소 줄을 누르면 (AR 에 없어도) 목록이 내려가고 아래 3D 화살표로 안내 — 노치는 안내하지 않고 접어 둔 하늘의 날씨 그대로
+            //    (11-30 대표님 「다른앱이나 백그라운드에서 방향, 거리가 잘 발생하거든? 프론트그라운드 상태에서는 상단 노치의 방향안내 및 설명이 없어도 될 것 같아」 —
+            //     11-09 ~ 11-29 엔 노치가 3초 동안 아래로 늘어나 이름 · '누르면 안내를 끝내요', 그 뒤 화살표 · 거리. 홈 · 다른 앱의 안내는 실시간 현황(R0926LiveGuide) 그대로)
             Do(hideTargets);
             Do(tapPicked);
             Sleep(0.3f);
-            Check(() => notch.EditorGuiding, "장소 줄을 누르면 노치 안내 시작 (AR 에 없는 장소)");
-            Check(() => R0926GuideArrow.Instance != null && R0926GuideArrow.Instance.EditorGuiding, "아래 길안내 화살표도 같이 시작 (11-15 (B))");
+            Check(() => R0926GuideArrow.Instance != null && R0926GuideArrow.Instance.EditorGuiding && !notch.EditorGuiding,
+                "장소 줄을 누르면 아래 길안내 화살표로 안내 · 노치는 안내하지 않음 (11-30)");
             Wait(() => !Active("ListPanel"), 4f, "줄을 누르면 목록이 내려감");
-            Wait(() => notchUp() && notch.EditorMode == "Guide" && notch.EditorExpand > 0.9f, 3f, "목록이 내려가면 노치 안내 + 이름");
-            Sleep(0.3f);
-            Do(() => log.Add("  안내: " + state()));
-            Check(() => !Active("ListPanel") && notch.EditorMode == "Guide" && notch.EditorExpand > 0.9f && notch.EditorTitle.Length > 0 && pickedName.Contains(notch.EditorTitle.TrimEnd('…')),
-                "목록이 내려가면 노치가 아래로 늘어나 그 장소 이름");
-            Check(() => notch.EditorHint == "누르면 안내를 끝내요", "이름 밑 작은 줄 '누르면 안내를 끝내요'");
-            Check(() => !float.IsNaN(notch.EditorArrow) && (notch.EditorRight ?? "").EndsWith("m"), "노치 왼쪽 화살표 · 오른쪽 거리 (m / km)");
-            Shot("notch_guide_name");
-            Sleep(3.4f);
-            Check(() => notch.EditorExpand < 0.05f && notchUp() && notch.EditorMode == "Guide", "3초 뒤 이름은 접히고 화살표 · 거리만");
-            Shot("notch_guide");
-
-            // 8) 방향 — 북쪽 200m: 북쪽을 보면 ↑, 동쪽을 보면 ←, 남쪽을 보면 ↓
-            Do(() => { R0926Notch.EditorHeading = 0f; var p = offset(200, 0); R0926Notch.Guide(p.x, p.y, null, "시험 북쪽 200m"); });
-            Wait(() => notch.EditorMode == "Guide" && notchUp() && notch.EditorTitle == "시험 북쪽 200m", 3f, "북쪽 200m 안내");
-            Sleep(0.8f);
-            Do(() => log.Add("  북쪽 200m: " + state()));
-            Check(() => notch.EditorRight == "200m" && Mathf.Abs(notch.EditorArrow) < 4f, "북쪽을 보면 화살표 위(↑) · '200m'");
-            Do(() => R0926Notch.EditorHeading = 90f);
-            Sleep(1.0f);
-            Check(() => Mathf.Abs(Mathf.DeltaAngle(notch.EditorArrow, -90f)) < 4f, "동쪽을 보면 북쪽 장소는 왼쪽(←)");
-            Shot("notch_guide_left");
-            Do(() => R0926Notch.EditorHeading = 180f);
-            Sleep(1.0f);
-            Check(() => Mathf.Abs(Mathf.DeltaAngle(notch.EditorArrow, 180f)) < 4f, "남쪽을 보면 뒤(↓)");
-            Do(() => { R0926Notch.EditorHeading = 0f; var p = offset(2500, 0); R0926Notch.Guide(p.x, p.y, null, "시험 북쪽 2.5km"); });
-            Sleep(0.8f);
-            Check(() => notch.EditorRight == "2.5km", "1km 넘으면 '2.5km'");
-
-            // 9) 누르기 — 작을 때 누르면 이름이 다시, 이름이 보일 때 누르면 안내 끝 → 접어 둔 하늘의 날씨로
-            Sleep(3.2f);
-            Check(() => notch.EditorExpand < 0.05f, "이름 접힘");
-            Press(notchAt, 0.08f, null);
+            Wait(() => notchUp() && notch.EditorMode == "Sky", 3f, "목록이 내려가면 노치는 날씨");
             Sleep(0.6f);
-            Check(() => notch.EditorGuiding && notch.EditorExpand > 0.9f && notch.EditorTitle == "시험 북쪽 2.5km", "작은 노치를 누르면 이름과 '누르면 안내를 끝내요'가 다시");
-            Press(notchAt, 0.08f, null);
-            Sleep(0.3f);
-            Check(() => !notch.EditorGuiding, "이름이 보일 때 누르면 안내 끝");
-            Check(() => R0926GuideArrow.Instance != null && !R0926GuideArrow.Instance.EditorGuiding, "노치를 눌러 끝내면 아래 화살표도 같이 끝");
-            Wait(() => notchUp() && notch.EditorMode == "Sky", 3f, "안내가 끝나면 노치는 접어 둔 하늘의 날씨로");
-            Check(() => notch.EditorMode == "Sky" && notch.EditorWeatherShown && (notch.EditorRight ?? "").EndsWith("°"), "안내가 끝나면 노치는 접어 둔 하늘의 날씨로");
+            Do(() => log.Add("  안내 중 노치: " + state()));
+            Func<bool> weatherOnly = () => notchUp() && notch.EditorMode == "Sky" && notch.EditorWeatherShown && (notch.EditorRight ?? "").EndsWith("°")
+                                           && float.IsNaN(notch.EditorArrow) && !notch.EditorCheck && notch.EditorExpand < 0.05f && !notch.EditorBarHidden;
+            Check(() => !Active("ListPanel") && weatherOnly(),
+                "목록이 내려가도 노치는 날씨 그림 + 기온 그대로 — 이름 · '누르면 안내를 끝내요' 판이 펴지지 않음 · 화살표 · 거리 없음 · 상태 막대 그대로");
+            Shot("notch_guide_off");
+            Sleep(3.2f);   // 예전엔 이 3초가 지나면 노치가 화살표 · 거리로 바뀌었다
+            Check(() => weatherOnly() && R0926GuideArrow.Instance.EditorGuiding, "3초가 지나도 노치는 날씨 그대로 · 안내는 아래 화살표가 이어 감");
 
-            // 10) 도착 — 6m 앞: 노치 혼자 안내하면 10m 안에 1.5초 머물 때 '도착했어요' · ✓ → 4초 뒤 끝 (아래 화살표가 같은 곳을 안내하면 화살표가 정한다 — guidearrow 14)
-            Do(() => { var p = offset(6, 0); R0926Notch.Guide(p.x, p.y, null, "시험 바로 앞"); });
-            Wait(() => notch.EditorArrived, 4f, "10m 안에 1.5초 — 도착");
-            Sleep(0.6f);
-            Do(() => log.Add("  도착: " + state()));
-            Check(() => notch.EditorTitle == "도착했어요" && notch.EditorHint == "시험 바로 앞" && notch.EditorExpand > 0.9f && notch.EditorCheck && float.IsNaN(notch.EditorArrow),
-                "도착 — '도착했어요' · 장소 이름 · 화살표 대신 ✓");
-            Shot("notch_arrived");
-            Wait(() => !notch.EditorGuiding, 6f, "도착 4초 뒤 안내 끝");
-            Check(() => !notch.EditorGuiding, "도착 4초 뒤 안내 끝");
-
-            // 11) 창이 덮어도 안내는 이어진다 — 목록을 열면 숨고 닫으면 다시
-            Do(() => { var p = offset(200, 0); R0926Notch.Guide(p.x, p.y, null, "시험 북쪽 200m"); });
-            Wait(() => notchUp() && notch.EditorMode == "Guide", 3f, "다시 안내");
-            Do(() => Click("Dock0926/List_Button"));
-            Wait(() => Active("ListPanel"), 3f, "목록 열림");
+            // 8) 다른 곳의 '길안내'(정보 창 · 지도 핀)도 노치는 시작하지 않는다 — false 를 돌려줘 부른 쪽은 아래 화살표만으로 안내
+            bool notchStarted = true;
+            Do(() => { var p = offset(200, 0); notchStarted = R0926Notch.Guide(p.x, p.y, null, "시험 북쪽 200m"); });
             Sleep(0.8f);
-            Check(() => notchGone() && notch.EditorGuiding, "목록이 덮으면 노치는 숨고 안내는 이어짐");
-            Do(BackNow);
-            Do(() => InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()));
-            Wait(() => !Active("ListPanel"), 4f, "목록 닫힘");
-            Wait(() => notchUp() && notch.EditorMode == "Guide", 3f, "창을 닫으면 노치 안내가 다시");
-            Check(() => notchUp() && notch.EditorMode == "Guide" && notch.EditorRight == "200m", "창을 닫으면 노치 안내가 다시 (화살표 · 거리)");
-            Do(() => R0926Notch.StopGuide());
-            Wait(() => notchUp() && notch.EditorMode == "Sky", 3f, "안내 끝 — 날씨");
+            Do(() => log.Add("  노치 안내를 불러 봄: " + (notchStarted ? "시작함" : "시작 안 함") + " · " + state()));
+            Check(() => !notchStarted && !notch.EditorGuiding && weatherOnly(), "노치 안내를 불러도 시작하지 않음 (false) · 노치는 날씨 그대로");
 
-            // 12) 다이내믹 아일랜드 아이폰 흉내 — 11-28 대표님 실기기(1.2.72 · 아이폰 15) 「노치 이거 삐져나와있는데? … 노치 터치해도 다시 원래대로 돌아오지도 않아」:
-            //     11-26 의 '아일랜드 양옆' 은 상태 막대 줄 안이라 아이폰이 손가락을 앱에 주지 않고, 신호 쪽 빈칸이 실제로는 22pt 라 날씨 그림이 삐져나왔다 →
-            //     아일랜드 바로 아래 한 줄로 되돌림(노치 아이폰과 같은 모양). 누르는 자리는 판 양옆 8pt · 아래 6pt 더 넓게 · 줄을 아래로 끌어내려도 펼친다
+            // 9) 안내 중에 노치를 누르면 — 평소처럼 하늘 판이 위쪽에 펴진다 (날씨 장부터) · 위로 밀면 다시 노치 · 아래 화살표 안내는 그대로
+            Wait(() => notch.EditorNote < 0.02f, 5f, "돌아가요 줄 들어감");
+            Press(notchAt, 0.08f, null);
+            Wait(() => sky.PinnedTop && frame.GetComponent<CanvasGroup>().alpha > 0.99f, 3f, "안내 중 노치를 누르면 위쪽 고정 판");
+            Sleep(0.4f);
+            Check(() => sky.PinnedTop && pg.EditorCurrent == R0926SkyPages.Kind.Weather && R0926GuideArrow.Instance.EditorGuiding,
+                "안내 중에도 노치를 누르면 하늘 판이 위쪽에 펼쳐짐 (날씨 장부터) · 아래 화살표 안내는 그대로");
+            Shot("notch_guide_off_open");
+            Do(() => swipe(1f));
+            Finger(mid, move, 12, null, null);
+            Wait(() => notchUp() && notch.EditorMode == "Sky" && !sky.Pinned, 4f, "위로 밀어 다시 노치로");
+            Check(() => notchUp() && notch.EditorMode == "Sky" && !sky.Pinned && R0926GuideArrow.Instance.EditorGuiding, "위로 밀면 다시 노치에 날씨 · 안내는 이어짐");
+
+            // 10) 안내를 끝내도 (아래 화살표 ×) 노치는 날씨 그대로
+            Do(R0926GuideArrow.Stop);
+            Sleep(0.6f);
+            Check(() => !R0926GuideArrow.Instance.EditorGuiding && !notch.EditorGuiding && notchUp() && notch.EditorMode == "Sky" && notch.EditorWeatherShown,
+                "안내를 끝내도 노치는 날씨 그대로");
+            Wait(() => notch.EditorNote < 0.02f, 5f, "9) 에서 접을 때 뜬 '터치하면 돌아가요' 들어감");
+            Sleep(0.3f);
+
+            // 12) 다이내믹 아일랜드 아이폰 흉내 — 11-30 대표님 「날씨상태와 온도가 있는 노치가 노치에 발생하는게 아니라 그 아래에 노치모습처럼 레이아웃을 추가로 늘려서
+            //     발생하는데 노치 내부에 발생하도록 할 수 없나? … (백그라운드에서 발생하는 사이즈처럼 발생해도 돼)」 → 아일랜드 양옆 (홈 화면 실시간 현황과 같은 크기 — 글 13.5pt · 그림 14pt).
+            //     11-28 실기기(1.2.72 · 아이폰 15)에서 걸렸던 두 가지를 본다: 날씨 그림이 신호 쪽 빈칸(약 22pt) 안에 · 그 줄은 손가락이 앱에 안 오니 '상태 막대 누르기'(맨 위로)로 편다.
+            //     '터치하면 돌아가요' 줄은 상태 막대 밖이라 실기기에서도 눌린다
             Func<float> pp = () => notch.EditorPpt;
-            // 칩 · 알약이 비켜 설 만큼 — 줄 아래 변 + '터치하면 돌아가요' 줄 + 틈 6pt 가 위쪽 안전영역을 넘는 만큼
-            Func<float, float> dropFor = noteLines => Mathf.Max(0f, notch.EditorRowTopPt + 27f + noteLines * 20f + 6f - notch.EditorInsetPt) * pp();
-            // 알약 — 폭 wPt · 화면 가운데 · 위는 아일랜드 위 변 1pt 위
-            Func<float, bool> pillIs = wPt =>
+            // 아일랜드 자리 (화면 px)
+            Func<Rect> isl = () =>
+            {
+                float p = pp();
+                return new Rect(Screen.width * 0.5f - notch.EditorCutPt.x * 0.5f * p, Screen.height - (notch.EditorCutTopPt + notch.EditorCutPt.y) * p,
+                                notch.EditorCutPt.x * p, notch.EditorCutPt.y * p);
+            };
+            // 칩 · 알약이 비켜 설 만큼 — 아일랜드 아래 변 + 1pt + '터치하면 돌아가요' 줄 + 틈 6pt 가 위쪽 안전영역을 넘는 만큼
+            Func<float, float> dropFor = noteLines => Mathf.Max(0f, notch.EditorCutTopPt + notch.EditorCutPt.y + 1f + noteLines * 20f + 6f - notch.EditorInsetPt) * pp();
+            // 알약 — 아일랜드에서 왼쪽(시계 쪽) · 오른쪽(신호 쪽)으로 늘린 만큼 · 위아래 1pt 씩 · 아래로 extraPt 더
+            Func<float, bool> pillSides = extraPt =>
             {
                 var r = shapeRect();
                 if (!r.HasValue) return false;
-                float p = pp(), cx = Screen.width * 0.5f;
-                log.Add($"  알약 폭 {r.Value.width / p:0.0}pt · 높이 {r.Value.height / p:0.0}pt · 가운데 {(r.Value.center.x - cx) / p:0.0}pt · 위 {(Screen.height - r.Value.yMax) / p:0.0}pt · 아래 {(Screen.height - r.Value.yMin) / p:0.0}pt (아일랜드 위 {notch.EditorCutTopPt:0.0} · 높이 {notch.EditorCutPt.y:0.0}pt · 줄 위 변 {notch.EditorRowTopPt:0.0}pt)");
-                return Mathf.Abs(r.Value.width - wPt * p) < 2f * p && Mathf.Abs(r.Value.center.x - cx) < 1f * p
-                    && Mathf.Abs(Screen.height - r.Value.yMax - (notch.EditorCutTopPt - 1f) * p) < 1f * p;
+                float p = pp();
+                var a = isl();
+                var side = notch.EditorSidePt;
+                log.Add($"  알약 {r.Value.width / p:0.0}x{r.Value.height / p:0.0}pt · 아일랜드에서 왼쪽 {(a.xMin - r.Value.xMin) / p:0.0} · 오른쪽 {(r.Value.xMax - a.xMax) / p:0.0}pt · 위 {(r.Value.yMax - a.yMax) / p:0.0} · 아래 {(a.yMin - r.Value.yMin) / p:0.0}pt (아일랜드 {notch.EditorCutPt.x:0}x{notch.EditorCutPt.y:0.0}pt · 위 {notch.EditorCutTopPt:0.0}pt)");
+                return Mathf.Abs(a.xMin - r.Value.xMin - side.x * p) < 1.5f * p && Mathf.Abs(r.Value.xMax - a.xMax - side.y * p) < 1.5f * p
+                    && Mathf.Abs(r.Value.yMax - a.yMax - 1f * p) < 1f * p && Mathf.Abs(a.yMin - r.Value.yMin - (1f + extraPt) * p) < 1.5f * p;
             };
-            // 그림과 글이 한 묶음으로 가운데 · 아일랜드 아래 줄 안 (아일랜드에 걸치지 않음)
-            Func<string, float, bool> rowIs = (what, iconPt) =>
+            // 날씨 그림(오른쪽 칸)과 기온(왼쪽 칸) — 아일랜드 높이 가운데 · 그림은 신호 쪽 빈칸(실기기 약 22pt)보다 안쪽 · 글은 시계 쪽 칸 안
+            Func<bool> sidesContent = () =>
             {
                 var l = SkyScreenRect(notch.EditorLeftSlot);
                 var t = SkyScreenRect(notch.EditorRightSlot);
-                if (!l.HasValue || !t.HasValue) { log.Add($"  {what}: 그림 {(l.HasValue ? "있음" : "없음")} · 글 {(t.HasValue ? "있음" : "없음")}"); return false; }
-                float p = pp(), top = Screen.height - notch.EditorRowTopPt * p, bottom = top - 27f * p;
-                float gap = (t.Value.xMin - l.Value.center.x) / p, groupMid = (l.Value.center.x - iconPt * 0.5f * p + t.Value.xMax - 1f * p) * 0.5f;
-                log.Add($"  {what}: '{notch.EditorRight}' · 그림 가운데 → 글 왼쪽 {gap:0.0}pt · 묶음 가운데 어긋남 {(groupMid - Screen.width * 0.5f) / p:0.0}pt · 줄 위 변에서 {(top - l.Value.center.y) / p:0.0} / {(top - t.Value.center.y) / p:0.0}pt (줄 27pt)");
-                return gap >= iconPt * 0.5f && gap <= iconPt * 0.5f + 8f && Mathf.Abs(groupMid - Screen.width * 0.5f) < 3f * p
-                    && l.Value.center.y < top && l.Value.center.y > bottom && t.Value.center.y < top && t.Value.center.y > bottom;
+                if (!l.HasValue || !t.HasValue) { log.Add($"  그림 {(l.HasValue ? "있음" : "없음")} · 글 {(t.HasValue ? "있음" : "없음")}"); return false; }
+                float p = pp(), half = notch.EditorSideIconPt * 0.5f * p;
+                var a = isl();
+                var side = notch.EditorSidePt;
+                float iconFrom = (l.Value.center.x - half - a.xMax) / p, iconTo = (l.Value.center.x + half - a.xMax) / p;
+                float textFrom = (a.xMin - t.Value.xMax) / p, textTo = (a.xMin - t.Value.xMin) / p;
+                log.Add($"  그림 {notch.EditorSideIconPt:0}pt — 아일랜드 오른쪽 끝에서 {iconFrom:0.0}~{iconTo:0.0}pt (판 끝 {side.y:0}pt · 실기기 신호 막대 약 22pt) · 기온 '{notch.EditorRight}' — 왼쪽 끝에서 {textFrom:0.0}~{textTo:0.0}pt (판 끝 {side.x:0}pt) · 높이 가운데 어긋남 그림 {(l.Value.center.y - a.center.y) / p:0.0} / 글 {(t.Value.center.y - a.center.y) / p:0.0}pt");
+                return iconFrom >= 1f && iconTo <= side.y - 1f && iconTo < 22f && textFrom >= 0f && textTo <= side.x
+                    && Mathf.Abs(l.Value.center.y - a.center.y) < 1f * p && Mathf.Abs(t.Value.center.y - a.center.y) < 1f * p;
             };
             Func<bool> pinned = () => sky.PinnedTop && frame.GetComponent<CanvasGroup>().alpha > 0.99f;
             Func<bool> backToNotch = () => notchUp() && notch.EditorMode == "Sky" && !sky.Pinned && collapsed();
-            var pullDown = new Vector2[1];
+            Func<Vector2?> noteAt = () => SkyScreenRect(notch.EditorShape.Find("Note0926") as RectTransform)?.center;
             Do(() => { R0926Notch.EditorIsland = true; notch.EditorRemeasure(); });
             Sleep(1.2f);
             Do(() => log.Add("  아일랜드: " + state()));
-            Check(() => notch.EditorIslandShape && notchUp() && notch.EditorMode == "Sky" && notch.EditorWeatherShown, "다이내믹 아일랜드 아이폰 — 알약 모양으로 날씨");
-            Check(() => pillIs(notch.EditorCutPt.x) && Mathf.Abs((shapeRect()?.height ?? 0f) - (notch.EditorCutPt.y + 1f + 27f) * pp()) < 1.5f * pp(),
-                "알약 — 폭은 아일랜드만큼(양옆으로 안 늘어남) · 아일랜드 + 바로 아래 한 줄(27pt) · 화면 가운데");
-            Check(() => rowIs("날씨", 21f) && notch.EditorRight.EndsWith("°"), "날씨 그림 + 기온 — 아일랜드 아래 줄 가운데에 한 묶음 (신호 막대 쪽으로 삐져나오지 않음)");
+            Check(() => notch.EditorIslandShape && notch.EditorSides && notchUp() && notch.EditorMode == "Sky" && notch.EditorWeatherShown && notch.EditorNote < 0.02f,
+                "다이내믹 아일랜드 아이폰 — 아일랜드 양옆으로 날씨 (아래 줄 없음)");
+            Check(() => pillSides(0f), "알약 — 아일랜드 높이 그대로(위아래 1pt) · 양옆만 늘림 (시계 쪽 40pt · 신호 쪽 20pt) — 아래로 늘어나지 않음");
+            Check(() => sidesContent() && (notch.EditorRight ?? "").EndsWith("°"),
+                "날씨 그림(14pt)은 신호 쪽 20pt 칸 안 — 실기기 신호 막대(약 22pt)에 닿지 않음 · 기온은 시계 쪽 칸 안 · 둘 다 아일랜드 높이 가운데");
             Check(() =>
             {
-                log.Add($"  칩 · 알약 비켜 서기 {R0926Notch.DropPx / pp():0.0}pt (이 화면 위쪽 안전영역 {notch.EditorInsetPt:0.0}pt · 실기기 아이폰 15(위 59pt)면 {Mathf.Max(0f, 11.33f + 37.33f + 27f + 6f - 59f):0.0}pt)");
+                log.Add($"  칩 · 알약 비켜 서기 {R0926Notch.DropPx / pp():0.0}pt (이 화면 위쪽 안전영역 {notch.EditorInsetPt:0.0}pt · 실기기 아이폰 15(위 59pt)면 {Mathf.Max(0f, 11.33f + 37.33f + 1f + 6f - 59f):0.0}pt)");
                 return Mathf.Abs(R0926Notch.DropPx - dropFor(0f)) < 1f * pp() && insetsFollow();
-            }, "칩 · 상태 알약이 아일랜드 아래 줄만큼 비켜 섬");
+            }, "칩 · 상태 알약은 아일랜드 아래 변까지만 비킴 — 실기기(위쪽 안전영역 59pt)는 0 · 아래 줄만큼 내려오지 않음");
             Check(() => !notch.EditorBarHidden, "아일랜드 아이폰도 상태 막대(시계 · 배터리 · LTE) 그대로 (E2)");
-            Check(() =>
-            {
-                var hp = notch.EditorHitPadding;
-                var r = shapeRect();
-                if (!r.HasValue || hp.x >= 0f) return false;
-                float p = pp(), u = hp.x / -8f;
-                // 아일랜드 아래 변 + 6pt(상태 막대 줄 끝 어림) 아래로 남는 누르는 자리 — 아이폰 15: 아일랜드 아래 48.7pt · 상태 막대 54pt
-                float free = notch.EditorRowTopPt + 27f + 6f - (notch.EditorCutTopPt + notch.EditorCutPt.y + 6f);
-                var below = new Vector2(r.Value.center.x, r.Value.yMin - 3f * p);
-                var side = new Vector2(r.Value.xMax + 4f * p, r.Value.yMin + 6f * p);
-                bool hitBelow = RectTransformUtility.RectangleContainsScreenPoint(notch.EditorShape, below, null, hp);
-                bool hitSide = RectTransformUtility.RectangleContainsScreenPoint(notch.EditorShape, side, null, hp);
-                log.Add($"  누르는 자리 넓힘 (왼 {-hp.x / u:0} · 아래 {-hp.y / u:0} · 오른 {-hp.z / u:0} · 위 {-hp.w / u:0}pt) · 판 밑 3pt {(hitBelow ? "닿음" : "안 닿음")} · 판 옆 4pt {(hitSide ? "닿음" : "안 닿음")} · 상태 막대 아래 누르는 자리 {free:0.0}pt (아이폰 15 면 {75.67f + 6f - 54f:0.0}pt)");
-                return hp.z < 0f && Mathf.Abs(hp.y / hp.x - 6f / 8f) < 0.01f && Mathf.Abs(hp.w) < 0.001f && hitBelow && hitSide && free >= 20f;
-            }, "누르는 자리 — 판 양옆 8pt · 아래 6pt 더 넓게 (위는 상태 막대라 그대로) · 상태 막대 줄 아래로 20pt 넘게 남음");
+            Check(() => notch.EditorStatusTap, "아일랜드 양옆에 날씨가 떠 있는 동안 '상태 막대 누르기' 받기 켜짐");
             Shot("notch_island");
 
-            // 줄 아래쪽을 누르면 펼쳐짐 — 실기기에서 손가락이 오는 자리 (11-28 전엔 판 가운데만 시험해 놓쳤다)
-            Wait(() => notch.EditorNote < 0.02f, 5f, "아일랜드 — 돌아가요 줄 들어감");
-            Sleep(0.3f);
-            Press(notchAt, 0.08f, null);
-            Wait(pinned, 3f, "아일랜드 — 줄 아래쪽을 누르면 위쪽 고정 판");
+            // 상태 막대(아일랜드 줄)를 누르면 펼쳐짐 — 실기기는 그 줄의 손가락이 앱에 안 와서 아이폰의 '맨 위로' 알림(StatusBarStylePlugin.mm)으로 받는다
+            Do(() => notch.OnStatusBarTap(""));
+            Wait(pinned, 3f, "아일랜드 — 상태 막대를 누르면 위쪽 고정 판");
             Sleep(0.4f);
-            Check(() => pinned() && !collapsed() && notchGone(), "아일랜드 — 아래 줄 아래쪽을 누르면 하늘 판이 위쪽에 펼쳐짐");
+            Check(() => pinned() && !collapsed() && notchGone() && pg.EditorCurrent == R0926SkyPages.Kind.Weather, "아일랜드 줄(상태 막대)을 누르면 하늘 판이 위쪽에 펼쳐짐 (날씨 장부터)");
+            Check(() => !notch.EditorStatusTap, "판이 펴져 아일랜드가 비면 '상태 막대 누르기' 받기 꺼짐 (그동안 상태 막대를 눌러도 아무 일 없음)");
             Shot("notch_island_tap_open");
             Do(() => swipe(1f));
             Finger(mid, move, 12, null, null);
             Wait(backToNotch, 4f, "아일랜드 — 위로 밀어 다시 노치로");
             Sleep(0.4f);
-            Check(backToNotch, "위쪽 판을 위로 밀면 다시 아일랜드 줄로");
+            Check(backToNotch, "위쪽 판을 위로 밀면 다시 아일랜드 양옆으로");
 
-            // 판 바로 밑(넓힌 자리)을 눌러도 펼쳐짐
-            Wait(() => notch.EditorNote < 0.02f, 5f, "아일랜드 — 돌아가요 줄 들어감");
-            Sleep(0.3f);
-            Press(() => { var r = shapeRect(); return r.HasValue ? new Vector2(r.Value.center.x, r.Value.yMin - 3f * pp()) : (Vector2?)null; }, 0.08f, null);
-            Wait(pinned, 3f, "아일랜드 — 판 밑 3pt 를 눌러도 펼침");
-            Check(() => pinned() && !collapsed(), "판 바로 밑(3pt 아래 · 넓힌 자리)을 눌러도 펼쳐짐 — 손가락이 조금 빗나가도");
-            Do(() => swipe(1f));
-            Finger(mid, move, 12, null, null);
-            Wait(backToNotch, 4f, "아일랜드 — 다시 노치로");
-            Sleep(0.4f);
-
-            // 줄을 아래로 끌어내리면 펼쳐짐 — 「위에서 아래로 스와이프해도 날씨내용 자체가 아예 안나와」
-            Wait(() => notch.EditorNote < 0.02f, 5f, "아일랜드 — 돌아가요 줄 들어감");
-            Sleep(0.3f);
-            Do(() => pullDown[0] = new Vector2(0f, -70f * pp()));
-            Finger(notchAt, pullDown, 10, null, "notch_island_pull");
-            Wait(pinned, 3f, "아일랜드 — 줄을 아래로 끌어내리면 펼침");
-            Sleep(0.3f);
-            Check(() => pinned() && !collapsed() && pg.EditorCurrent == R0926SkyPages.Kind.Weather, "노치 줄을 아래로 끌어내리면 하늘 판이 위쪽에 펼쳐짐 (날씨 장부터)");
-            Shot("notch_island_pull_open");
-            Do(() => swipe(1f));
-            Finger(mid, move, 12, null, null);
-            Wait(backToNotch, 4f, "아일랜드 — 다시 노치로");
-            Sleep(0.4f);
-            Check(backToNotch, "끌어내려 편 판도 위로 밀면 다시 아일랜드 줄로");
-
-            // 하늘을 접은 뒤 — '터치하면 돌아가요' 는 줄 밑으로 잠깐 펴졌다 돌아온다
+            // 접은 뒤 — '터치하면 돌아가요' 는 아일랜드 밑으로 잠깐 펴졌다 돌아온다. 그 줄은 상태 막대 밖이라 실기기에서도 눌린다
             Wait(() => notch.EditorNote > 0.95f, 2f, "아일랜드 — '터치하면 돌아가요'");
-            Sleep(0.4f);
+            Sleep(0.3f);
             Check(() =>
             {
-                var r = shapeRect();
                 var n = SkyScreenRect(notch.EditorShape.Find("Note0926") as RectTransform);
-                float p = pp(), rowBottom = Screen.height - (notch.EditorRowTopPt + 27f) * p;
-                log.Add($"  돌아가요 줄: 알약 높이 {(r.HasValue ? r.Value.height / p : 0f):0.0}pt · 글 가운데 {(n.HasValue ? (rowBottom - n.Value.center.y) / p : -1f):0.0}pt 아래 · 비켜 서기 {R0926Notch.DropPx / p:0.0}pt");
-                return r.HasValue && n.HasValue && Mathf.Abs(r.Value.height - (notch.EditorCutPt.y + 1f + 27f + 20f) * p) < 1.5f * p
-                    && n.Value.center.y < rowBottom && Mathf.Abs(n.Value.center.x - Screen.width * 0.5f) < 1f * p
-                    && notch.EditorNoteText == "터치하면 돌아가요" && Mathf.Abs(R0926Notch.DropPx - dropFor(1f)) < 1f * pp() && insetsFollow();
-            }, "'터치하면 돌아가요' — 날씨 줄 바로 밑 가운데에 잠깐 (알약이 20pt 아래로 · 칩도 그만큼 잠깐 비킴)");
+                float p = pp(), below = isl().yMin - 1f * p;
+                log.Add($"  돌아가요 줄: 글 가운데 아일랜드 밑 {(n.HasValue ? (below - n.Value.center.y) / p : -1f):0.0}pt · 비켜 서기 {R0926Notch.DropPx / p:0.0}pt");
+                return pillSides(20f) && n.HasValue && n.Value.center.y < below && Mathf.Abs(n.Value.center.x - Screen.width * 0.5f) < 1f * p
+                    && notch.EditorNoteText == "터치하면 돌아가요" && Mathf.Abs(R0926Notch.DropPx - dropFor(1f)) < 1f * p && insetsFollow();
+            }, "'터치하면 돌아가요' — 아일랜드 바로 밑 가운데에 잠깐 (알약이 20pt 아래로 · 칩도 그만큼 잠깐 비킴)");
             Shot("notch_island_note");
+            Press(noteAt, 0.08f, null);
+            Wait(pinned, 3f, "아일랜드 — '터치하면 돌아가요' 줄을 누르면 펼침");
+            Sleep(0.3f);
+            Check(() => pinned() && !collapsed(), "'터치하면 돌아가요' 줄을 눌러도 하늘 판이 펼쳐짐");
+            Do(() => swipe(1f));
+            Finger(mid, move, 12, null, null);
+            Wait(backToNotch, 4f, "아일랜드 — 다시 노치로");
             Wait(() => notch.EditorNote < 0.02f, 5f, "아일랜드 — 돌아가요 줄 들어감");
             Sleep(0.3f);
-            Check(() => Mathf.Abs((shapeRect()?.height ?? 0f) - (notch.EditorCutPt.y + 1f + 27f) * pp()) < 1.5f * pp() && Mathf.Abs(R0926Notch.DropPx - dropFor(0f)) < 1f * pp(),
-                "'터치하면 돌아가요' 가 들어가면 다시 아일랜드 + 한 줄 · 칩도 제자리");
+            Check(() => pillSides(0f) && Mathf.Abs(R0926Notch.DropPx - dropFor(0f)) < 1f * pp() && notch.EditorStatusTap,
+                "'터치하면 돌아가요' 가 들어가면 다시 아일랜드 높이 그대로 · 칩도 제자리 · 상태 막대 누르기 받기 다시 켜짐");
 
-            // 길안내 — 3초 동안 이름 판이 넓게 펴졌다가, 아래 줄에 화살표 · 거리
-            Do(() => { var p = offset(200, 0); R0926Notch.Guide(p.x, p.y, null, "시험 북쪽 200m"); });
-            Wait(() => notchUp() && notch.EditorMode == "Guide" && notch.EditorExpand > 0.95f, 3f, "아일랜드 — 길안내 이름 판");
+            // 창이 덮은 동안은 상태 막대를 눌러도 펴지지 않는다 (아일랜드가 숨어 있다)
+            Do(() => Click("Dock0926/List_Button"));
+            Wait(() => Active("ListPanel"), 3f, "목록 열림");
+            Sleep(0.8f);
+            Do(() => notch.OnStatusBarTap(""));
             Sleep(0.5f);
-            Check(() => pillIs(290f) && notch.EditorTitle == "시험 북쪽 200m" && notch.EditorBarHidden,
-                "길안내 시작 — 이름 판은 넓게(290pt · 화면 가운데) 잠깐 아래로 · 그동안 상태 막대 숨김");
-            Shot("notch_island_expand");
-            Wait(() => notch.EditorExpand < 0.02f, 6f, "아일랜드 — 이름 판 접힘");
-            Sleep(0.4f);
-            Check(() => pillIs(notch.EditorCutPt.x) && rowIs("길안내", 17f) && notch.EditorRight == "200m" && !float.IsNaN(notch.EditorArrow) && !notch.EditorBarHidden
-                    && Mathf.Abs(R0926Notch.DropPx - dropFor(0f)) < 1f * pp(),
-                "이름 판이 접히면 아일랜드 아래 줄에 화살표 · '200m' · 상태 막대 다시 보임");
-            Shot("notch_island_guide");
-            Do(() => R0926Notch.StopGuide());
-            Wait(() => notchUp() && notch.EditorMode == "Sky", 3f, "아일랜드 — 안내 끝 · 날씨");
+            Check(() => notchGone() && !sky.Pinned && !notch.EditorStatusTap, "목록이 덮으면 아일랜드는 숨고 상태 막대를 눌러도 하늘 판이 펴지지 않음");
+            Do(() => Click("ListPanel/DockMirror0926/XButton_List/ClosePx0926"));
+            Wait(() => !Active("ListPanel"), 4f, "목록 닫힘");
+            Wait(() => notchUp() && notch.EditorMode == "Sky" && notch.EditorNote < 0.02f, 4f, "창을 닫으면 아일랜드 양옆 날씨가 다시");
+            Sleep(0.3f);
+            Check(() => notchUp() && pillSides(0f) && notch.EditorStatusTap, "창을 닫으면 아일랜드 양옆 날씨 · 상태 막대 누르기 받기 다시");
+
+            // 길안내 — 아일랜드 아이폰도 노치 안내 없음 (11-30) · 양옆 날씨 그대로
+            bool islandStarted = true;
+            Do(() => { var p = offset(200, 0); islandStarted = R0926Notch.Guide(p.x, p.y, null, "시험 북쪽 200m"); });
+            Sleep(0.8f);
+            Do(() => log.Add("  아일랜드 — 노치 안내를 불러 봄: " + (islandStarted ? "시작함" : "시작 안 함") + " · " + state()));
+            Check(() => !islandStarted && !notch.EditorGuiding && notchUp() && notch.EditorMode == "Sky" && pillSides(0f) && sidesContent() && !notch.EditorBarHidden,
+                "아일랜드 아이폰도 노치 안내를 불러도 시작하지 않음 — 양옆 날씨 · 상태 막대 그대로");
+
+            // 노치 아이폰으로 돌아가면 — 노치 양옆은 시계 · 배터리라 아래 한 줄 그대로 · 상태 막대 누르기 받기 꺼짐
             Do(() => { R0926Notch.EditorIsland = false; notch.EditorRemeasure(); });
+            Sleep(1.0f);
+            Check(() => !notch.EditorSides && !notch.EditorStatusTap && notchUp() && notch.EditorMode == "Sky"
+                     && Mathf.Abs((shapeRect()?.height ?? 0f) - (notch.EditorRowTopPt + 27f) * pp()) < 3f * pp(),
+                "노치 아이폰은 아래 한 줄 그대로 (노치 양옆은 시계 · 배터리) · 상태 막대 누르기 받기 꺼짐");
+            Shot("notch_back_row");
 
             // 13) 노치 없는 아이폰 · 안드로이드 — 예전 그대로: 접은 동안 하늘을 보면 칩에 날씨, 목록 줄은 '아직 AR화면 내에 없음'
             Do(() => { R0926Notch.EditorForceNoNotch = true; notch.EditorRemeasure(); });
@@ -21527,7 +21502,25 @@ namespace Redesign0926
             float bottom = cr.InverseTransformPoint(c[0]).y - cr.rect.yMin, kb = EditorVirtualKeyboard.CurrentVisibleHeight;
             var parent = bar.parent as RectTransform;
             log.Add($"  {what}: 입력줄 바닥 {bottom:0} · 키보드 위 {kb:0} · 뜬 높이 {bottom - kb:0.0} (맞는 값 {UploadInputMirror.KeyboardLift:0}) · 부모 높이 {(parent != null ? parent.rect.height : 0f):0} / 캔버스 {cr.rect.height:0}");
-            return kb > 0f && Mathf.Abs(bottom - kb - UploadInputMirror.KeyboardLift) <= 3f;
+            bool on = kb > 0f && Mathf.Abs(bottom - kb - UploadInputMirror.KeyboardLift) <= 3f;
+            return UnderFillOk(m, bar, cr, bottom, what) && on;
+        }
+
+        // 11-30 대표님 「장소 추가시 메인사진 AI작업 할 때 textinputfield 창이랑 키패드 사이에 간격이 조금 있거든?」
+        // → 입력줄 바닥부터 화면 맨 아래까지 입력줄 색으로 채운다 (2pt 띄운 틈으로 뒤 카메라가 비치지 않게 · 키보드가 그 위를 덮는다)
+        private static bool UnderFillOk(UploadInputMirror m, RectTransform bar, RectTransform cr, float barBottom, string what)
+        {
+            var fill = m.UnderFill;
+            if (fill == null) { log.Add($"  {what}: 입력줄 밑 채움 없음"); return false; }
+            var c = new Vector3[4];
+            fill.rectTransform.GetWorldCorners(c);
+            Vector3 lo = cr.InverseTransformPoint(c[0]), hi = cr.InverseTransformPoint(c[2]);
+            float fb = lo.y - cr.rect.yMin, ft = hi.y - cr.rect.yMin, fl = lo.x - cr.rect.xMin, fr = hi.x - cr.rect.xMin;
+            var bg = bar.GetComponent<Image>();
+            bool same = bg != null && Mathf.Abs(fill.color.r - bg.color.r) < 0.01f && Mathf.Abs(fill.color.g - bg.color.g) < 0.01f
+                        && Mathf.Abs(fill.color.b - bg.color.b) < 0.01f && fill.color.a > 0.98f;
+            log.Add($"  {what}: 입력줄 밑 채움 {fb:0}~{ft:0} (입력줄 바닥 {barBottom:0}) · 가로 {fl:0}~{fr:0} / {cr.rect.width:0} · 입력줄 색 {same} · 누르기 안 받음 {!fill.raycastTarget}");
+            return fb <= 1f && Mathf.Abs(ft - barBottom - 1f) <= 1.5f && fl <= 1f && fr >= cr.rect.width - 1f && same && !fill.raycastTarget;
         }
 
         // 11-14 「투명하게」 — 테 없이. 보통 사진은 온전한 원(안쪽 = 원본 색 · 흰/민트 테 없음), 로고는 흰 바탕이 섞인 가장자리를 풀어 내고(흰 테 없음) 1px 획도 남긴다.

@@ -127,6 +127,9 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
     private RectMask2D parentClip;
     private bool parentClipWasOn;
     private static readonly Vector3[] corners4 = new Vector3[4];
+    /// <summary>이 처리기가 마지막으로 쓴 창 자리 (다른 스크립트가 옆으로 옮긴 몫은 뺀 값) — 그사이 옆으로만 옮겨졌는지 보려고</summary>
+    private Vector2 ownOffsetMin, ownOffsetMax;
+    private bool ownKnown;
 
     // ============================================================
     // Keyboard State Machine
@@ -203,6 +206,7 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
         accessoryHandoffUntil = 0f;
         driving = false;
         captured = false;
+        ownKnown = false;
         kbGoneStartTime = 0;
         needsScrollToBottom = false;
         TryInitialize();
@@ -225,6 +229,7 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
         RestoreParentClip();
         driving = false;
         captured = false;
+        ownKnown = false;
     }
 
     /// <summary>키보드 때문에 움직인 것을 원래 자리로 바로 (애니메이션 없이)</summary>
@@ -235,6 +240,7 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
         backgroundRect.anchorMax = origBgAnchorMax;
         backgroundRect.offsetMin = origBgOffsetMin;
         backgroundRect.offsetMax = origBgOffsetMax;
+        ownKnown = false;
 
         if (viewportRect != null)
         {
@@ -297,6 +303,7 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
             origInputAreaOffsetMax = inputAreaRect.offsetMax;
         }
         captured = true;
+        ownKnown = false;
 
         // 부모가 잘림 틀이면 키보드가 떠 있는 동안 끈다 (넓어진 창이 틀 밖으로 나가도 보이게)
         parentClip = backgroundRect.parent != null ? backgroundRect.parent.GetComponent<RectMask2D>() : null;
@@ -711,12 +718,36 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
         }
     }
 
+    /// <summary>
+    /// 이 처리기가 지난번에 쓴 뒤 다른 스크립트가 창을 옆으로만 옮긴 만큼 (양쪽 끝이 같은 만큼 움직였을 때만 · 아니면 0).
+    /// 키패드가 뜬 채 ‹ 를 누르면 대화방이 오른쪽으로 빠지는데(R0926ChatNav) 이 처리기가 매 프레임 가로 자리를 제 자리로 당겨,
+    /// 빠지다가 왼쪽으로 살짝 되돌아오는 듯 보였다 (11-30 대표님 「우측으로 갔다가 다시 살짝 왼쪽으로 이동하는 느낌이 있다가 사라지거든?」)
+    /// — 그 몫은 그대로 두고 키보드 몫(높이 · 양옆 넓힘)만 맞춘다.
+    /// </summary>
+    private float OuterShiftX()
+    {
+        if (!ownKnown) return 0f;
+        float a = backgroundRect.offsetMin.x - ownOffsetMin.x, b = backgroundRect.offsetMax.x - ownOffsetMax.x;
+        float s = (a + b) * 0.5f;
+        return Mathf.Abs(a - b) < 0.5f && Mathf.Abs(s) > 0.01f ? s : 0f;
+    }
+
+    /// <summary>창 자리를 쓴다 — 옆으로 옮겨진 몫(shiftX)은 얹어 두고, 내 몫은 기억한다</summary>
+    private void WriteOffsets(Vector2 min, Vector2 max, float shiftX)
+    {
+        var s = new Vector2(shiftX, 0f);
+        backgroundRect.offsetMin = min + s;
+        backgroundRect.offsetMax = max + s;
+        ownOffsetMin = min;
+        ownOffsetMax = max;
+        ownKnown = true;
+    }
+
     private void SnapToTargets()
     {
         backgroundRect.anchorMin = targetAnchorMin;
         backgroundRect.anchorMax = targetAnchorMax;
-        backgroundRect.offsetMin = targetOffsetMin;
-        backgroundRect.offsetMax = targetOffsetMax;
+        WriteOffsets(targetOffsetMin, targetOffsetMax, OuterShiftX());
         if (viewportRect != null)
         {
             viewportRect.offsetMin = targetViewportOffsetMin;
@@ -729,7 +760,7 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
         }
     }
 
-    /// <summary>입력줄을 아래로 쓸어내렸다 (R0926KeyboardSwipe) — 기기 키보드를 내린 것과 같게 키보드를 내리고 창은 제자리로</summary>
+    /// <summary>입력줄을 아래로 쓸어내렸다 (R0926KeyboardSwipe) · 키패드가 뜬 채 대화방에서 뒤로 (R0926ChatNav) — 기기 키보드를 내린 것과 같게 키보드를 내리고 창은 제자리로</summary>
     public void DismissBySwipe()
     {
 #if UNITY_EDITOR
@@ -854,17 +885,21 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
     {
         if (backgroundRect == null || !driving) return;
 
+        // 다른 스크립트가 옆으로 옮겨 둔 몫(대화방이 옆으로 빠지는 중)은 빼고 내 몫만 본다 (OuterShiftX · 11-30)
+        float sx = OuterShiftX();
+        var shift = new Vector2(sx, 0f);
+        Vector2 curMin = backgroundRect.offsetMin - shift, curMax = backgroundRect.offsetMax - shift;
+
         // 키보드가 내려가 원래 자리에 거의 닿으면 정확히 맞추고 손을 뗀다
         if (!keyboardLogicallyActive && captured &&
-            (backgroundRect.offsetMin - targetOffsetMin).sqrMagnitude < 1f &&
-            (backgroundRect.offsetMax - targetOffsetMax).sqrMagnitude < 1f &&
+            (curMin - targetOffsetMin).sqrMagnitude < 1f &&
+            (curMax - targetOffsetMax).sqrMagnitude < 1f &&
             (backgroundRect.anchorMin - targetAnchorMin).sqrMagnitude < 1e-6f &&
             (backgroundRect.anchorMax - targetAnchorMax).sqrMagnitude < 1e-6f)
         {
             backgroundRect.anchorMin = targetAnchorMin;
             backgroundRect.anchorMax = targetAnchorMax;
-            backgroundRect.offsetMin = targetOffsetMin;
-            backgroundRect.offsetMax = targetOffsetMax;
+            WriteOffsets(targetOffsetMin, targetOffsetMax, sx);
             if (targetAnchorMin == origBgAnchorMin && targetOffsetMin == origBgOffsetMin)
             {
                 if (viewportRect != null)
@@ -879,6 +914,7 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
                 }
                 driving = false;
                 captured = false;   // 다음 키보드 때 그때 자리로 다시 잡는다
+                ownKnown = false;
                 RestoreParentClip();
             }
             return;
@@ -888,8 +924,7 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
 
         backgroundRect.anchorMin = Vector2.Lerp(backgroundRect.anchorMin, targetAnchorMin, dt);
         backgroundRect.anchorMax = Vector2.Lerp(backgroundRect.anchorMax, targetAnchorMax, dt);
-        backgroundRect.offsetMin = Vector2.Lerp(backgroundRect.offsetMin, targetOffsetMin, dt);
-        backgroundRect.offsetMax = Vector2.Lerp(backgroundRect.offsetMax, targetOffsetMax, dt);
+        WriteOffsets(Vector2.Lerp(curMin, targetOffsetMin, dt), Vector2.Lerp(curMax, targetOffsetMax, dt), sx);
 
         if (viewportRect != null)
         {

@@ -33,11 +33,20 @@ public class P2PUserInfo : MonoBehaviour
     [SerializeField] private int defaultFaceSize = 256;
 
     // ============================================================
+    // 크기 (m) — 11-30 대표님 「친구 보이는 동그라미 오브젝트 지금 만약 2m 지름의 원이라면 1m 로 사이즈를 줄여줘.
+    // 프로필 glb 파일의 경우에도 적당히 최대 높이를 1.2m 로 정해서 너무 크지 않게 보이도록」
+    // 예전엔 원 지름이 약 2.16m(템플릿 2 × 판 1.5 × 원 0.72) · 모델도 원과 같은 크기였다
+    // ============================================================
+    [Header("크기 (m · 핀치 줌 1배)")]
+    [Tooltip("사진 원 지름 (m) — P2PManager 가 사람 오브젝트 크기를 이 값에 맞춘다 (템플릿 P2P_Avatar 의 값)")]
+    [SerializeField] private float discM = 1f;
+    [Tooltip("3D 프로필 모델의 가장 긴 변 (m) — 사람 모양이면 키 · 옆으로 긴 모델이면 폭 (키는 그보다 작다)")]
+    [SerializeField] private float modelMaxM = 1.2f;
+
+    // ============================================================
     // 3D Model (프로필에서 3D 로 보이게 한 사람)
     // ============================================================
     [Header("3D Model")]
-    [Tooltip("모델의 가장 긴 변 — 사진 원 지름과 같게 (이 오브젝트 좌표)")]
-    [SerializeField] private float modelSize = 0.72f;
     [Tooltip("누르기 칸이 모델보다 넉넉한 배율")]
     [SerializeField] private float modelTouchMargin = 1.1f;
     [Tooltip("누르기 칸의 가장 작은 변 — 얇은 모델도 누를 수 있게")]
@@ -92,6 +101,7 @@ public class P2PUserInfo : MonoBehaviour
     private Material fallbackMaterial;      // _BaseMap/_MainTex 가 없는 셰이더일 때 한 번만 만든다
 
     private static readonly int GlobalAlpha = Shader.PropertyToID("_GlobalAlpha");
+    private static readonly int DiscRadius = Shader.PropertyToID("_Radius");
     private static int modelsOut;           // 지금 떠 있거나 받는 중인 모델 수 (사람 전체)
     private string modelUrl = "";
     private GameObject modelHolder;
@@ -105,6 +115,23 @@ public class P2PUserInfo : MonoBehaviour
     // 더블탭 감지
     private float lastTapTime = 0f;
     private bool waitingForSecondTap = false;
+
+    /// <summary>사진 원 지름 (m · 핀치 줌 1배) — P2PManager 가 템플릿의 이 값으로 사람 오브젝트 크기를 맞춘다</summary>
+    public float DiscM => Mathf.Max(0.05f, discM);
+
+    /// <summary>사진 원 지름 (이 오브젝트 좌표) — 판(Quad) 폭 × 셰이더 원 반지름(_Radius · UV) × 2. 지금 템플릿 0.72</summary>
+    public float DiscLocal
+    {
+        get
+        {
+            var mf = GetComponent<MeshFilter>();
+            float w = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size.x : 1f;
+            var r = avatarRenderer != null ? avatarRenderer : GetComponent<MeshRenderer>();
+            var mat = r != null ? r.sharedMaterial : null;
+            float radius = mat != null && mat.HasProperty(DiscRadius) ? mat.GetFloat(DiscRadius) : 0.36f;
+            return 2f * radius * w;
+        }
+    }
 
     void Awake()
     {
@@ -414,7 +441,15 @@ public class P2PUserInfo : MonoBehaviour
         }
 
         modelObject = loader.GetLoadedModel();
-        Vector3 fitted = R0926HuntChest.Fit(modelHolder.transform, modelObject.transform, modelSize);
+        FitModel();
+        modelCoroutine = StartCoroutine(FadeOutDisc());
+    }
+
+    // 불러온 모델을 사진 원 자리에 세운다 — 가장 긴 변이 modelMaxM (m · 크기 머리 주석 11-30).
+    // 원 지름(discM)과의 비로 맞춰 핀치 줌 · 템플릿 크기와 상관없다 (원이 discM m 이면 모델은 modelMaxM m)
+    private void FitModel()
+    {
+        Vector3 fitted = R0926HuntChest.Fit(modelHolder.transform, modelObject.transform, DiscLocal * modelMaxM / DiscM);
         if (touchCollider is BoxCollider box)
         {
             box.size = Vector3.Max(fitted * modelTouchMargin, Vector3.one * modelTouchMin);
@@ -427,8 +462,23 @@ public class P2PUserInfo : MonoBehaviour
             toCamera.y = 0f;
             if (toCamera.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(toCamera, Vector3.up);
         }
+    }
+
+#if UNITY_EDITOR
+    // 시험용 — GLB 를 받은 셈 치고 그 모델로 LoadModel 과 같은 길(맞춤 · 사진 원 옅어짐)을 탄다. SetAvatarModel("") 로 내린다
+    public void EditorShowModel(GameObject model)
+    {
+        ClearModel();
+        modelUrl = "editor:" + model.name;
+        modelsOut++;
+        modelHolder = new GameObject("Model");
+        modelHolder.transform.SetParent(transform, false);
+        model.transform.SetParent(modelHolder.transform, false);
+        modelObject = model;
+        FitModel();
         modelCoroutine = StartCoroutine(FadeOutDisc());
     }
+#endif
 
     private IEnumerator FadeOutDisc()
     {

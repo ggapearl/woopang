@@ -107,6 +107,8 @@ public class FilterManager : MonoBehaviour
     private static FilterManager live;
     /// <summary>3D(Full) 로 띄우는 반경 (m) — 거리로 3D · 인디케이터를 끄는 스크립트가 이 안에서는 끄지 않는다 (11-18 H3). 켜지기 전이면 0</summary>
     public static float FullRadiusNow => live != null ? live.fullObjectRadius : 0f;
+    /// <summary>하늘 랜드마크(우팡M 「하늘에 띄우기」)를 3D 로 두는 반경 (m) — 거리로 끄는 스크립트가 하늘 장소는 이 안에서 끄지 않는다 (11-30)</summary>
+    public static float SkyRadiusNow => live != null ? live.skyObjectRadius : 0f;
     /// <summary>
     /// 애견동반만 보기가 켜져 있는지 — 교통 매니저가 목록을 다시 받아 스스로 만들 때도 이 값을 본다
     /// (11-14 대표님 「애견동반에서는 지하철, 기차, 터미널 모두 그냥 발생하지 않으면」). 켜지기 전이면 저장된 값
@@ -166,7 +168,6 @@ public class FilterManager : MonoBehaviour
     private bool savedTrain;
     private bool savedTerminal;
     private bool savedAlcohol;
-    private P2PFilterState savedP2PState;
     private bool isCategoryOverrideActive = false;
     private static readonly Color DISABLED_GRAY = new Color(0.5f, 0.5f, 0.5f, 1f);
 
@@ -824,7 +825,7 @@ public class FilterManager : MonoBehaviour
         if ((int)state < 0 || (int)state >= categoryStateValues.Length || state == categoryState) return;
         categoryState = state;
 
-        // 카테고리 선택 시 공공데이터/P2P 토글 비활성화
+        // 카테고리 선택 시 공공데이터·교통 토글 비활성화 (사람 칩은 분류와 따로)
         ApplyCategoryOverride();
 
         UpdateCategoryToggleUI();
@@ -833,8 +834,9 @@ public class FilterManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 카테고리가 선택되면 공공데이터/P2P/주류 토글을 회색으로 비활성화
+    /// 카테고리가 선택되면 공공데이터/교통/주류 토글을 회색으로 비활성화
     /// 카테고리=All로 돌아오면 원래 상태 복원
+    /// (사람 칩은 분류와 따로 — 분류를 골라도 사람은 사람 칩대로 보이고 칩도 누를 수 있다. 11-30 대표님 「분류랑 사람은 상관없으니 그냥 보이도록」)
     /// (분류를 고르면 「공공기관」 · 「공공데이터」 칩과 상관없이 그 분류 전부 — 11-22 대표님 「원래대로 '전체'보다 많을 수 있도록 … '공공데이터' 를 키지 않아도 해당 분류를 눌렀을 때 관련한 내용이 모두 발생하도록」 · 11-21 S7 에 칩대로 바꿨다가 되돌림)
     /// </summary>
     private void ApplyCategoryOverride()
@@ -851,7 +853,6 @@ public class FilterManager : MonoBehaviour
             savedTrain = filterTrain;
             savedTerminal = filterTerminal;
             savedAlcohol = filterAlcohol;
-            savedP2PState = P2PState;   // 패널이 없을 때만 쓰는 예비값 — 패널은 분류를 풀면 저장해 둔 모드로 돌아간다
         }
         else if (!categoryActive && isCategoryOverrideActive)
         {
@@ -863,7 +864,6 @@ public class FilterManager : MonoBehaviour
             filterTrain = savedTrain;
             filterTerminal = savedTerminal;
             filterAlcohol = savedAlcohol;
-            p2pFilterState = savedP2PState;
         }
 
         isUpdatingToggles = true;
@@ -885,14 +885,6 @@ public class FilterManager : MonoBehaviour
             SetToggleInteractable(trainToggle, false);
             SetToggleInteractable(terminalToggle, false);
             SetToggleInteractable(alcoholToggle, false);
-
-            // P2P도 비활성화 (고른 모드는 저장값 그대로 — 풀면 되돌아온다)
-            var p2pPanel = Object.FindFirstObjectByType<P2PUserFilterPanel>(FindObjectsInactive.Include);
-            if (p2pPanel != null)
-            {
-                p2pPanel.SetCategoryLock(true);
-                SetToggleInteractable(p2pPanel.GetToggle(), false);
-            }
         }
         else
         {
@@ -911,14 +903,6 @@ public class FilterManager : MonoBehaviour
             SetToggleInteractable(trainToggle, true);
             SetToggleInteractable(terminalToggle, true);
             SetToggleInteractable(alcoholToggle, true);
-
-            // P2P 복원
-            var p2pPanel = Object.FindFirstObjectByType<P2PUserFilterPanel>(FindObjectsInactive.Include);
-            if (p2pPanel != null)
-            {
-                p2pPanel.SetCategoryLock(false);
-                SetToggleInteractable(p2pPanel.GetToggle(), true);
-            }
 
             // 비활성화 비주얼 해제 → 원래 on/off 색상 복원
             RestoreToggleVisual(publicDataToggle, filterPublicData);
@@ -1091,7 +1075,7 @@ public class FilterManager : MonoBehaviour
             { "terminal", categoryActive ? false : filterTerminal },
             { "object3D", filterObject3D },
             { "categoryFilter", categoryActive },
-            { "p2pUsers", categoryActive ? false : true },
+            { "p2pUsers", true },   // 분류를 골라도 사람은 사람 칩대로 (11-30)
             { "festival", filterFestival }   // 목록만 — 맨 위에 근처 축제 · 보물찾기 (PlaceListManager)
         };
     }
@@ -1121,6 +1105,10 @@ public class FilterManager : MonoBehaviour
     public float FullObjectRadius => fullObjectRadius;
     [Tooltip("IndicatorOnly 생성 반경 (m) — PlaceListManager.distanceSlider로 런타임 동기화됨")]
     [SerializeField] private float indicatorObjectRadius = 5000f;
+    [Tooltip("하늘 랜드마크(우팡M 「하늘에 띄우기」)를 3D 로 띄우는 반경 (m) — 거리 밀어 주기 · fullObjectRadius 와 따로. 땅 위 약 200m 라 3km 면 지평선 위 약 4° (11-30)")]
+    [SerializeField] private float skyObjectRadius = 3000f;
+    [Tooltip("하늘 랜드마크 3D 최대 수 — 메인 · 공공 예산과 따로(가산)")]
+    [SerializeField] private int maxSkyObjects = 4;
     [Tooltip("배분 갱신 주기 (초) — 도보 1.1m/s 기준 10초 = 11m 이동, 충분한 정밀도")]
     [SerializeField] private float allocationInterval = 10f;
     [Tooltip("배분 히스테리시스 (m) — 이미 표시 중인 오브젝트는 거리를 이만큼 깎아 우대. 예산 경계에서 GPS 노이즈로 매 사이클 디스폰/재스폰 진동(화살표 깜빡임·GLB 재로드 끊김) 방지")]
@@ -1525,8 +1513,21 @@ public class FilterManager : MonoBehaviour
         // 근처 가게도 같은 식 — 분류를 고르면(그 분류 가게만 남는다) · 「공공데이터」 칩만 켜 두면 한도 없음
         bool storeFocus = GetActiveCategoryFilter() != "" || (filterStores && !filterPublicData && !filterSubway && !filterTrain && !filterTerminal);
         int storeShown = 0;
+        int skyCount = 0;
         foreach (var item in allPlaces)
         {
+            // 0) 하늘 랜드마크 — 우팡M 「하늘에 띄우기」로만 켠다 (11-30). 거리 밀어 주기 · 메인 예산과 따로 skyObjectRadius 안이면 3D.
+            //    분류 칩 · 애견동반 같은 필터는 그대로 따른다. 하늘 반경 밖이거나 한도를 넘으면 아래 보통 규칙으로
+            if (item.data.sky && item.distance <= skyObjectRadius && skyCount < maxSkyObjects && IsPassingFilter(item.data, filters))
+            {
+                if (newFullSet.Add(item.data.uniqueId))
+                {
+                    fullProviderMap[item.data.uniqueId] = item.provider;
+                    skyCount++;
+                }
+                continue;
+            }
+
             // 표시 반경 밖은 제외 (PlaceListManager.distanceSlider 동기화)
             if (item.distance > indicatorObjectRadius) continue;
 

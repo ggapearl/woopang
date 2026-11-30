@@ -40,6 +40,7 @@ public class OffscreenVisibility : MonoBehaviour
             ? targetScript.GetDistanceFromCamera(camPos)
             : Vector3.Distance(transform.position, camPos);
         float limit = Mathf.Max(distanceThreshold, FilterManager.FullRadiusNow);
+        if (R0926SkyLandmark.IsSky(this)) limit = Mathf.Max(limit, FilterManager.SkyRadiusNow);   // 하늘 랜드마크는 하늘 반경까지 (11-30)
 
         // �α� �޽��� �߰� (�� ������ ���)
         logMessages.Add($"[OffscreenVisibility] Distance to Camera: {distanceToCamera:F2}m, Threshold: {distanceThreshold}m, GameObject: {gameObject.name}");

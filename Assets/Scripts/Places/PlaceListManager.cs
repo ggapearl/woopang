@@ -448,7 +448,7 @@ public class PlaceListManager : MonoBehaviour
             AddP2PUserData(lat, lon);
         }
 
-        // 5. 보물찾기 — 내가 연 게임 · 참가 중인 게임 (분류를 고른 동안은 사람처럼 뺀다). 축제 / 보물 칩을 켜지 않아도 보인다
+        // 5. 보물찾기 — 내가 연 게임 · 참가 중인 게임 (분류를 고른 동안은 뺀다). 축제 / 보물 칩을 켜지 않아도 보인다
         if (!categoryFilterActive) AddHuntData(lat, lon);
         if (listPanel != null && listPanel.activeInHierarchy)
         {

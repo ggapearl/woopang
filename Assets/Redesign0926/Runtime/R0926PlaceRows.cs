@@ -855,6 +855,7 @@ public class R0926PlaceRows : MonoBehaviour
     {
         Target t = places.FindTarget(e);
         // 노치가 있는 아이폰 — 노치에 화살표 · 거리로 그 장소까지 안내 (멀어서 AR 에 없어도 · 11-09 대표님 「노치 화면에 화살표로 방향과 거리를」)
+        //   → 11-30 앱 화면에선 꺼 둠 (R0926Notch.GuideInNotch — false 를 돌려줘 아래 화살표만)
         bool guide = canGuide && R0926Notch.Guide(e.lat, e.lon, t, e.name);
         // 모든 휴대폰 — AR 화면 아래쪽 3D 화살표 · 「이름 거리 · 방향」 (11-15 대표님 「노치에서만 길안내를 하더라도 … 하단 쪽으로 해서 안내하는 3D모델이」)
         if (canGuide && R0926GuideArrow.Guide(e.lat, e.lon, t, e.name)) guide = true;

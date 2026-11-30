@@ -17,6 +17,7 @@ using UnityEngine.UI;
 /// 예전엔 새 창이 열린 창 뒤(형제 순서가 아래)에서 올라와 안 보이거나, 위에 겹쳐 열려 닫아도 옛 창이 남았다.
 /// '추가'와 '보물찾기' 칸은 추가 창 하나를 나눠 쓴다(보물찾기 = 세 번째 카드 한 장) — 열린 칸은 카드로 가린다 (11-09).
 /// 더블탭 정보 창이 떠 있는 동안은 도크 칸이 손가락을 받지 않는다 — 도크 바탕이 받아 아무 일도 없다 (11-16 대표님 「하단 메뉴가 터치되면 안되는데」).
+/// 추가 창이 사진 자르기 · AR 미리보기에 가 있는 동안도 같다 (R0926DockKeep.Away · 11-30).
 /// </summary>
 public class R0926DockSlotSwap : MonoBehaviour
 {
@@ -52,6 +53,17 @@ public class R0926DockSlotSwap : MonoBehaviour
         return false;
     }
 
+    /// <summary>도크 칸의 창(목록 · 추가 · 보물찾기 · 메세지 · 프로필)이 하나라도 열려 있는지</summary>
+    public static bool AnyOpen
+    {
+        get
+        {
+            if (live == null || live.slots == null) return false;
+            foreach (var s in live.slots) if (IsOpen(s)) return true;
+            return false;
+        }
+    }
+
     private void OnDestroy()
     {
         if (live == this) live = null;
@@ -84,7 +96,7 @@ public class R0926DockSlotSwap : MonoBehaviour
             if (!OthersOpen(switchTo) || Time.unscaledTime > switchUntil) switchTo = null;
             else if (IsOpen(switchTo)) { Switch(switchTo); switchTo = null; }
         }
-        bool locked = DoubleTap3D.Shown != null;
+        bool locked = DoubleTap3D.Shown != null || R0926DockKeep.Away;   // 추가 창이 자르기 · AR 미리보기에 가 있는 동안도 (11-30)
         foreach (var s in slots)
         {
             if (s == null || s.button == null || s.panels == null) continue;

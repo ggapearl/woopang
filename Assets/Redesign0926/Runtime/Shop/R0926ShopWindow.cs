@@ -11,7 +11,7 @@ using UnityEngine.UI;
 ///  · 「단골 되기」(금색) — 사장님이 단골 선결제를 켠 가게만. 이미 단골이면 분홍 「단골 · 잔액 6.2만」 → 잔액 시트(D4)
 ///  · 「Created by WOOPANG」 줄 — 사장님 확인이 끝난 가게는 「영업 중 · 준비 약 15분」 (「사장님 확인 ✓」은 뺐다 — 11-29 대표님 「왜 필요하지?」)
 ///  · 등록한 가게(「메뉴」 알약이 뜨는 곳)는 장소 창이 사진부터 — 가게 사진 + 메뉴 대표 사진(10장까지) · 정보 글은 「메뉴」 창 맨 아래로 (사진이 없으면 지금처럼 정보 글)
-///  · ⋯ 시트 맨 위 한 줄 — 「가게등록」 · 「내 가게 관리 ›」 · 「등록 확인 중이에요 ›」 · 「이미 등록된 가게예요」
+///  · ⋯ 시트 「정보수정」 왼쪽 칸 — 「가게등록」 · 「내 가게」 · 「확인 중」 · 「등록된 가게」 (뜨면 다섯 칸 · 안 뜨면 원래 네 칸)
 ///    공공 가게(st_)는 누구에게나, 사람이 올린 장소(pl_&lt;장소번호&gt;)는 올린 사람에게만 뜬다 (11-30)
 /// 가게 요약은 서버(/api/shop/&lt;id&gt;/summary)에 묻고 60초 기억한다. 메뉴가 없는 가게(대부분)는 창이 지금 그대로다.
 /// Redesign0926 적용이 Shop0926 에 붙이고 칸을 잇는다 — 비어 있으면 이름으로 찾는다.
@@ -28,16 +28,16 @@ public class R0926ShopWindow : MonoBehaviour
     [Tooltip("만든 사람 줄 (CreatedByText) — 알약이 이 줄 글자 바로 아래에 붙는다")]
     public Text createdBy;
 
-    [Header("⋯ 시트 사장님 줄 (MoreSheet0926/OwnerRow0926)")]
+    [Header("⋯ 시트 「가게등록」 칸 (MoreSheet0926/Tiles0926/OwnerTile0926 — 「정보수정」 왼쪽)")]
     public RectTransform moreSheet;
     public RectTransform moreTiles;
-    public RectTransform ownerRow;
+    [UnityEngine.Serialization.FormerlySerializedAs("ownerRow")] public RectTransform ownerTile;
     public Text ownerText;
-    [Tooltip("⋯ 시트의 닫기 칸 — 사장님 줄을 누르면 시트를 닫고 연다")]
+    [Tooltip("⋯ 시트의 닫기 칸 — 「가게등록」을 누르면 시트를 닫고 연다")]
     public Button moreCancel;
-    [Tooltip("사장님 줄 높이")] public float ownerRowH = 130f;
-    [Tooltip("사장님 줄과 아래 칸 사이")] public float ownerRowGap = 20f;
-    [Tooltip("시트 안쪽 여백 (Redesign0926 MorePad 와 같게)")] public float morePad = 24f;
+    [Tooltip("칸 사이 (Redesign0926 SheetTile 과 같게)")] public float tileGap = 20f;
+    [Tooltip("칸이 다섯이면 (「가게등록」이 뜨면) 칸 글자 최대 크기 — 넷일 때는 장면에 넣어 둔 크기")] public int fiveLabelMax = 46;
+    [Tooltip("칸이 다섯이면 그림 크기 — 넷일 때는 장면에 넣어 둔 크기")] public float fiveIconSize = 96f;
 
     [Tooltip("가게 요약을 다시 묻기까지(초)")] public float summaryKeep = 60f;
     [Tooltip("등록한 가게 장소 창 서브 사진 수 — 장소 서브 사진 한도(올리기 · 고치기 10장)와 같게")] public int shopPhotoMax = 10;
@@ -47,8 +47,9 @@ public class R0926ShopWindow : MonoBehaviour
 
     private string current;          // 지금 창에 뜬 가게 번호 (가게가 아니면 null)
     private string asking;
-    private float moreBaseH = -1f, tilesBaseTop;
-    private bool ownerShown;
+    private bool ownerShown, tilesKnown;
+    private readonly List<(Text t, int max)> tileLabels = new List<(Text, int)>();
+    private readonly List<(RectTransform r, Vector2 size)> tileIcons = new List<(RectTransform, Vector2)>();
     private bool ownPlace;           // 지금 창의 장소를 내가 올렸다 (pl_)
     private Text menuText, prepaidText;
     private Image menuBg, prepaidBg;
@@ -146,7 +147,7 @@ public class R0926ShopWindow : MonoBehaviour
         if (I == null) I = this;
         AutoConnect();
         if (pills != null) pills.gameObject.SetActive(false);
-        if (ownerRow != null) ownerRow.gameObject.SetActive(false);
+        if (ownerTile != null) ownerTile.gameObject.SetActive(false);
     }
 
     private void OnDestroy()
@@ -176,10 +177,10 @@ public class R0926ShopWindow : MonoBehaviour
         if (moreSheet != null)
         {
             if (moreTiles == null) moreTiles = moreSheet.Find("Tiles0926") as RectTransform;
-            if (ownerRow == null) ownerRow = moreSheet.Find("OwnerRow0926") as RectTransform;
+            if (ownerTile == null && moreTiles != null) ownerTile = moreTiles.Find("OwnerTile0926") as RectTransform;
             if (moreCancel == null) { var t = Named("MoreCancel0926"); if (t != null) moreCancel = t.GetComponent<Button>(); }
         }
-        if (ownerRow != null && ownerText == null) ownerText = ownerRow.GetComponentInChildren<Text>(true);
+        if (ownerTile != null && ownerText == null) ownerText = ownerTile.GetComponentInChildren<Text>(true);
 
         if (menuPill != null)
         {
@@ -195,9 +196,9 @@ public class R0926ShopWindow : MonoBehaviour
             prepaidPill.onClick.RemoveListener(OnPrepaid);
             prepaidPill.onClick.AddListener(OnPrepaid);
         }
-        if (ownerRow != null)
+        if (ownerTile != null)
         {
-            var b = ownerRow.GetComponent<Button>();
+            var b = ownerTile.GetComponent<Button>();
             if (b != null) { b.onClick.RemoveListener(OnOwner); b.onClick.AddListener(OnOwner); }
         }
     }
@@ -410,11 +411,11 @@ public class R0926ShopWindow : MonoBehaviour
         sheet.ResetTo(new R0926ShopPrepaidPage(s.id, s.name));
     }
 
-    // ── ⋯ 시트 사장님 줄 (E1) ───────────────────────────
+    // ── ⋯ 시트 「가게등록」 칸 (E1 · 11-30 대표님 「'가게등록' 을 4가지 버튼을 '정보수정' 좌측에 위치해서」) ──
 
     private void Owner(string id)
     {
-        if (ownerRow == null || moreSheet == null) return;
+        if (ownerTile == null || moreSheet == null) return;
         var s = Current;
         string claim = s != null ? s.claim : "none";
         // 공공 가게(st_)는 누구에게나 · 사람이 올린 장소(pl_)는 올린 사람에게만 (11-30 대표님 「내가 올린 오브젝트임에도 … 없던데?」)
@@ -423,11 +424,11 @@ public class R0926ShopWindow : MonoBehaviour
         if (show)
         {
             string text;
-            switch (claim)
+            switch (claim)   // 칸 글자는 짧게 — 「등록된 가게」를 누르면 문의 안내가 뜬다 (OnOwner)
             {
-                case "mine": text = "내 가게 관리 ›"; break;
-                case "taken": text = "이미 등록된 가게예요 — 내 가게가 맞다면 문의"; break;
-                case "pending": text = "등록 확인 중이에요 ›"; break;
+                case "mine": text = "내 가게"; break;
+                case "taken": text = "등록된 가게"; break;
+                case "pending": text = "확인 중"; break;
                 default: text = "가게등록"; break;
             }
             if (ownerText != null && ownerText.text != text)
@@ -438,23 +439,37 @@ public class R0926ShopWindow : MonoBehaviour
         }
         if (show == ownerShown) return;
         ownerShown = show;
-        if (moreBaseH < 0f)
+        ownerTile.gameObject.SetActive(show);
+        LayTiles(show);
+    }
+
+    /// <summary>⋯ 시트 칸을 한 줄로 다시 나눈다 — 「가게등록」이 뜨면 다섯 칸(맨 왼쪽) · 아니면 원래 넷. 시트 높이는 그대로</summary>
+    private void LayTiles(bool five)
+    {
+        if (moreTiles == null) return;
+        if (!tilesKnown)
         {
-            moreBaseH = moreSheet.sizeDelta.y;
-            tilesBaseTop = moreTiles != null ? moreTiles.offsetMax.y : -morePad;
+            tilesKnown = true;
+            foreach (Transform c in moreTiles)
+            {
+                foreach (var t in c.GetComponentsInChildren<Text>(true)) tileLabels.Add((t, t.resizeTextMaxSize));
+                var ic = c.Find("Icon0926") as RectTransform;
+                if (ic != null) tileIcons.Add((ic, ic.sizeDelta));
+            }
         }
-        ownerRow.gameObject.SetActive(show);
-        float extra = show ? ownerRowH + ownerRowGap : 0f;
-        moreSheet.sizeDelta = new Vector2(moreSheet.sizeDelta.x, moreBaseH + extra);
-        if (moreTiles != null) moreTiles.offsetMax = new Vector2(moreTiles.offsetMax.x, tilesBaseTop - extra);
-        if (show)
+        var on = new List<RectTransform>();
+        foreach (Transform c in moreTiles) if (c.gameObject.activeSelf) on.Add((RectTransform)c);
+        int n = on.Count;
+        for (int i = 0; i < n; i++)
         {
-            ownerRow.anchorMin = new Vector2(0f, 1f);
-            ownerRow.anchorMax = new Vector2(1f, 1f);
-            ownerRow.pivot = new Vector2(0.5f, 1f);
-            ownerRow.anchoredPosition = new Vector2(0f, -morePad);
-            ownerRow.sizeDelta = new Vector2(-morePad * 2f, ownerRowH);
+            var rt = on[i];
+            rt.anchorMin = new Vector2(i / (float)n, 0f);
+            rt.anchorMax = new Vector2((i + 1) / (float)n, 1f);
+            rt.offsetMin = new Vector2(tileGap * i / n, 0f);   // 칸 폭이 모두 같게 — 양 끝은 바깥에 붙고 사이는 tileGap
+            rt.offsetMax = new Vector2(-tileGap * (n - 1 - i) / n, 0f);
         }
+        foreach (var (t, max) in tileLabels) if (t != null) t.resizeTextMaxSize = five ? Mathf.Min(max, fiveLabelMax) : max;
+        foreach (var (r, size) in tileIcons) if (r != null) r.sizeDelta = five ? Vector2.one * Mathf.Min(size.x, fiveIconSize) : size;
     }
 
     private void OnOwner()

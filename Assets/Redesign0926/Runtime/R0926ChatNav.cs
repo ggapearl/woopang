@@ -80,6 +80,10 @@ public class R0926ChatNav : MonoBehaviour
 
     private IEnumerator Pop()
     {
+        // 키패드(또는 이모지 창)가 떠 있으면 대화방이 빠지기 시작할 때 같이 내린다 (11-30) — 창은 키패드 몫만 덜고,
+        // 옆으로 빠지는 몫은 키보드 처리기가 건드리지 않는다 (예전엔 제자리로 당겨 오른쪽으로 빠지다가 왼쪽으로 살짝 되돌아왔다)
+        var kb = Keyboard();
+        if (kb != null && kb.KeyboardUp) kb.DismissBySwipe();
         float w = Width();
         if (messageSlide != null) messageSlide.SkipNext();
         messagePanel.SetActive(true);
@@ -98,6 +102,13 @@ public class R0926ChatNav : MonoBehaviour
         if (messageSlide != null) messageSlide.SkipNext();
         if (backButton != null) backButton.onClick.Invoke();
         if (messageSlide != null) messageSlide.ClearSkip();
+    }
+
+    private MobileKeyboardHandler keyboard;
+    private MobileKeyboardHandler Keyboard()
+    {
+        if (keyboard == null && chatPanel != null) keyboard = chatPanel.GetComponentInChildren<MobileKeyboardHandler>(true);
+        return keyboard;
     }
 
     private float Width()

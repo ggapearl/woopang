@@ -232,9 +232,9 @@ namespace Redesign0926
                 Ensure<UITouchForwarder>(tabs[i]);   // 누름 소리 — 추가 창의 탭과 같이 (10-21)
                 EditorUtility.SetDirty(b);
             }
-            // 설정 탭을 누르면 개인정보처리방침을 닫고 설정 첫 화면으로
-            var privacy = settings.GetComponentInChildren<R0926PrivacyPage>(true);
-            if (privacy != null) UnityEventTools.AddPersistentListener(tabSet.GetComponent<Button>().onClick, privacy.Close);
+            // 설정 탭을 누르면 개인정보처리방침 · 오픈소스 라이센스 장을 닫고 설정 첫 화면으로
+            foreach (var page in settings.GetComponentsInChildren<R0926PrivacyPage>(true))
+                UnityEventTools.AddPersistentListener(tabSet.GetComponent<Button>().onClick, page.Close);
 
             // ── 연결 ──
             var fm = Ensure<R0926FriendsMap>(view);
@@ -552,8 +552,10 @@ namespace Redesign0926
                 new[] { "@" + R0926AppInfo.Instagram }, true);
             var rPriv = InfoRow(g4.transform, "RowPrivacy", new[] { "개인정보처리방침", "Privacy policy", "プライバシーポリシー", "隐私政策", "Política de privacidad" },
                 new[] { "" }, true);   // 홈페이지로 나가지 않고 앱 안에서 바로 열린다 (2026-10-23)
-            InfoRow(g4.transform, "RowData", new[] { "관광 정보 출처", "Tourism data", "観光情報の出典", "旅游信息来源", "Datos turísticos" },
-                new[] { "한국관광공사", "Korea Tourism Organization", "韓国観光公社", "韩国观光公社", "Organización de Turismo de Corea" }, false);
+            // 관광 정보 출처는 오픈소스 라이센스 장 안으로 옮겼다 (Text/licenses_*.txt 맨 위) — 줄은 감춰 둔다
+            // (11-30 대표님 「여기 눌렀을 때 '관광정보 출처' 도 그 안에서 보이도록」)
+            var oldData = g4.transform.Find("RowData");
+            if (oldData != null) oldData.gameObject.SetActive(false);
             var rLicense = InfoRow(g4.transform, "RowLicenses", LicenseWords, new[] { "" }, true);   // 이모지 그림(Fluent Emoji · MIT) 고지 — 앱 안에서 바로 (11-02)
             // 버전은 줄이 아니라 탭 맨 아래에 작게 (2026-10-06 대표님)
             var oldVer = g4.transform.Find("RowVersion");
@@ -574,6 +576,8 @@ namespace Redesign0926
             aso.FindProperty("versionText").objectReferenceValue = verText;
             aso.FindProperty("privacyPage").objectReferenceValue = BuildPrivacyPage(sp);
             aso.FindProperty("licensePage").objectReferenceValue = BuildLicensePage(sp);
+            // 사용가이드를 끄면 도크 '목록'과 같은 길로 설정 탭에 돌아온다 (11-30)
+            aso.FindProperty("listOpen").objectReferenceValue = Find(sheet.transform.root, "Dock0926")?.transform.Find("List_Button")?.GetComponent<Button>();
             aso.ApplyModifiedPropertiesWithoutUndo();
             Wire(rGuide.GetComponent<Button>(), appInfo.OpenGuide);
             Wire(rMail.GetComponent<Button>(), appInfo.OpenMail);
@@ -675,14 +679,15 @@ namespace Redesign0926
 
         private const float PrivacyTopH = 120f;
 
-        private static readonly string[] LicenseWords = { "오픈소스 라이선스", "Open source licenses", "オープンソースライセンス", "开源许可", "Licencias de código abierto" };
+        // 한국어는 「라이센스」 (11-30 대표님 「'오픈소스 라이선스' 가 아닌 '오픈소스 라이센스' 라고」)
+        private static readonly string[] LicenseWords = { "오픈소스 라이센스", "Open source licenses", "オープンソースライセンス", "开源许可", "Licencias de código abierto" };
 
         /// <summary>설정 › 앱 정보 › 개인정보처리방침 — 설정 쪽을 덮는 한 장 (2026-10-23 대표님: 홈페이지로 보내지 말고 바로 보이게).
         /// 글 줄은 실행 때 R0926PrivacyPage 가 Text/privacy_*.txt 를 읽어 만든다 — 여기서는 틀과 글 본(本)만</summary>
         private static R0926PrivacyPage BuildPrivacyPage(GameObject sp) =>
             BuildTextPage(sp, "PrivacyPage0926", new[] { "개인정보처리방침", "Privacy policy", "プライバシーポリシー", "隐私政策", "Política de privacidad" }, "privacy");
 
-        /// <summary>설정 › 앱 정보 › 오픈소스 라이선스 — 같은 모양의 한 장, 글은 Text/licenses_*.txt (이모지 그림 Fluent Emoji · MIT 고지 · 11-02)</summary>
+        /// <summary>설정 › 앱 정보 › 오픈소스 라이센스 — 같은 모양의 한 장, 글은 Text/licenses_*.txt (이모지 그림 Fluent Emoji · MIT 고지 · 11-02)</summary>
         private static R0926PrivacyPage BuildLicensePage(GameObject sp) => BuildTextPage(sp, "LicensePage0926", LicenseWords, "licenses");
 
         private static R0926PrivacyPage BuildTextPage(GameObject sp, string name, string[] words, string textName)
@@ -740,6 +745,8 @@ namespace Redesign0926
             so.FindProperty("subTemplate").objectReferenceValue = PrivacyTpl(content, "SubTpl", 38, Soft, FontStyle.Bold);
             so.FindProperty("bodyTemplate").objectReferenceValue = PrivacyTpl(content, "BodyTpl", 36, Soft, FontStyle.Normal);
             so.FindProperty("noteTemplate").objectReferenceValue = PrivacyTpl(content, "NoteTpl", 32, Muted, FontStyle.Normal);
+            // 들어오는 동안 설정 목록은 왼쪽으로 같이 밀려 나가며 사라진다 — 겹쳐 비치지 않게 (11-30)
+            so.FindProperty("under").objectReferenceValue = sp.transform.Find("Viewport") as RectTransform;
             so.ApplyModifiedPropertiesWithoutUndo();
             Wire(backBtn, pp.Close);
             page.SetActive(false);

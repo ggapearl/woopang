@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 설정 탭 '앱 정보' — 사용가이드 · 문의 · 인스타그램 · 개인정보처리방침 · 관광 정보 출처 · 오픈소스 라이선스. 버전과 저작권 그림은 설정 탭 맨 아래에 작게.
+/// 설정 탭 '앱 정보' — 사용가이드 · 문의 · 인스타그램 · 개인정보처리방침 · 오픈소스 라이센스(관광 정보 출처 포함 — 11-30). 버전과 저작권 그림은 설정 탭 맨 아래에 작게.
 /// 예전엔 목록 맨 아래 '버전'을 펼쳐야 보였다(2026-10-06 대표님).
 /// </summary>
 public class R0926AppInfo : MonoBehaviour
@@ -13,14 +13,17 @@ public class R0926AppInfo : MonoBehaviour
     [SerializeField] private Text versionText;
     [SerializeField] private R0926PrivacyPage privacyPage;
     [SerializeField] private R0926PrivacyPage licensePage;
+    [Tooltip("도크 '목록' — 사용가이드를 끄면 이 버튼과 같은 길로 시트를 다시 연다 (시트는 닫을 때의 탭(설정)을 기억한다)")]
+    [SerializeField] private Button listOpen;
 
     private void OnEnable()
     {
         if (versionText != null) versionText.text = "Version " + Application.version;
     }
 
-    // 사용가이드 다시 보기 — 설정이 든 목록 시트를 내린 뒤 첫 실행 때와 같은 카드 안내
+    // 사용가이드 다시 보기 — 설정이 든 목록 시트를 내린 뒤 첫 실행 때와 같은 카드 안내 (안내가 하단 버튼을 비추므로 시트는 내린다)
     // (11-26 대표님 26번 「사용가이드를 설정탭 '앱정보' 맨 위에 (문의 위쪽) 버튼을 하나 만들어서 누르면 사용가이드 나오도록」)
+    // 안내를 끄면 설정 탭으로 돌아온다 (11-30 대표님 「이걸 끄면 다시 원래대로 '설정탭' 이 있어야 하는데」)
     public void OpenGuide()
     {
         Feedback();
@@ -28,7 +31,14 @@ public class R0926AppInfo : MonoBehaviour
         if (guide == null) return;
         var sheet = GetComponentInParent<R0926Closer>(true);
         if (sheet != null && sheet.isActiveAndEnabled) sheet.AnimateClose(null);   // X 와 같은 길 — 내려간 뒤 닫기 버튼
-        guide.Replay(sheet);
+        guide.Replay(sheet, BackToSettings);
+    }
+
+    // 안내 중에 하단 버튼으로 다른 창을 열었으면 그 창을 그대로 둔다
+    private void BackToSettings()
+    {
+        if (R0926DockSlotSwap.AnyOpen) return;
+        if (listOpen != null && listOpen.gameObject.activeInHierarchy) listOpen.onClick.Invoke();
     }
 
     public void OpenMail() => Open("mailto:" + ContactMail);

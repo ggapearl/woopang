@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 5179096195668386051}
   - component: {fileID: 7971504171462339664}
   - component: {fileID: 1777808416650648954}
+  - component: {fileID: 5391765803007600250}
   m_Layer: 0
   m_Name: 0000_Cube
   m_TagString: Untagged
@@ -62,6 +63,25 @@ MonoBehaviour:
   doubleTap3DScript: {fileID: 6472823875114833344}
   texturePadding: 0.05
   paddingColor: {r: 0.05, g: 0.05, b: 0.05, a: 1}
+--- !u!114 &5391765803007600250
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1149881228227649779}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5cbff64a9812524595c3de455631fc7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::R0926SkyLandmark
+  renderDistance: 300
+  minAngle: 8
+  shade: 1
+  haloMaterial: {fileID: 2100000, guid: 56ace80d8e4b41644adac58f9e8b3674, type: 2}
+  haloSize: 3
+  bobAmount: 0.03
+  bobPeriod: 14
 --- !u!1 &2027224086041261672
 GameObject:
   m_ObjectHideFlags: 0
@@ -193,6 +213,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 411060de4483b5e4c9847cd3cbc18554, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  Sparkle: 0
+  Pinned: 0
   targetColor: {r: 1, g: 1, b: 1, a: 1}
   needBoxIndicator: 1
   needArrowIndicator: 1
@@ -205,10 +227,10 @@ MonoBehaviour:
   minDistance: 10
   maxDistance: 100
   placeName: 
+  placeId: 
   gpsLatitude: 0
   gpsLongitude: 0
   indicator: {fileID: 0}
-  hasPlayedSparkle: 0
 --- !u!114 &5371929105765987969
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -769,9 +769,10 @@ public class P2PManager : MonoBehaviour
     /// </summary>
     public void ApplyZoom(float zoom)
     {
+        Vector3 scale = AvatarScale(zoom);
         foreach (var avatarObj in activeUserAvatars.Values)
         {
-            if (avatarObj != null) avatarObj.transform.localScale = AvatarScale(zoom);
+            if (avatarObj != null) avatarObj.transform.localScale = scale;
         }
     }
 
@@ -784,8 +785,21 @@ public class P2PManager : MonoBehaviour
     // 지금 내 높이 — 사람 오브젝트를 내 눈높이에 둔다 (P2PAvatarPlacer)
     private static double MyAltitude() => GeoHere.TryGet(out _, out _, out double alt) ? alt : double.NaN;
 
-    // 본(템플릿) 크기가 2배라 1배로 덮지 않고 그 크기에 곱한다
-    private Vector3 AvatarScale(float zoom) => (userAvatarPrefab != null ? userAvatarPrefab.transform.localScale : Vector3.one) * zoom;
+    // 사람 오브젝트 크기 — 사진 원 지름이 템플릿 Inspector 의 m 값(P2PUserInfo 'discM')이 되게 뿌리 크기를 맞추고 핀치 줌을 곱한다
+    // (11-30 대표님 「친구 보이는 동그라미 오브젝트 지금 만약 2m 지름의 원이라면 1m 로 사이즈를 줄여줘」 — 예전엔 템플릿 크기 2 를 그대로 곱해 약 2.16m)
+    private Vector3 AvatarScale(float zoom) => Vector3.one * (AvatarBase() * zoom);
+
+    // 원이 discM m 가 되는 뿌리 크기 — 템플릿의 원 지름을 뿌리 좌표로 재어 나눈다. 못 재면 예전처럼 템플릿 크기
+    private float AvatarBase()
+    {
+        if (userAvatarPrefab == null) return 1f;
+        Transform root = userAvatarPrefab.transform;
+        var info = userAvatarPrefab.GetComponentInChildren<P2PUserInfo>(true);
+        if (info == null) return root.localScale.x;
+        float d = info.DiscLocal;
+        for (Transform t = info.transform; t != null && t != root; t = t.parent) d *= t.localScale.x;
+        return d > 1e-4f ? info.DiscM / d : root.localScale.x;
+    }
 
     private float CurrentZoom()
     {

@@ -47,6 +47,10 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
     [Header("backdrop (자동 생성) — 미러 영역 밖 터치 차단")]
     [SerializeField] private bool createBackdrop = true;
 
+    [Header("입력줄 밑 채우기 — 11-30 대표님 「장소 추가 AI 작업: 입력칸이랑 키패드 사이에 간격」")]
+    [Tooltip("키보드가 떠 있는 동안 입력줄 바닥부터 화면 맨 아래까지 입력줄 바탕색으로 채운다 — 입력줄이 키보드보다 2pt 위에 떠도(KeyboardLift) 그 틈으로 뒤(카메라·창)가 비치지 않는다. 기기 키보드가 이 위를 덮는다")]
+    [SerializeField] private bool fillUnderBar = true;
+
     [Header("보내기 칸 (보물찾기 한마디 등) — 버튼이 ✓ 대신 보내기")]
     [SerializeField] private Image closeIcon;
     [SerializeField] private Sprite sendSprite;
@@ -84,6 +88,10 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
     // 키보드가 올라온 뒤에야 따라 올라갔다 (2026-10-04). 알게 되면 그 자리에 바로 놓고 살짝 나타난다.
     private CanvasGroup mirrorGroup;
     private bool placed;                    // 키보드 위에 처음 놓았는지
+    private Image underFill;                // 입력줄 밑 채움 — 입력줄과 같은 부모라 기기 키보드(에디터 흉내도) 밑에 그려진다
+    private Image barImage;
+    private float frameKb;                  // 이 프레임 키보드 높이 (캔버스 단위) — 안드로이드는 JNI 라 한 프레임에 한 번만 읽는다
+    private readonly Vector3[] barCorners = new Vector3[4];
     private const float SHOW_FALLBACK = 0.5f;   // 키보드 높이를 못 읽는 기기 — 이만큼 지나면 그냥 보인다
 
     // 안드로이드 유니티 키보드는 키보드 창이 포커스를 얻는 순간 한 번만 키보드를 부르고, 안 떠도 다시 부르지 않는다.
@@ -138,6 +146,8 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
     public InputField ActiveSource => mirrorPanel != null && mirrorPanel.activeSelf && !closing ? activeSource : null;
     /// <summary>키보드 위에 자리 잡은 입력줄 (아직이면 null)</summary>
     public RectTransform PlacedBar => placed ? mirrorRect : null;
+    /// <summary>입력줄 밑 채움 (없거나 숨었으면 null · 시험용)</summary>
+    public Image UnderFill => underFill != null && underFill.gameObject.activeInHierarchy ? underFill : null;
     public bool IsMirrorInput(InputField f) => f != null && f == mirrorInput;
     /// <summary>이번에 키보드를 다시 부른 횟수 (시험용)</summary>
     public int KeyboardRetries => kbRetries;
@@ -193,9 +203,46 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
         tap.onDeselect = OnBarDeselected;
 
         if (createBackdrop) EnsureBackdrop();
+        if (fillUnderBar) EnsureUnderFill();
         AttachSourceTriggers();
 
         initialized = true;
+    }
+
+    private void EnsureUnderFill()
+    {
+        if (underFill != null || mirrorRect == null || !(mirrorRect.parent is RectTransform parent)) return;
+        var go = new GameObject("UnderBarFill0926", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        go.layer = mirrorPanel.layer;
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(parent, false);
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        underFill = go.GetComponent<Image>();
+        underFill.raycastTarget = false;
+        barImage = mirrorPanel.GetComponent<Image>();
+        go.SetActive(false);
+    }
+
+    // 키보드가 떠 있을 때만 — 내려가는 사이 · 이모지 창 · 단추를 누르는 사이(키보드가 먼저 내려간다)엔 숨긴다
+    private void UpdateUnderFill()
+    {
+        if (underFill == null) return;
+        bool show = fillUnderBar && placed && !closing && !AccessoryHolding && frameKb > 0f;
+        var go = underFill.gameObject;
+        if (go.activeSelf != show) go.SetActive(show);
+        if (!show) return;
+        var parent = (RectTransform)underFill.rectTransform.parent;
+        mirrorRect.GetWorldCorners(barCorners);
+        float top = parent.InverseTransformPoint(barCorners[0]).y + 1f;   // 입력줄 바닥에 1 겹쳐 이음매 실금이 안 생기게
+        float bottom = parent.InverseTransformPoint(canvasRect.TransformPoint(new Vector3(0f, canvasRect.rect.yMin, 0f))).y;   // 화면 맨 아래
+        var rt = underFill.rectTransform;
+        rt.anchoredPosition = new Vector2(0f, bottom - parent.rect.yMin);
+        rt.sizeDelta = new Vector2(0f, Mathf.Max(0f, top - bottom));
+        Color c = barImage != null ? barImage.color : Color.black;
+        c.a *= mirrorGroup != null ? mirrorGroup.alpha : 1f;
+        if (underFill.color != c) underFill.color = c;
     }
 
     private void EnsureBackdrop()
@@ -313,6 +360,7 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
         if (mirrorPanel != null)
         {
             mirrorPanel.SetActive(true);
+            if (underFill != null) underFill.transform.SetAsLastSibling();   // 창의 다른 것들 위 · 입력줄 바로 앞
             mirrorPanel.transform.SetAsLastSibling();
             if (mirrorGroup == null)
             {
@@ -596,6 +644,7 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
         kbReopen = kbHeld = false;
         if (mirrorPanel != null) mirrorPanel.SetActive(false);
         if (backdrop != null) backdrop.SetActive(false);
+        if (underFill != null) underFill.gameObject.SetActive(false);
         RestoreSwipeControllers();
     }
 
@@ -655,8 +704,10 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
             }
         }
 
+        frameKb = GetKeyboardHeightCanvas();
         UpdateMirrorPosition();
         UpdateBackdropRect();
+        UpdateUnderFill();
         if (mirrorGroup != null)
         {
             bool late = mirrorActivatedAt > 0f && Time.unscaledTime - mirrorActivatedAt > SHOW_FALLBACK;
@@ -671,7 +722,7 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
         bool inGrace = mirrorActivatedAt > 0f && (Time.unscaledTime - mirrorActivatedAt) < KEYBOARD_GRACE
                        || kbAskedAt > 0f && Time.unscaledTime - kbAskedAt < KEYBOARD_GRACE;   // 다시 부른 뒤도 — 앞 키보드가 내려가는 사이에 닫지 않는다
 
-        float kbCanvas = GetKeyboardHeightCanvas();
+        float kbCanvas = frameKb;
         bool kbUp = kbCanvas > 0f;
         if (kbUp) lastKbCanvas = kbCanvas;
 
@@ -841,7 +892,7 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
         // 입력줄 단추(✓ · 이모지)를 누르고 있는 동안은 제자리 — 누르는 순간 키보드가 내려가 입력줄이 따라 내려가면, 손을 뗄 때 단추 밖이라 눌리지 않는다
         if (placed && ButtonHeld()) return;
 
-        float kbCanvas = GetKeyboardHeightCanvas();
+        float kbCanvas = frameKb;
         if (accessoryActive) kbCanvas = accessoryHeight;                                  // 이모지 창 위
         else if (AccessoryHolding) kbCanvas = Mathf.Max(kbCanvas, accessoryHeight);        // 키보드가 다 올라올 때까지 그 높이
         if (kbCanvas <= 0f) return;

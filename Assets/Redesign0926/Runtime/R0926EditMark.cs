@@ -29,7 +29,7 @@ public class R0926EditMark : MonoBehaviour
     private readonly HashSet<RectTransform> on = new HashSet<RectTransform>();
     private bool pulsing;
     private Color baseFill, baseInk;
-    private Vector2 basePos;
+    private Vector2 shift;   // 숨 쉬며 옮긴 만큼 — 다른 쪽(국가 번호 장이 칸들을 밀어 내기 등)이 옮긴 것 위에 더하고 뺀다
     private float t0;
 
     public bool Any => on.Count > 0;
@@ -71,7 +71,9 @@ public class R0926EditMark : MonoBehaviour
         float s = 1f + (breathe - 1f) * k;
         var rt = saveImage.rectTransform;
         rt.localScale = new Vector3(s, s, 1f);
-        rt.anchoredPosition = basePos + Vector2.Scale(rt.pivot - new Vector2(0.5f, 0.5f), rt.rect.size) * (s - 1f);
+        var next = Vector2.Scale(rt.pivot - new Vector2(0.5f, 0.5f), rt.rect.size) * (s - 1f);
+        rt.anchoredPosition += next - shift;
+        shift = next;
     }
 
     private void Pulse(bool want)
@@ -83,7 +85,7 @@ public class R0926EditMark : MonoBehaviour
         {
             baseFill = saveImage.color;
             baseInk = saveLabel != null ? saveLabel.color : Color.white;
-            basePos = rt.anchoredPosition;
+            shift = Vector2.zero;
             saveImage.color = buttonColor;
             if (saveLabel != null) saveLabel.color = buttonInk;
             t0 = Time.unscaledTime;
@@ -92,7 +94,8 @@ public class R0926EditMark : MonoBehaviour
         saveImage.color = baseFill;
         if (saveLabel != null) saveLabel.color = baseInk;
         rt.localScale = Vector3.one;
-        rt.anchoredPosition = basePos;
+        rt.anchoredPosition -= shift;
+        shift = Vector2.zero;
     }
 
     // 칸 위 테두리 두 겹 — 안쪽 핑크 선(칸 가장자리) + 바깥 옅은 링. 바탕 바로 위 · 글 아래

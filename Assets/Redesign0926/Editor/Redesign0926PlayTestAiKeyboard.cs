@@ -173,9 +173,9 @@ namespace Redesign0926
             Check(() =>
             {
                 Rect c = cv(card());
-                log.Add($"  닫은 뒤 카드 {c.yMin:0}~{c.yMax:0} (처음 {cardWas.yMin:0}~{cardWas.yMax:0}) · 입력줄 {(addMirror().ActiveSource != null ? "열림" : "닫힘")} · 키보드 {EditorVirtualKeyboard.CurrentVisibleHeight:0} · 만드는 중 {add.Working}");
-                return addMirror().ActiveSource == null && same(c, cardWas) && addReq().text == AddText && !add.Working;
-            }, "장소 추가: 키보드를 내리면 카드가 제자리 · 친 글은 칸에 남고 · 보내지 않음");
+                log.Add($"  닫은 뒤 카드 {c.yMin:0}~{c.yMax:0} (처음 {cardWas.yMin:0}~{cardWas.yMax:0}) · 입력줄 {(addMirror().ActiveSource != null ? "열림" : "닫힘")} · 밑 채움 {(addMirror().UnderFill != null ? "남음" : "숨음")} · 키보드 {EditorVirtualKeyboard.CurrentVisibleHeight:0} · 만드는 중 {add.Working}");
+                return addMirror().ActiveSource == null && addMirror().UnderFill == null && same(c, cardWas) && addReq().text == AddText && !add.Working;
+            }, "장소 추가: 키보드를 내리면 카드가 제자리 · 입력줄 밑 채움도 숨고 · 친 글은 칸에 남고 · 보내지 않음");
             Shot("aikb_add_closed");
             Do(() =>
             {

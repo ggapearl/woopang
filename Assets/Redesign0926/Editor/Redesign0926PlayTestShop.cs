@@ -7,7 +7,7 @@ namespace Redesign0926
     public static partial class Redesign0926PlayTest
     {
         // 11-29 우팡 다음(가게 · 단골 선결제) 앱 화면 — documents/woopang_next_flow.html
-        //  · 가게 창 위 알약: 「메뉴 · 주문」(보라) · 「단골 되기」(금색) · 사장님 확인 줄 / 준비중 가게(503)는 알약 없음 · ⋯ 시트 맨 위 「가게등록」
+        //  · 가게 창 위 알약: 「메뉴 · 주문」(보라) · 「단골 되기」(금색) · 사장님 확인 줄 / 준비중 가게(503)는 알약 없음 · ⋯ 시트 「정보수정」 왼쪽 「가게등록」 칸
         //  · 단골 선결제: D1 소개 → D2 고르기(넘는 상품은 흐리게 + 남은 한도) → D3 확인 네 줄(다 눌러야 결제) → 결제 화면(앱 안 브라우저 · 열지 않음) →
         //    결제창에서 돌아옴(woopang://pay?prepaid=) → 서버에 다시 물어 「단골이 됐어요」 → 내 크레딧(D6) · 쿠폰 쓰기 · 돌려받기 → 「가게 창 열기」 → 분홍 알약 → 잔액 시트(D4)
         //  · 주문 알약(만드는 중) → 준비 완료 → 진동벨 → 「받았어요」 → 알약 사라짐
@@ -348,16 +348,16 @@ namespace Redesign0926
             Sleep(0.3f);
             Check(() => WinOpen() && PillsShown() && host.InfoPageHidden, "메뉴판을 닫으면 사진이 먼저인 가게 창 그대로");
 
-            // ⋯ 시트 사장님 줄
+            // ⋯ 시트 「가게등록」 칸 (11-30 — 「정보수정」 왼쪽 · 같은 모양)
             Do(() => { if (Active(MoreBtn)) Click(MoreBtn); else log.Add("  ⋯ 버튼 없음"); });
-            Wait(() => win.ownerRow != null && win.ownerRow.gameObject.activeInHierarchy, 3f, "⋯ 시트 사장님 줄");
+            Wait(() => win.ownerTile != null && win.ownerTile.gameObject.activeInHierarchy, 3f, "⋯ 시트 「가게등록」 칸");
             Sleep(0.6f);
             Shot("shop_more_owner");
             Check(() =>
             {
-                log.Add($"  ⋯ 시트 맨 위 「{(win.ownerText != null ? win.ownerText.text : "-")}」");
-                return win.ownerRow != null && win.ownerRow.gameObject.activeInHierarchy && win.ownerText != null && win.ownerText.text == "가게등록";
-            }, "⋯ 시트 맨 위 「가게등록」");
+                log.Add($"  ⋯ 시트 「{(win.ownerText != null ? win.ownerText.text : "-")}」");
+                return win.ownerTile != null && win.ownerTile.gameObject.activeInHierarchy && win.ownerText != null && win.ownerText.text == "가게등록" && MoreTilesOk(win, true);
+            }, "⋯ 시트 — 「가게등록」 칸이 「정보수정」 왼쪽 (같은 모양 다섯 칸 · 한 줄 같은 폭 · 시트 낮게)");
             Do(() => { if (win.moreCancel != null) win.moreCancel.onClick.Invoke(); });
             Sleep(0.6f);
 
@@ -591,10 +591,10 @@ namespace Redesign0926
                 if (mineRow) Shot("shop_place_mine_more");
                 Check(() =>
                 {
-                    bool shown = win.ownerRow != null && win.ownerRow.gameObject.activeInHierarchy;
-                    log.Add($"  {pl.name}: 알약 {(PillsShown() ? "보임" : "없음")} · ⋯ 시트 맨 위 {(shown ? "「" + win.ownerText.text + "」" : "없음")}");
-                    return !PillsShown() && (mineRow ? shown && win.ownerText.text == "가게등록" : !shown);
-                }, mineRow ? "내가 올린 장소 — ⋯ 시트 맨 위 노란 「가게등록」 (알약은 등록 전이라 없음)" : "남이 올린 장소 — ⋯ 시트에 「가게등록」 없음");
+                    bool shown = win.ownerTile != null && win.ownerTile.gameObject.activeInHierarchy;
+                    log.Add($"  {pl.name}: 알약 {(PillsShown() ? "보임" : "없음")} · ⋯ 시트 {(shown ? "「" + win.ownerText.text + "」 칸" : "「가게등록」 없음")}");
+                    return !PillsShown() && (mineRow ? shown && win.ownerText.text == "가게등록" : !shown) && MoreTilesOk(win, mineRow);
+                }, mineRow ? "내가 올린 장소 — ⋯ 시트 「정보수정」 왼쪽 「가게등록」 칸 (알약은 등록 전이라 없음)" : "남이 올린 장소 — ⋯ 시트에 「가게등록」 없음 · 원래 네 칸");
                 Do(() => { if (win.moreCancel != null) win.moreCancel.onClick.Invoke(); });
                 Sleep(0.5f);
                 Do(() => DoubleTap3D.CloseShown());
@@ -603,6 +603,30 @@ namespace Redesign0926
 
             Do(() => log.Add("  가게 서버 부름 " + R0926ShopApi.EditorCalls.Count + "번 (모두 시험 대답 · 운영 서버 0번)"));
             Do(ShFinish);
+        }
+
+        // ⋯ 시트 칸 — 「가게등록」이 뜨면 다섯 칸(맨 왼쪽) · 아니면 원래 네 칸 · 한 줄 같은 폭 · 「정보수정」 · 시트 높이 낮게 (11-30: 칸 250 + 안쪽 여백)
+        private static bool MoreTilesOk(R0926ShopWindow win, bool five)
+        {
+            var tiles = win.moreTiles;
+            if (tiles == null || win.moreSheet == null) return false;
+            Canvas.ForceUpdateCanvases();
+            var on = new List<RectTransform>();
+            foreach (Transform c in tiles) if (c.gameObject.activeInHierarchy) on.Add((RectTransform)c);
+            var fix = tiles.Find("FixPlaceButton");
+            var fixLabel = fix != null ? fix.Find("Label0926") : null;
+            string fixText = fixLabel != null ? fixLabel.GetComponent<Text>().text : null;
+            log.Add($"  ⋯ 칸 {on.Count}: {string.Join(" ", on.ConvertAll(r => r.name + "(" + r.rect.width.ToString("0") + ")"))} · 칸 높이 {(on.Count > 0 ? on[0].rect.height : 0):0} · 시트 높이 {win.moreSheet.rect.height:0} · 「{fixText}」");
+            if (on.Count != (five ? 5 : 4)) return false;
+            if (five && on[0] != win.ownerTile) return false;
+            if (on[five ? 1 : 0] != fix) return false;
+            float w = on[0].rect.width;
+            for (int i = 0; i < on.Count; i++)
+            {
+                if (Mathf.Abs(on[i].rect.width - w) > 1f) return false;
+                if (i > 0 && on[i].position.x <= on[i - 1].position.x) return false;
+            }
+            return fixText == "정보수정" && Mathf.Abs(on[0].rect.height - 250f) < 1f;
         }
     }
 }

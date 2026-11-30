@@ -18,6 +18,7 @@ namespace Redesign0926
     ///                가까이 카드가 이어 받으면 노치도 끝 · 정보 창 위 「길안내」(두 번 누른 창 · 목록 사진 창) · 지도 핀 「길안내」 ·
     ///                땅 위 거리(높이 무시) · 사람 줄은 안내하지 않음 (11-16) ·
     ///                화살표 둘레를 아래로 밀어 끝내기 (11-18 J4 — 덜 내리면 제자리 · 옆 · 위로 민 것은 그대로 · 노치 아이폰이면 노치도 같이 · 도착하면 그 자리는 AR 몫)
+    ///                → 11-30 노치 길안내는 꺼 둠 (R0926Notch.GuideInNotch) — 13) · 14) 노치 아이폰도 아래 화살표만 안내하고 노치는 안내 · 도착을 띄우지 않는지 본다
     /// 운영 서버에 쓰지 않는다 — 하늘 옆 장 · 근처 사람 · 보물은 닿지 않는 주소로.
     /// </summary>
     public static partial class Redesign0926PlayTest
@@ -56,7 +57,7 @@ namespace Redesign0926
                 double lon = v.Longitude + east / (111320.0 * Math.Cos(v.Latitude * Math.PI / 180.0));
                 R0926GuideArrow.Guide((float)lat, (float)lon, t, name);
             };
-            // 목록 줄 · 정보 창 · 지도 핀처럼 노치와 화살표를 같이 (노치가 먼저 — R0926PlaceRows 와 같은 순서)
+            // 목록 줄 · 정보 창 · 지도 핀처럼 노치와 화살표를 같이 (노치가 먼저 — R0926PlaceRows 와 같은 순서). 11-30 부터 노치는 false 를 돌려주고 안내하지 않는다
             Action<double, double, string, Target> goBoth = (north, east, name, t) =>
             {
                 var v = VirtualLocation.Instance;
@@ -69,8 +70,6 @@ namespace Redesign0926
             Func<string> hintText = () => ga != null && ga.EditorGroup != null ? ga.EditorGroup.Find("Hint")?.GetComponent<Text>()?.text ?? "" : "";
             Func<Vector2?> pillAt = () => ga != null ? SkyScreenRect(ga.EditorPill)?.center : null;
             Func<Vector2?> closeAt = () => ga != null && ga.EditorClose != null ? SkyScreenRect((RectTransform)ga.EditorClose.transform)?.center : null;
-            Func<Vector2?> notchAt = () => notch != null ? SkyScreenRect(notch.EditorShape)?.center : null;
-            Func<bool> notchUp = () => notch != null && notch.EditorShape.gameObject.activeSelf && notch.EditorOpen > 0.95f;
             Func<string> state = () => ga == null ? "화살표 없음"
                 : $"안내 {(ga.EditorGuiding ? "중" : "끝")} · {(ga.EditorShowing ? "보임" : ga.EditorHidden ? "숨음" : "나타나는/사라지는 중")} · '{text()}' · 화살표 {ga.EditorYaw:0}°{(ga.EditorKnown ? "" : "(모름)")} · 안내 줄 {(ga.EditorHint ? "'" + hintText() + "'" : "없음")} · {ga.EditorMeters:0.0}m";
             // 바닥 — 주소줄 · 도크 중 높은 위쪽 (화면 px)
@@ -849,7 +848,8 @@ namespace Redesign0926
             Back();
             Wait(() => !Active("ListPanel"), 4f, "목록 닫힘");
 
-            // 13) 노치 아이폰 — 줄을 누르면 노치와 화살표가 같이. 알약으로 끝내도 · 노치로 끝내도 둘 다 끝
+            // 13) 노치 아이폰 — 줄을 누르면 아래 화살표만 (11-30 대표님 「프론트그라운드 상태에서는 상단 노치의 방향안내 및 설명이 없어도 될 것 같아」 —
+            //     노치는 안내하지 않는다). 알약 · × · 아래로 밀기로 끝낸다 (노치를 눌러 끝내던 길은 노치 안내와 함께 없어졌다)
             Do(() => { R0926Notch.EditorForceNoNotch = false; notch.EditorRemeasure(); });
             Sleep(1.0f);
             Do(() => Click("Dock0926/List_Button"));
@@ -857,61 +857,53 @@ namespace Redesign0926
             Sleep(0.6f);
             Do(tapPicked);
             Sleep(0.3f);
-            Check(() => ga.EditorGuiding && notch.EditorGuiding, "노치 아이폰 — 줄을 누르면 노치 안내와 아래 화살표가 같이");
-            Wait(() => !Active("ListPanel") && ga.EditorShowing && notchUp() && notch.EditorMode == "Guide", 5f, "목록이 내려가면 노치 · 화살표");
+            Check(() => ga.EditorGuiding && !notch.EditorGuiding, "노치 아이폰 — 줄을 누르면 아래 화살표로 안내 · 노치 안내는 없음 (11-30)");
+            Wait(() => !Active("ListPanel") && ga.EditorShowing, 5f, "목록이 내려가면 화살표");
             Sleep(0.3f);
             Do(() => log.Add($"  노치 아이폰: {state()} · 노치 {notch.EditorMode} '{notch.EditorTitle}' {notch.EditorRight}"));
+            Check(() => ga.EditorShowing && notch.EditorMode != "Guide" && !notch.EditorGuiding, "목록이 내려가도 노치에 화살표 · 거리 · 장소 이름이 뜨지 않음 · 아래 화살표 · 알약은 보임");
             Shot("ga_row_notch");
             Press(pillAt, 0.08f, null);   // 처음 3초 — 알약을 누르면 끝
             Sleep(0.4f);
-            Check(() => !ga.EditorGuiding && !notch.EditorGuiding, "처음 3초 안에 알약을 누르면 화살표 · 노치 안내가 같이 끝");
+            Check(() => !ga.EditorGuiding && !notch.EditorGuiding, "노치 아이폰 — 처음 3초 안에 알약을 누르면 안내 끝");
+            // × 로 끝내기 — 알약 위 안내 줄이 들어간 뒤
             Do(() => Click("Dock0926/List_Button"));
             Wait(() => Active("ListPanel") && pickRow() != null, 8f, "목록 · 장소 줄");
             Sleep(0.6f);
             Do(tapPicked);
-            Wait(() => !Active("ListPanel") && ga.EditorShowing && notchUp() && notch.EditorMode == "Guide" && notch.EditorExpand > 0.9f, 5f, "노치 이름 · 화살표");
-            Press(notchAt, 0.08f, null);   // 이름이 보일 때 노치를 누르면 끝
-            Sleep(0.4f);
-            Check(() => !notch.EditorGuiding && !ga.EditorGuiding, "노치(이름이 보일 때)를 눌러 끝내면 아래 화살표도 같이 끝");
-            // × 로 끝내도 노치 안내까지 같이 (11-16) — 안내 줄 · 노치 이름이 들어간 뒤
-            Do(() => Click("Dock0926/List_Button"));
-            Wait(() => Active("ListPanel") && pickRow() != null, 8f, "목록 · 장소 줄");
-            Sleep(0.6f);
-            Do(tapPicked);
-            Wait(() => !Active("ListPanel") && ga.EditorShowing && notchUp() && notch.EditorMode == "Guide", 5f, "노치 · 화살표");
+            Wait(() => !Active("ListPanel") && ga.EditorShowing, 5f, "화살표");
             Sleep(3.4f);
-            Check(() => ga.EditorGuiding && notch.EditorGuiding && !ga.EditorHint, "3초 뒤 — 알약 위 안내 줄은 들어가고 화살표 · 노치 안내는 이어짐");
+            Check(() => ga.EditorGuiding && !notch.EditorGuiding && notch.EditorMode != "Guide" && !ga.EditorHint, "3초 뒤 — 알약 위 안내 줄은 들어가고 화살표 안내는 이어짐 · 노치는 그대로 (안내 없음)");
             Press(closeAt, 0.08f, null);
             Sleep(0.4f);
-            Check(() => !ga.EditorGuiding && !notch.EditorGuiding, "노치 아이폰 — × 를 한 번 누르면 화살표 · 노치 안내가 같이 끝");
-            // 아래로 밀어 끝내도 노치 안내까지 같이 (J4)
+            Check(() => !ga.EditorGuiding && !notch.EditorGuiding, "노치 아이폰 — × 를 한 번 누르면 안내 끝");
+            // 아래로 밀어 끝내기 (J4)
             Do(() => goBoth(200, 0, "시험 북쪽 200m", null));
-            Wait(() => ga.EditorShowing && notchUp() && notch.EditorMode == "Guide", 5f, "노치 · 화살표 (밀기)");
+            Wait(() => ga.EditorShowing, 5f, "화살표 (밀기)");
             Sleep(0.4f);
+            Check(() => ga.EditorGuiding && !notch.EditorGuiding, "정보 창 · 지도 핀처럼 노치 · 화살표를 같이 불러도 화살표만 안내");
             Do(() => legLong[0] = new Vector2(0f, -360f * unitPx()));
             Finger(zoneAt, legLong, 18, null, null);
             Sleep(0.4f);
-            Check(() => !ga.EditorGuiding && !notch.EditorGuiding, "노치 아이폰 — 화살표를 아래로 밀어 끝내면 노치 안내도 같이 끝 (J4)");
+            Check(() => !ga.EditorGuiding && !notch.EditorGuiding, "노치 아이폰 — 화살표를 아래로 밀어 끝냄 (J4)");
 
-            // 14) 노치 아이폰 — 도착은 한 번: 노치도 10m (예전 15m) · 화살표와 같은 순간 · 같은 거리 · 끝도 같이
-            //     (11-16 둘째 대표님 「노치 위 표시에서도 10m 거리까지 도착하면 완성 … 두번 도착했다고 나오지 않도록」)
+            // 14) 노치 아이폰 — 도착은 아래 화살표가 10m 에서 한 번 · 노치에는 「도착했어요」가 뜨지 않는다 (11-30 — 예전엔 노치 · 화살표가 같은 순간에)
             Do(() => goBoth(12, 0, "시험 12m 앞", null));
-            Wait(() => ga.EditorShowing && notchUp() && notch.EditorMode == "Guide", 5f, "12m — 노치 · 화살표");
-            Sleep(2.2f);   // 노치가 스스로 정하던 때는 15m 안에 1.5초면 도착이었다
-            Do(() => log.Add($"  12m: {state()} · 노치 '{notch.EditorTitle}' {notch.EditorRight} · 도착 {notch.EditorArrived}"));
-            Check(() => !notch.EditorArrived && !ga.EditorArrived && notch.EditorGuiding && notch.EditorRight == "12m" && text().StartsWith("거의 다 왔어요  12m"),
-                "12m — 노치도 화살표도 아직 도착 아님 (노치는 예전엔 15m 에서 따로 도착) · 노치와 알약이 같은 거리");
+            Wait(() => ga.EditorShowing, 5f, "12m — 화살표");
+            Sleep(2.2f);
+            Do(() => log.Add($"  12m: {state()} · 노치 {notch.EditorMode} '{notch.EditorTitle}' · 도착 {notch.EditorArrived}"));
+            Check(() => !notch.EditorArrived && !ga.EditorArrived && !notch.EditorGuiding && text().StartsWith("거의 다 왔어요  12m"),
+                "12m — 아직 도착 아님 · 알약 「거의 다 왔어요  12m」 · 노치 안내 없음");
             Do(() => goBoth(8, 0, "시험 8m 앞", null));
-            Wait(() => ga.EditorArrived || notch.EditorArrived, 3f, "8m — 도착");
-            Check(() => ga.EditorArrived && notch.EditorArrived, "8m — 노치와 화살표가 같은 순간에 도착 (한 번)");
+            Wait(() => ga.EditorArrived, 3f, "8m — 도착");
             Sleep(0.6f);
-            Do(() => log.Add($"  도착: {state()} · 노치 '{notch.EditorTitle}' / '{notch.EditorHint}' · ✓ {notch.EditorCheck}"));
-            Check(() => notch.EditorTitle == "도착했어요" && notch.EditorHint == "시험 8m 앞" && notch.EditorCheck && text() == "도착했어요  시험 8m 앞",
-                "노치 「도착했어요 · 시험 8m 앞」 ✓ · 알약 「도착했어요  시험 8m 앞」");
+            Do(() => log.Add($"  도착: {state()} · 노치 {notch.EditorMode} '{notch.EditorTitle}' · 도착 {notch.EditorArrived} · ✓ {notch.EditorCheck}"));
+            Check(() => ga.EditorArrived && !notch.EditorArrived && !notch.EditorCheck && notch.EditorMode != "Guide" && text() == "도착했어요  시험 8m 앞",
+                "8m — 알약 「도착했어요  시험 8m 앞」 (한 번) · 노치에는 도착 · ✓ 가 뜨지 않음");
             Shot("ga_notch_arrived");
             Wait(() => !ga.EditorGuiding, 4f, "도착 2.5초 뒤 끝");
-            Check(() => !ga.EditorGuiding && !notch.EditorGuiding, "화살표 안내가 끝나는 순간 노치도 같이 끝");
-            // 끝난 뒤 2초 동안 매 프레임 — 노치가 다시 안내 · 도착으로 열리지 않는다 (화살표 알약은 「도착했어요」를 든 채 사라지는 게 맞다)
+            Check(() => !ga.EditorGuiding && !notch.EditorGuiding, "도착 2.5초 뒤 화살표 안내 끝");
+            // 끝난 뒤 2초 동안 매 프레임 — 노치가 안내 · 도착으로 열리지 않는다 (화살표 알약은 「도착했어요」를 든 채 사라지는 게 맞다)
             float lastOpen = 2f;   // 닫히는 동안은 줄기만 한다 — 다시 커지면(0.1 위로) 다시 열린 것
             GaWatch(2f, () =>
             {
@@ -922,12 +914,13 @@ namespace Redesign0926
             }, again);
             Do(() => log.Add($"  끝 2초 뒤: {state()} · 노치 {notch.EditorMode} 열림 {notch.EditorOpen:0.00} · 도착 {notch.EditorArrived}"));
             Check(() => !again[0] && ga.EditorHidden && !notch.EditorGuiding,
-                "끝난 뒤 노치에 「도착했어요」가 다시 나오지 않는다 (2초 동안 매 프레임 — 노치 · 화살표 모두 내려감)");
-            // 가까이 카드가 이어 받아 화살표가 끝나면 노치도 같이 끝 (예전엔 노치만 남아 따로 「도착했어요」)
+                "끝난 뒤 노치에 「도착했어요」가 나오지 않는다 (2초 동안 매 프레임 — 노치 · 화살표 모두 내려감)");
+            // 가까이 카드가 이어 받으면 화살표가 끝난다 (노치는 처음부터 안내하지 않음)
             //   12) 에서 「AR 에 없는 장소」를 흉내 내려고 끈 큐브를 다시 켠다 — 꺼져 있으면 가까이 카드가 담지 않는다
             Do(() => { if (cubeT != null) cubeT.gameObject.SetActive(true); NmPut(cube, 9f, 30f); goBoth(300, 0, NmName(cube), cubeT); });
             Wait(() => NmVisible(cube), 3f, "큐브 다시 보임");
-            Wait(() => ga.EditorShowing && notch.EditorGuiding, 5f, "그 큐브로 노치 · 화살표");
+            Wait(() => ga.EditorShowing, 5f, "그 큐브로 화살표");
+            Check(() => ga.EditorGuiding && !notch.EditorGuiding, "그 큐브로 화살표만 안내 (노치 안내 없음)");
             Do(() => NmPut(cube, 1.5f));
             Wait(() => !ga.EditorGuiding, 3f, "2m 안 — 가까이 카드가 이어 받음");
             Do(() =>
@@ -939,7 +932,7 @@ namespace Redesign0926
                 log.Add($"  이어 받기: {state()} · 노치 안내 {notch.EditorGuiding} · 카드 {nmModal.EditorCardOn}/{nmModal.EditorShowing} {nmModal.EditorCount}개 · 카드 켜짐 {nmModal.isActiveAndEnabled} · 카드가 띄움 {(cubeT != null && nmModal.TookOver(cubeT))} · 치운 것 {nmModal.EditorDismissed(cube)} · 큐브 {(cube != null && cube.activeInHierarchy)} · 보임 {NmVisible(cube)} · 땅 위 {new Vector2(dv.x, dv.z).magnitude:0.0}m 높이 {dv.y:0.0} · 매니저 목록 {listed}");
             });
             Check(() => !ga.EditorGuiding && !notch.EditorGuiding && cubeT != null && nmModal.TookOver(cubeT),
-                "가까이 카드가 이어 받아 화살표가 끝나면 노치 안내도 같이 끝");
+                "가까이 카드가 이어 받으면 화살표 안내가 끝남 (노치 안내는 없음)");
             Do(() => NmPut(cube, 12f));
             Wait(() => !nmModal.EditorCardOn, 3f, "카드 치움");
             CloseAll();

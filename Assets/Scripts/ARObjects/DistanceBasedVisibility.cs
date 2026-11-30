@@ -74,7 +74,9 @@ public class DistanceBasedVisibility : MonoBehaviour
         Vector3 d = transform.position - player.position;
         if (d.magnitude < minDistance) return false;
         d.y = 0f;
-        return d.magnitude <= Mathf.Max(hideDistance, FilterManager.FullRadiusNow);
+        float far = Mathf.Max(hideDistance, FilterManager.FullRadiusNow);
+        if (R0926SkyLandmark.IsSky(this)) far = Mathf.Max(far, FilterManager.SkyRadiusNow);   // 하늘 랜드마크는 하늘 반경까지 (11-30)
+        return d.magnitude <= far;
     }
 
     public void UpdateComponentReferences()

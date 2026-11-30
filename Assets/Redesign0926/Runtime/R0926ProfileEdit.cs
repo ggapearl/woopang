@@ -48,6 +48,12 @@ public class R0926ProfileEdit : MonoBehaviour
     [SerializeField] private Text removeLabel;
     [SerializeField] private R0926EditMark editMark;    // 「수정 → 저장」 — 고친 칸 테두리 · 저장 버튼 핑크 (11-17 대표님 규칙)
     [SerializeField] private RectTransform displaySeg;  // 사진/3D 고르기 칸 — 고르면 이 칸이 핑크
+    [Header("전화번호 국가 번호 (11-30)")]
+    [SerializeField] private Button dialChip;           // 전화번호 칸 왼쪽 「+82 (KR)」 — 누르면 국가 번호 고르기
+    [SerializeField] private Text dialLabel;
+    [SerializeField] private R0926DialPicker dialPicker;
+    [Tooltip("국가 번호 칩 오른쪽 끝에서 번호 글까지")]
+    [SerializeField] private float dialGap = 26f;
 
     private enum State { Loading, Failed, Ready, Saving }
 
@@ -57,7 +63,7 @@ public class R0926ProfileEdit : MonoBehaviour
     private static readonly Regex DigitsDots = new Regex(@"^[0-9]+(\.[0-9]+)+$");   // 서버가 기관(공공데이터) 아이디 모양으로 막는다
     private static readonly Regex PhoneRe = new Regex(@"^[0-9+\-() ]*$");
     private const int AvatarMax = 512;   // 서버가 512 정사각형으로 다시 저장한다
-    private const long ModelMax = 60L * 1024 * 1024;   // 서버 AVATAR_MODEL_MAX_BYTES 와 같게
+    private const long ModelMax = 10L * 1024 * 1024;   // 서버 AVATAR_MODEL_MAX_BYTES 와 같게 — 11-30 대표님 「60mb 까지 된다고 있는데 10mb 까지 가능하도록」
     private const float RemoveArmSeconds = 4f;
     private const string ShowPhoto = "photo", ShowModel = "glb";
     private static readonly Color TabOn = new Color(1f, 1f, 1f, 0.14f), TabOff = new Color(1f, 1f, 1f, 0f);
@@ -72,7 +78,9 @@ public class R0926ProfileEdit : MonoBehaviour
     private string modelUrl = "";
     private string display = ShowPhoto, shownDisplay = ShowPhoto;   // 고른 것 · 서버에 있는 것 — 다르면 '저장하기'로 보낸다
     private Coroutine removeArm;
-    private readonly string[] shown = new string[7];   // 불러와 칸에 넣은 글 — 손대지 않은 칸은 보내지 않는다
+    private readonly string[] shown = new string[7];   // 불러와 칸에 넣은 글 — 손대지 않은 칸은 보내지 않는다 (전화번호는 「+82 10…」 합친 값)
+    private string phoneIso = "KR";
+    private string phoneSrc, phoneSrcIso, phoneJoined;
     private readonly R0926PickerWait pick = new R0926PickerWait();
 
     private InputField[] Fields => new[] { usernameInput, bioInput, phoneInput, instagramInput, facebookInput, xInput, linkedinInput };
@@ -99,6 +107,8 @@ public class R0926ProfileEdit : MonoBehaviour
         session++;
         transform.SetAsLastSibling();
         gameObject.SetActive(true);
+        if (dialPicker != null) dialPicker.Hide();
+        AlignPhone();
         if (scroll != null) scroll.verticalNormalizedPosition = 1f;
         if (profile != null && profile.id == me)
         {
@@ -128,7 +138,7 @@ public class R0926ProfileEdit : MonoBehaviour
         bool live = state == State.Ready || state == State.Saving;
         var fs = fieldCache ??= Fields;
         for (int i = 0; i < fs.Length; i++)
-            if (fs[i] != null) editMark.Set((RectTransform)fs[i].transform, live && fs[i].text != shown[i]);
+            if (fs[i] != null) editMark.Set((RectTransform)fs[i].transform, live && Value(i, fs[i]) != shown[i]);
         editMark.Set(displaySeg, live && display != shownDisplay);
     }
 
@@ -136,7 +146,7 @@ public class R0926ProfileEdit : MonoBehaviour
     private void CommitShown()
     {
         var fs = Fields;
-        for (int i = 0; i < fs.Length; i++) shown[i] = fs[i] != null ? fs[i].text : "";
+        for (int i = 0; i < fs.Length; i++) shown[i] = fs[i] != null ? Value(i, fs[i]) : "";
         shownDisplay = display;
         if (editMark != null) editMark.Clear();
     }
@@ -183,8 +193,79 @@ public class R0926ProfileEdit : MonoBehaviour
         var fs = Fields;
         for (int i = 0; i < fs.Length; i++)
         {
-            Put(fs[i], values[i]);
-            shown[i] = fs[i] != null ? fs[i].text : "";   // 칸이 줄인 글(글자 수·한 줄) 그대로 — 손대지 않으면 같다
+            string v = values[i];
+            if (i == 2)
+            {
+                // 「+82 1012345678」 → 칩 「+82 (KR)」 + 칸 「1012345678」 · 예전 「010-…」은 나라를 짐작해 앞의 0 을 뗀다
+                R0926DialCodes.Parse(v, me, out phoneIso, out v);
+                ShowDial();
+            }
+            Put(fs[i], v);
+            shown[i] = fs[i] != null ? Value(i, fs[i]) : "";   // 칸이 줄인 글(글자 수·한 줄) 그대로 — 손대지 않으면 같다
+        }
+    }
+
+    // 전화번호는 칩의 나라 + 칸의 번호를 합친 값으로 견준다·보낸다 (번호가 없으면 빈 글 — 나라만 바꾼 건 고친 게 아니다)
+    private string Value(int i, InputField f) => i == 2 ? PhoneValue() : f.text;
+
+    private string PhoneValue()
+    {
+        string t = phoneInput != null ? phoneInput.text : "";
+        if (!ReferenceEquals(t, phoneSrc) || phoneSrcIso != phoneIso)
+        {
+            phoneSrc = t;
+            phoneSrcIso = phoneIso;
+            phoneJoined = R0926DialCodes.Compose(phoneIso, t);
+        }
+        return phoneJoined;
+    }
+
+    // ── 국가 번호 ─────────────────────────────────────────
+    private void Awake()
+    {
+        if (phoneInput != null) phoneInput.onEndEdit.AddListener(OnPhoneEnd);
+    }
+
+    /// <summary>전화번호 칸 왼쪽 「+82 (KR)」 — 국가 번호 고르기를 연다</summary>
+    public void OpenDialPicker()
+    {
+        if (state != State.Ready || dialPicker == null) return;
+        Say("");
+        dialPicker.Open(phoneIso, OnDialPicked);
+    }
+
+    private void OnDialPicked(string iso)
+    {
+        phoneIso = iso;
+        ShowDial();
+        if (phoneInput != null) Put(phoneInput, R0926DialCodes.National(iso, phoneInput.text));
+    }
+
+    // 키보드를 내렸다 — 숫자만 남기고 앞의 0 을 뗀다. 「+81 90…」처럼 국가 번호째 쓰거나 붙여 넣었으면 칩도 그 나라로
+    private void OnPhoneEnd(string text)
+    {
+        if (phoneInput == null) return;
+        if (R0926DialCodes.TryInternational(text, me, out var iso, out var national)) { phoneIso = iso; ShowDial(); }
+        else national = R0926DialCodes.National(phoneIso, text);
+        if (national != phoneInput.text) Put(phoneInput, national);
+    }
+
+    private void ShowDial()
+    {
+        if (dialLabel != null) dialLabel.text = R0926DialCodes.Label(phoneIso);
+    }
+
+    // 번호 글은 칩 오른쪽에서 시작한다 — 칩 크기를 Inspector 에서 바꿔도 따라간다
+    private void AlignPhone()
+    {
+        if (phoneInput == null || dialChip == null) return;
+        var c = (RectTransform)dialChip.transform;
+        float left = c.anchoredPosition.x + c.rect.width * (1f - c.pivot.x) + dialGap;
+        foreach (var g in new Graphic[] { phoneInput.textComponent, phoneInput.placeholder })
+        {
+            if (g == null) continue;
+            var r = g.rectTransform;
+            r.offsetMin = new Vector2(left, r.offsetMin.y);
         }
     }
 
@@ -252,8 +333,8 @@ public class R0926ProfileEdit : MonoBehaviour
         string newName = null;
         for (int i = 0; i < fs.Length; i++)
         {
-            if (fs[i] == null || fs[i].text == shown[i]) continue;
-            string v = fs[i].text.Trim();
+            if (fs[i] == null || Value(i, fs[i]) == shown[i]) continue;
+            string v = Value(i, fs[i]).Trim();
             if (i == 0)
             {
                 v = v.ToLowerInvariant();
@@ -268,12 +349,15 @@ public class R0926ProfileEdit : MonoBehaviour
         if (display != shownDisplay) body["avatar_display"] = display;
         if (body.Count == 0) { Close(); return; }
         body["user_id"] = me;
+#if UNITY_EDITOR
+        EditorLastBody = body.ToString();
+#endif
         Say("");
         SetState(State.Saving);
-        Host.StartCoroutine(Save(session, me, body, newName));
+        Host.StartCoroutine(Save(session, me, body, newName, body.HasKey("phone") ? phoneIso : null));
     }
 
-    private IEnumerator Save(int s, string uid, JSONObject body, string newName)
+    private IEnumerator Save(int s, string uid, JSONObject body, string newName, string dialIso)
     {
         saving = true;
         long code;
@@ -297,6 +381,7 @@ public class R0926ProfileEdit : MonoBehaviour
         {
             var user = LoginManager.Instance != null ? LoginManager.Instance.CurrentUser : null;
             if (newName != null && user != null && user.id == uid) LoginManager.Instance.SetUsername(newName);
+            if (dialIso != null) R0926DialCodes.Remember(uid, dialIso);   // +1 미국·캐나다처럼 같은 번호를 쓰는 나라 — 다음에 열 때 고른 나라로
             if (ProfileManager.Instance != null)
             {
                 ProfileManager.Instance.LoadMyProfile();
@@ -573,6 +658,13 @@ public class R0926ProfileEdit : MonoBehaviour
 #if UNITY_EDITOR
     /// <summary>플레이 시험 — 파일 고르기 대신 이 파일을 고른 것처럼</summary>
     public void EditorPickModel(byte[] bytes) => SendModel(bytes);
+    public string EditorLastBody;
+    public string EditorPhoneIso => phoneIso;
+    public string EditorPhoneValue => PhoneValue();
+    public bool EditorReady => state == State.Ready;
+    public bool EditorFailed => state == State.Failed;
+    public void EditorFill(string phone) { Fill("tester", "", phone, "", "", "", ""); SetState(State.Ready); }
+    public void EditorPhoneEnd(string text) { Put(phoneInput, text); OnPhoneEnd(text); }
 #endif
 
     private void SendModel(byte[] raw)

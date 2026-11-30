@@ -11,7 +11,7 @@ namespace Redesign0926
     ///    모양(R0926ShopStyle) · 화면 쌓기(Sheet) · 주문 지켜보기(Orders) · 들어오는 길(Links) · 가게 창 버튼(Window) · 진동벨 소리
     ///  · OrderPill0926 — 노치 아래 한 줄(하늘 칩 자리)에 진행 중인 주문 「A-17 만드는 중 ›」 — 떠 있는 동안 하늘 칩은 비켜 준다
     ///  · ShopPills0926 — 가게 창 만든 사람 줄 아래 「메뉴 · 주문」 · 「단골 되기」
-    ///  · OwnerRow0926 — 가게 창 ⋯ 시트 맨 위 「가게등록」
+    ///  · OwnerTile0926 — 가게 창 ⋯ 시트 「정보수정」 왼쪽 칸 「가게등록」 (11-30 — 예전엔 시트 맨 위 노란 줄)
     ///  · ShopRow0926 — 내 프로필 카드 「단골 가게 3곳 · 크레딧 …」 (카드 배치 항목 — 보물찾기 칸 앞)
     /// 화면(메뉴판 · 장바구니 · 결제 …)은 코드가 그 자리에서 만든다 (R0926ShopUI). 크기 · 색은 R0926ShopStyle Inspector.
     /// 창 스킨(ApplyWindowSkin) 뒤 · 시작 패널 닫기 앞에 돈다 — 프로필 카드 배치(ApplyHuntProfile)가 항목을 다 깐 뒤.
@@ -104,14 +104,14 @@ namespace Redesign0926
             var cancel = more != null ? Find(more.transform, "MoreCancel0926") : null;
             if (more != null && tiles != null)
             {
-                var row = ShopOwnerRow(more.transform, style);
+                var tile = ShopOwnerTile(more.transform, tiles, style);
                 window.moreSheet = RT(more);
                 window.moreTiles = (RectTransform)tiles;
-                window.ownerRow = RT(row);
-                window.ownerText = row.GetComponentInChildren<Text>(true);
+                window.ownerTile = RT(tile);
+                window.ownerText = tile.GetComponentInChildren<Text>(true);
                 window.moreCancel = cancel != null ? cancel.GetComponent<Button>() : null;
             }
-            else log.Add("가게: 가게 창 ⋯ 시트(MoreSheet0926/Tiles0926) 없음 — 사장님 줄 없이");
+            else log.Add("가게: 가게 창 ⋯ 시트(MoreSheet0926/Tiles0926) 없음 — 「가게등록」 칸 없이");
             EditorUtility.SetDirty(window);
 
             // ── 내 프로필 「단골」 줄 ──
@@ -198,32 +198,27 @@ namespace Redesign0926
             t.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
-        private static GameObject ShopOwnerRow(Transform more, R0926ShopStyle style)
+        // 11-30 대표님 「'가게등록' 을 4가지 버튼을 '정보수정' 좌측에 위치해서 '가게등록' 이라고」 — 시트 위 노란 줄이던 것을 같은 모양의 칸으로 (맨 왼쪽).
+        // 뜨면 다섯 칸 · 안 뜨면 원래 네 칸 — 실행 중 R0926ShopWindow.LayTiles 가 나눈다
+        private static GameObject ShopOwnerTile(Transform more, Transform tiles, R0926ShopStyle style)
         {
-            var row = FindOrCreate(more, "OwnerRow0926");
-            var tiles = more.Find("Tiles0926");
-            if (tiles != null)
-            {
-                int ti = tiles.GetSiblingIndex(), ri = row.transform.GetSiblingIndex();
-                row.transform.SetSiblingIndex(ri < ti ? ti - 1 : ti);   // 칸들 바로 앞 (겹치지 않게 실행 중 칸을 내린다 — R0926ShopWindow.Owner)
-            }
-            float h = 130f;
-            var bg = Img(row, Spr("r0926_pill"), new Color(style.gold.r, style.gold.g, style.gold.b, 0.12f), Image.Type.Sliced, 63f / 34f);
-            bg.raycastTarget = true;
-            SetRect(RT(row), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(-48, h));
-            Ensure<R0926SkinIgnore>(row);
-            var b = Ensure<Button>(row);
+            var oldRow = more.Find("OwnerRow0926");   // 예전 노란 줄
+            if (oldRow != null) Object.DestroyImmediate(oldRow.gameObject);
+            var tile = FindOrCreate(tiles, "OwnerTile0926");
+            tile.transform.SetSiblingIndex(0);   // 「정보수정」 왼쪽
+            Ensure<Button>(tile);
+            // 글자는 실행 중 사장님 상태에 따라 바뀐다(가게등록 · 내 가게 · 확인 중 · 등록된 가게) — 언어 바꾸기(Loc)는 달지 않는다
+            var lb = FindOrCreate(tile.transform, "Label0926");
+            Txt(lb, "가게등록", 50, style.gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            MoreTile(tile, 0, tiles.childCount, "r0926_c_store", Color.white, null, false);   // 가게 그림은 제 색 그대로 (흰색 곱하기)
+            var t = lb.GetComponent<Text>();
+            if (t != null) { t.color = style.gold; EditorUtility.SetDirty(t); }
+            var b = tile.GetComponent<Button>();
             b.transition = Selectable.Transition.ColorTint;
-            b.targetGraphic = bg;
-            var label = FindOrCreate(row.transform, "Label");
-            Stretch(RT(label));
-            RT(label).offsetMin = new Vector2(40, 0);
-            RT(label).offsetMax = new Vector2(-40, 0);
-            var t = Txt(label, "가게등록", 44, style.gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            row.SetActive(false);
-            return row;
+            b.targetGraphic = tile.GetComponent<Image>();
+            EditorUtility.SetDirty(b);
+            tile.SetActive(false);
+            return tile;
         }
 
         private static void ShopProfileRow(Transform root, List<string> log)

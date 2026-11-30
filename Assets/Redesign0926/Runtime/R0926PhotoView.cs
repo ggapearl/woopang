@@ -15,6 +15,7 @@ using UnityEngine.UI;
 ///  · 모두 다운로드는 차례대로 한 장씩 사진첩에 넣고 알림은 한 번 (아이폰은 하나가 끝나야 다음을 받는다). 창을 닫아도 넣던 건 끝까지 넣는다
 ///  · 말풍선의 작은 사진을 바로 보여 주고 원본을 받아 바꿔 끼운다. 두 손가락·두 번 톡·휠로 키우고, 맞춤 크기에서 위아래로 끌면 닫힌다(뒤로가기도)
 ///  · 대화방이 닫히면 같이 닫힌다(알림을 눌러 다른 방으로 옮길 때). 화면은 Redesign0926ApplyChatPhoto 가 만들어 꺼 둔다
+///  · 열려 있는 동안 하단 탭과 열린 창의 X '닫기'는 이 화면 위 제자리에 보인다(누름 없음) — 알약 · 공유 시트는 그 위로 (R0926DockKeep · 11-30)
 /// </summary>
 public class R0926PhotoView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler, IPointerClickHandler
 {
@@ -54,7 +55,7 @@ public class R0926PhotoView : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     private bool loading, gathering, pinching, turning;
     private Drag drag;
     private float scale = 1f, prevDist, pager, pageVel, laidBar;
-    private Vector2 pos, prevMid, laidFor, area;
+    private Vector2 pos, prevMid, laidFor, area, laidKeep;
     private Rect laidSafe;
     private int dragId = NoPointer;
     private Canvas rootCanvas;
@@ -104,6 +105,8 @@ public class R0926PhotoView : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         if (allButton != null) allButton.gameObject.SetActive(many);
         if (counter != null) counter.gameObject.SetActive(many);
         gameObject.SetActive(true);
+        var own = GetComponent<Canvas>();
+        R0926DockKeep.Lift(this, own != null ? own.sortingOrder : 0);
         bar.gameObject.SetActive(true);
         Dim(1f);
         dragId = NoPointer;
@@ -132,8 +135,11 @@ public class R0926PhotoView : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         loader = null;
         saveWant = -1;
         loading = gathering = turning = false;
+        R0926DockKeep.Drop(this);
         gameObject.SetActive(false);
     }
+
+    private void OnDisable() => R0926DockKeep.Drop(this);
 
     // 지금 사진을 그린다 — 원본이 있으면 원본, 없으면 말풍선의 작은 사진
     private void ShowPage()
@@ -329,7 +335,9 @@ public class R0926PhotoView : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     {
         if (cur == null) return;
         if (roomBound && chatRoom != null && !chatRoom.activeInHierarchy) { Close(); return; }
-        if (laidFor != ((RectTransform)transform).rect.size || laidSafe != Screen.safeArea || Mathf.Abs(BarWidth(true) - laidBar) > 0.5f) Relayout();   // 글자는 칸이 처음 켜질 때(Start) 언어대로 바뀐다
+        var rt = (RectTransform)transform;
+        if (laidFor != rt.rect.size || laidSafe != Screen.safeArea || Mathf.Abs(BarWidth(true) - laidBar) > 0.5f
+            || (laidKeep - R0926DockKeep.Reserve(rt)).sqrMagnitude > 0.25f) Relayout();   // 글자는 칸이 처음 켜질 때(Start) 언어대로 바뀐다
         if (bar.gameObject.activeSelf == ShareOpen) bar.gameObject.SetActive(!ShareOpen);   // 공유 시트 틈으로 알약이 비치지 않게
         if (photo.enabled && photo.texture == null) photo.enabled = false;   // 말풍선이 작은 사진을 내려놓았다 — 원본이 올 때까지
         if (peek.enabled && peek.texture == null) peek.enabled = false;
@@ -454,7 +462,7 @@ public class R0926PhotoView : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     private bool OnStage(PointerEventData e)
     {
         var go = e.pointerPressRaycast.gameObject;
-        return cur != null && !ShareOpen && go != null && !go.transform.IsChildOf(bar) && !go.transform.IsChildOf(closeButton);
+        return cur != null && !ShareOpen && go != null && !go.transform.IsChildOf(bar) && !go.transform.IsChildOf(closeButton) && !R0926DockKeep.Covers(e.pressPosition);
     }
 
     private Vector2 Local(Vector2 screen)
@@ -598,7 +606,7 @@ public class R0926PhotoView : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
 
     private bool OnControls(Vector2 screen)
     {
-        return RectTransformUtility.RectangleContainsScreenPoint(bar, screen, null) || RectTransformUtility.RectangleContainsScreenPoint(closeButton, screen, null);
+        return RectTransformUtility.RectangleContainsScreenPoint(bar, screen, null) || RectTransformUtility.RectangleContainsScreenPoint(closeButton, screen, null) || R0926DockKeep.Covers(screen);
     }
 
     // ── 배치 (세로 · 가로 · 안전 영역) ──────────────────────
@@ -612,19 +620,22 @@ public class R0926PhotoView : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         Refresh();
     }
 
-    // 위: 왼쪽 ✕ · 가운데 「2 / 5」. 아래: 가운데 알약. 사진은 그 사이 — 가로 화면도 같다(여백만 좁게)
+    // 위: 왼쪽 ✕ · 가운데 「2 / 5」. 아래: 가운데 알약 (하단 탭 위). 사진은 그 사이 — 가로 화면도 같다(여백만 좁게 · 오른쪽 탭 막대는 비워 둔다)
     private void Layout()
     {
-        Vector2 size = ((RectTransform)transform).rect.size;
+        var root = (RectTransform)transform;
+        Vector2 size = root.rect.size;
         laidFor = size;
         laidSafe = Screen.safeArea;
+        Vector2 keep = laidKeep = R0926DockKeep.Reserve(root);   // 위에 보이는 하단 탭 자리 (x: 오른쪽 · y: 아래)
         if (size.x <= 1f || size.y <= 1f) return;
         float s = CanvasScale;
         Rect sa = laidSafe;
         float insT = Mathf.Max(0f, Screen.height - sa.yMax) / s, insB = Mathf.Max(0f, sa.yMin) / s;
         float insL = Mathf.Max(0f, sa.xMin) / s, insR = Mathf.Max(0f, Screen.width - sa.xMax) / s;
         bool land = size.x > size.y;
-        float top = insT + (land ? 16f : TopGap), bottom = insB + (land ? 24f : BarBottom), gap = land ? 16f : Gap;
+        float top = insT + (land ? 16f : TopGap), bottom = Mathf.Max(insB + (land ? 24f : BarBottom), keep.y), gap = land ? 16f : Gap;
+        float right = Mathf.Max(insR, keep.x), mid = (insL - right) * 0.5f;   // 알약 가운데 — 탭 막대를 뺀 자리의 가운데
 
         R0926PhotoCrop.Stretch(closeButton, new Vector2(0, 1), new Vector2(0, 1), new Vector2(insL + Edge, -top - CloseSize), new Vector2(insL + Edge + CloseSize, -top));
         if (counter != null && counter.gameObject.activeSelf)
@@ -635,7 +646,7 @@ public class R0926PhotoView : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
 
         // 알약 — 보이는 칸만 글자 폭대로. 화면보다 넓으면(긴 언어 · 좁은 화면) 글자를 빼고 그림만
         laidBar = BarWidth(true);
-        bool words = laidBar <= size.x - insL - insR - Edge * 2f;
+        bool words = laidBar <= size.x - insL - right - Edge * 2f;
         float total = BarWidth(words), x = BarPad;
         foreach (var b in buttons)
         {
@@ -656,9 +667,15 @@ public class R0926PhotoView : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
             }
             x += w;
         }
-        R0926PhotoCrop.Stretch(bar, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-total * 0.5f, bottom), new Vector2(total * 0.5f, bottom + BarH));
+        R0926PhotoCrop.Stretch(bar, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(mid - total * 0.5f, bottom), new Vector2(mid + total * 0.5f, bottom + BarH));
+        // 공유 시트(팔로잉 목록 · 아래 취소) — 통째로 탭 위 · 막대 왼쪽으로
+        if (share != null && share.transform is RectTransform srt)
+        {
+            srt.offsetMin = new Vector2(0f, land ? 0f : Mathf.Max(0f, keep.y - insB - BarBottom));
+            srt.offsetMax = new Vector2(-Mathf.Max(0f, keep.x - insR), 0f);
+        }
 
-        Rect r = Rect.MinMaxRect(insL, bottom + BarH + gap, size.x - insR, size.y - top - CloseSize - gap);
+        Rect r = Rect.MinMaxRect(insL, bottom + BarH + gap, size.x - right, size.y - top - CloseSize - gap);
         area = r.size;
         frame.anchorMin = frame.anchorMax = Vector2.zero;
         frame.pivot = new Vector2(0.5f, 0.5f);

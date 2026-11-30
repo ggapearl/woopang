@@ -255,8 +255,14 @@ namespace Redesign0926
         // 10-21 대표님 「'사진추가' 할 때처럼 버튼 세개 사이즈 크게」 — 세 줄 목록 + 따로 뜬 취소 알약이던 것을
         // 사진 고르기 시트와 같은 한 줄 큰 칸으로 (취소도 카드 안 마지막 칸)
         // ============================================================
+        // 11-30 대표님 「해당 레이아웃 높이 좀 낮게」 — 칸 300 → 250 (사진 고르기 시트는 그대로 300) · 그림 108 → 96
         private const float MorePad = 24f;
-        private static float MoreSheetH => PhotoTileH + MorePad * 2;
+        private const float MoreTileH = 250f;
+        private static float MoreSheetH => MoreTileH + MorePad * 2;
+
+        /// <summary>⋯ 시트 한 칸 — 사진 고르기 칸보다 낮게 (가게 「가게등록」 칸도 같은 모양 · ApplyShop)</summary>
+        private static void MoreTile(GameObject go, int index, int count, string icon, Color fg, string[] words, bool quiet)
+            => SheetTile(go, index, count, icon, fg, words, quiet, 96f, 38f, 32f);
 
         private static void ApplyPlaceMenu(Transform root, List<string> log)
         {
@@ -290,7 +296,7 @@ namespace Redesign0926
 
             var sheet = FindOrCreate(panel.transform, "MoreSheet0926");
             Img(sheet, Spr("r0926_pill"), Card, Image.Type.Sliced, 64f / 56f).raycastTarget = true;
-            SetRect(RT(sheet), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(-CardSide * 2, MoreSheetH));
+            SetRect(RT(sheet), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, OverDockY), new Vector2(-CardSide * 2, MoreSheetH));
             Ensure<R0926SafeInset>(sheet).SetEdge(R0926SafeInset.Edge.Bottom);
             Slide(sheet, 260f);
             var grab = sheet.transform.Find("Grab0926");   // 세 줄 목록이던 때의 손잡이 — 사진 시트처럼 없이 (칸 윗변을 가린다)
@@ -319,7 +325,7 @@ namespace Redesign0926
 
             var items = new (GameObject go, string icon, Color fg, string[] words)[]
             {
-                (fixPlace, "r0926_i_edit", Ink, new[] { "정보 수정", "Edit info", "情報の修正", "修改信息", "Corregir" }),
+                (fixPlace, "r0926_i_edit", Ink, new[] { "정보수정", "Edit info", "情報の修正", "修改信息", "Corregir" }),   // 11-30 대표님 「'정보 수정' 도 '정보수정' 이라고」
                 (removePlace, "r0926_i_trash", Ink, new[] { "삭제 요청", "Remove", "削除依頼", "申请删除", "Eliminar" }),
                 (report, "r0926_i_flag", Danger, new[] { "신고", "Report", "報告", "举报", "Denunciar" }),
                 (cancel, "r0926_i_close", Muted, CancelWords),
@@ -332,7 +338,7 @@ namespace Redesign0926
                 it.go.transform.SetSiblingIndex(i);
                 foreach (var t in it.go.GetComponentsInChildren<Text>(true))
                     if (t.name != "Label0926") t.enabled = false;   // 예전 "Fix Place" 글자
-                SheetTile(it.go, i, items.Length, it.icon, it.fg, it.words, it.go == cancel);
+                MoreTile(it.go, i, items.Length, it.icon, it.fg, it.words, it.go == cancel);
             }
 
             OnTop(panel);   // 상세 화면은 도크 아래에 그려지는 구조라, 시트만 맨 위로 올린다
@@ -358,7 +364,7 @@ namespace Redesign0926
             SetRect(RT(root), Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             var logic = Ensure<R0926ReportSheet>(root);
 
-            const float rowH = 140f, head = 150f, bottom = 40f, cancelH = 150f, gap = 16f;
+            const float rowH = 140f, head = 150f, bottom = OverDockY, cancelH = 150f, gap = 16f;
             string[][] reasons =
             {
                 new[] { "spam", "스팸·광고", "Spam or ads", "スパム・広告", "垃圾广告", "Spam" },

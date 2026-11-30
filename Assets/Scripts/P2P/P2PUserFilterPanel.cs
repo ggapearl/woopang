@@ -56,7 +56,6 @@ public class P2PUserFilterPanel : MonoBehaviour
     // 로그인 관련
     private LoginManager loginManager;
     private bool pendingToggleAction = false;  // 로그인 후 토글 액션 대기
-    private bool categoryLock;   // 분류 칩으로 한 분류만 보는 동안 — 사람은 잠깐 빼고, 고른 모드(저장값)는 그대로 둔다
 
     void Start()
     {
@@ -126,9 +125,9 @@ public class P2PUserFilterPanel : MonoBehaviour
     {
         bool isLoggedIn = IsUserLoggedIn();
 
-        if (!isLoggedIn || categoryLock)
+        if (!isLoggedIn)
         {
-            // 비로그인·분류 잠금 동안 None 상태로 강제 (저장은 하지 않는다)
+            // 비로그인 동안 None 상태로 강제 (저장은 하지 않는다)
             currentMode = UserFilterMode.None;
         }
     }
@@ -172,7 +171,6 @@ public class P2PUserFilterPanel : MonoBehaviour
                 SaveFilterMode();
             }
             pendingToggleAction = false;
-            if (categoryLock) currentMode = UserFilterMode.None;
         }
         else
         {
@@ -392,19 +390,6 @@ public class P2PUserFilterPanel : MonoBehaviour
         currentMode = mode;
 
         SaveFilterMode();
-        UpdateVisualState();
-        ApplyFilterMode();
-    }
-
-    /// <summary>
-    /// 분류를 고른 동안 사람을 잠깐 뺀다 — 풀면 저장해 둔 모드로 (FilterManager).
-    /// 예전엔 '제외'를 저장해 버려, 분류를 고른 채 앱을 다시 켜면 고른 모드를 잃었다
-    /// </summary>
-    public void SetCategoryLock(bool on)
-    {
-        categoryLock = on;
-        LoadFilterMode();
-        CheckLoginAndSetInitialState();
         UpdateVisualState();
         ApplyFilterMode();
     }

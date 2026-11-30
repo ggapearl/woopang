@@ -593,7 +593,8 @@ public class DataManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadTi
                 sourceManager = "DataManager",
                 modelType = item.model_type ?? "cube",
                 petFriendly = item.pet_friendly,
-                filterKey = FilterManager.IsPublicSource(item.is_public, cat) ? "publicData" : ""
+                filterKey = FilterManager.IsPublicSource(item.is_public, cat) ? "publicData" : "",
+                sky = item.sky
             });
         }
         return list;
@@ -1193,6 +1194,7 @@ public class DataManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadTi
         CustomARGeospatialCreatorAnchor anchor = obj.GetComponentInChildren<CustomARGeospatialCreatorAnchor>(true);
         if (anchor == null) return false;
         anchor.SetCoordinatesAndCreateAnchor(place.latitude, place.longitude, place.altitude);
+        R0926SkyLandmark.Apply(obj, place.sky);   // 하늘 랜드마크 (우팡M 「하늘에 띄우기」) — 풀에서 다른 장소로 다시 쓰이면 끈다
 
         // 상세 사진은 주소만 넘긴다 (상세를 열 때 받는다). 사진을 다 지운 장소도 빈 목록으로 넘겨 앞서 받은 주소를 비운다
         ImageDisplayController displayCtrl = obj.GetComponentInChildren<ImageDisplayController>(true);
@@ -1798,9 +1800,9 @@ public class DataManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadTi
                     continue;
                 }
 
-                // 거리 필터
+                // 거리 필터 — 하늘 랜드마크는 거리 밀어 주기와 따로 하늘 반경까지 (FilterManager.SkyRadiusNow)
                 float dist = CalculateDistance(currentLat, currentLon, place.latitude, place.longitude);
-                bool inRange = dist <= maxDistance;
+                bool inRange = dist <= (place.sky ? Mathf.Max(maxDistance, FilterManager.SkyRadiusNow) : maxDistance);
                 if (!inRange)
                 {
                     if (obj.activeSelf) obj.SetActive(false);
@@ -2407,10 +2409,12 @@ public class DataManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadTi
             cached.latitude = edited.latitude;
             cached.longitude = edited.longitude;
             cached.altitude = edited.altitude;
+            cached.sky = edited.sky;   // 우팡M 「하늘에 띄우기」 — 배분(FilterManager)이 500m 밖에서도 3D 로 둔다
         }
 
         if (spawnedObjects.TryGetValue(edited.id, out GameObject obj) && obj != null)
         {
+            R0926SkyLandmark.Apply(obj, edited.sky);
             if (moved)
             {
                 var anchor = obj.GetComponentInChildren<CustomARGeospatialCreatorAnchor>(true);
@@ -2511,7 +2515,7 @@ public class DataManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadTi
         a.name == b.name && a.main_photo == b.main_photo && a.model_url == b.model_url && Mathf.Approximately(a.model_scale, b.model_scale)
         && a.latitude == b.latitude && a.longitude == b.longitude && a.altitude == b.altitude
         && a.category == b.category && a.color == b.color && a.username == b.username && a.instagram_id == b.instagram_id
-        && a.pet_friendly == b.pet_friendly && a.separate_restroom == b.separate_restroom
+        && a.pet_friendly == b.pet_friendly && a.separate_restroom == b.separate_restroom && a.sky == b.sky
         && JsonConvert.SerializeObject(a.sub_photos) == JsonConvert.SerializeObject(b.sub_photos);
 
     /// <summary>
@@ -2646,6 +2650,8 @@ public class LightPlaceData
     public bool separate_restroom { get; set; }
     /// <summary>기관이 등록한 공공데이터인지 (서버가 등록자로 판별 — 옛 서버면 null)</summary>
     public bool? is_public { get; set; }
+    /// <summary>하늘 랜드마크 — 우팡M 「하늘에 띄우기」로만 켠다 (11-30). 3km 밖에서도 그린다</summary>
+    public bool sky { get; set; }
 }
 
 [System.Serializable]
@@ -2671,4 +2677,6 @@ public class PlaceData
     public string category { get; set; } = ""; // shop, food, cafe, park, toilet, gov, edu, utility, landmark, medical, culture, sport, religious, welfare
     /// <summary>기관이 등록한 공공데이터인지 (서버가 등록자로 판별 — 옛 서버면 null)</summary>
     public bool? is_public { get; set; }
+    /// <summary>하늘 랜드마크 — 우팡M 「하늘에 띄우기」로만 켠다 (11-30)</summary>
+    public bool sky { get; set; }
 }
