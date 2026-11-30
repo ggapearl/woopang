@@ -11,6 +11,16 @@
 <dict>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<!-- 기기 언어로 뜨는 시스템 창(길게 눌러 복사·붙여넣기 메뉴 · 사진 고르기 · 권한 창)용 언어 선언(2026-11-30).
+	     앱 화면은 한국어 한 벌이라 .lproj 가 없다 → 이 선언이 없으면 앱이 영어 하나로 잡혀 한국어 아이폰에서도 「Copy」가 뜬다.
+	     INFOPLIST_KEY_ 로는 만들 수 없는 키라 여기에 둔다. ko·en 밖의 기기 언어(일본어 등)도 AllowMixed 덕에 시스템 창은 그 기기 언어로 뜬다 -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ko</string>
+		<string>en</string>
+	</array>
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
 	<!-- 폰 사진 자동 백업 — 시스템이 주는 백그라운드 시간에 올리기(BGProcessingTask). PhotoBackup.bgTaskId 와 같아야 한다 -->
 	<key>UIBackgroundModes</key>
 	<array>

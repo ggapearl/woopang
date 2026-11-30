@@ -2,6 +2,16 @@
 
 빌드 요청마다 맨 위에 한 덩어리씩 적는다. 빌드 세션은 여기서 「이번에 확인할 것」을 본다.
 
+## 2.4.1 (14) — 2026-11-30 · 길게 눌러 뜨는 「Copy」·사진 고르기 메뉴를 기기 언어(한국어)로
+
+대표님 11-30: 「길게 눌러서 복사하거나 사진첨부하거나 할 때 copy 라고 발생하지 않고 디바이스 언어에 맞게 한국어로 발생하도록」.
+원인 — 앱이 지원 언어를 밝히지 않아 영어(개발 언어) 하나로 잡혀, WKWebView 가 띄우는 시스템 메뉴(복사 · 붙여넣기 · 찾아보기 · 번역 · 사진 보관함/사진 찍기/파일 선택)가 한국어 아이폰에서도 영어로 뜬다.
+- `project.yml`: `options.developmentLanguage: ko` · 버전 2.4.1 (14). 번호는 (13) 이 이미 올라가 있어 14.
+- `Hyodingsseu/Info.plist`: `CFBundleLocalizations = [ko, en]` · `CFBundleAllowMixedLocalizations = true`(일본어 등 그 밖의 기기 언어도 시스템 창은 그 언어로).
+- **Swift 코드·화면(웹)은 바뀐 것이 없다.** `.lproj` 는 만들지 않았다(앱 화면은 한국어 한 벌 — 번역은 대표님이 시키실 때만).
+- **이번에 확인할 것**: 업로드 성공 · archive 의 Info.plist 에 `CFBundleLocalizations`·`CFBundleAllowMixedLocalizations`·`CFBundleDevelopmentRegion = ko` 가 들어갔는지 · `aps-environment = production` · `UIBackgroundModes`·`BGTaskSchedulerPermittedIdentifiers` 그대로. 컴파일할 코드는 없다.
+- 실기기 확인(대표님): 한국어 아이폰에서 채팅 글을 길게 눌러 「복사」·「찾아보기」·「번역」, 입력칸 길게 눌러 「붙여넣기」, 사진 버튼 → 「사진 보관함 / 사진 찍기 / 파일 선택」이 **한국어**로 뜨는지. 기기 언어를 영어로 바꾸면 영어로 뜨는 것도 정상.
+
 ## 2.4.0 (13) — 2026-11-27 · 첫 백업 기준을 「켠 시각」에서 「2026-11-27 0시」로
 
 대표님 11-27: 「오늘 0시부터 하도록 해. 오늘 사진, 내일 사진 등 이제 핸드폰 사진첩에 있는 것들은 계속 업로드하도록」.
