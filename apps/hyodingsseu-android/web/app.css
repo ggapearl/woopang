@@ -234,6 +234,13 @@ svg{display:block}
 .row{display:flex;align-items:flex-end;gap:8px;padding:0 12px}
 .row textarea{flex:1;min-width:0;resize:none;border:1.5px solid var(--line);border-radius:20px;background:var(--ground);color:var(--ink);
   padding:9px 14px;line-height:22px;min-height:44px;max-height:132px;height:44px;outline:none;display:block;overflow-y:hidden}
+.row.twoable{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"plus field mic send";align-items:end;column-gap:8px;row-gap:8px}
+.row.twoable>.plus{grid-area:plus}
+.row.twoable>textarea,.row.twoable>.rec-strip{grid-area:field;width:100%;box-sizing:border-box}
+.row.twoable>.mic{grid-area:mic}
+.row.twoable>.send{grid-area:send}
+.row.twoable.wide{grid-template-areas:"field field field field" "plus . mic send"}
+.row.twoable.wide.vox{grid-template-areas:"plus field mic send"}
 .row textarea:focus{border-color:var(--navy)}
 .row textarea::placeholder{color:var(--ink-3)}
 .round{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;position:relative}

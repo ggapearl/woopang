@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-11-29b';
+  const WEB_VERSION = '2026-11-30a';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -2421,6 +2421,7 @@
     if (!strip) return;
     const mode = recorder.recording ? 'rec' : S.uploadingVoice ? 'up' : voice.pending ? 'pend' : '';
     main.querySelector('.row textarea').hidden = !!mode;
+    main.querySelector('.row.twoable').classList.toggle('vox', !!mode);       // 녹음 띠가 떠 있는 동안엔 한 줄 모양
     strip.hidden = !mode;
     if (strip.dataset.mode === mode && mode !== 'rec') return;
     if (mode === 'rec' && strip.dataset.mode === 'rec') {                 // 0.5초마다 — 시간만 바꾼다
@@ -2618,7 +2619,7 @@
       h('div', { class: 'composer' },
         h('div', { class: 'reply-strip', hidden: true }),
         h('div', { class: 'att-strip', hidden: true }),
-        h('div', { class: 'row' }, plusBtn, h('div', { class: 'rec-strip', hidden: true, role: 'status', 'aria-live': 'polite' }), ta, mic, sendBtn))),
+        h('div', { class: 'row twoable' }, plusBtn, h('div', { class: 'rec-strip', hidden: true, role: 'status', 'aria-live': 'polite' }), ta, mic, sendBtn))),
       h('div', { class: 'toast', id: 'toast', role: 'status', 'aria-live': 'polite' }));
 
     renderAllItems();
@@ -2639,7 +2640,17 @@
   }
 
   function grow(ta) {
+    // 대화 입력칸은 한 줄일 땐 버튼 사이에, 글이 두 줄이 되면 버튼 폭까지 넓어져(.wide) 위로 쓰고 버튼은 아랫줄에 그대로 (2026-11-30 대표님).
+    // 지웠다 다시 쓸 때 깜빡이지 않게 비어야만 좁은 모양으로 돌아간다. 칸을 옮기지 않고 클래스만 바꿔 입력 중인 키보드·커서가 유지된다.
+    const row = ta.parentElement && ta.parentElement.classList.contains('twoable') ? ta.parentElement : null;
     ta.style.height = 'auto';
+    if (row) {
+      if (!ta.value) row.classList.remove('wide');
+      else if (!row.classList.contains('wide')) {
+        const cs = getComputedStyle(ta), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        if (ta.scrollHeight > pad + (parseFloat(cs.lineHeight) || 22) * 1.5) { row.classList.add('wide'); ta.style.height = 'auto'; }
+      }
+    }
     const want = ta.scrollHeight + 3;
     ta.style.height = Math.max(44, Math.min(want, 132)) + 'px';
     ta.style.overflowY = want > 132 ? 'auto' : 'hidden';
