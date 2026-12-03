@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-11-30a';
+  const WEB_VERSION = '2026-12-03a';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -3260,8 +3260,59 @@
       ? h('button', { class: 'ph-pick ph-cloud', 'aria-label': '폰 사진 자동 백업', html: ICON.cloud, onclick: () => openPhoneBackup() }) : null;
     const filtEl = h('div', { class: 'ph-filt', hidden: true });
     const bodyEl = h('div', { class: 'ph-body' });
+    // 폰 사진 자동 백업 알림 줄 (2026-12-03) — 꺼져 있거나 막혀 있으면 사진첩 맨 위에서 바로 보이고 그 자리에서 켠다. 다 올렸으면 안 보인다.
+    const bkBar = h('div', { class: 'ph-bk', hidden: true });
+    let bkSt = null, bkSub = null, bkDone = -1, bkFresh = 0;
+    const bkSettings = () => { Native.openExternal({ url: 'app-settings:' }).catch(() => toast('폰 설정 › 효딩쓰 › 사진 에서 바꿔 주세요')); };
+    async function bkTurnOn() {
+      try {
+        const ns = await Native.backupEnable({ base: api.base, token: api.token || '', wifiOnly: false });
+        bkSet(ns); bkReport(ns);
+        if (ns && ns.enabled) toast('폰 사진 자동 백업을 켰어요 — ' + bkSinceText(ns.since) + ' 이후의 사진·영상을 올려요');
+        else if (ns && ns.error) toast(ns.error);
+      } catch (e) { toast((e && e.message) || '켜지 못했어요'); }
+    }
+    function drawBk() {
+      let text = '', act = null, warn = true;
+      const s = bkSt;
+      if (BK_OLD) text = '이 앱 버전은 폰 사진을 올리지 못해요. TestFlight 에서 효딩쓰를 업데이트해 주세요 (2.4 이상).';
+      else if (!BK_ON || !s) text = '';
+      else if (s.auth === 'denied') { text = '사진 접근이 막혀 있어 폰 사진이 올라오지 않아요. 「모든 사진」으로 바꿔 주세요.'; act = ['설정 열기', bkSettings]; }
+      else if (!s.enabled) { text = '폰 사진 자동 백업이 꺼져 있어요. 새로 찍은 사진이 여기 올라오지 않아요.'; act = ['켜기', bkTurnOn]; }
+      else if (s.auth === 'limited') { text = '일부 사진만 허용돼 있어 새 사진이 빠져요. 「모든 사진」으로 바꿔 주세요.'; act = ['설정 열기', bkSettings]; }
+      else if (s.error) { text = s.error; act = ['자세히', openPhoneBackup]; }
+      else if (s.pending) {
+        warn = false;
+        const u = s.uploading;
+        text = '폰 사진 올리는 중 · ' + s.pending.toLocaleString('ko-KR') + '장 남음' + (u && u.total ? ' (' + Math.min(100, Math.round(u.sent / u.total * 100)) + '%)' : '');
+        act = ['보기', openPhoneBackup];
+      }
+      const sig = text + '|' + (act ? act[0] : '');
+      if (bkBar.dataset.sig === sig) return;
+      bkBar.dataset.sig = sig;
+      bkBar.textContent = '';
+      bkBar.hidden = !text;
+      if (!text) return;
+      bkBar.className = 'ph-bk' + (warn ? ' warn' : '');
+      bkBar.append(h('span', { class: 'ic', html: ICON.cloud }), h('span', { class: 'tx', text }));
+      if (act) bkBar.append(h('button', { class: 'go', text: act[0], onclick: act[1] }));
+    }
+    function bkSet(s) {
+      if (!alive || !s) return;
+      bkSt = s;
+      drawBk();
+      const d = s.done || 0;
+      if (bkDone >= 0 && d > bkDone) {                 // 방금 올라간 사진이 있다 — 맨 위를 보고 있으면 잠시 뒤 목록을 새로 받는다(PC 가 사진을 읽는 시간)
+        clearTimeout(bkFresh);
+        bkFresh = setTimeout(() => {
+          if (!alive || sel || content.scrollTop > 300 || isList() || tab !== 'all' || filt || q || before) { stale = true; return; }
+          loadMonths().then(() => { if (alive && !sel) { stale = true; reload(); } });
+        }, s.pending ? 8000 : 3000);
+      }
+      bkDone = d;
+    }
     const content = h('div', { class: 'content doc-content ph-content' },
-      h('div', { class: 'doc-head' }, h('div', { class: 'ph-search' }, searchEl, cloudBtn)), filtEl, bodyEl);
+      h('div', { class: 'doc-head' }, h('div', { class: 'ph-search' }, searchEl, cloudBtn)), bkBar, filtEl, bodyEl);
     g0.el = bodyEl;
     const selBar = h('div', { class: 'ph-selbar', hidden: true });
     // 스크롤하는 동안 보이는 연월 · 오른쪽 가장자리의 빠른 스크롤 막대 · 「최신으로」
@@ -4634,11 +4685,16 @@
       content.scrollTop = 0;
     }
 
-    const pg = pushPage('사진첩', content, () => { alive = false; endSel(); clearTimeout(whenTimer); clearTimeout(scrollPump); cancelAnimationFrame(liveRaf); ['pointerup', 'pointercancel'].forEach(n => window.removeEventListener(n, endDrag)); }, { close: true, menu: openMenu });
+    const pg = pushPage('사진첩', content, () => { alive = false; clearTimeout(bkFresh); if (bkSub) bkSub.remove(); endSel(); clearTimeout(whenTimer); clearTimeout(scrollPump); cancelAnimationFrame(liveRaf); ['pointerup', 'pointercancel'].forEach(n => window.removeEventListener(n, endDrag)); }, { close: true, menu: openMenu });
     pg.append(selBar, whenEl, trackEl, latestEl);
     drawFilt();
     bodyEl.append(skel(16));
     loadMonths().then(() => { if (alive) reload(); });      // 달별 장수를 먼저 받아 칸을 깔고(실패하면 예전처럼 목록으로)
+    if (BK_OLD) { drawBk(); bkReport(null); }
+    else if (BK_ON && !EMBED) {
+      Native.addListener('backup', bkSet).then(h2 => { bkSub = h2; if (!alive && h2) h2.remove(); }).catch(() => {});
+      Native.backupStatus().then(bkAutoOn).then(s => { bkSet(s); bkReport(s); }).catch(() => {});
+    }
   }
 
   // ── 폰 사진 자동 백업 (2026-11-20 대표님 「핸드폰 사진첩에 접속해서 백업되지 않은 사진·영상은 여기에 백업, 구글처럼」) ──
@@ -4668,6 +4724,45 @@
   function syncBackupAuth() {
     if (!BK_ON || typeof Native.backupConfigure !== 'function') return;
     Native.backupConfigure({ base: api.base, token: api.token || '', wifiOnly: false }).catch(() => {});
+  }
+
+  // 아이폰 앱인데 백업 기능이 없는 옛 버전(2.3 이하) — 화면은 새것이어도 앱이 사진첩을 못 읽는다
+  const BK_OLD = !!(Native && !BK_ON && !EMBED && /iPhone|iPad|iPod/.test(navigator.userAgent));
+
+  /** 백업 상태를 PC 에 알린다 (2026-12-03 — 폰에서 왜 안 올라오는지 PC 쪽에서는 알 길이 없었다: 앱 버전·스위치·사진 권한).
+      사진·이름은 안 보낸다 — 켜짐·권한·장수·오류 글만. 같은 내용은 10분 안에 다시 보내지 않는다. */
+  let bkRepSig = '', bkRepAt = 0;
+  function bkReport(st) {
+    if (EMBED || !Native || !api.token) return;
+    const s = st || {};
+    const q = { rep: 1, web: WEB_VERSION, native: BK_ON ? 1 : 0, en: s.enabled ? 1 : 0, auth: s.auth || '', done: s.done || 0, pending: s.pending || 0,
+      since: Math.round(s.since || 0), up: s.uploading ? 1 : 0, err: String(s.error || '').slice(0, 120) };
+    const sig = [q.native, q.en, q.auth, q.err, q.up, q.pending ? 1 : 0].join('|');
+    const now = Date.now();
+    if (sig === bkRepSig && now - bkRepAt < 600000) return;
+    bkRepSig = sig; bkRepAt = now;
+    api.get('photos/up/state', q).catch(() => { bkRepSig = ''; });
+  }
+
+  /** 앱이 켜질 때 한 번 — 지금 상태를 PC 에 알리고, 그 뒤로 바뀔 때마다(오류·끝남) 알린다 */
+  function bkWatch() {
+    if (EMBED || !Native) return;
+    if (!BK_ON) { bkReport(null); return; }
+    Native.backupStatus().then(bkReport).catch(() => {});
+    Native.addListener('backup', bkReport).catch(() => {});
+  }
+
+  /** 한 번도 켠 적이 없으면 사진첩을 처음 열 때 켠다 (2026-12-03 대표님 「여전히 최근 찍은 사진이 업로드되지 않는데」 — 스위치가 ☁ 안에 숨어 있었다).
+      iOS 가 사진 접근을 묻는 창을 띄운다. 한 번만 시도하고, 대표님이 끈 적이 있으면(since > 0) 건드리지 않는다. */
+  async function bkAutoOn(st) {
+    if (!BK_ON || !st || st.enabled || st.since || st.auth === 'denied' || !api.token || local.get('bk-auto', '')) return st;
+    local.set('bk-auto', '1');
+    try {
+      const ns = await Native.backupEnable({ base: api.base, token: api.token || '', wifiOnly: false });
+      if (ns && ns.enabled) toast('폰 사진 자동 백업을 켰어요 — ' + bkSinceText(ns.since) + ' 이후의 사진·영상을 올려요');
+      bkReport(ns);
+      return ns || st;
+    } catch (e) { return st; }
   }
 
   /** 폰 사진첩 정리 — 백업이 끝난 것만 아이폰 사진첩에서 지운다. 지우기 직전에 앱이 서버에 다시 확인하고, iOS 가 확인 창을 한 번 더 띄운다. */
@@ -5636,6 +5731,7 @@
 
   if (Native) Native.addListener('pushOpen', takePushOpen);        // 떠 있는 화면에서 알림을 눌렀다 (아이폰 2.1+)
   syncBackupAuth();                                                // 폰 사진 자동 백업: 서버 주소·열쇠를 앱에 (앱이 직접 올린다)
+  bkWatch();                                                       // 백업 상태(켜짐·권한·오류)를 PC 에 알린다 — 안 올라올 때 까닭을 찾게
   applyTheme();
   S.paired = !!api.token;
   if (EMBED) startEmbed();

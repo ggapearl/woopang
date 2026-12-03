@@ -617,6 +617,16 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 .cl-sheet p{line-height:1.55}
 .cl-sheet .cl-count{font-weight:600;color:var(--ink);font-size:13.5px}
 .bk-err{margin:0;font-size:12.5px;color:var(--pink-deep);line-height:1.5}
+/* 사진첩 맨 위 백업 알림 줄 (2026-12-03) — 꺼짐·막힘은 분홍, 올리는 중은 차분하게 */
+.ph-bk{display:flex;align-items:center;gap:10px;margin:6px 16px 6px;padding:10px 12px;border-radius:14px;background:var(--surface-2);color:var(--ink-2);font-size:13px;line-height:1.45}
+.ph-bk[hidden]{display:none}
+.ph-bk .ic{flex:none;display:inline-flex;width:20px;height:20px;color:var(--navy)}
+.ph-bk .ic svg{width:20px;height:20px}
+.ph-bk .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.ph-bk .go{flex:none;height:32px;padding:0 14px;border-radius:999px;background:var(--navy);color:var(--on-navy);font-size:13px;font-weight:700;white-space:nowrap}
+.ph-bk.warn{background:var(--pink-soft);color:var(--ink)}
+.ph-bk.warn .ic{color:var(--pink-deep)}
+.ph-bk.warn .go{background:var(--pink-deep);color:var(--on-navy)}
 .bk-note{display:grid;place-items:center;padding:12px}
 .bk-tile.sending img{opacity:.7}
 .vw-cap{flex:none;display:flex;flex-direction:column;gap:1px;padding:6px 16px 8px;min-width:0}
