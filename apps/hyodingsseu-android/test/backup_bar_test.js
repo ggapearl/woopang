@@ -16,7 +16,7 @@ const check = (label, ok, extra) => { total++; if (ok) pass++; console.log((ok ?
 
 // ── 가짜 PC ─────────────────────────────
 const WEB_VERSION = (fs.readFileSync(path.join(WEB, 'app.js'), 'utf8').match(/WEB_VERSION\s*=\s*'([^']+)'/) || [])[1];
-const desk = { boot: 'b0', log: [], webver: WEB_VERSION, reports: [], lists: 0 };           // webver: 서버가 알려 주는 화면 버전(배포가 web_version.txt 에 적는 것)
+const desk = { boot: 'b0', log: [], webver: WEB_VERSION, reports: [], lists: 0, photos: [] };           // webver: 서버가 알려 주는 화면 버전(배포가 web_version.txt 에 적는 것)
 const reset = events => { desk.boot = 'b' + Date.now(); desk.log = events.map((e, i) => ({ seq: i + 1, evt: e })); };
 const emit = events => events.forEach(e => desk.log.push({ seq: desk.log.length + 1, evt: e }));
 const json = (res, obj, code) => { res.writeHead(code || 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
@@ -32,7 +32,8 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/__ctl/emit') emit(d.events || []);
     if (u.pathname === '/__ctl/webver') desk.webver = d.v;
     if (u.pathname === '/__ctl/peek') return json(res, { reports: desk.reports, lists: desk.lists });
-    if (u.pathname === '/__ctl/clear') { desk.reports = []; desk.lists = 0; }
+    if (u.pathname === '/__ctl/clear') { desk.reports = []; desk.lists = 0; desk.photos = []; }
+    if (u.pathname === '/__ctl/photos') desk.photos = d.items || [];
     return json(res, { ok: true, seq: desk.log.length });
   }
   if (u.pathname.startsWith('/AI/api/desk/')) {
@@ -50,8 +51,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (sub === 'history') return json(res, { items: [], more: false });
     if (sub === 'photos/up/state') { if (u.searchParams.get('rep')) desk.reports.push(Object.fromEntries(u.searchParams)); return json(res, { count: 0, last: 0, bytes: 0 }); }
-    if (sub === 'photos/timeline') return json(res, { months: [] });
-    if (sub === 'photos') { desk.lists++; return json(res, { items: [], more: false, total: 0, stats: { photos: 0, videos: 0 } }); }
+    if (sub === 'photos/timeline') return json(res, { months: desk.photos.length ? [{ m: '2026-12', n: desk.photos.length }] : [], total: desk.photos.length });
+    if (sub === 'photos') { desk.lists++; return json(res, { items: u.searchParams.get('page') > 1 ? [] : desk.photos, more: false, total: desk.photos.length, stats: { photos: desk.photos.length, videos: 0 } }); }
     if (sub === 'office/workers') return json(res, { workers: [] });
     return json(res, { ok: true });
   }
@@ -74,8 +75,9 @@ const MOCK = `(() => {
   let scn = null; try { scn = JSON.parse(localStorage.getItem('__scn') || 'null'); } catch (e) {}
   if (!scn) return;
   const L = {}, calls = window.__ncalls = [];
-  let st = scn.st || null;
-  window.__bkEmit = s => { st = s; (L.backup || []).slice().forEach(f => f(s)); };
+  let st = scn.st || null, list = scn.list || [];
+  window.__bkEmit = (s, l) => { st = s; if (l) list = l; (L.backup || []).slice().forEach(f => f(s)); };
+  const pic = lid => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="hsl(' + (lid.charCodeAt(lid.length - 1) * 47 % 360) + ',55%,55%)"/></svg>');
   const ok = async () => ({});
   const N = { haptic: ok, deviceName: async () => ({ name: '시험폰' }), speak: ok, stop: ok, setBars: ok, pushRegister: async () => ({ granted: false, platform: 'ios' }), pushOpened: ok, saveToPhotos: ok,
     openExternal: async a => { calls.push(['openExternal', a.url]); return {}; },
@@ -84,7 +86,8 @@ const MOCK = `(() => {
     backupStatus: async () => st, backupConfigure: async a => { calls.push(['configure', a.base, a.token]); return st; },
     backupEnable: async a => { calls.push(['enable', a.base, a.token]); st = Object.assign({}, st, scn.afterEnable || {}); return st; },
     backupDisable: async () => { st = Object.assign({}, st, { enabled: false }); return st; }, backupRun: async () => st,
-    backupList: async () => ({ items: [], more: false }), backupThumb: async () => ({ data: '' }),
+    backupList: async a => { calls.push(['list', a.before]); const all = list.filter(i => !a.before || i.ts < a.before); return { items: all.slice(0, a.limit), more: all.length > a.limit }; },
+    backupThumb: async a => ({ data: pic(a.lid) }),
     backupCleanupPlan: async () => ({ video: { n: 0, bytes: 0 }, image: { n: 0, bytes: 0 } }), backupCleanup: async () => ({ video: 0, image: 0, pending: 0, skipped: 0, cancelled: false }) });
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { DeskNative: N } };
 })();`;
@@ -131,10 +134,14 @@ async function main() {
     }
     const openPhotos = async () => { await ev("document.querySelector('.icon.photos').click(); 0"); await sleep(900); };
     const bar = () => ev(`(() => { const b = document.querySelector('.ph-bk'); if (!b) return null; const r = b.getBoundingClientRect(); const go = b.querySelector('.go');
-      return { hidden: b.hidden, warn: b.classList.contains('warn'), text: (b.querySelector('.tx') || {}).textContent || '', btn: go ? go.textContent : '', w: Math.round(r.width), h: Math.round(r.height),
+      const tiles = [...b.querySelectorAll('.ph-tile')]; const ring = b.querySelector('.ph-ring'); const hd = b.querySelector('.ph-bk-h');
+      return { hidden: b.hidden, warn: b.classList.contains('warn'), live: b.classList.contains('live'), text: (b.querySelector('.tx') || {}).textContent || '', btn: go ? go.textContent : '', w: Math.round(r.width), h: Math.round(r.height),
+        head: hd ? hd.querySelector('b').textContent : '', count: hd ? hd.querySelector('small').textContent : '', lids: tiles.map(t => t.dataset.lid), now: tiles.filter(t => t.classList.contains('now')).map(t => t.dataset.lid),
+        loaded: tiles.filter(t => { const i = t.querySelector('img'); return i && i.complete && i.naturalWidth > 0; }).length, ringP: ring ? ring.style.getPropertyValue('--p') : null,
+        ringIn: ring ? ring.parentElement.dataset.lid : '', plus: (b.querySelector('.ph-plus') || {}).textContent || '', tileW: tiles[0] ? Math.round(tiles[0].getBoundingClientRect().width) : 0,
         sw: document.documentElement.scrollWidth, vw: innerWidth, calls: window.__ncalls || [], auto: localStorage.getItem('bk-auto'), toast: (document.querySelector('.toast') || {}).textContent || '' }; })()`);
     const tapGo = async () => { await ev("document.querySelector('.ph-bk .go').click(); 0"); await sleep(400); };
-    const emitBk = async st => { await ev('window.__bkEmit(' + JSON.stringify(st) + '); 0'); await sleep(300); };
+    const emitBk = async (st, list) => { await ev('window.__bkEmit(' + JSON.stringify(st) + (list ? ', ' + JSON.stringify(list) : '') + '); 0'); await sleep(350); };
 
     const SINCE = 1795705200;                                   // 2026-11-27 0시(KST)
     const base0 = { enabled: false, since: 0, auth: 'undetermined', done: 0, pending: 0, uploading: null, wifiOnly: false, error: '' };
@@ -155,20 +162,32 @@ async function main() {
       await shot('old_' + tag.trim());
 
       // 2. 한 번도 켠 적 없음 — 사진첩을 처음 열면 스스로 켠다(한 번만)
-      await openApp({ backup: true, st: base0, afterEnable: { enabled: true, since: SINCE, auth: 'granted', pending: 3 } });
+      const P = (lid, n, up, kind) => ({ lid, kind: kind || 'image', ts: SINCE + 90000 - n * 60, dur: kind ? 12 : 0, name: lid + (kind ? '.MOV' : '.HEIC'), up: !!up });
+      const L3 = [P('a', 0), P('z1', 1, true), P('b', 2), P('z2', 3, true), P('c', 4, 0, 'video')];
+      await openApp({ backup: true, st: base0, afterEnable: { enabled: true, since: SINCE, auth: 'granted', pending: 3 }, list: L3 });
       p = await peek();
       check(tag + '처음: 켜질 때 PC 에 「꺼짐」으로 알린다', p.reports.some(r => r.native === '1' && r.en === '0' && r.auth === 'undetermined'), p.reports);
       await openPhotos();
       b = await bar(); p = await peek();
       check(tag + '처음: 자동으로 켠다(주소·열쇠와 함께)', b.calls.filter(c => c[0] === 'enable').length === 1 && b.calls.find(c => c[0] === 'enable')[2] === 'mock' && /\/AI\/api\/desk$/.test(b.calls.find(c => c[0] === 'enable')[1]), b.calls);
-      check(tag + '처음: 켠 뒤 「올리는 중 · 3장 남음」(분홍 아님) + 보기', !b.hidden && !b.warn && b.text.includes('올리는 중') && b.text.includes('3장') && b.btn === '보기', b);
+      check(tag + '처음: 켠 뒤 「폰 사진 올리는 중 · 3장 남음」 — 단추 없이 그 자리에 사진들', !b.hidden && !b.warn && b.live && b.head === '폰 사진 올리는 중' && b.count === '3장 남음' && !b.btn, b);
+      check(tag + '올리는 중: 아직 안 올라간 사진만(올라간 것은 빼고) 그림까지 뜬다', b.lids.join() === 'a,b,c' && b.loaded === 3 && !b.plus, b);
+      check(tag + '올리는 중: 사진첩 칸과 같은 크기(4칸) · 가로 넘침 없음', Math.abs(b.tileW - (b.vw - 10) / 4) < 2 && b.sw <= b.vw, b);
       check(tag + '처음: 「켰어요」 알림과 한 번만 시도 표시', b.auto === '1' && b.toast.includes('자동 백업을 켰어요') && b.toast.includes('11월 27일'), b);
       check(tag + '처음: PC 에 「켜짐·권한 있음·3장 대기」로 알린다', p.reports.some(r => r.en === '1' && r.auth === 'granted' && r.pending === '3'), p.reports);
       const lists0 = p.lists;
-      await emitBk(on({ done: 1, pending: 2, uploading: { lid: 'a', name: 'IMG_1.HEIC', sent: 50, total: 100 } }));
+      await emitBk(on({ pending: 3, uploading: { lid: 'b', name: 'b.HEIC', sent: 50, total: 100 } }));
       b = await bar();
-      check(tag + '올리는 중: 남은 장수·퍼센트가 바뀐다', b.text.includes('2장') && b.text.includes('50%'), b);
+      check(tag + '올리는 중: 지금 올리는 사진이 맨 앞 · 도는 고리(50%)', b.lids.join() === 'b,a,c' && b.now.join() === 'b' && b.ringIn === 'b' && b.ringP === '50', b);
+      const nList = b.calls.filter(c => c[0] === 'list').length;
+      await emitBk(on({ pending: 3, uploading: { lid: 'b', name: 'b.HEIC', sent: 90, total: 100 } }));
+      b = await bar();
+      check(tag + '올리는 중: 진행만 바뀌면 고리만 고친다(목록·그림은 그대로)', b.ringP === '90' && b.loaded === 3 && b.calls.filter(c => c[0] === 'list').length === nList, b);
       await shot('uploading_' + tag.trim());
+      await emitBk(on({ done: 1, pending: 2 }), [P('a', 0), P('z1', 1, true), P('b', 2, true), P('z2', 3, true), P('c', 4, 0, 'video')]);
+      await sleep(300);
+      b = await bar();
+      check(tag + '올라간 사진은 줄에서 빠진다 · 남은 장수가 준다', b.lids.join() === 'a,c' && b.count === '2장 남음' && !b.now.length, b);
       await emitBk(on({ done: 3, pending: 0 }));
       b = await bar();
       check(tag + '다 올리면 알림 줄이 사라진다', b.hidden, b);
@@ -176,6 +195,22 @@ async function main() {
       p = await peek();
       check(tag + '다 올린 뒤 사진 목록을 스스로 새로 받는다', p.lists > lists0, { lists0, now: p.lists });
       check(tag + '다 올린 것도 PC 에 알린다(대기 0)', p.reports.some(r => r.en === '1' && r.pending === '0' && r.done === '3'), p.reports);
+
+      // 2-2. 많이 밀렸을 때 — 두 줄(8칸)까지만, 마지막 칸에 「+N」 · 아래 사진첩의 올림 표시
+      const many = []; for (let i = 0; i < 70; i++) many.push(P('m' + i, i, i % 3 === 0));
+      await openApp({ backup: true, st: on({ done: 24, pending: 46, uploading: { lid: 'm1', name: 'm1.HEIC', sent: 1, total: 4 } }), list: many });
+      const tn = c => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="' + c + '"/></svg>');
+      await ctl('photos', { items: ['#c9d6f2', '#3b4a7a', '#f2e3c9', '#222', '#9fc7a8', '#e8eef9'].map((c, i) => ({ id: 'p' + i, kind: i === 3 ? 'video' : 'image', name: 'IMG_' + i + '.HEIC', day: '2026-12-03', time: '14:0' + i,
+        ts: 1796274000 - i * 60, w: 80, h: 80, dur: i === 3 ? 12 : 0, city: '', country: '', up: i !== 4, fav: false, doc: false, thumb: tn(c), view: tn(c), orig: tn(c) })) });
+      await openPhotos();
+      b = await bar();
+      check(tag + '많이 밀림: 8칸까지만 · 마지막 칸에 「+38」 · 지금 올리는 것이 맨 앞', b.live && b.lids.length === 8 && b.lids[0] === 'm1' && b.plus === '+38' && b.count === '46장 남음' && b.ringP === '25', b);
+      check(tag + '많이 밀림: 목록은 필요한 만큼만 읽는다(한 번)', b.calls.filter(c => c[0] === 'list').length === 1 && b.sw <= b.vw, b.calls);
+      const mark = await ev(`(() => { const t = [...document.querySelectorAll('.ph-body .ph-tile')]; const m = t.map(x => x.querySelector('.ph-up')); const one = m.find(Boolean); if (!one) return { n: t.length };
+        const cs = getComputedStyle(one), r = one.getBoundingClientRect(), tr = one.parentElement.getBoundingClientRect();
+        return { n: t.length, marks: m.filter(Boolean).length, bg: cs.backgroundColor, w: Math.round(r.width), svg: !!one.querySelector('svg path.c') && !!one.querySelector('svg path.k'), right: Math.round(tr.right - r.right), bottom: Math.round(tr.bottom - r.bottom) }; })()`);
+      check(tag + '올림 표시: 폰에서 올린 사진에만 · 초록 동그라미 없이 흰 구름+체크 · 오른쪽 아래', mark.n === 6 && mark.marks === 5 && mark.bg === 'rgba(0, 0, 0, 0)' && mark.svg && mark.w === 18 && mark.right <= 6 && mark.bottom <= 6, mark);
+      await shot('many_' + tag.trim());
 
       // 3. 예전에 켰다가 끈 적이 있으면(since 있음) 스스로 켜지 않는다 — 「켜기」 단추
       await openApp({ backup: true, st: Object.assign({}, base0, { since: SINCE, auth: 'granted' }), afterEnable: { enabled: true, since: SINCE + 86400 } });

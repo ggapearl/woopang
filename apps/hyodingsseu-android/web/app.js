@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-03a';
+  const WEB_VERSION = '2026-12-03b';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -1557,6 +1557,8 @@
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
     broom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l-3.2 6.4M9.2 10.2l5.6 2.8c.9.5 1.3 1.6.8 2.5l-1.6 3.4c-.2.4-.7.6-1.1.4L5.5 16.2c-.4-.2-.6-.7-.4-1.1l1.4-3c.5-1 1.6-1.4 2.7-.9z"/><path d="M9.6 14.4l-1 2.1M12.5 15.7l-1 2.1"/></svg>',
     cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5a4.2 4.2 0 0 1-.7-8.34A5.6 5.6 0 0 1 17.4 9a4.8 4.8 0 0 1-.4 9.5z"/><path d="M12 16v-5M9.8 12.9L12 10.7l2.2 2.2"/></svg>',
+    // 폰에서 올라온 사진 표시 (2026-12-03 대표님 「완료 표시가 촌스럽다」 — 초록 동그라미 대신 흰 구름 안에 작은 체크, ☁ 백업 단추와 같은 모양)
+    cloudOk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="c" d="M7.5 19a4.7 4.7 0 0 1-.9-9.3A6.1 6.1 0 0 1 17.9 8.5 5.3 5.3 0 0 1 17 19z"/><path class="k" d="M9.3 13.6l2 2 3.6-3.9" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15.3 3.6 9.3A4.7 4.7 0 0 1 12 6.7a4.7 4.7 0 0 1 8.4 2.6c0 6-8.4 11.1-8.4 11.1z"/></svg>',
     docfile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4.5 4.5V20a.8.8 0 0 1-.8.8H7a.8.8 0 0 1-.8-.8V4.3A.8.8 0 0 1 7 3.5z"/><path d="M14 3.7V8h4.3M9 12.5h6M9 16h6"/></svg>',
     albumAdd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.5" width="13" height="13" rx="2.5"/><path d="M7.5 7.5V6a2 2 0 0 1 2-2H18a2.5 2.5 0 0 1 2.5 2.5V15a2 2 0 0 1-2 2h-1.5"/><path d="M10 11.5v6M7 14.5h6"/></svg>',
@@ -3260,9 +3262,13 @@
       ? h('button', { class: 'ph-pick ph-cloud', 'aria-label': '폰 사진 자동 백업', html: ICON.cloud, onclick: () => openPhoneBackup() }) : null;
     const filtEl = h('div', { class: 'ph-filt', hidden: true });
     const bodyEl = h('div', { class: 'ph-body' });
-    // 폰 사진 자동 백업 알림 줄 (2026-12-03) — 꺼져 있거나 막혀 있으면 사진첩 맨 위에서 바로 보이고 그 자리에서 켠다. 다 올렸으면 안 보인다.
+    // 폰 사진 자동 백업 (2026-12-03) — 꺼져 있거나 막혀 있으면 사진첩 맨 위에 알림 줄이 뜨고 그 자리에서 켠다.
+    // 올리는 중이면 「보기」로 들어갈 것 없이 올라가는 사진들이 사진첩 맨 위에 바로 보인다(대표님 12-03 「그냥 사진첩에서 백업되는 게 보이도록」):
+    // 지금 올리는 사진엔 도는 고리, 기다리는 사진은 흐리게. 올라간 사진은 여기서 빠지고 아래 사진첩에 나타난다. 다 올렸으면 안 보인다.
     const bkBar = h('div', { class: 'ph-bk', hidden: true });
-    let bkSt = null, bkSub = null, bkDone = -1, bkFresh = 0;
+    const BK_SHOW = 8;                                   // 두 줄(4칸 × 2)까지 — 더 있으면 마지막 칸에 「+N」
+    const bkThumbs = new Map();
+    let bkSt = null, bkSub = null, bkDone = -1, bkFresh = 0, bkItems = null, bkBusy = false, bkAgain = false, bkListSig = '';
     const bkSettings = () => { Native.openExternal({ url: 'app-settings:' }).catch(() => toast('폰 설정 › 효딩쓰 › 사진 에서 바꿔 주세요')); };
     async function bkTurnOn() {
       try {
@@ -3272,8 +3278,73 @@
         else if (ns && ns.error) toast(ns.error);
       } catch (e) { toast((e && e.message) || '켜지 못했어요'); }
     }
+    /** 아직 안 올라간 폰 사진을 새것부터 몇 장 — 앱의 목록(새것부터, 올라간 것 포함)에서 골라낸다 */
+    async function bkLoad() {
+      if (bkBusy) { bkAgain = true; return; }
+      bkBusy = true;
+      try {
+        const out = [];
+        let before = 0, more = true;
+        for (let page = 0; more && out.length <= BK_SHOW && page < 6; page++) {
+          const r = await Native.backupList({ before, limit: 60 });
+          const its = (r && r.items) || [];
+          its.forEach(it => { if (!it.up) out.push(it); });
+          more = !!(r && r.more) && its.length > 0;
+          if (its.length) before = its[its.length - 1].ts;
+        }
+        if (alive) { bkItems = out; drawBk(); }
+      } catch (e) { /* 목록을 못 읽으면 글 한 줄만 보인다 */ }
+      bkBusy = false;
+      if (bkAgain && alive) { bkAgain = false; bkLoad(); }
+    }
+    function bkTile(it, now, extra) {
+      const img = h('img', { alt: '', draggable: 'false', decoding: 'async' });
+      const t = h('button', { class: 'ph-tile bk-live' + (now ? ' now' : '') + (it.kind === 'video' ? ' vid' : ''), 'data-lid': it.lid,
+        'aria-label': (it.kind === 'video' ? '영상' : '사진') + (now ? ' · 올리는 중' : ' · 올리려고 기다리는 중'),
+        onclick: () => (extra ? openPhoneBackup() : toast(now ? '지금 PC 로 올리는 중이에요' : '곧 올라가요 — 올라가면 아래 사진첩에 나타나요')) },
+        img,
+        it.kind === 'video' ? h('span', { class: 'ph-dur' }, it.dur ? phDur(it.dur) : null, svg('play')) : null,
+        now ? h('span', { class: 'ph-ring' }) : null,
+        extra ? h('span', { class: 'ph-plus', text: '+' + extra.toLocaleString('ko-KR') }) : null);
+      img.addEventListener('load', () => img.classList.add('ld'));
+      if (bkThumbs.has(it.lid)) img.src = bkThumbs.get(it.lid);
+      else Native.backupThumb({ lid: it.lid, size: 240 }).then(r => { if (r && r.data) { bkThumbs.set(it.lid, r.data); if (img.isConnected) img.src = r.data; } }).catch(() => t.classList.add('bad'));
+      return t;
+    }
+    function drawBkLive(s) {
+      const u = s.uploading;
+      let list = (bkItems || []).slice();
+      if (u && u.lid) {                                  // 지금 올리는 것이 맨 앞
+        const i = list.findIndex(it => it.lid === u.lid);
+        const cur = i >= 0 ? list.splice(i, 1)[0] : { lid: u.lid, kind: /\.(mov|mp4|m4v)$/i.test(u.name || '') ? 'video' : 'image', ts: 0 };
+        list.unshift(cur);
+      }
+      const shown = list.slice(0, BK_SHOW);
+      const rest = Math.max(0, s.pending - shown.length);
+      const sig = 'live|' + shown.map(it => it.lid).join(',') + '|' + (u ? u.lid : '') + '|' + rest;
+      const pct = u && u.total ? Math.min(100, Math.round(u.sent / u.total * 100)) : 0;
+      const count = s.pending.toLocaleString('ko-KR') + '장 남음';
+      if (bkBar.dataset.sig === sig) {                   // 사진 줄은 그대로 — 남은 장수와 고리만 고친다(그림이 깜빡이지 않게)
+        const c = bkBar.querySelector('.ph-bk-h small'), ring = bkBar.querySelector('.ph-ring');
+        if (c) c.textContent = count;
+        if (ring) ring.style.setProperty('--p', pct);
+        return;
+      }
+      bkBar.dataset.sig = sig;
+      bkBar.textContent = '';
+      bkBar.hidden = false;
+      bkBar.className = 'ph-bk live';
+      bkBar.append(h('div', { class: 'ph-bk-h' }, h('span', { class: 'ic', html: ICON.cloud }), h('b', { text: '폰 사진 올리는 중' }), h('small', { text: count })));
+      if (shown.length) {
+        const grid = h('div', { class: 'ph-grid' });
+        shown.forEach((it, i) => grid.append(bkTile(it, !!(u && u.lid === it.lid), i === shown.length - 1 ? rest : 0)));
+        bkBar.append(grid);
+        const ring = bkBar.querySelector('.ph-ring');
+        if (ring) ring.style.setProperty('--p', pct);
+      }
+    }
     function drawBk() {
-      let text = '', act = null, warn = true;
+      let text = '', act = null;
       const s = bkSt;
       if (BK_OLD) text = '이 앱 버전은 폰 사진을 올리지 못해요. TestFlight 에서 효딩쓰를 업데이트해 주세요 (2.4 이상).';
       else if (!BK_ON || !s) text = '';
@@ -3281,33 +3352,35 @@
       else if (!s.enabled) { text = '폰 사진 자동 백업이 꺼져 있어요. 새로 찍은 사진이 여기 올라오지 않아요.'; act = ['켜기', bkTurnOn]; }
       else if (s.auth === 'limited') { text = '일부 사진만 허용돼 있어 새 사진이 빠져요. 「모든 사진」으로 바꿔 주세요.'; act = ['설정 열기', bkSettings]; }
       else if (s.error) { text = s.error; act = ['자세히', openPhoneBackup]; }
-      else if (s.pending) {
-        warn = false;
-        const u = s.uploading;
-        text = '폰 사진 올리는 중 · ' + s.pending.toLocaleString('ko-KR') + '장 남음' + (u && u.total ? ' (' + Math.min(100, Math.round(u.sent / u.total * 100)) + '%)' : '');
-        act = ['보기', openPhoneBackup];
-      }
+      else if (s.pending) { drawBkLive(s); return; }
       const sig = text + '|' + (act ? act[0] : '');
       if (bkBar.dataset.sig === sig) return;
       bkBar.dataset.sig = sig;
       bkBar.textContent = '';
       bkBar.hidden = !text;
       if (!text) return;
-      bkBar.className = 'ph-bk' + (warn ? ' warn' : '');
+      bkBar.className = 'ph-bk warn';
       bkBar.append(h('span', { class: 'ic', html: ICON.cloud }), h('span', { class: 'tx', text }));
       if (act) bkBar.append(h('button', { class: 'go', text: act[0], onclick: act[1] }));
     }
     function bkSet(s) {
       if (!alive || !s) return;
       bkSt = s;
+      const live = !!(s.enabled && s.pending && !s.error && s.auth !== 'denied' && s.auth !== 'limited');
+      const lsig = live ? (s.done || 0) + '/' + s.pending + '/' + (s.uploading ? s.uploading.lid : '') : '';
+      if (live && lsig !== bkListSig) bkLoad();           // 올림·대기·지금 올리는 사진이 바뀌면 기다리는 사진 목록을 새로
+      if (!live) bkItems = null;
+      bkListSig = lsig;
       drawBk();
       const d = s.done || 0;
-      if (bkDone >= 0 && d > bkDone) {                 // 방금 올라간 사진이 있다 — 맨 위를 보고 있으면 잠시 뒤 목록을 새로 받는다(PC 가 사진을 읽는 시간)
-        clearTimeout(bkFresh);
-        bkFresh = setTimeout(() => {
+      if (bkDone >= 0 && d > bkDone) {                 // 방금 올라간 사진이 있다 — 맨 위를 보고 있으면 잠시 뒤 아래 사진첩을 새로 받는다(PC 가 사진을 읽는 시간)
+        const fresh = () => {
+          bkFresh = 0;
           if (!alive || sel || content.scrollTop > 300 || isList() || tab !== 'all' || filt || q || before) { stale = true; return; }
           loadMonths().then(() => { if (alive && !sel) { stale = true; reload(); } });
-        }, s.pending ? 8000 : 3000);
+        };
+        if (!s.pending) { clearTimeout(bkFresh); bkFresh = setTimeout(fresh, 3000); }      // 다 올렸다 — 마지막으로 한 번
+        else if (!bkFresh) bkFresh = setTimeout(fresh, 6000);                              // 올리는 동안엔 6초에 한 번(미루지 않는다 — 계속 올라와도 사진첩이 따라온다)
       }
       bkDone = d;
     }
@@ -3525,7 +3598,7 @@
         'aria-label': (it.kind === 'video' ? '영상 ' : '사진 ') + phDay(it.day, true) + (it.time ? ' ' + it.time : ''), onclick: ev => tapTile(it, ev) },
         img || h('span', { class: 'ph-nothumb', html: ICON.photo }),
         it.kind === 'video' ? h('span', { class: 'ph-dur' }, it.dur ? phDur(it.dur) : null, svg('play')) : null,
-        it.up ? h('span', { class: 'ph-up', title: '이 폰에서 올린 사진', html: ICON.check }) : null,
+        it.up ? h('span', { class: 'ph-up', title: '이 폰에서 올린 사진', html: ICON.cloudOk }) : null,
         tab === 'trash' && !filt && it.left != null ? h('span', { class: 'ph-left', text: it.left + '일' }) : null,
         h('span', { class: 'ph-chk', 'aria-hidden': 'true' }));
       if (img) {
@@ -4737,7 +4810,7 @@
     const s = st || {};
     const q = { rep: 1, web: WEB_VERSION, native: BK_ON ? 1 : 0, en: s.enabled ? 1 : 0, auth: s.auth || '', done: s.done || 0, pending: s.pending || 0,
       since: Math.round(s.since || 0), up: s.uploading ? 1 : 0, err: String(s.error || '').slice(0, 120) };
-    const sig = [q.native, q.en, q.auth, q.err, q.up, q.pending ? 1 : 0].join('|');
+    const sig = [q.native, q.en, q.auth, q.err, q.pending ? 1 : 0].join('|');
     const now = Date.now();
     if (sig === bkRepSig && now - bkRepAt < 600000) return;
     bkRepSig = sig; bkRepAt = now;
@@ -4927,7 +5000,7 @@
         onclick: () => toast(it.up ? '이미 PC 에 올라간 ' + (it.kind === 'video' ? '영상' : '사진') + '이에요' : st && st.enabled ? '곧 올라가요 — 기다리는 중이에요' : '자동 백업이 꺼져 있어요') },
         img,
         it.kind === 'video' ? h('span', { class: 'ph-dur' }, svg('play'), it.dur ? phDur(it.dur) : null) : null,
-        it.up ? h('span', { class: 'ph-up', html: ICON.check }) : sending ? h('span', { class: 'ph-up wait' }, h('i', { class: 'spinner' })) : null);
+        it.up ? h('span', { class: 'ph-up', html: ICON.cloudOk }) : sending ? h('span', { class: 'ph-ring' }) : null);
       if (thumbs.has(it.lid)) img.src = thumbs.get(it.lid);
       else if (seen) seen.observe(img); else wantThumb(img);
       return t;
