@@ -11,6 +11,7 @@
 - `project.yml`: 2.4.2 (15). (14) 를 아직 안 올렸다면 건너뛰고 (15) 만 올리면 된다 — 2.4.1 의 변경(메뉴 한국어)이 그대로 들어 있다.
 - Windows 에서 쓰고 **컴파일은 못 해 봤다.** 오류가 나면 `PhotoBackup.swift` 의 새 세 함수부터(`AVPlayerItem` 을 continuation 으로 넘기는 곳의 `Sendable` 경고 · `performChanges` 클로저가 잡는 `victims`).
 - **이번에 확인할 것**: 업로드 성공 · 실기기(대표님): 사진첩 맨 위 올리는 줄에서 영상을 꾸욱 눌러 ① ▶ 로 재생 ② 「폰에서 삭제」→ iOS 확인 창 → 사진 앱 「최근 삭제된 항목」 ③ 확인 창에서 취소하면 그대로 다시 올라가는지 ④ ☁ 화면에서 빗금 구름 사진 → 「다시 올리기」.
+- **빌드 결과 (Mac, 2026-12-03 23:39 KST 업로드)** — 커밋 `c733130`, Xcode 26.3. `xcodegen generate` → archive: **오류 0 · Swift 경고 0**(고친 곳 없음 — AppIntents 메타데이터 안내 한 줄뿐). 업로드 성공(IN_BETA_TESTING · 그룹 「대표님」) · export `aps-environment = production` · archive Info.plist 의 `UIBackgroundModes = [processing]` · `BGTaskSchedulerPermittedIdentifiers = [com.que.hyodingsseu.photobackup]` · `CFBundleLocalizations = [ko, en]` · `CFBundleAllowMixedLocalizations` · `CFBundleDevelopmentRegion = ko` · `PrivacyInfo.xcprivacy` 그대로. 심사 제출·외부 배포·스토어 페이지 없음. 기능 테스트는 하지 않음(대표님 실기기).
 
 ## 2.4.1 (14) — 2026-11-30 · 길게 눌러 뜨는 「Copy」·사진 고르기 메뉴를 기기 언어(한국어)로
 
