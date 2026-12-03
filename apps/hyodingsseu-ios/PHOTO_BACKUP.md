@@ -20,6 +20,8 @@
 - `backupEnable({base, token})` → 사진첩 읽기 허락을 묻고, 허락되면 **기준 시각(`since`)** 을 찍는다 — **처음 켜면 2026-11-27 0시**(대표님 11-27 「오늘 0시부터, 내일 사진도 계속」 — 켠 시각이 아니다), 껐다 다시 켜면 그때 시각. 그 뒤에 만들어진(`creationDate > since`) 사진·영상을 올리고, 이후 찍는 것도 계속 올린다. 11-27 0시 전의 옛 사진은 올리지 않는다(11-21 「기존 사진은 무시」는 이 날짜로 바뀌었다).
 - `backupDisable()` · `backupRun()`(지금 올리기) · `backupList({before, limit})`(올릴 대상·올린 것 목록) · `backupThumb({lid, size})`(작은 그림, base64) · `backupCleanupPlan()`(지울 수 있는 장수) · `backupCleanup({scope: 'video'|'all'})`.
 - 사건 `'backup'` — 데이터는 `backupStatus()` 와 같다(올리는 중 · 장수 변화 · 오류).
+- **한 장씩 (2.4.2)** — `backupDelete({lids})` → `{deleted, cancelled}`(아직 안 올린 것도 폰에서 지움 · 백업 대상만 · iOS 확인 창) · `backupForget({lids})`(올린 기록에서 빼 다시 올리게) · `backupPlay({lid})`(폰의 영상 재생).
+  「올리지 않음」은 앱이 아니라 PC 가 기억한다: 화면이 `photos/up/check` 에 `skip` 을 보내면 PC 는 그 번호를 `check.done` 에 넣고, 올리던 중이면 다음 조각에 `{done: true, status: 'skipped'}` 로 답한다 — 앱은 「올렸다」로 적고 넘어간다. `verify` 는 그 번호를 `missing` 으로 답하므로 정리가 지우지 않는다.
 - `wifiOnly` 는 없다 — 늘 LTE·Wi-Fi 구분 없이 올린다(요금제 무제한).
 
 ## 올리는 방식

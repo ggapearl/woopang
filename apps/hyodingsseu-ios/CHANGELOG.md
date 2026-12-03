@@ -2,6 +2,16 @@
 
 빌드 요청마다 맨 위에 한 덩어리씩 적는다. 빌드 세션은 여기서 「이번에 확인할 것」을 본다.
 
+## 2.4.2 (15) — 2026-12-03 · 올리기 전 사진·영상을 한 장씩 — 폰에서 삭제 · 다시 올리기 · 영상 보기
+
+대표님 12-03: 「업로드가 필요없는 영상일 수도 있잖아? 확인해서 보고 꾸욱 눌러서 '업로드 하지않음' '삭제' … 가능하면 폰에서도 삭제」.
+「올리지 않음」은 PC 가 기억해서(화면 `2026-12-03c` · PC `photo_backup.py` 배포됨) 2.4.0 에서도 이미 된다. 이 빌드는 폰이 해야 하는 세 가지를 더한다.
+- `Shell/PhotoBackup.swift`: `delete(lids:)`(백업 대상만 `PHAssetChangeRequest.deleteAssets` — iOS 확인 창 · 취소면 `cancelled`) · `forget(lids:)`(올린 기록에서 빼고 다시 훑기) · `play(lid:)`(`requestPlayerItem` → `AVPlayerViewController`) · `import AVKit`.
+- `Shell/DeskNative.swift` · `Shell/ShellPages.swift`(bridgeJS): `backupDelete` · `backupForget` · `backupPlay` 세 이름. 화면은 이 이름이 있을 때만 「폰에서 삭제」·「다시 올리기」·영상 보기 단추를 보인다.
+- `project.yml`: 2.4.2 (15). (14) 를 아직 안 올렸다면 건너뛰고 (15) 만 올리면 된다 — 2.4.1 의 변경(메뉴 한국어)이 그대로 들어 있다.
+- Windows 에서 쓰고 **컴파일은 못 해 봤다.** 오류가 나면 `PhotoBackup.swift` 의 새 세 함수부터(`AVPlayerItem` 을 continuation 으로 넘기는 곳의 `Sendable` 경고 · `performChanges` 클로저가 잡는 `victims`).
+- **이번에 확인할 것**: 업로드 성공 · 실기기(대표님): 사진첩 맨 위 올리는 줄에서 영상을 꾸욱 눌러 ① ▶ 로 재생 ② 「폰에서 삭제」→ iOS 확인 창 → 사진 앱 「최근 삭제된 항목」 ③ 확인 창에서 취소하면 그대로 다시 올라가는지 ④ ☁ 화면에서 빗금 구름 사진 → 「다시 올리기」.
+
 ## 2.4.1 (14) — 2026-11-30 · 길게 눌러 뜨는 「Copy」·사진 고르기 메뉴를 기기 언어(한국어)로
 
 대표님 11-30: 「길게 눌러서 복사하거나 사진첨부하거나 할 때 copy 라고 발생하지 않고 디바이스 언어에 맞게 한국어로 발생하도록」.

@@ -1,3 +1,4 @@
+import AVKit
 import BackgroundTasks
 import Foundation
 import Photos
@@ -424,6 +425,80 @@ final class PhotoBackup: NSObject, PHPhotoLibraryChangeObserver {
         }
         publish(force: true)
         return result(nv, victims.count - nv, pending, skipped, false)
+    }
+
+    // MARK: 한 장씩 — 올리기 전에 폰에서 지우기 · 다시 올리기 · 영상 보기 (2.4.2, 2026-12-03 대표님 「꾸욱 눌러서 '업로드 하지않음' '삭제'」)
+    // 「올리지 않음」은 PC 가 기억한다(photos/up/check 가 그 번호를 「올렸다」로 답한다) — 앱은 따로 할 일이 없다.
+
+    /// 아직 안 올린 사진·영상을 폰 사진첩에서 지운다. 백업 대상(기준 시각 뒤에 생긴 것)만 — 그 전의 옛 사진은 건드리지 않는다.
+    /// iOS 가 확인 창을 띄우고, 지운 것은 「최근 삭제된 항목」에 30일 남는다. 화면이 먼저 PC 에 「올리지 않음」으로 적고 부른다.
+    func delete(lids: [String]) async throws -> [String: Any] {
+        guard Self.isAuthorized else { throw Fail.skip("설정 › 효딩쓰 › 사진 에서 사진 접근을 허락해 주세요") }
+        guard store.since > 0 else { return ["deleted": 0, "cancelled": false] }
+        let ids = Array(Set(lids).prefix(200))
+        let since = store.since
+        var found: [PHAsset] = []
+        PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil).enumerateObjects { a, _, _ in
+            if (a.creationDate ?? .distantPast).timeIntervalSince1970 > since { found.append(a) }
+        }
+        let victims = found
+        guard !victims.isEmpty else { return ["deleted": 0, "cancelled": false] }
+        do {
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest.deleteAssets(victims as NSArray)       // iOS 가 「삭제할까요」 확인 창을 띄운다
+            }
+        } catch {
+            let ns = error as NSError
+            if ns.domain == PHPhotosErrorDomain, ns.code == PHPhotosError.Code.userCancelled.rawValue {
+                return ["deleted": 0, "cancelled": true]
+            }
+            throw Fail.skip("폰 사진첩에서 지우지 못했어요")
+        }
+        refreshPending()
+        publish(force: true)
+        return ["deleted": victims.count, "cancelled": false]
+    }
+
+    /// 올린 기록에서 뺀다 — 「올리지 않음」을 되돌려 다시 올릴 때. PC 에 정말 올라가 있는 것이면 다음 훑기에서 다시 「올렸다」가 된다.
+    func forget(lids: [String]) -> [String: Any] {
+        for l in lids {
+            store.done.removeValue(forKey: l)
+            failed.remove(l)
+        }
+        save()
+        refreshPending()
+        publish(force: true)
+        run(manual: true)
+        return status()
+    }
+
+    /// 폰에 있는 영상을 바로 튼다 — 올라가기 전에는 PC 에 파일이 없어 화면(웹)이 틀 수 없다.
+    func play(lid: String) async throws -> [String: Any] {
+        guard Self.isAuthorized,
+              let asset = PHAsset.fetchAssets(withLocalIdentifiers: [lid], options: nil).firstObject,
+              asset.mediaType == .video else { throw Fail.skip("영상을 찾지 못했어요") }
+        let opts = PHVideoRequestOptions()
+        opts.isNetworkAccessAllowed = true                 // iCloud 에만 있는 것도
+        opts.deliveryMode = .automatic
+        let item: AVPlayerItem = try await withCheckedThrowingContinuation { (c: CheckedContinuation<AVPlayerItem, Error>) in
+            PHImageManager.default().requestPlayerItem(forVideo: asset, options: opts) { item, _ in
+                if let item { c.resume(returning: item) } else { c.resume(throwing: Fail.skip("영상을 열지 못했어요")) }
+            }
+        }
+        guard let top = Self.topController() else { throw Fail.skip("영상을 열지 못했어요") }
+        let player = AVPlayer(playerItem: item)
+        let pvc = AVPlayerViewController()
+        pvc.player = player
+        top.present(pvc, animated: true) { player.play() }
+        return [String: Any]()
+    }
+
+    /// 지금 맨 위에 떠 있는 화면 — 영상 창을 그 위에 띄운다
+    private static func topController() -> UIViewController? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+        var vc = (windows.first(where: { $0.isKeyWindow }) ?? windows.first)?.rootViewController
+        while let p = vc?.presentedViewController { vc = p }
+        return vc
     }
 
     static func message(_ error: Error) -> String {

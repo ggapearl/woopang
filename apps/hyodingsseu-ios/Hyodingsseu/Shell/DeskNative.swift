@@ -12,6 +12,7 @@ import WebKit
 ///   saveToPhotos({url, name}) — 사진·영상을 받아 사진첩에 바로 저장 (2.3, `savePhoto`). url 은 https://woopang.com/AI/doc/ 만
 ///   backupStatus() · backupEnable({base, token}) · backupDisable() · backupRun() · backupConfigure({base, token})
 ///   backupList({before, limit}) · backupThumb({lid, size}) · backupCleanupPlan() · backupCleanup({scope}) — 폰 사진 자동 백업·정리 (2.4, `PhotoBackup.swift`)
+///   backupDelete({lids}) → {deleted, cancelled} · backupForget({lids}) · backupPlay({lid}) — 올리기 전 한 장씩: 폰에서 지우기 · 다시 올리기 · 영상 보기 (2.4.2)
 ///   다 읽으면 'speechDone' 사건 · 알림을 누르면 'pushOpen' 사건 · 백업 상태가 바뀌면 'backup' 사건(데이터 = backupStatus()) (addListener)
 /// 폰 기능을 더하려면 여기와 bridgeJS 에 같은 이름으로 넣고(앱 빌드 필요), 안드로이드 DeskNativePlugin.java 에도 같은 것을.
 @MainActor
@@ -85,6 +86,20 @@ final class DeskNative: NSObject, WKScriptMessageHandlerWithReply, AVSpeechSynth
             }
         case "backupCleanupPlan":
             return (PhotoBackup.shared.cleanupPlan(), nil)
+        case "backupDelete":                   // 올리기 전 사진·영상을 폰에서 지운다 (2.4.2)
+            do {
+                return (try await PhotoBackup.shared.delete(lids: a["lids"] as? [String] ?? []), nil)
+            } catch {
+                return (nil, PhotoBackup.message(error))
+            }
+        case "backupForget":                   // 올린 기록에서 빼 다시 올리게 (2.4.2)
+            return (PhotoBackup.shared.forget(lids: a["lids"] as? [String] ?? []), nil)
+        case "backupPlay":                     // 폰에 있는 영상을 바로 튼다 (2.4.2)
+            do {
+                return (try await PhotoBackup.shared.play(lid: a["lid"] as? String ?? ""), nil)
+            } catch {
+                return (nil, PhotoBackup.message(error))
+            }
         case "backupCleanup":
             do {
                 return (try await PhotoBackup.shared.cleanup(scope: a["scope"] as? String ?? "video"), nil)

@@ -38,6 +38,9 @@ enum ShellPages {
           backupThumb: function (a) { return call('backupThumb', a); },
           backupCleanupPlan: function () { return call('backupCleanupPlan'); },
           backupCleanup: function (a) { return call('backupCleanup', a); },
+          backupDelete: function (a) { return call('backupDelete', a); },
+          backupForget: function (a) { return call('backupForget', a); },
+          backupPlay: function (a) { return call('backupPlay', a); },
           addListener: function (ev, cb) {
             (listeners[ev] = listeners[ev] || []).push(cb);
             return Promise.resolve({ remove: function () {
