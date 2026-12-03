@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-03b';
+  const WEB_VERSION = '2026-12-03c';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -1559,6 +1559,7 @@
     cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5a4.2 4.2 0 0 1-.7-8.34A5.6 5.6 0 0 1 17.4 9a4.8 4.8 0 0 1-.4 9.5z"/><path d="M12 16v-5M9.8 12.9L12 10.7l2.2 2.2"/></svg>',
     // 폰에서 올라온 사진 표시 (2026-12-03 대표님 「완료 표시가 촌스럽다」 — 초록 동그라미 대신 흰 구름 안에 작은 체크, ☁ 백업 단추와 같은 모양)
     cloudOk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="c" d="M7.5 19a4.7 4.7 0 0 1-.9-9.3A6.1 6.1 0 0 1 17.9 8.5 5.3 5.3 0 0 1 17 19z"/><path class="k" d="M9.3 13.6l2 2 3.6-3.9" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cloudOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="c" d="M7.5 19a4.7 4.7 0 0 1-.9-9.3A6.1 6.1 0 0 1 17.9 8.5 5.3 5.3 0 0 1 17 19z"/><path class="k" d="M9.7 11.9l4.6 4.6" fill="none" stroke-width="1.9" stroke-linecap="round"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S3.6 15.3 3.6 9.3A4.7 4.7 0 0 1 12 6.7a4.7 4.7 0 0 1 8.4 2.6c0 6-8.4 11.1-8.4 11.1z"/></svg>',
     docfile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4.5 4.5V20a.8.8 0 0 1-.8.8H7a.8.8 0 0 1-.8-.8V4.3A.8.8 0 0 1 7 3.5z"/><path d="M14 3.7V8h4.3M9 12.5h6M9 16h6"/></svg>',
     albumAdd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.5" width="13" height="13" rx="2.5"/><path d="M7.5 7.5V6a2 2 0 0 1 2-2H18a2.5 2.5 0 0 1 2.5 2.5V15a2 2 0 0 1-2 2h-1.5"/><path d="M10 11.5v6M7 14.5h6"/></svg>',
@@ -3268,7 +3269,8 @@
     const bkBar = h('div', { class: 'ph-bk', hidden: true });
     const BK_SHOW = 8;                                   // 두 줄(4칸 × 2)까지 — 더 있으면 마지막 칸에 「+N」
     const bkThumbs = new Map();
-    let bkSt = null, bkSub = null, bkDone = -1, bkFresh = 0, bkItems = null, bkBusy = false, bkAgain = false, bkListSig = '';
+    let bkSt = null, bkSub = null, bkDone = -1, bkFresh = 0, bkItems = null, bkBusy = false, bkAgain = false, bkListSig = '', bkSkipN = 0;
+    const bkChanged = () => { if (!alive) return; bkBar.dataset.sig = ''; if (bkSt && bkSt.enabled && bkSt.pending) bkLoad(); else drawBk(); };   // 올리지 않음·삭제 뒤 — 줄을 새로
     const bkSettings = () => { Native.openExternal({ url: 'app-settings:' }).catch(() => toast('폰 설정 › 효딩쓰 › 사진 에서 바꿔 주세요')); };
     async function bkTurnOn() {
       try {
@@ -3284,15 +3286,15 @@
       bkBusy = true;
       try {
         const out = [];
-        let before = 0, more = true;
+        let before = 0, more = true, skipN = 0;
         for (let page = 0; more && out.length <= BK_SHOW && page < 6; page++) {
           const r = await Native.backupList({ before, limit: 60 });
           const its = (r && r.items) || [];
-          its.forEach(it => { if (!it.up) out.push(it); });
+          its.forEach(it => { if (it.up) return; if (bkSkips.has(it.lid)) skipN++; else out.push(it); });   // 올리지 않기로 한 것은 줄에서 뺀다(앱은 제 차례가 와야 안다)
           more = !!(r && r.more) && its.length > 0;
           if (its.length) before = its[its.length - 1].ts;
         }
-        if (alive) { bkItems = out; drawBk(); }
+        if (alive) { bkItems = out; bkSkipN = skipN; drawBk(); }
       } catch (e) { /* 목록을 못 읽으면 글 한 줄만 보인다 */ }
       bkBusy = false;
       if (bkAgain && alive) { bkAgain = false; bkLoad(); }
@@ -3300,8 +3302,7 @@
     function bkTile(it, now, extra) {
       const img = h('img', { alt: '', draggable: 'false', decoding: 'async' });
       const t = h('button', { class: 'ph-tile bk-live' + (now ? ' now' : '') + (it.kind === 'video' ? ' vid' : ''), 'data-lid': it.lid,
-        'aria-label': (it.kind === 'video' ? '영상' : '사진') + (now ? ' · 올리는 중' : ' · 올리려고 기다리는 중'),
-        onclick: () => (extra ? openPhoneBackup() : toast(now ? '지금 PC 로 올리는 중이에요' : '곧 올라가요 — 올라가면 아래 사진첩에 나타나요')) },
+        'aria-label': (it.kind === 'video' ? '영상' : '사진') + (now ? ' · 올리는 중' : ' · 올리려고 기다리는 중') },
         img,
         it.kind === 'video' ? h('span', { class: 'ph-dur' }, it.dur ? phDur(it.dur) : null, svg('play')) : null,
         now ? h('span', { class: 'ph-ring' }) : null,
@@ -3309,10 +3310,15 @@
       img.addEventListener('load', () => img.classList.add('ld'));
       if (bkThumbs.has(it.lid)) img.src = bkThumbs.get(it.lid);
       else Native.backupThumb({ lid: it.lid, size: 240 }).then(r => { if (r && r.data) { bkThumbs.set(it.lid, r.data); if (img.isConnected) img.src = r.data; } }).catch(() => t.classList.add('bad'));
+      // 누르거나 꾸욱 누르면 크게 보고 「올리지 않음 · 폰에서 삭제」를 고른다(대표님 12-03 — 올릴 필요 없는 영상일 수도 있다)
+      if (extra) t.addEventListener('click', () => openPhoneBackup());
+      else bkHold(t, () => openBkItem(it, { now, onChange: bkChanged }));
       return t;
     }
+    /** 아직 올릴 것이 몇 장인가 — 올리지 않기로 한 것은 뺀다 */
+    const bkLeft = s => Math.max(0, (s.pending || 0) - bkSkipN);
     function drawBkLive(s) {
-      const u = s.uploading;
+      const u = s.uploading && !bkSkips.has(s.uploading.lid) ? s.uploading : null;
       let list = (bkItems || []).slice();
       if (u && u.lid) {                                  // 지금 올리는 것이 맨 앞
         const i = list.findIndex(it => it.lid === u.lid);
@@ -3320,10 +3326,11 @@
         list.unshift(cur);
       }
       const shown = list.slice(0, BK_SHOW);
-      const rest = Math.max(0, s.pending - shown.length);
+      const left = bkLeft(s);
+      const rest = Math.max(0, left - shown.length);
       const sig = 'live|' + shown.map(it => it.lid).join(',') + '|' + (u ? u.lid : '') + '|' + rest;
       const pct = u && u.total ? Math.min(100, Math.round(u.sent / u.total * 100)) : 0;
-      const count = s.pending.toLocaleString('ko-KR') + '장 남음';
+      const count = left.toLocaleString('ko-KR') + '장 남음';
       if (bkBar.dataset.sig === sig) {                   // 사진 줄은 그대로 — 남은 장수와 고리만 고친다(그림이 깜빡이지 않게)
         const c = bkBar.querySelector('.ph-bk-h small'), ring = bkBar.querySelector('.ph-ring');
         if (c) c.textContent = count;
@@ -3352,7 +3359,7 @@
       else if (!s.enabled) { text = '폰 사진 자동 백업이 꺼져 있어요. 새로 찍은 사진이 여기 올라오지 않아요.'; act = ['켜기', bkTurnOn]; }
       else if (s.auth === 'limited') { text = '일부 사진만 허용돼 있어 새 사진이 빠져요. 「모든 사진」으로 바꿔 주세요.'; act = ['설정 열기', bkSettings]; }
       else if (s.error) { text = s.error; act = ['자세히', openPhoneBackup]; }
-      else if (s.pending) { drawBkLive(s); return; }
+      else if (bkLeft(s)) { drawBkLive(s); return; }
       const sig = text + '|' + (act ? act[0] : '');
       if (bkBar.dataset.sig === sig) return;
       bkBar.dataset.sig = sig;
@@ -4767,6 +4774,7 @@
     else if (BK_ON && !EMBED) {
       Native.addListener('backup', bkSet).then(h2 => { bkSub = h2; if (!alive && h2) h2.remove(); }).catch(() => {});
       Native.backupStatus().then(bkAutoOn).then(s => { bkSet(s); bkReport(s); }).catch(() => {});
+      bkSkipsLoad().then(() => { if (bkSkips.size) bkChanged(); });
     }
   }
 
@@ -4823,6 +4831,95 @@
     if (!BK_ON) { bkReport(null); return; }
     Native.backupStatus().then(bkReport).catch(() => {});
     Native.addListener('backup', bkReport).catch(() => {});
+  }
+
+  // 올리지 않기로 한 폰 사진 (2026-12-03 대표님 「업로드가 필요없는 영상일 수도 있잖아 — 꾸욱 눌러서 '업로드 하지않음' '삭제'」).
+  // 번호는 PC 가 기억한다(photos/up/check 의 skip · unskip · all — photo_backup.py). 앱은 이 목록을 모른다: PC 가 그 사진을 「이미 올렸다」고 답해
+  // 올리던 중이면 다음 조각에서 멈추고, 기다리던 것은 제 차례에 건너뛴다. 그래서 옛 앱(2.4.0)에서도 「올리지 않음」은 된다.
+  // 앱 2.4.2 부터: backupDelete({lids}) → {deleted, cancelled} 폰 사진첩에서 지움(iOS 확인 창 · 「최근 삭제된 항목」 30일)
+  //               backupForget({lids}) 올린 기록에서 빼 다시 올리게 · backupPlay({lid}) 폰에 있는 영상을 바로 재생
+  const bkSkips = new Set();
+  let bkSkipsAt = 0;
+  async function bkSkipsLoad() {
+    if (!BK_ON || !api.token || Date.now() - bkSkipsAt < 30000) return;
+    try {
+      const r = await api.post('photos/up/check', { ids: [], all: 1 });
+      bkSkips.clear();
+      ((r && r.skips) || []).forEach(l => bkSkips.add(l));
+      bkSkipsAt = Date.now();
+    } catch (e) { /* 못 읽으면 다음에 */ }
+  }
+
+  /** 누르기·꾸욱 누르기(0.45초) 둘 다 fn — 꾸욱 누른 뒤 손을 뗄 때 오는 click 은 한 번 삼킨다 */
+  function bkHold(el, fn) {
+    let timer = 0, fired = 0, x = 0, y = 0;
+    const cancel = () => { clearTimeout(timer); timer = 0; };
+    el.addEventListener('touchstart', ev => {
+      const t = ev.touches[0];
+      x = t.clientX; y = t.clientY;
+      cancel();
+      timer = setTimeout(() => { timer = 0; fired = Date.now(); haptic('tap'); fn(); }, 450);
+    }, { passive: true });
+    el.addEventListener('touchmove', ev => { const t = ev.touches[0]; if (Math.hypot(t.clientX - x, t.clientY - y) > 10) cancel(); }, { passive: true });
+    el.addEventListener('touchend', cancel, { passive: true });
+    el.addEventListener('touchcancel', cancel, { passive: true });
+    el.addEventListener('click', ev => { if (Date.now() - fired < 1500) { ev.preventDefault(); return; } fn(); });
+    el.addEventListener('contextmenu', ev => ev.preventDefault());
+  }
+
+  /** 아직 안 올라간(또는 올리지 않기로 한) 폰 사진·영상 한 장 — 크게 보고 고른다. o = {now: 지금 올리는 중, onChange()} */
+  function openBkItem(it, o) {
+    o = o || {};
+    const vid = it.kind === 'video', word = vid ? '영상' : '사진', skipped = bkSkips.has(it.lid);
+    const canDel = typeof Native.backupDelete === 'function', canForget = typeof Native.backupForget === 'function', canPlay = vid && typeof Native.backupPlay === 'function';
+    const openedAt = Date.now();
+    let busy = false;
+    const img = h('img', { alt: '', draggable: 'false' });
+    const play = () => { Native.backupPlay({ lid: it.lid }).catch(e => toast((e && e.message) || '영상을 열지 못했어요')); };
+    const pv = h('div', { class: 'bki-pv' }, img,
+      canPlay ? h('button', { class: 'bki-play', 'aria-label': '영상 보기', onclick: play }, svg('play')) : null,
+      vid && it.dur ? h('span', { class: 'ph-dur' }, phDur(it.dur)) : null);
+    Native.backupThumb({ lid: it.lid, size: 600 }).then(r => { if (r && r.data) img.src = r.data; }).catch(() => {});
+    const stateText = skipped ? '올리지 않기로 한 ' + word + '이에요' : o.now ? '지금 PC 로 올리는 중이에요' : '올리려고 기다리는 중이에요';
+    const btns = [];
+    const sheet = h('div', { class: 'sheet bki-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': word + ' 올리기' }, pv,
+      h('p', { class: 'note-of', text: [it.ts ? bkSinceText(it.ts) : '', it.name || ''].filter(Boolean).join(' · ') || word }),
+      h('p', { text: stateText }));
+    const scrim = h('div', { class: 'sheet-scrim over', onclick: ev => { if (ev.target === scrim && !busy && Date.now() - openedAt > 700) close(); } }, sheet);
+    const close = layer(() => gone(scrim));
+    const lock = on => { busy = on; btns.forEach(b => { b.disabled = on; }); };
+    const done = text => { close(); if (text) toast(text); if (o.onChange) o.onChange(); };
+    const fail = e => { lock(false); toast((e && e.message) || '처리하지 못했어요'); };
+
+    /** PC 에 「올리지 않음」으로 적는다. 그새 다 올라갔으면 false */
+    async function skip() {
+      const r = await api.post('photos/up/check', { ids: [], skip: [{ lid: it.lid, name: it.name || '', kind: it.kind }] });
+      if (r && (r.already || []).includes(it.lid)) { done('방금 다 올라갔어요 — 아래 사진첩에서 볼 수 있어요'); return false; }
+      bkSkips.add(it.lid);
+      return true;
+    }
+    async function unskip() {
+      await api.post('photos/up/check', { ids: [], unskip: [it.lid] });
+      bkSkips.delete(it.lid);
+      if (canForget) await Native.backupForget({ lids: [it.lid] });
+    }
+    const add = (cls, text, fn) => { const b = h('button', { class: 'btn wide ' + cls, text, onclick: () => { if (busy) return; lock(true); fn().catch(fail); } }); btns.push(b); sheet.append(b); };
+
+    if (!skipped) add('bki-skip', '올리지 않음', async () => { if (await skip()) done('이 ' + word + '은 올리지 않아요'); });
+    else if (canForget) add('bki-again', '다시 올리기', async () => { await unskip(); done('다시 올릴게요'); });
+    if (canDel) add('danger bki-del', '폰에서 삭제', async () => {
+      if (!skipped && !(await skip())) return;                       // 지우는 사이에 올라가 버리지 않게 먼저 멈춘다
+      const r = await Native.backupDelete({ lids: [it.lid] });
+      if (r && r.deleted) { done('폰에서 지웠어요 — 아이폰 「최근 삭제된 항목」에 30일 남아요'); return; }
+      if (!skipped) await unskip();                                  // iOS 확인 창에서 취소 — 처음대로 되돌린다
+      lock(false);
+      toast(r && r.cancelled ? '지우지 않았어요' : '폰에서 찾지 못했어요');
+    });
+    if (!canDel || (skipped && !canForget)) sheet.append(h('p', { class: 'note-hint', text: (vid ? '영상 재생 · ' : '') + '폰에서 삭제 · 다시 올리기는 효딩쓰 앱을 업데이트하면 생겨요 (2.4.2)' }));
+    const shut = h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => { if (!busy) close(); } });
+    btns.push(shut);
+    sheet.append(shut);
+    $('#app').append(scrim);
   }
 
   /** 한 번도 켠 적이 없으면 사진첩을 처음 열 때 켠다 (2026-12-03 대표님 「여전히 최근 찍은 사진이 업로드되지 않는데」 — 스위치가 ☁ 안에 숨어 있었다).
@@ -4995,12 +5092,14 @@
     function tile(it) {
       const sending = !!(st && st.uploading && st.uploading.lid === it.lid);
       const img = h('img', { alt: '', draggable: 'false', decoding: 'async', 'data-lid': it.lid });
-      const t = h('button', { class: 'ph-tile bk-tile' + (it.kind === 'video' ? ' vid' : '') + (sending ? ' sending' : ''),
-        'aria-label': (it.kind === 'video' ? '영상' : '사진') + (it.up ? ' · 올림' : ' · 아직 안 올림'),
-        onclick: () => toast(it.up ? '이미 PC 에 올라간 ' + (it.kind === 'video' ? '영상' : '사진') + '이에요' : st && st.enabled ? '곧 올라가요 — 기다리는 중이에요' : '자동 백업이 꺼져 있어요') },
+      const skipped = bkSkips.has(it.lid);                 // 올리지 않기로 한 것 — 앱은 「올렸다」로 알고 있어도 구름에 빗금
+      const t = h('button', { class: 'ph-tile bk-tile' + (it.kind === 'video' ? ' vid' : '') + (sending && !skipped ? ' sending' : '') + (skipped ? ' skipped' : ''), 'data-lid': it.lid,
+        'aria-label': (it.kind === 'video' ? '영상' : '사진') + (skipped ? ' · 올리지 않음' : it.up ? ' · 올림' : ' · 아직 안 올림') },
         img,
         it.kind === 'video' ? h('span', { class: 'ph-dur' }, svg('play'), it.dur ? phDur(it.dur) : null) : null,
-        it.up ? h('span', { class: 'ph-up', html: ICON.cloudOk }) : sending ? h('span', { class: 'ph-ring' }) : null);
+        skipped ? h('span', { class: 'ph-up skip', html: ICON.cloudOff }) : it.up ? h('span', { class: 'ph-up', html: ICON.cloudOk }) : sending ? h('span', { class: 'ph-ring' }) : null);
+      if (skipped || !it.up) bkHold(t, () => openBkItem(it, { now: sending, onChange: () => { if (alive) load(true); } }));
+      else t.addEventListener('click', () => toast('이미 PC 에 올라간 ' + (it.kind === 'video' ? '영상' : '사진') + '이에요'));
       if (thumbs.has(it.lid)) img.src = thumbs.get(it.lid);
       else if (seen) seen.observe(img); else wantThumb(img);
       return t;
@@ -5058,6 +5157,7 @@
     pushPage('폰 사진 백업', content, () => { alive = false; clearTimeout(refresh); if (sub) sub.remove(); }, { close: true });
     drawCard();
     Native.backupStatus().then(s => { setState(s, true); load(); }).catch(() => { st = { enabled: false }; drawCard(); load(); });
+    bkSkipsLoad().then(() => { if (alive && bkSkips.size && items.length) draw(); });
   }
 
   // ── 승인함 (ApprView — 2026-10-12, PC 창 승인함과 같은 틀. 제안을 펼쳐 읽고 그 자리에서 결정) ──

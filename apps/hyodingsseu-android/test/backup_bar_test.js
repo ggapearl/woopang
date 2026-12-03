@@ -16,7 +16,7 @@ const check = (label, ok, extra) => { total++; if (ok) pass++; console.log((ok ?
 
 // ── 가짜 PC ─────────────────────────────
 const WEB_VERSION = (fs.readFileSync(path.join(WEB, 'app.js'), 'utf8').match(/WEB_VERSION\s*=\s*'([^']+)'/) || [])[1];
-const desk = { boot: 'b0', log: [], webver: WEB_VERSION, reports: [], lists: 0, photos: [] };           // webver: 서버가 알려 주는 화면 버전(배포가 web_version.txt 에 적는 것)
+const desk = { boot: 'b0', log: [], webver: WEB_VERSION, reports: [], lists: 0, photos: [], skips: [], already: [], checks: [] };           // webver: 서버가 알려 주는 화면 버전(배포가 web_version.txt 에 적는 것)
 const reset = events => { desk.boot = 'b' + Date.now(); desk.log = events.map((e, i) => ({ seq: i + 1, evt: e })); };
 const emit = events => events.forEach(e => desk.log.push({ seq: desk.log.length + 1, evt: e }));
 const json = (res, obj, code) => { res.writeHead(code || 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
@@ -31,8 +31,9 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/__ctl/reset') reset(d.events || []);
     if (u.pathname === '/__ctl/emit') emit(d.events || []);
     if (u.pathname === '/__ctl/webver') desk.webver = d.v;
-    if (u.pathname === '/__ctl/peek') return json(res, { reports: desk.reports, lists: desk.lists });
-    if (u.pathname === '/__ctl/clear') { desk.reports = []; desk.lists = 0; desk.photos = []; }
+    if (u.pathname === '/__ctl/peek') return json(res, { reports: desk.reports, lists: desk.lists, checks: desk.checks, skips: desk.skips });
+    if (u.pathname === '/__ctl/clear') { desk.reports = []; desk.lists = 0; desk.photos = []; desk.skips = []; desk.already = []; desk.checks = []; }
+    if (u.pathname === '/__ctl/skips') { desk.skips = d.skips || []; desk.already = d.already || []; }
     if (u.pathname === '/__ctl/photos') desk.photos = d.items || [];
     return json(res, { ok: true, seq: desk.log.length });
   }
@@ -51,6 +52,17 @@ const server = http.createServer(async (req, res) => {
     }
     if (sub === 'history') return json(res, { items: [], more: false });
     if (sub === 'photos/up/state') { if (u.searchParams.get('rep')) desk.reports.push(Object.fromEntries(u.searchParams)); return json(res, { count: 0, last: 0, bytes: 0 }); }
+    if (sub === 'photos/up/check') {                              // 올리지 않음(skip · unskip · all) — photo_backup.check 와 같은 답
+      let body = '';
+      for await (const c of req) body += c;
+      const d = body ? JSON.parse(body) : {};
+      desk.checks.push(d);
+      const out = { done: [] };
+      if (d.skip) { out.skipped = []; out.already = []; d.skip.forEach(r => { const lid = r.lid || r; if (desk.already.includes(lid)) out.already.push(lid); else { out.skipped.push(lid); if (!desk.skips.includes(lid)) desk.skips.push(lid); } }); }
+      if (d.unskip) { desk.skips = desk.skips.filter(l => !d.unskip.includes(l)); out.unskipped = d.unskip; }
+      if (d.all) out.skips = desk.skips.slice();
+      return json(res, out);
+    }
     if (sub === 'photos/timeline') return json(res, { months: desk.photos.length ? [{ m: '2026-12', n: desk.photos.length }] : [], total: desk.photos.length });
     if (sub === 'photos') { desk.lists++; return json(res, { items: u.searchParams.get('page') > 1 ? [] : desk.photos, more: false, total: desk.photos.length, stats: { photos: desk.photos.length, videos: 0 } }); }
     if (sub === 'office/workers') return json(res, { workers: [] });
@@ -89,6 +101,10 @@ const MOCK = `(() => {
     backupList: async a => { calls.push(['list', a.before]); const all = list.filter(i => !a.before || i.ts < a.before); return { items: all.slice(0, a.limit), more: all.length > a.limit }; },
     backupThumb: async a => ({ data: pic(a.lid) }),
     backupCleanupPlan: async () => ({ video: { n: 0, bytes: 0 }, image: { n: 0, bytes: 0 } }), backupCleanup: async () => ({ video: 0, image: 0, pending: 0, skipped: 0, cancelled: false }) });
+  if (scn.backup && scn.v242) Object.assign(N, {                 // 앱 2.4.2 — 폰에서 삭제 · 다시 올리기 · 영상 재생
+    backupDelete: async a => { calls.push(['delete', a.lids.join(',')]); const r = scn.del || { deleted: a.lids.length, cancelled: false }; if (r.deleted) { list = list.filter(i => !a.lids.includes(i.lid)); st = Object.assign({}, st, { pending: Math.max(0, st.pending - r.deleted) }); (L.backup || []).slice().forEach(f => f(st)); } return r; },
+    backupForget: async a => { calls.push(['forget', a.lids.join(',')]); return st; },
+    backupPlay: async a => { calls.push(['play', a.lid]); return {}; } });
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { DeskNative: N } };
 })();`;
 
@@ -260,6 +276,103 @@ async function main() {
       await openPhotos();
       b = await bar(); p = await peek();
       check(tag + '브라우저: 알림 줄 없음 · PC 에 알리지 않음', b && b.hidden && p.reports.length === 0, { b, r: p.reports });
+    }
+
+    // ── 10. 올리는 중인 사진·영상을 눌러(꾸욱 눌러) 「올리지 않음 · 폰에서 삭제」 (2026-12-03c) ──
+    {
+      await view(422, 900, false);
+      const T = 1796280000;
+      const mk = () => [{ lid: 'v1', kind: 'video', ts: T, dur: 95, name: 'IMG_0101.MOV', up: false }, { lid: 'p2', kind: 'image', ts: T - 60, dur: 0, name: 'IMG_0100.HEIC', up: false },
+        { lid: 'p3', kind: 'image', ts: T - 120, dur: 0, name: 'IMG_0099.HEIC', up: false }, { lid: 'u4', kind: 'image', ts: T - 180, dur: 0, name: 'IMG_0098.HEIC', up: true }];
+      const live = () => on({ done: 5, pending: 3, uploading: { lid: 'v1', name: 'IMG_0101.MOV', sent: 30, total: 100 } });
+      const sheet = () => ev(`(() => { const s = document.querySelector('.bki-sheet'); if (!s || s.closest('.out')) return { open: false, toast: (document.querySelector('.toast') || {}).textContent || '', calls: window.__ncalls || [] };
+        const r = s.getBoundingClientRect(), pv = s.querySelector('.bki-pv img');
+        return { open: true, btns: [...s.querySelectorAll('button.btn')].map(b => b.textContent), hint: (s.querySelector('.note-hint') || {}).textContent || '', texts: [...s.querySelectorAll('p')].map(p => p.textContent),
+          play: !!s.querySelector('.bki-play'), dur: (s.querySelector('.ph-dur') || {}).textContent || '', pic: !!(pv && pv.complete && pv.naturalWidth > 0), w: Math.round(r.width), bottom: Math.round(r.bottom), vh: innerHeight,
+          sw: document.documentElement.scrollWidth, vw: innerWidth, toast: (document.querySelector('.toast') || {}).textContent || '', calls: window.__ncalls || [] }; })()`);
+      const tapTile = async lid => { await ev("document.querySelector('.ph-bk .ph-tile[data-lid=\"" + lid + "\"]').click(); 0"); await sleep(450); };
+      const tapBtn = async text => { await ev("[...document.querySelectorAll('.bki-sheet button')].find(b => b.textContent === " + JSON.stringify(text) + ").click(); 0"); await sleep(700); };
+
+      // 10-1. 옛 앱(2.4.0) — 「올리지 않음」만
+      await openApp({ backup: true, st: live(), list: mk() });
+      await openPhotos();
+      let b = await bar();
+      check('꾸욱: 처음엔 3장 남음 · 영상이 맨 앞', b.live && b.count === '3장 남음' && b.lids.join() === 'v1,p2,p3', b);
+      await tapTile('v1');
+      let sh = await sheet();
+      check('꾸욱: 올리는 영상을 누르면 창이 뜬다(크게 보기 · 길이 · 이름 · 「지금 올리는 중」)', sh.open && sh.pic && sh.dur === '1:35' && sh.texts.some(t => t.includes('IMG_0101.MOV')) && sh.texts.some(t => t.includes('지금 PC 로 올리는 중')), sh);
+      check('꾸욱(옛 앱): 「올리지 않음 · 닫기」만 — 삭제·재생은 앱 업데이트 안내', sh.btns.join() === '올리지 않음,닫기' && !sh.play && sh.hint.includes('2.4.2'), sh);
+      check('꾸욱: 창이 화면 안에 · 가로 넘침 없음', sh.sw <= sh.vw && sh.w <= sh.vw && sh.bottom <= sh.vh, sh);
+      await shot('hold_old');
+      await tapBtn('올리지 않음');
+      sh = await sheet(); b = await bar(); let pk = await peek();
+      check('올리지 않음: PC 에 그 영상 번호를 적는다', pk.checks.some(c => c.skip && c.skip[0].lid === 'v1' && c.skip[0].kind === 'video' && c.skip[0].name === 'IMG_0101.MOV') && pk.skips.join() === 'v1', pk.checks);
+      check('올리지 않음: 창이 닫히고 알림', !sh.open && sh.toast.includes('이 영상은 올리지 않아요'), sh);
+      check('올리지 않음: 줄에서 바로 빠지고 2장 남음(앱은 아직 3장이라 해도)', b.live && b.count === '2장 남음' && b.lids.join() === 'p2,p3' && b.now.length === 0, b);
+      await emitBk(live());
+      b = await bar();
+      check('올리지 않음: 앱이 같은 상태를 다시 알려도 돌아오지 않는다', b.count === '2장 남음' && !b.lids.includes('v1'), b);
+      await shot('hold_after_skip');
+
+      // 10-2. 남은 것이 모두 올리지 않기로 한 것이면 줄이 없다
+      await openApp({ backup: true, st: on({ done: 5, pending: 3 }), list: mk() });
+      await ctl('skips', { skips: ['v1', 'p2', 'p3'] });
+      await openPhotos();
+      b = await bar();
+      check('모두 올리지 않음: 올리는 줄이 안 보인다', b && b.hidden, b);
+
+      // 10-3. 그새 다 올라간 사진
+      await openApp({ backup: true, st: live(), list: mk() });
+      await ctl('skips', { already: ['p2'] });
+      await openPhotos();
+      await tapTile('p2');
+      sh = await sheet();
+      check('기다리는 사진: 「올리려고 기다리는 중」', sh.open && sh.texts.some(t => t.includes('기다리는 중')) && !sh.dur, sh);
+      await tapBtn('올리지 않음');
+      sh = await sheet(); pk = await peek();
+      check('이미 올라간 사진: 올리지 않음으로 적지 않고 알린다', !sh.open && sh.toast.includes('방금 다 올라갔어요') && pk.skips.length === 0, { sh, s: pk.skips });
+
+      // 10-4. 새 앱(2.4.2) — 폰에서 삭제 · 영상 보기
+      await openApp({ backup: true, v242: true, st: live(), list: mk() });
+      await openPhotos();
+      await tapTile('v1');
+      sh = await sheet();
+      check('새 앱: 「올리지 않음 · 폰에서 삭제 · 닫기」 + 영상 보기 단추 · 업데이트 안내 없음', sh.open && sh.btns.join() === '올리지 않음,폰에서 삭제,닫기' && sh.play && !sh.hint, sh);
+      await shot('hold_new');
+      await ev("document.querySelector('.bki-play').click(); 0"); await sleep(200);
+      sh = await sheet();
+      check('새 앱: 영상 보기 → 앱이 그 영상을 튼다', sh.calls.some(c => c[0] === 'play' && c[1] === 'v1'), sh.calls);
+      await tapBtn('폰에서 삭제');
+      sh = await sheet(); b = await bar(); pk = await peek();
+      const iSkip = pk.checks.findIndex(c => c.skip && c.skip[0].lid === 'v1');
+      check('폰에서 삭제: 먼저 올리기를 멈추고(PC) 그다음 폰에서 지운다', iSkip >= 0 && sh.calls.some(c => c[0] === 'delete' && c[1] === 'v1') && !pk.checks.some(c => c.unskip), { c: pk.checks, n: sh.calls });
+      check('폰에서 삭제: 창이 닫히고 「최근 삭제된 항목」 안내 · 줄에서 빠진다', !sh.open && sh.toast.includes('폰에서 지웠어요') && sh.toast.includes('최근 삭제된 항목') && !b.lids.includes('v1') && b.count === '2장 남음', { sh, b });
+
+      // 10-5. iOS 확인 창에서 취소 — 처음대로
+      await openApp({ backup: true, v242: true, del: { deleted: 0, cancelled: true }, st: live(), list: mk() });
+      await openPhotos();
+      await tapTile('p3');
+      await tapBtn('폰에서 삭제');
+      sh = await sheet(); pk = await peek(); b = await bar();
+      check('삭제 취소: 올리지 않음도 되돌린다(PC unskip + 앱 forget) · 창은 그대로', sh.open && sh.toast.includes('지우지 않았어요') && pk.skips.length === 0 && pk.checks.some(c => c.unskip && c.unskip[0] === 'p3') && sh.calls.some(c => c[0] === 'forget' && c[1] === 'p3'), { sh, c: pk.checks });
+      await tapBtn('닫기');
+      b = await bar();
+      check('삭제 취소: 줄은 그대로 3장', b.count === '3장 남음' && b.lids.includes('p3'), b);
+
+      // 10-6. 폰 백업 화면 — 올리지 않은 것엔 구름에 빗금, 눌러서 다시 올리기
+      const list6 = mk(); list6[1].up = true;                       // 앱은 p2 를 「올렸다」로 안다(PC 가 그렇게 답했으니) — 실제로는 올리지 않기로 한 것
+      await openApp({ backup: true, v242: true, st: on({ done: 6, pending: 2 }), list: list6 });
+      await ctl('skips', { skips: ['p2'] });
+      await openPhotos();
+      await ev("document.querySelector('.ph-cloud').click(); 0"); await sleep(900);
+      const pg = await ev(`(() => { const t = [...document.querySelectorAll('.bk-content .bk-tile')]; return { n: t.length, skip: t.filter(x => x.querySelector('.ph-up.skip')).map(x => x.dataset.lid), ok: t.filter(x => x.querySelector('.ph-up:not(.skip)')).map(x => x.dataset.lid) }; })()`);
+      check('백업 화면: 올리지 않은 사진엔 빗금 구름, 올라간 사진엔 체크 구름', pg.n === 4 && pg.skip.join() === 'p2' && pg.ok.join() === 'u4', pg);
+      await ev("document.querySelector('.bk-content .bk-tile[data-lid=\"p2\"]').click(); 0"); await sleep(450);
+      sh = await sheet();
+      check('백업 화면: 올리지 않은 사진을 누르면 「다시 올리기 · 폰에서 삭제」', sh.open && sh.btns.join() === '다시 올리기,폰에서 삭제,닫기' && sh.texts.some(t => t.includes('올리지 않기로 한 사진')), sh);
+      await tapBtn('다시 올리기');
+      sh = await sheet(); pk = await peek();
+      check('다시 올리기: PC 기록을 지우고 앱이 다시 올리게 한다', !sh.open && pk.skips.length === 0 && sh.calls.some(c => c[0] === 'forget' && c[1] === 'p2') && sh.toast.includes('다시 올릴게요'), { sh, s: pk.skips });
     }
     check('잡히지 않은 자바스크립트 오류 없음', errors.length === 0, errors);
   } catch (e) { total++; console.log('ERROR ' + (e && e.stack || e)); }
