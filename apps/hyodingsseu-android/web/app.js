@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-04a';
+  const WEB_VERSION = '2026-12-05b';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -2297,7 +2297,7 @@
       h('div', { class: 'sheet msg-menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': '메시지 메뉴' },
         peek ? h('p', { class: 'peek', text: peek.length > 90 ? peek.slice(0, 90) + '…' : peek }) : null,
         row('reply', '답장하기', () => startReply(it)),
-        row('copy', '복사', () => copyMsg(it)),
+        row('copy', '복사하기', () => copyMsg(it)),
         row('trash', '이 메시지 삭제', () => deleteMsg(it)),
         h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => close() })));
     const close = layer(() => { gone(scrim); el.classList.remove('pressed'); });
