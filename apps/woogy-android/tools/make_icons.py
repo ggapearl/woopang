@@ -10,6 +10,7 @@
 import os
 import pathlib
 
+from fontTools.ttLib import TTFont
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -18,6 +19,23 @@ RES = ROOT / "android" / "app" / "src" / "main" / "res"
 STORE = ROOT / "store"
 SRC = ROOT.parent / "woogy-ios" / "design" / "logo_gloss_original.png"
 KEEP = 0.93          # 둥근 사각형 폭 중 남기는 비율(원본 테두리 제거) — iOS make_icon.py 와 같다
+# 스토어 그림의 설명 글자 = 둥근 글꼴 동글(Dongle Bold, SIL OFL — OFL_dongle.txt). 아래 세 줄에 쓰는 글자만 담았다
+FONT = HERE / "Dongle-Store.ttf"
+
+
+def line(text, color, width=None, height=None):
+    """동글 한 줄을 투명 그림으로 — 잉크가 있는 만큼만 잘라 폭(또는 높이)에 맞춘다."""
+    cmap = TTFont(FONT).getBestCmap()
+    missing = "".join(sorted({c for c in text if ord(c) not in cmap}))
+    if missing:
+        raise SystemExit("Dongle-Store.ttf 에 없는 글자: %s — 원본 Dongle Bold 에서 글꼴을 다시 줄일 것" % missing)
+    font = ImageFont.truetype(str(FONT), 400)
+    left, top, right, bottom = font.getbbox(text)
+    im = Image.new("RGBA", (right - left + 40, bottom - top + 40), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((20 - left, 20 - top), text, font=font, fill=color)
+    im = im.crop(im.getchannel("A").getbbox())
+    k = width / im.width if width else height / im.height
+    return im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
 
 
 def base_icon():
@@ -89,7 +107,7 @@ def main():
     STORE.mkdir(exist_ok=True)
     icon.resize((512, 512), Image.LANCZOS).convert("RGB").save(STORE / "icon_512.png", optimize=True)
 
-    # Play 대표 그래픽 1024×500 — 노랑 바탕 + 광택 아이콘 + 문구
+    # Play 대표 그래픽 1024×500 — 노랑 바탕 + 광택 아이콘(로고는 기존 파비콘 그대로) + 둥근 글꼴 설명 (2026-12-05 대표님)
     W, H = 1024, 500
     bg = Image.new("RGB", (W, H), "#FFE98A")
     px = bg.load()
@@ -103,12 +121,13 @@ def main():
     sh.paste((60, 90, 40, 90), (86 + 6, 100 + 12, 86 + 306, 100 + 312), rounded(Image.new("RGB", (300, 300)), 0.22).split()[3])
     f.alpha_composite(sh.filter(ImageFilter.GaussianBlur(14)))
     f.alpha_composite(ic, (80, 100))
-    d = ImageDraw.Draw(f)
-    bold = r"C:\Windows\Fonts\malgunbd.ttf"
-    reg = r"C:\Windows\Fonts\malgun.ttf"
-    d.text((440, 138), "우리동네 기부천사", font=ImageFont.truetype(bold, 62), fill="#1B5E39")
-    d.text((440, 232), "우기", font=ImageFont.truetype(bold, 120), fill="#2A6B42")
-    d.text((444, 396), "이웃의 필요를 동네 가게에서 대신 결제해요", font=ImageFont.truetype(reg, 26), fill="#3F5247")
+    rows = [line("우리동네 기부천사", "#1B5E39", width=508), line("우기", "#2A6B42", height=138),
+            line("이웃의 필요를 동네 가게에서 대신 결제해요", "#3F5247", width=508)]
+    gaps = [28, 36]
+    top = 250 - (sum(r.height for r in rows) + sum(gaps)) // 2        # 아이콘 가운데 높이에 글 묶음 가운데를
+    for r, gap in zip(rows, gaps + [0]):
+        f.alpha_composite(r, (444, top))
+        top += r.height + gap
     f.convert("RGB").save(STORE / "feature_1024x500.png", optimize=True)
     print("done")
 

@@ -48,7 +48,7 @@ import java.util.concurrent.TimeUnit;
     permissions = {
         @Permission(alias = "notifications", strings = { "android.permission.POST_NOTIFICATIONS" }),
         @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }),
-        @Permission(alias = "location", strings = { Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION })
+        @Permission(alias = "location", strings = { Manifest.permission.ACCESS_COARSE_LOCATION })
     }
 )
 public class WoogyNativePlugin extends Plugin {
@@ -274,17 +274,15 @@ public class WoogyNativePlugin extends Plugin {
     }
 
     private boolean locationGranted() {
-        Context c = getContext();
-        return ActivityCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-            || ActivityCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        return ActivityCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
     @SuppressWarnings("MissingPermission")
     private void findLocation(PluginCall call) {
-        boolean fine = ActivityCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         FusedLocationProviderClient client = LocationServices.getFusedLocationProviderClient(getContext());
         CurrentLocationRequest req = new CurrentLocationRequest.Builder()
-            .setPriority(fine ? Priority.PRIORITY_HIGH_ACCURACY : Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+            // 허락은 대략적 위치뿐이라 답은 늘 흐려서 온다. 우선순위를 낮추면 와이파이 · 기지국 위치가 꺼진 폰에서 못 찾아, GPS 도 쓰게 둔다.
+            .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
             .setDurationMillis(15000)
             .setMaxUpdateAgeMillis(60000)
             .build();

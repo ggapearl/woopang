@@ -88,9 +88,9 @@
     </queries>
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- 동네 인증 · 근처 사연 — 대략 100m 단위로만 저장한다. 안드로이드 12+ 는 사용자가 대략적 위치를 고를 수 있다. -->
+    <!-- 동네 인증 · 근처 사연 — 대략적 위치만 쓴다(보는 범위 10km 이상 · Play 「위치 최소 범위」 정책, 2026-12-05).
+         동네 이름은 화면에서 둘레의 동 중에 고른다. 정밀 위치(ACCESS_FINE_LOCATION)는 넣지 않는다. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- 사연 · 영수증 · 전달 인증 · 프로필 사진 찍기, 가게의 받는 분 QR 읽기 -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- 안드로이드 13+ 알림 허락 -->
