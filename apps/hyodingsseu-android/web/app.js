@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-03c';
+  const WEB_VERSION = '2026-12-04a';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -5214,7 +5214,11 @@
         if (v) body.append(h('h4', { text: t }), h('p', null, linkified(String(v))));      // 제안 글 속 주소도 눌러 열린다 — 문서 전체 누름 처리기가 openLink 로 연다
       });
       if ((it.images || []).length) {
-        body.append(h('div', { class: 'pimgs' }, it.images.map((im, i) => h('button', { class: 'pimg', 'aria-label': im.name, onclick: () => openViewer(it.images, i, it.title) }, h('img', { src: im.url, alt: im.name, loading: 'lazy' })))));
+        body.append(h('div', { class: 'pimgs' }, it.images.map((im, i) => {
+          const pic = !isPdf(im) && fileKind(im.name, im.url, im.kind) === 'image';
+          return h('button', { class: 'pimg' + (pic ? '' : ' doc'), 'aria-label': im.name, onclick: () => openViewer(it.images, i, it.title) },
+            pic ? h('img', { src: im.url, alt: im.name, loading: 'lazy' }) : [h('i', { text: '📄' }), h('span', { text: im.name })]);
+        })));
       }
       if ((it.comments || []).length) {
         body.append(h('h4', { text: '대표님 의견' }));
@@ -5430,8 +5434,10 @@
     return slide;
   }
 
+  const isPdf = e => /\.pdf(?:$|[?#])/i.test(String((e && e.name) || '')) || /\.pdf(?:$|[?#])/i.test(String((e && e.url) || ''));
+
   function viewerSlide(e) {
-    const kind = e.kind || fileKind(e.name, e.url, '');
+    const kind = isPdf(e) ? 'doc' : (e.kind || fileKind(e.name, e.url, ''));
     if (kind === 'image' && e.id && e.thumb) return photoSlide(e);
     if (kind === 'image') {
       const img = h('img', { src: e.url, alt: e.name || '', loading: 'lazy', draggable: 'false' });
@@ -5485,26 +5491,122 @@
     + 'overflow-wrap:anywhere;word-break:keep-all}pre{white-space:pre-wrap}pre.txt{font:inherit}table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #ddd;padding:4px 8px}'
     + 'img{max-width:100%}@media (prefers-color-scheme:dark){body{background:#14161c;color:#e8eaf0}td,th{border-color:#333}}</style></head><body>' + body + '</body></html>';
 
-  /** PDF 는 앱 안에서 pdf.js 로 한 장씩 그려 바로 읽는다(2026-11-19 대표님). 아이폰 앱 속 iframe 의 PDF 는 첫 쪽만 보이고 안 내려가서 —
-      PDF 파일을 받아 문서 칸(sandbox) 안으로 넘기고, 그 안에서 쪽마다 캔버스로 그린다. 쪽 크기를 먼저 정해 두어 높이가 흔들리지 않는다. */
+  /** PDF 는 앱 안에서 pdf.js 로 그려 읽는다(2026-11-19 대표님). 아이폰 앱 속 iframe 의 PDF 는 첫 쪽만 보여서 —
+      PDF 파일을 받아 문서 칸(sandbox) 안으로 넘기고, 쪽마다 한 화면씩 좌우로 넘긴다(2026-12-04 대표님 「스와이프해서 8장 다」). */
   const PDF_JS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
   const PDF_JS_SRI = 'sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==';
   const PDF_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const PDF_RUN = '(function(){var u8=Uint8Array.from(atob(document.getElementById("pdfb").textContent),function(c){return c.charCodeAt(0)}),host=document.getElementById("p");'
-    + 'var fail=function(m){host.innerHTML="<div class=msg>"+m+"</div>"};'
-    + 'if(!window.pdfjsLib){fail("PDF 를 여는 도구를 불러오지 못했어요 — 저장해서 보세요");return}'
-    + 'fetch("' + PDF_WORKER + '").then(function(r){return r.text()}).then(function(t){'
-    + 'pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:"text/javascript"}));return pdfjsLib.getDocument({data:u8,isEvalSupported:false}).promise}).then(function(pdf){'
-    + 'var W=document.documentElement.clientWidth,n=Math.min(pdf.numPages,300),dpr=Math.min(window.devicePixelRatio||1,2),jobs=[];for(var i=1;i<=n;i++)jobs.push(pdf.getPage(i));'
-    + 'return Promise.all(jobs).then(function(ps){host.textContent="";var items=ps.map(function(pg){var s=W/pg.getViewport({scale:1}).width,v=pg.getViewport({scale:s}),c=document.createElement("canvas");'
-    + 'c.className="pg";c.style.width=v.width+"px";c.style.height=v.height+"px";host.appendChild(c);return[pg,c,s]});'
-    + 'return items.reduce(function(ch,x){return ch.then(function(){var vp=x[0].getViewport({scale:x[2]*dpr});x[1].width=vp.width;x[1].height=vp.height;return x[0].render({canvasContext:x[1].getContext("2d"),viewport:vp}).promise})},Promise.resolve())})'
-    + '}).catch(function(){fail("PDF 를 열지 못했어요 — 저장해서 보세요")})})();';
+  const PDF_CSS = 'html,body{margin:0;height:100%;overflow:hidden;background:#181a20;font-family:-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif}'
+    + '#p{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}#p::-webkit-scrollbar{display:none}'
+    + '.pw{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}'
+    + '.pw.tall{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}.pw canvas{display:block;flex:none;background:#fff}.pw.tall canvas{margin:8px 0 100px}'
+    + '#m{position:fixed;left:0;right:0;top:44%;padding:0 20px;text-align:center;font-size:15px;line-height:1.6;color:#d8dbe4}'
+    + '#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;display:flex;align-items:center;gap:4px;padding:4px;border-radius:99px;background:rgba(10,13,28,.82);border:1px solid rgba(255,255,255,.24);color:#fff}'
+    + '#bar[hidden],#m[hidden]{display:none}#bar button{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:14px;cursor:pointer;touch-action:manipulation}'
+    + '#bar button:active{background:rgba(255,255,255,.16)}#bar button:disabled{opacity:.28}#n{min-width:64px;text-align:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}';
+  /* 문서 칸(sandbox) 안에서 도는 PDF 넘겨 보기 — 함수 글 그대로 칸에 넣으므로 바깥 변수를 쓰지 않는다. PC 창(desk/ui.html)에도 같은 것이 있다 */
+  function pdfPager(workerUrl) {
+    var $ = function (id) { return document.getElementById(id); };
+    var box = $('p'), msg = $('m'), pdf = null, n = 0, cur = 0, pages = [], queue = Promise.resolve(), size = '';
+    var up = function (o) { parent.postMessage(o, '*'); };
+    var theme = function () { up({ hyoDocTheme: { bg: 'rgb(24,26,32)', fg: '#fff' } }); };
+    var fail = function () { msg.textContent = 'PDF 를 열지 못했어요 — 위의 저장 단추로 받아 보세요'; msg.hidden = false; };
+    var wide = function () { return box.clientWidth || 1; };
+    function drop(s) {
+      if (!s.key) return;
+      s.key = '';
+      var c = s.el.firstChild;
+      if (c) { c.width = 0; c.height = 0; s.el.textContent = ''; }
+    }
+    function paint(i) {
+      var s = pages[i];
+      if (!s || s.key === size) return;
+      var key = s.key = size;
+      queue = queue.then(function () {
+        if (s.key !== key) return null;
+        return pdf.getPage(i + 1).then(function (page) {
+          var v = page.getViewport({ scale: 1 }), tall = v.height / v.width > 2.2;
+          var fit = tall ? (wide() - 8) / v.width : Math.min((wide() - 8) / v.width, Math.max(box.clientHeight - 96, 120) / v.height);
+          var q = Math.min(Math.min(window.devicePixelRatio || 1, 3) * 1.3, Math.sqrt(5e6 / (v.width * v.height * fit * fit)));
+          var vp = page.getViewport({ scale: fit * q }), c = document.createElement('canvas');
+          c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+          c.style.width = Math.floor(v.width * fit) + 'px'; c.style.height = Math.floor(v.height * fit) + 'px';
+          return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
+            if (s.key !== key) return;
+            s.el.className = tall ? 'pw tall' : 'pw';
+            s.el.textContent = '';
+            s.el.appendChild(c);
+            msg.hidden = true;
+          });
+        }).catch(function () { s.key = ''; if (i === cur) fail(); });
+      });
+    }
+    function show() {
+      $('n').textContent = (cur + 1) + ' / ' + n;
+      $('l').disabled = cur === 0; $('r').disabled = cur === n - 1;
+      pages.forEach(function (s, i) { if (Math.abs(i - cur) > 4) drop(s); });
+      [cur, cur + 1, cur - 1, cur + 2].forEach(paint);
+    }
+    function step(d) {
+      if (!pdf) { up({ hyoDocSwipe: d }); return; }
+      var j = cur + d;
+      if (j < 0 || j >= n) { up({ hyoDocSwipe: d }); return; }      // 첫 쪽·끝 쪽 너머 — 앞·뒤 파일로
+      cur = j; box.scrollLeft = j * wide(); show();
+    }
+    function fitAll() {
+      var now = wide() + 'x' + box.clientHeight;
+      if (!pdf || now === size || !box.clientHeight) return;
+      size = now; box.scrollLeft = cur * wide(); show();
+    }
+    box.addEventListener('scroll', function () {
+      if (!pdf) return;
+      var i = Math.max(0, Math.min(Math.round(box.scrollLeft / wide()), n - 1));
+      if (i !== cur) { cur = i; show(); }
+    }, { passive: true });
+    var x0 = null, y0 = 0, from = 0;
+    addEventListener('touchstart', function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; if (x0 !== null) { y0 = e.touches[0].clientY; from = cur; } }, { passive: true });
+    addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0, d = dx < 0 ? 1 : -1;
+      x0 = null;
+      if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.8 && (!pdf || (d < 0 ? from === 0 : from === n - 1))) up({ hyoDocSwipe: d });
+    }, { passive: true });
+    var wheelAt = 0;
+    addEventListener('wheel', function (e) {                           // PC — 휠 한 칸에 한 쪽. 가로 밀기(터치패드)는 그대로, 긴 쪽 안에서는 위아래 스크롤
+      var s = pages[cur];
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.ctrlKey || (s && s.el.className === 'pw tall')) return;
+      e.preventDefault();
+      if (Date.now() - wheelAt < 320) return;
+      wheelAt = Date.now(); step(e.deltaY > 0 ? 1 : -1);
+    }, { passive: false });
+    addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); step(1); }
+      else if (e.key === 'Escape') up({ hyoDocClose: 1 });
+    });
+    addEventListener('message', function (e) { if (e.source === parent && e.data && (e.data.hyoPdfStep === 1 || e.data.hyoPdfStep === -1)) step(e.data.hyoPdfStep); });
+    addEventListener('resize', fitAll);
+    $('l').addEventListener('click', function () { step(-1); });
+    $('r').addEventListener('click', function () { step(1); });
+    theme(); addEventListener('load', theme);
+    if (!window.pdfjsLib) { fail(); return; }
+    var u8 = Uint8Array.from(atob($('pdfb').textContent), function (c) { return c.charCodeAt(0); });
+    fetch(workerUrl).then(function (r) { return r.text(); }).then(function (t) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([t], { type: 'text/javascript' }));
+      return pdfjsLib.getDocument({ data: u8, isEvalSupported: false }).promise;
+    }).then(function (d) {
+      pdf = d; n = Math.min(d.numPages, 300);
+      for (var i = 0; i < n; i++) { var el = document.createElement('div'); el.className = 'pw'; box.appendChild(el); pages.push({ el: el, key: '' }); }
+      $('bar').hidden = n < 2;
+      fitAll();
+    }).catch(fail);
+  }
+
   const PDF_PAGE = b64 => '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-    + '<style>html,body{margin:0;background:#e4e6ec}#p{padding:8px 0 96px}.pg{display:block;margin:0 auto 8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18)}'
-    + '.msg{padding:28px 20px;font:15px/1.6 -apple-system,"Apple SD Gothic Neo",sans-serif;color:#444;text-align:center}</style></head>'
-    + '<body><div id="p"><div class="msg">PDF 여는 중…</div></div><script id="pdfb" type="text/plain">' + b64 + '<\/script>'
-    + '<script src="' + PDF_JS + '" integrity="' + PDF_JS_SRI + '" crossorigin="anonymous"><\/script><script>' + PDF_RUN + '<\/script>' + DOC_LINK + '</body></html>';
+    + '<style>' + PDF_CSS + '</style></head><body><div id="p"></div><div id="m">PDF 여는 중…</div>'
+    + '<div id="bar" hidden><button id="l" aria-label="앞 쪽">◀</button><span id="n"></span><button id="r" aria-label="다음 쪽">▶</button></div>'
+    + '<script id="pdfb" type="text/plain">' + b64 + '<\/script>'
+    + '<script src="' + PDF_JS + '" integrity="' + PDF_JS_SRI + '" crossorigin="anonymous"><\/script><script>(' + pdfPager.toString() + ')("' + PDF_WORKER + '")<\/script></body></html>';
   const toB64 = buf => { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 
   async function loadDoc(f) {
@@ -5527,7 +5629,7 @@
         if (r.ok && /^text\/|json/.test(type)) { f.dataset.go = '1'; f.srcdoc = DOC_PAGE('<pre class="txt">' + esc(await r.text()) + '</pre>' + DOC_LINK); return; }
         if (r.ok && /pdf/.test(type)) {
           const buf = await r.arrayBuffer();
-          if (buf.byteLength <= 14 * 1024 * 1024) { f.dataset.go = '1'; f.srcdoc = PDF_PAGE(toB64(buf)); return; }
+          if (buf.byteLength <= 30 * 1024 * 1024) { f.dataset.go = '1'; f.dataset.pdf = '1'; f.srcdoc = PDF_PAGE(toB64(buf)); return; }
         }
         if (!r.ok && f.docFail) { f.docFail(); return; }    // 기한 지남·없는 문서 — 스피너를 계속 돌리지 않는다
       } catch (e) { /* 아래 주소로 */ }
@@ -5539,6 +5641,11 @@
   let docOpenAt = 0;
   window.addEventListener('message', ev => {
     const mine = Array.from(document.querySelectorAll('.vw-doc iframe')).find(x => x.contentWindow === ev.source);
+    if (mine && ev.data && ev.data.hyoDocClose) {
+      const vw = mine.closest('.viewer');
+      if (vw && vw.closeViewer) vw.closeViewer();
+      return;
+    }
     if (mine && ev.data && ev.data.hyoDocSwipe) {           // 글 문서 안에서 좌우로 쓸어 — 앞·뒤 장으로
       const vw = mine.closest('.viewer');
       if (vw && vw.stepViewer) vw.stepViewer(ev.data.hyoDocSwipe > 0 ? 1 : -1);
@@ -5767,10 +5874,15 @@
     el.addEventListener('touchend', endDrag, { passive: true });
     el.addEventListener('touchcancel', endDrag, { passive: true });
 
+    const stepKey = d => {
+      const fr = track.children[idx] && track.children[idx].querySelector('iframe[data-pdf]');
+      if (fr && fr.contentWindow) fr.contentWindow.postMessage({ hyoPdfStep: d }, '*');      // 끝 쪽이면 PDF 칸이 hyoDocSwipe 로 돌려준다
+      else go(idx + d);
+    };
     const onKey = ev => {
       if (ev.key === 'Escape') close();
-      else if (ev.key === 'ArrowLeft') go(idx - 1);
-      else if (ev.key === 'ArrowRight') go(idx + 1);
+      else if (ev.key === 'ArrowLeft') stepKey(-1);
+      else if (ev.key === 'ArrowRight') stepKey(1);
     };
     const close = layer(() => {
       document.removeEventListener('keydown', onKey);
