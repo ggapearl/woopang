@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-05b';
+  const WEB_VERSION = '2026-12-05c';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -590,7 +590,7 @@
     strip.hidden = !pending.length;
     strip.textContent = '';
     pending.forEach((p, i) => strip.append(h('div', { class: 'att-chip' + (p.kind === 'image' ? '' : ' file') },
-      p.kind === 'image' ? h('img', { src: p.url, alt: p.name }) : h('span', { text: '📎 ' + p.name }),
+      p.kind === 'image' ? h('img', { src: p.url, alt: p.name }) : [svg('clip'), h('span', { text: p.name })],
       h('button', { class: 'x', 'aria-label': '빼기', html: ICON.close, disabled: attUploading, onclick: () => dropAttach(i) }))));
     if (attUploading) strip.append(h('i', { class: 'spinner att-spin' }));
     renderSend();
@@ -632,13 +632,13 @@
       document.body.append(inp);
       inp.click();
     };
-    const row = (icon, label, accept, camera) => h('button', { class: 'mrow', role: 'menuitem', onclick: () => pick(accept, camera) }, h('i', { text: icon }), label);
+    const row = (icon, label, accept, camera) => h('button', { class: 'mrow', role: 'menuitem', onclick: () => pick(accept, camera) }, svg(icon), label);
     const scrim = h('div', { class: 'sheet-scrim', onclick: ev => { if (ev.target === scrim) close(); } },
       h('div', { class: 'sheet att-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': '사진·파일 붙이기' },
-        row('🖼', '사진 보관함', 'image/*,video/*', false),
-        row('📷', '사진 찍기', 'image/*', true),
-        row('🎥', '동영상 찍기', 'video/*', true),
-        row('📎', '파일 선택', '*/*', false),
+        row('photo', '사진 보관함', 'image/*,video/*', false),
+        row('camera', '사진 찍기', 'image/*', true),
+        row('video', '동영상 찍기', 'video/*', true),
+        row('clip', '파일 선택', '*/*', false),
         h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => close() })));
     const close = layer(() => gone(scrim));
     $('#app').append(scrim);
@@ -1527,7 +1527,10 @@
   }
 
   const ICON = {
-    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5l1.5 2h2a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.3"/></svg>',
+    clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5l-7.8 7.8a4.6 4.6 0 0 1-6.5-6.5l8.2-8.2a3 3 0 0 1 4.3 4.3l-8.2 8.2a1.5 1.5 0 0 1-2.1-2.1L15 7.9"/></svg>',
+    tack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-.7 6.2 3.2 3.3h-11l3.2-3.3zM12 13.5V21"/></svg>',
+    menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
     save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M6 12.5V19h12v-6.5"/></svg>',
@@ -1767,7 +1770,7 @@
     return h('div', { class: 'att' },
       imgs.map((u, i) => h('button', { class: 'att-img', 'aria-label': '사진 크게 보기', onclick: () => openViewer(photos, i, '') },
         h('img', { src: u, alt: '', loading: 'lazy' }))),
-      files.map(f => h('button', { class: 'file', text: '📄 ' + f.name, onclick: () => openViewer([{ url: f.url, name: f.name }], 0, f.name) })));
+      files.map(f => h('button', { class: 'file', onclick: () => openViewer([{ url: f.url, name: f.name }], 0, f.name) }, svg('docfile'), f.name)));
   }
 
   /** 알림에 달린 버튼 — 제안 승인·메일 보내기처럼 한 번 정하면 끝인 것은 하나 누르면 나머지를 잠그고,
@@ -2939,7 +2942,7 @@
 
   // ── 문서함 (DocsView) ───────────────────
   const DOC_KINDS = [['', '전체'], ['video', '영상'], ['image', '사진'], ['doc', '문서'], ['audio', '음성']];
-  const DOC_ICON = { video: '🎬', image: '🖼', doc: '📄', audio: '🔊' };
+  const DOC_ICON = { video: 'video', image: 'photo', doc: 'docfile', audio: 'speaker' };
   const DOC_WORD = { video: '영상', image: '사진', audio: '음성' };
 
   function openDocs() {
@@ -3071,7 +3074,7 @@
       const scrim = h('div', { class: 'sheet-scrim', onclick: ev => { if (armed && ev.target === scrim) close(); } },
         h('div', { class: 'sheet msg-menu', role: 'dialog', 'aria-modal': 'true', 'aria-label': '고정 메뉴' },
           h('p', { class: 'peek', text: it.title || '(제목 없음)' }),
-          mrow(h('span', { class: 'pin-ic', text: '📌' }), '고정 해제', () => togglePin(it)),
+          mrow(svg('tack'), '고정 해제', () => togglePin(it)),
           mrow(svg('trash'), '이 자료 삭제', () => deleteDoc(it), 'danger'),
           h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => close() })));
       const close = layer(() => { upEvents.forEach(n => document.removeEventListener(n, onUp, true)); clearTimeout(armT); gone(scrim); });
@@ -3083,9 +3086,9 @@
       const pin = isPinned(it);
       const wrap = h('div', { class: 'drow-wrap' });
       const row = h('div', { class: 'drow2' + (pin ? ' pinned' : ''), onclick: () => { if (openWrap === wrap) { closeSwipe(); return; } rowTap(it); } },
-        it.thumb ? h('img', { class: 'dthumb', src: it.thumb, alt: '', loading: 'lazy' }) : h('div', { class: 'dthumb ic', text: DOC_ICON[it.kind] || '📄' }),
+        it.thumb ? h('img', { class: 'dthumb', src: it.thumb, alt: '', loading: 'lazy' }) : h('div', { class: 'dthumb ic', html: ICON[DOC_ICON[it.kind] || 'docfile'] }),
         h('div', { class: 'dtx' },
-          h('b', { text: (pin ? '📌 ' : '') + (it.title || '(제목 없음)') }),
+          h('b', null, pin ? svg('tack') : null, it.title || '(제목 없음)'),
           h('small', { text: timeOnly(it.ts) + (countLabel(it) ? ' · ' + countLabel(it) : '') })),
         files.some(f => f.url)
           ? h('button', { class: 'dl-btn', 'aria-label': '내려받기', html: ICON.download,
@@ -3098,7 +3101,7 @@
       if (!it.id) { wrap.append(row); return wrap; }
       wrap.append(
         h('div', { class: 'drow-act' },
-          h('button', { class: 'da pin', onclick: () => togglePin(it) }, h('span', { class: 'da-ic', text: '📌' }), pin ? '고정 해제' : '고정'),
+          h('button', { class: 'da pin', onclick: () => togglePin(it) }, svg('tack'), pin ? '고정 해제' : '고정'),
           h('button', { class: 'da del', onclick: () => deleteDoc(it) }, svg('trash'), '삭제')),
         row);
       bindPin(wrap, row, it);
@@ -3137,7 +3140,7 @@
       if (loading && !items.length) { listEl2.append(h('div', { class: 'empty' }, h('i', { class: 'spinner', style: 'display:inline-block' }))); return; }
       if (!items.length && !pinned.length) { listEl2.append(h('div', { class: 'doc-empty', text: '아직 자료가 없어요 — 효딩쓰가 만든 영상·카드뉴스·캡처가 여기 모입니다' })); return; }
       if (pinned.length) {
-        listEl2.append(h('div', { class: 'doc-day pin', text: '📌 고정' }));
+        listEl2.append(h('div', { class: 'doc-day pin' }, svg('tack'), '고정'));
         pinned.forEach(it => listEl2.append(docRow(it)));
       }
       let lastDay = null;
@@ -5217,7 +5220,7 @@
         body.append(h('div', { class: 'pimgs' }, it.images.map((im, i) => {
           const pic = !isPdf(im) && fileKind(im.name, im.url, im.kind) === 'image';
           return h('button', { class: 'pimg' + (pic ? '' : ' doc'), 'aria-label': im.name, onclick: () => openViewer(it.images, i, it.title) },
-            pic ? h('img', { src: im.url, alt: im.name, loading: 'lazy' }) : [h('i', { text: '📄' }), h('span', { text: im.name })]);
+            pic ? h('img', { src: im.url, alt: im.name, loading: 'lazy' }) : [h('i', { html: ICON.docfile }), h('span', { text: im.name })]);
         })));
       }
       if ((it.comments || []).length) {
@@ -5456,7 +5459,7 @@
     }
     if (kind === 'audio') {
       return h('div', { class: 'vw-slide' }, h('div', { class: 'vw-audio' },
-        h('div', { class: 'vw-msg', text: '🔊 ' + (e.name || '음성') }), h('audio', { src: e.url, controls: true, preload: 'metadata' })));
+        h('div', { class: 'vw-msg' }, svg('speaker'), e.name || '음성'), h('audio', { src: e.url, controls: true, preload: 'metadata' })));
     }
     // 문서 — 처음 볼 때 주소를 넣는다(넘기지 않은 문서는 받지 않음)
     // sandbox — 같은 woopang.com 이라도 문서 속 스크립트가 앱의 기기 토큰(localStorage)에 못 닿게 allow-same-origin 은 뺀다(10/4)

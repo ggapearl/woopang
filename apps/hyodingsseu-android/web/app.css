@@ -383,7 +383,6 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 @keyframes menuOut{to{transform:scale(.96);opacity:0}}
 /* 사진·파일 붙이기 시트 */
 .sheet.att-sheet{gap:2px;padding:10px 10px 12px}
-.att-sheet .mrow i{width:24px;flex:none;font-style:normal;font-size:19px;text-align:center}
 .att-sheet .btn{margin-top:6px}
 
 @media (prefers-reduced-motion:reduce){
@@ -397,6 +396,7 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 .att img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block;background:var(--line)}
 .att .att-img{display:block;border-radius:8px}
 .att .file{font-size:12px;color:inherit;text-decoration:underline;text-align:left;overflow-wrap:anywhere}
+.att .file svg{display:inline-block;width:13px;height:13px;margin-right:4px;vertical-align:-2px}
 
 /* 받은 시각 (2026-09-29) — 텔레그램처럼 작게 */
 .ts{font-size:10.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:400}
@@ -456,13 +456,13 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 .drow-wrap.drag .drow-act,.drow-wrap.open .drow-act{visibility:visible}
 .da{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;color:#fff}
 .da svg{width:20px;height:20px}
-.da-ic{font-size:18px;line-height:20px}
 .da.pin{background:var(--pink)}
 .da.del{background:#D32F2F}
 .da:active{filter:brightness(.92)}
-.mrow .pin-ic{width:20px;text-align:center;flex:none;font-size:17px}
+.doc-day.pin svg,.dtx b svg{display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px;color:var(--pink-deep)}
 .dthumb{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;background:var(--surface-2)}
 .dthumb.ic{display:grid;place-items:center;font-size:20px}
+.dthumb.ic svg{width:22px;height:22px;color:var(--ink-2)}
 .dtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .dtx b{font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dtx small{font-size:12px;color:var(--ink-3)}
@@ -742,6 +742,7 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 .viewer.pv .vw-btn:active{background:var(--surface-2)}
 .viewer.pv .vw-slide img,.viewer.pv .vw-slide video{background:transparent}
 .viewer.pv .vw-msg{color:var(--ink-2)}
+.vw-msg svg{display:inline-block;width:18px;height:18px;margin-right:6px;vertical-align:-3px}
 .vw-pbar{flex:none;display:flex;align-items:flex-end;gap:8px;min-height:84px;padding:18px 8px 8px 16px}
 .vw-pbar .vw-cap{flex:1;min-width:0;padding:0 0 8px}
 .viewer.pv .vw-cap b{color:var(--ink)}
@@ -800,7 +801,8 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 .pimg { flex: 0 0 auto; width: 96px; height: 128px; padding: 0; border: 1px solid var(--line, #2a3342); border-radius: 10px; overflow: hidden; background: transparent; }
 .pimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pimg.doc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; color: var(--ink); }
-.pimg.doc i { font-style: normal; font-size: 30px; line-height: 1; }
+.pimg.doc i { font-style: normal; line-height: 1; }
+.pimg.doc i svg { width: 28px; height: 28px; color: var(--ink-2); }
 .pimg.doc span { font-size: 11px; line-height: 1.35; max-height: 4.1em; overflow: hidden; overflow-wrap: anywhere; }
 
 /* 사진·파일 첨부 (2026-10-29) */
@@ -824,6 +826,7 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 .att-chip img{height:64px;width:64px;object-fit:cover;border-radius:12px;display:block;background:var(--line)}
 .att-chip.file{display:flex;align-items:center;max-width:180px;padding:0 30px 0 12px;border:1px solid var(--line);background:var(--surface-2);font-size:12.5px}
 .att-chip.file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att-chip.file>svg{width:15px;height:15px;flex:none;margin-right:6px;color:var(--ink-2)}
 .att-chip .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center}
 .att-chip .x svg{width:11px;height:11px}
 .att-spin{width:20px;height:20px;flex:none}
