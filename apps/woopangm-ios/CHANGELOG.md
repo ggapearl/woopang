@@ -2,7 +2,7 @@
 
 빌드 요청마다 맨 위에 한 덩어리씩 적는다. 빌드 세션은 여기서 「이번에 확인할 것」을 본다.
 
-## 1.1.0 (3) — 2026-12-05 · **빌드 요청** · 요청 알림을 우팡M 으로 · 끊겨도 저절로 다시 (아래 11-19 · 11-17 덩어리까지 이 빌드에 함께)
+## 1.1.0 (3) — 2026-12-05 · **TestFlight 업로드함** · 요청 알림을 우팡M 으로 · 끊겨도 저절로 다시 (아래 11-19 · 11-17 덩어리까지 이 빌드에 함께)
 
 > 대표님 (12-05): 「인터넷 연결 안 되거나 하면 이게 자동으로 다시 백그라운드에서 포그라운드로 왔을 때 안 되던 것도 다시 발생하고 해야는데
 > 수정요청 왔는데 푸시 알림도 안 오거든? … 바로바로 확인할 수 있도록 정리해줘」
@@ -37,6 +37,16 @@
    - 비행기 모드로 앱 켜기 → 안내 화면 「3초 뒤에 저절로 다시 시도합니다」 → 비행기 모드를 끄면 몇 초 안에 관리자 화면
    - 관리자 화면에서 홈으로 나갔다가 비행기 모드를 켜고 돌아오기 → 위에 「연결이 끊겼습니다 — 다시 연결되면 저절로 불러옵니다」 → 끄면 저절로 걷힌다
    - 관리자 화면을 보고 있을 때 우팡 앱에서 정보수정 요청 → 위에 우팡M 알림 + 「수정 요청」 숫자 · 목록이 바로 바뀐다
+
+**결과 (2026-12-05, Mac 빌드 세션)** — 업로드 성공, TestFlight 내부 테스트 `IN_BETA_TESTING`
+- 버전 1.1.0 · 빌드 3 · 커밋 `37948b2` · Xcode 26.3 · 업로드 12-05 22:16 KST → 처리 VALID · 배포 22:24 쯤.
+- Push Notifications: 번들 ID `com.que.woopangm` 에 **없어서 새로 켬**(API, 있던 것은 In-App Purchase 하나). APNs 인증서(.p12) 안 만듦.
+- 컴파일(서명 없이) `BUILD SUCCEEDED` · Swift 경고 0(AppIntents 메타데이터 안내 한 줄뿐) · 고친 코드 없음. 바이너리에 `decidePolicyForNavigationResponse` · `didFinishNavigation` · `viewForZoomingInScrollView` · `scrollViewWillBeginZooming` · 알림 받기/누르기/토큰 셀렉터 있음.
+- archive: `CFBundleDevelopmentRegion = ko` · `InfoPlist.strings` 6개 언어 · `CFBundleDisplayName = woopangM` · Dark · `ITSAppUsesNonExemptEncryption = NO` · `PrivacyInfo.xcprivacy` 있음.
+- `aps-environment = production` — export 로그에서 확인(올리기 export 는 `DistributionSummary.plist` 를 남기지 않음).
+- 3-2 `https://woopang.com/admin/m/` → 200. 그룹 `대표님`(내부) 자동 배포 · 「테스트할 내용」 한국어. 외부 테스트 · 공개 링크 · 심사 제출 없음 · 1.0 버전 페이지 안 바꿈.
+- xcodegen 이 만든 `WoopangM.entitlements` 는 커밋하지 않음(정본은 `project.yml`).
+- 남은 일: 대표님이 설치 후 처음 켤 때 알림 「허용」 → Windows 세션이 `woopangm_pair.py list` 로 「알림 켜짐」 확인 · 90일 만료 기록(Windows): 우팡M 1.1.0 (3) · 2026-12-05. 위 「이번에 확인할 것」 3(실기기)은 확인하지 않음.
 
 ## (1.1.0 (3) 에 함께) — 2026-11-19 · 화면 확대 막기
 
