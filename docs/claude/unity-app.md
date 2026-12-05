@@ -1,6 +1,6 @@
 # Unity 앱 개발 가이드
 
-> 최종 갱신: 2026-12-04
+> 최종 갱신: 2026-12-05
 > Unity 앱 (WOOPANG) 작업 시 참조
 
 ---
@@ -283,6 +283,11 @@ Assets/
   머리 줄 `HuntHead`(`Assets/Redesign0926/Editor/Redesign0926ApplyHunt.cs`), 설정 쪽은 `R0926PrivacyPage`. 오른쪽 밀기를 쪽이 먼저 받도록
   `SwipePanelController` · `R0926TabPager` 가 `R0926SubPages.ShowingIn` / `R0926PrivacyPage.Showing` 을 본다.
 - 시험: 플레이 시험 `huntpages`(보물찾기) · `setpages`(설정) · `tabswipe`(하단 탭 넘기기).
+- **가게 화면(`R0926ShopSheet` — 메뉴판 · 장바구니 · 메뉴 상세 · 주문 · 단골)도 같은 손가락** (12-05 저녁 — 따로 만들어져 빠져 있던 것을 대표님이 찾으심):
+  옆에서 들어온 화면은 왼쪽→오른쪽 밀기 = ‹ (밑 화면이 드러나며 따라오고, 덜 밀면 제자리, 누르고 있던 단추는 안 눌림) ·
+  아래에서 올라온 메뉴판은 글이 맨 위일 때 아래로 끌면 닫힘. 시험 `shopowner` 1-5.
+- **새 화면 묶음(시트 · 화면 쌓기 · 전체 화면 창)을 만들 때 체크** — ① 왼쪽 위 ‹(뒤로) ② 왼쪽→오른쪽 밀기 = ‹ (올라온 시트는 아래로 끌기)
+  ③ 뒤로가기 키(`ClickButtonOnBack`) ④ 플레이 시험에 밀기 한 줄. 넷 중 하나라도 빠지면 대표님이 실기기에서 바로 찾으신다.
 
 ---
 
