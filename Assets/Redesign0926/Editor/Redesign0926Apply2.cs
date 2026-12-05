@@ -327,7 +327,7 @@ namespace Redesign0926
             {
                 (fixPlace, "r0926_i_edit", Ink, new[] { "정보수정", "Edit info", "情報の修正", "修改信息", "Corregir" }),   // 11-30 대표님 「'정보 수정' 도 '정보수정' 이라고」
                 (removePlace, "r0926_i_trash", Ink, new[] { "삭제요청", "Remove", "削除依頼", "申请删除", "Eliminar" }),   // 12-03 대표님 「'삭제 요청' 의 경우 띄어쓰기 되어있는데 그냥 '삭제요청' 이라고」
-                (report, "r0926_i_flag", Danger, new[] { "신고", "Report", "報告", "举报", "Denunciar" }),
+                (report, "r0926_i_flag", Ink, new[] { "신고", "Report", "報告", "举报", "Denunciar" }),   // 12-05 대표님 「빨간색 버튼과 글자로 발생하는 거 없이 그냥 다 흰색으로」
                 (cancel, "r0926_i_close", Muted, CancelWords),
             };
             for (int i = 0; i < items.Length; i++)
@@ -342,7 +342,7 @@ namespace Redesign0926
             }
 
             OnTop(panel);   // 상세 화면은 도크 아래에 그려지는 구조라, 시트만 맨 위로 올린다
-            var reportSheet = BuildReportSheet(full.transform);
+            var reportSheet = BuildReportSheet(root, full.transform, log);
             OnTop(reportSheet);
 
             // 댓글 미리보기를 도크 위로 — 겹치지 않게
@@ -352,69 +352,30 @@ namespace Redesign0926
             AddSetActive(rBtn, panel, false);
             AddSetActive(rBtn, fixBtn, true);
             AddSetActive(rBtn, fixOpp, false);
-            AddSetActive(rBtn, reportSheet, true);
+            UnityEventTools.AddPersistentListener(rBtn.onClick, reportSheet.GetComponent<R0926ReportSheet>().Open);   // 그 장소를 신고하는 시트 (12-05 사유 · 내용)
             log.Add("place menu ok");
         }
 
-        private static GameObject BuildReportSheet(Transform full)
+        // 장소 신고 시트 — 12-05 대표님 「장소신고의 경우에도 '사용자 신고' 와 같이 신고내용을 기입할 수 있도록 하고 해당 버튼도 동일하게」 —
+        // 사유 줄을 누르면 바로 접수되던 것을 대화 신고와 같은 틀로 (사유 넷 + 자세한 내용 + 「신고하기 | 취소」 · BuildReasonSheet). 어떤 장소인지는 R0926ReportSheet 가 잡는다
+        private static GameObject BuildReportSheet(Transform root, Transform full, List<string> log)
         {
-            var root = FindOrCreate(full, "ReportSheet0926");
-            root.transform.SetAsLastSibling();
-            Img(root, null, new Color(0, 0, 0, 0.5f), Image.Type.Simple).raycastTarget = true;
-            SetRect(RT(root), Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            var logic = Ensure<R0926ReportSheet>(root);
-
-            const float rowH = 140f, head = 150f, bottom = OverDockY, cancelH = 150f, gap = 16f;
-            string[][] reasons =
-            {
-                new[] { "spam", "스팸·광고", "Spam or ads", "スパム・広告", "垃圾广告", "Spam" },
-                new[] { "inappropriate_photo", "부적절한 사진", "Inappropriate photo", "不適切な写真", "不当图片", "Foto inapropiada" },
-                new[] { "wrong_info", "없는 장소·잘못된 정보", "Wrong or fake place", "存在しない場所・誤情報", "错误或虚假地点", "Lugar falso o erróneo" },
-                new[] { "other", "기타", "Other", "その他", "其他", "Otro" },
-            };
-
-            var cancel = FindOrCreate(root.transform, "Cancel0926");
-            Img(cancel, Spr("r0926_pill"), Card, Image.Type.Sliced, 64f / 56f).raycastTarget = true;
-            SetRect(RT(cancel), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, bottom), new Vector2(-CardSide * 2, cancelH));
-            Ensure<R0926SafeInset>(cancel).SetEdge(R0926SafeInset.Edge.Bottom);
-            var cBtn = Ensure<Button>(cancel);
-            ButtonLabel(cancel, CancelWords, Ink);
-            ResetListeners(cBtn);
-            AddSetActive(cBtn, root, false);
-
-            var card = FindOrCreate(root.transform, "Card0926");
-            Img(card, Spr("r0926_pill"), Card, Image.Type.Sliced, 64f / 56f).raycastTarget = true;
-            SetRect(RT(card), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, bottom + cancelH + gap), new Vector2(-CardSide * 2, head + rowH * reasons.Length));
-            Ensure<R0926SafeInset>(card).SetEdge(R0926SafeInset.Edge.Bottom);
-            Slide(card, 260f);
-            Slide(cancel, 260f);
-
-            var title = FindOrCreate(card.transform, "Title0926");
-            Txt(title, "이 장소를 신고하는 이유", 40, Muted, TextAnchor.MiddleCenter, FontStyle.Bold);
-            SetRect(RT(title), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(-80, head));
-            Loc(title, "이 장소를 신고하는 이유", "Why are you reporting this place?", "報告する理由", "举报原因", "¿Por qué lo denuncias?");
-
-            for (int i = 0; i < reasons.Length; i++)
-            {
-                var r = reasons[i];
-                var row = FindOrCreate(card.transform, "Reason_" + r[0]);
-                Img(row, null, new Color(1, 1, 1, 0), Image.Type.Simple).raycastTarget = true;
-                SetRect(RT(row), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -head - rowH * i), new Vector2(0, rowH));
-                var line = FindOrCreate(row.transform, "Line0926");
-                Img(line, null, Line, Image.Type.Simple).raycastTarget = false;
-                SetRect(RT(line), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(-80, 2));
-                var lb = FindOrCreate(row.transform, "Label0926");
-                Txt(lb, r[1], 44, Ink, TextAnchor.MiddleCenter, FontStyle.Normal);
-                var lrt = RT(lb); lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one; lrt.offsetMin = Vector2.zero; lrt.offsetMax = Vector2.zero;
-                Loc(lb, r[1], r[2], r[3], r[4], r[5]);
-                var b = Ensure<Button>(row);
-                b.targetGraphic = lb.GetComponent<Text>();
-                ResetListeners(b);
-                UnityEventTools.AddStringPersistentListener(b.onClick, logic.SendReason, r[0]);
-                EditorUtility.SetDirty(b);
-            }
-            root.SetActive(false);
-            return root;
+            var sheet = BuildReasonSheet(root, full, "ReportSheet0926", "location", "place",
+                new[] { "이 장소를 신고하는 이유", "Why are you reporting this place?", "報告する理由", "举报原因", "¿Por qué lo denuncias?" },   // 번역은 예전 그대로
+                new[] { "spam", "inappropriate_photo", "wrong_info", "other" },
+                new[]
+                {
+                    new[] { "스팸·광고", "Spam or ads", "スパム・広告", "垃圾广告", "Spam" },
+                    new[] { "부적절한 사진", "Inappropriate photo", "不適切な写真", "不当图片", "Foto inapropiada" },
+                    new[] { "없는 장소·잘못된 정보", "Wrong or fake place", "存在しない場所・誤情報", "错误或虚假地点", "Lugar falso o erróneo" },
+                    new[] { "기타", "Other", "その他", "其他", "Otro" },
+                },
+                "장소 신고", log);
+            var opener = Ensure<R0926ReportSheet>(sheet.gameObject);
+            var so = new SerializedObject(opener);
+            so.FindProperty("sheet").objectReferenceValue = sheet;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return sheet.gameObject;
         }
 
         // ============================================================
@@ -455,7 +416,7 @@ namespace Redesign0926
                 pop.transform.SetAsLastSibling();
                 Img(pop, Spr("r0926_pill"), Card, Image.Type.Sliced, 64f / 40f).raycastTarget = true;
                 SetRect(RT(pop), new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -200), new Vector2(640, 280));   // 12-03 「한 번 더 누르면 차단」이 들어가게 520 → 600 · 12-04 스페인어 'Toca otra vez para bloquear' 가 가장 작은 글자(28)에야 겨우 들어가 600 → 640
-                PopRow(pop.transform, "Report0926", 0, "r0926_i_flag", Danger, menu.Report,
+                PopRow(pop.transform, "Report0926", 0, "r0926_i_flag", Ink, menu.Report,   // 12-05 대표님 「우측상단 '신고' 버튼에 있어서 빨간색으로 되어있는 거 그냥 흰색으로」
                     new[] { "신고하기", "Report", "報告する", "举报", "Denunciar" });
                 PopRow(pop.transform, "Block0926", 1, "r0926_i_block", Ink, menu.Block,
                     new[] { "차단하기", "Block", "ブロック", "屏蔽", "Bloquear" });

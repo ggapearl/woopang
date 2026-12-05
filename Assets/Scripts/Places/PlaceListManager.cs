@@ -678,7 +678,8 @@ public class PlaceListManager : MonoBehaviour
             float d;
             if (e.fixedDistance >= 0f) d = e.fixedDistance;   // 비공개 보물찾기 — 굵은 거리 그대로
             // 1순위: 스폰된 Target transform이 살아있으면 카메라 거리 (1cm 단위로 매끄럽게 갱신) — 땅 위 거리만, 높이는 보지 않는다 (11-16 대표님 「평면거리로만」)
-            else if (hasCam && e.targetTf != null)
+            // 앵커가 자리를 잡은 뒤에만 (IsAnchorReady) — 추적 전 앵커는 AR 원점(앱을 켠 자리)에 있어 친구가 「0m」로 보였다 (12-05). 그 전엔 아래 GPS 거리
+            else if (hasCam && e.targetTf != null && e.target != null && e.target.IsAnchorReady)
             {
                 Vector3 tp = e.targetTf.position;
                 float fx = tp.x - camPos.x, fz = tp.z - camPos.z;

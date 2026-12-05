@@ -53,7 +53,7 @@ namespace Redesign0926
             string Purchase() => "{\"no\":\"" + ShPurchase + "\",\"status\":\"" + purchaseStatus + "\",\"shop\":" + ShopObj(ShShop, ShName)
                 + ",\"price\":300000,\"credit\":345000,\"bonus\":45000,\"pct\":15,\"benefit\":\"매달 아메리카노 쿠폰 1장 (6개월)\"}";
             string Summary(string id, string name) => "{\"ok\":true,\"shop\":{\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"state\":\"open\",\"verified\":true,"
-                + "\"byline\":\"영업 중 · 준비 약 15분\",\"prep_min\":15,\"menu_count\":6,\"menu_ver\":3,\"photos\":[\"" + ShPhoto1 + "\",\"" + ShPhoto2 + "\"]},"
+                + "\"byline\":\"영업 중\",\"prep_min\":15,\"menu_count\":6,\"menu_ver\":3,\"photos\":[\"" + ShPhoto1 + "\",\"" + ShPhoto2 + "\"]},"
                 + "\"buttons\":{\"menu\":true,\"prepaid\":true},\"gates\":{\"menu\":true,\"order\":true,\"table_qr\":true,\"prepaid\":true,\"owner\":true},"
                 + "\"order_open\":true,\"prepaid_open\":true,"
                 + (regular && id == ShShop ? "\"regular\":{\"balance\":" + (refunded ? 0 : 462000) + ",\"coupons\":" + (refunded ? 0 : 1) + ",\"label\":\"단골 · 잔액 " + (refunded ? "0원" : "46.2만") + "\"}," : "\"regular\":null,")
@@ -78,7 +78,7 @@ namespace Redesign0926
                 + "{\"shop_id\":\"" + ShShop2 + "\",\"name\":\"시험 동네 빵집\",\"balance\":38000,\"paid_in\":50000,\"cap\":1000000,\"coupons\":0,\"coupon_titles\":[],\"monthly_left\":0}]}";
             string Item(int id, int cat, string name, long price, string photo) => "{\"id\":" + id + ",\"cat\":" + cat + ",\"name\":\"" + name + "\",\"desc\":\"\",\"state\":\"on\",\"price\":" + price
                 + ",\"thumb\":" + (photo != null ? "\"" + photo + "\"" : "\"\"") + ",\"photos\":" + (photo != null ? "[\"" + photo + "\"]" : "[]") + ",\"takeout\":true,\"dinein\":true,\"groups\":[]}";
-            string MenuJson() => "{\"ok\":true,\"ver\":3,\"state\":\"open\",\"byline\":\"영업 중 · 준비 약 15분\",\"hours\":\"매일 08:00 – 21:00\",\"prep_min\":15,\"order_open\":true,\"table_open\":false,"
+            string MenuJson() => "{\"ok\":true,\"ver\":3,\"state\":\"open\",\"byline\":\"영업 중\",\"hours\":\"매일 08:00 – 21:00\",\"prep_min\":15,\"order_open\":true,\"table_open\":false,"
                 + "\"how\":{\"takeout\":true,\"bell\":true,\"table\":false},\"gates\":{\"menu\":true,\"order\":true,\"table_qr\":true,\"prepaid\":true},\"shop\":" + ShopObj(ShShop, ShName) + ","
                 + "\"cats\":[{\"id\":1,\"name\":\"커피\"},{\"id\":2,\"name\":\"빵\"}],\"items\":["
                 + Item(101, 1, "아메리카노", 4500, ShPhoto1) + "," + Item(102, 1, "카페라테", 5000, ShPhoto2) + "," + Item(103, 1, "바닐라라테", 5500, ShPhoto2) + ","
@@ -257,9 +257,10 @@ namespace Redesign0926
             Sleep(1.2f);
             Check(() =>
             {
-                log.Add($"  준비중 가게: 알약 {(PillsShown() ? "보임" : "없음")} · 만든 사람 줄 「{(win.createdBy != null ? win.createdBy.text : "-")}」");
-                return !PillsShown() && win.createdBy != null && win.createdBy.text == "Created by WOOPANG";
-            }, "준비중(503) 가게 창은 지금 그대로 — 알약 없음 · 「Created by WOOPANG」");
+                float a = win.createdByGroup != null ? win.createdByGroup.alpha : -1f;
+                log.Add($"  준비중 가게: 알약 {(PillsShown() ? "보임" : "없음")} · 만든 사람 줄 「{(win.createdBy != null ? win.createdBy.text : "-")}」 (투명도 {a:0.00})");
+                return !PillsShown() && win.createdBy != null && win.createdBy.text == "Created by WOOPANG" && a > 0.99f;
+            }, "준비중(503) 가게 창은 지금 그대로 — 알약 없음 · 「Created by WOOPANG」 줄이 보인다");
             Do(() => DoubleTap3D.CloseShown());
             Wait(WinClosed, 5f, "창 닫힘");
 
@@ -271,31 +272,42 @@ namespace Redesign0926
             Shot("shop_window_pills");
             Check(() =>
             {
-                log.Add($"  알약 「{PillText(win.menuPill)}」 · 「{PillText(win.prepaidPill)}」 · 줄 「{win.createdBy.text}」");
-                return PillsShown() && PillText(win.menuPill) == "메뉴 · 주문" && PillText(win.prepaidPill) == "단골 되기" && win.createdBy.text == "영업 중 · 준비 약 15분";
-            }, "가게 창: 「메뉴 · 주문」 · 「단골 되기」 알약 · 「영업 중 · 준비 약 15분」(사장님 확인 ✓ 없음)");
+                float a = win.createdByGroup != null ? win.createdByGroup.alpha : -1f;
+                log.Add($"  알약 「{PillText(win.menuPill)}」 · 「{PillText(win.prepaidPill)}」 · 줄 「{win.createdBy.text}」 (줄 투명도 {a:0.00})");
+                return PillsShown() && PillText(win.menuPill) == "메뉴 · 주문" && PillText(win.prepaidPill) == "단골 되기"
+                    && !win.createdBy.text.Contains("준비 약") && a >= 0f && a < 0.05f;
+            }, "가게 창: 「메뉴 · 주문」 · 「단골 되기」 알약이 만든 사람 줄 자리에 — 줄 글자는 사라지고 「준비 약 15분」 없음 (12-05)");
             Check(() =>
             {
+                // 12-05 대표님 「사진을 가리니까 '메뉴 / 주문' 이 그 위치에」 — 알약은 만든 사람 줄 칸 안에 들고, 아래끝이 사진 위끝보다 위 · 위끝이 이름 글 아래끝보다 아래
                 var cb = win.createdBy.rectTransform;
-                var c1 = new Vector3[4]; var c2 = new Vector3[4];
-                cb.GetWorldCorners(c1);
-                win.pills.GetWorldCorners(c2);
                 var menuRt = (RectTransform)win.menuPill.transform;
-                var c3 = new Vector3[4];
+                var c1 = new Vector3[4]; var c3 = new Vector3[4]; var c4 = new Vector3[4];
+                cb.GetWorldCorners(c1);
                 menuRt.GetWorldCorners(c3);
-                // 글이 실제로 그려진 아랫변 (글 칸이 아니라 글 높이 · 맞춤으로 잰다)
-                var t = win.createdBy;
-                float scale = cb.lossyScale.y, h = t.preferredHeight * scale, box = c1[1].y - c1[0].y, top = c1[1].y, textBottom;
-                switch (t.alignment)
+                float scale = Mathf.Max(0.0001f, cb.lossyScale.y);
+                float pillMid = (c3[0].y + c3[1].y) * 0.5f;
+                bool inLine = pillMid <= c1[1].y + 1f && pillMid >= c1[0].y - 1f;
+                float photoGap = 9999f;
+                if (win.photo != null && win.photo.gameObject.activeInHierarchy)
                 {
-                    case TextAnchor.UpperLeft: case TextAnchor.UpperCenter: case TextAnchor.UpperRight: textBottom = top - h; break;
-                    case TextAnchor.LowerLeft: case TextAnchor.LowerCenter: case TextAnchor.LowerRight: textBottom = top - box; break;
-                    default: textBottom = top - (box + h) * 0.5f; break;
+                    win.photo.GetWorldCorners(c4);
+                    float pillX = (c3[0].x + c3[2].x) * 0.5f;
+                    if (pillX > c4[0].x && pillX < c4[2].x) photoGap = (c3[0].y - c4[1].y) / scale;
                 }
-                float gap = (textBottom - c3[1].y) / Mathf.Max(0.0001f, scale);
-                log.Add($"  글 아랫변 → 알약 윗변 {gap:0} (캔버스 단위) · 알약 {menuRt.rect.width:0}x{menuRt.rect.height:0} · 화면 폭 안 {(InCanvas(menuRt) ? "예" : "아니오")}");
-                return InCanvas(menuRt) && gap >= 16f;
-            }, "알약은 「영업 중 · 준비 …」 글 아래로 16 이상 떨어져 겹치지 않는다 · 화면 안");
+                float nameGap = 9999f;
+                var nt = host.nameText;
+                if (nt != null && nt.gameObject.activeInHierarchy)
+                {
+                    var c5 = new Vector3[4];
+                    nt.rectTransform.GetWorldCorners(c5);
+                    float h = nt.preferredHeight * nt.rectTransform.lossyScale.y, box = c5[1].y - c5[0].y;
+                    float nameBottom = c5[1].y - (box + h) * 0.5f;   // 이름은 가운데 맞춤
+                    nameGap = (nameBottom - c3[1].y) / scale;
+                }
+                log.Add($"  알약 가운데가 줄 칸 안 {(inLine ? "예" : "아니오")} · 알약 아래끝 → 사진 위끝 {photoGap:0} · 이름 글 아래끝 → 알약 위끝 {nameGap:0} (캔버스 단위) · 알약 {menuRt.rect.width:0}x{menuRt.rect.height:0} · 화면 폭 안 {(InCanvas(menuRt) ? "예" : "아니오")}");
+                return InCanvas(menuRt) && inLine && photoGap >= 12f && nameGap >= 12f;
+            }, "알약은 만든 사람 줄 자리 — 사진 위끝보다 12 이상 위(사진을 가리지 않음) · 이름 글과도 12 이상 떨어짐 · 화면 안");
             Check(() =>
             {
                 var urls = host.ImageUrls;
@@ -304,6 +316,8 @@ namespace Redesign0926
                 return host.InfoPageHidden && urls.Count == 2 && urls[0] == ShPhoto1 && urls[1] == ShPhoto2 && infoOff;
             }, "등록한 가게 창: 메뉴 대표 사진(서브 사진)이 먼저 · 글 쪽 없음");
 
+            // 12-05 대표님 「'메뉴, 주문' 버튼이 아예 눌리지를 않는데?」 — onClick 을 바로 부르면 가린 것이 있어도 통과해서 몰랐다. 실제로 그 자리를 누르면 알약이 맞는지
+            HitCheck(() => (RectTransform)win.menuPill.transform, false, "「메뉴 · 주문」 알약 자리를 누르면 알약이 맞는다 (위에 가리는 것 없음)");
             // 「메뉴 · 주문」 → 아래에서 메뉴판이 올라온다 (맨 위 사진 띠 · 메뉴 · 맨 아래 가게 정보)
             Do(() => win.menuPill.onClick.Invoke());
             Wait(() => Top() is R0926ShopMenuPage mp && mp.Menu != null && !R0926ShopSheet.Locked, 5f, "메뉴판 올라옴");
@@ -593,8 +607,8 @@ namespace Redesign0926
                 {
                     bool shown = win.ownerTile != null && win.ownerTile.gameObject.activeInHierarchy;
                     log.Add($"  {pl.name}: 알약 {(PillsShown() ? "보임" : "없음")} · ⋯ 시트 {(shown ? "「" + win.ownerText.text + "」 칸" : "「가게등록」 없음")}");
-                    return !PillsShown() && (mineRow ? shown && win.ownerText.text == "가게등록" : !shown) && MoreTilesOk(win, mineRow, !mineRow);
-                }, mineRow ? "내가 올린 장소 — ⋯ 시트 「정보수정」 왼쪽 「가게등록」 칸 · 「단골등록」 없음 (알약은 등록 전이라 없음)" : "남이 올린 장소 — ⋯ 시트에 「가게등록」 없음 · 그 자리에 「단골등록」 (다섯 칸)");
+                    return !PillsShown() && (mineRow ? shown && win.ownerText.text == "가게등록" : !shown) && MoreTilesOk(win, mineRow, true, !mineRow);
+                }, mineRow ? "내가 올린 장소 — ⋯ 시트 「단골등록」 · 「가게등록」 · 「정보수정」 … 「신고」 없음 (12-05 올린 사람도 단골등록 · 알약은 등록 전이라 없음)" : "남이 올린 장소 — ⋯ 시트에 「가게등록」 없음 · 맨 왼쪽 「단골등록」 (다섯 칸)");
                 Do(() => { if (win.moreCancel != null) win.moreCancel.onClick.Invoke(); });
                 Sleep(0.5f);
                 Do(() => DoubleTap3D.CloseShown());
@@ -605,9 +619,10 @@ namespace Redesign0926
             Do(ShFinish);
         }
 
-        // ⋯ 시트 칸 — 「가게등록」(owner) · 「단골등록」(regular · 12-03)이 뜨면 그만큼 앞에 더해진다 (가게등록 → 단골등록 → 정보수정 …) · 아니면 원래 네 칸 ·
-        // 한 줄 같은 폭 · 「정보수정」 · 시트 높이 낮게 (11-30: 칸 250 + 안쪽 여백)
-        private static bool MoreTilesOk(R0926ShopWindow win, bool owner, bool regular = false)
+        // ⋯ 시트 칸 — 「단골등록」(regular · 12-03)이 맨 왼쪽 · 「가게등록」(owner)이 그다음으로 앞에 더해진다 (단골등록 → 가게등록 → 정보수정 … · 12-05 하트는 늘 같은 자리) ·
+        // 「신고」(report)는 내가 올린 장소 · 내 가게에서 빠진다 (12-05) · 한 줄 같은 폭 · 「정보수정」 · 시트 높이 낮게 (11-30: 칸 250 + 안쪽 여백) ·
+        // 글자는 모두 흰색 — 취소만 회색 (12-05 대표님 「빨간색 버튼과 글자로 발생하는 거 없이 그냥 다 흰색으로」)
+        private static bool MoreTilesOk(R0926ShopWindow win, bool owner, bool regular = false, bool report = true)
         {
             var tiles = win.moreTiles;
             if (tiles == null || win.moreSheet == null) return false;
@@ -619,10 +634,23 @@ namespace Redesign0926
             string fixText = fixLabel != null ? fixLabel.GetComponent<Text>().text : null;
             log.Add($"  ⋯ 칸 {on.Count}: {string.Join(" ", on.ConvertAll(r => r.name + "(" + r.rect.width.ToString("0") + ")"))} · 칸 높이 {(on.Count > 0 ? on[0].rect.height : 0):0} · 시트 높이 {win.moreSheet.rect.height:0} · 「{fixText}」");
             int lead = (owner ? 1 : 0) + (regular ? 1 : 0);
-            if (on.Count != 4 + lead) return false;
-            if (owner && on[0] != win.ownerTile) return false;
-            if (regular && on[owner ? 1 : 0] != win.regularTile) return false;
+            if (on.Count != 3 + (report ? 1 : 0) + lead) return false;
+            if (regular && on[0] != win.regularTile) return false;
+            if (owner && on[regular ? 1 : 0] != win.ownerTile) return false;
             if (on[lead] != fix) return false;
+            var rep = tiles.Find("ReportButton0926");
+            if ((rep != null && rep.gameObject.activeInHierarchy) != report) return false;
+            // 글자 색 — 취소 칸 말고는 흰 글 (빨강 · 금색 · 분홍 없이) · 「등록된 가게」는 흐린 글
+            var ink = R0926ShopStyle.I != null ? R0926ShopStyle.I.ink : Color.white;
+            foreach (var r in on)
+            {
+                if (r.name == "MoreCancel0926") continue;
+                var lb = r.Find("Label0926")?.GetComponent<Text>();
+                if (lb == null || lb.text == "등록된 가게") continue;
+                bool white = Mathf.Abs(lb.color.r - ink.r) < 0.02f && Mathf.Abs(lb.color.g - ink.g) < 0.02f && Mathf.Abs(lb.color.b - ink.b) < 0.02f
+                    || lb.color.r > 0.9f && lb.color.g > 0.9f && lb.color.b > 0.9f;
+                if (!white) { log.Add($"  ⋯ 칸 글자 색이 흰색이 아님 — {r.name} 「{lb.text}」 {ColorUtility.ToHtmlStringRGB(lb.color)}"); return false; }
+            }
             float w = on[0].rect.width;
             for (int i = 0; i < on.Count; i++)
             {

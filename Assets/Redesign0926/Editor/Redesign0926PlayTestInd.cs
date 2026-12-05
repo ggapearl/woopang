@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 
 namespace Redesign0926
@@ -9,7 +10,8 @@ namespace Redesign0926
     ///  · h3ind : 3D 는 보이는데 화살표 · 박스가 없던 길을 하나씩 막았는지 —
     ///            ① 높이를 올려 직선거리가 Target 끄는 거리(400 m)를 넘은 큐브 (우팡산과 같은 상황) — Target 이 켜진 채 박스가 붙는다
     ///            ② Target 끄는 거리와 3D 로 띄우는 반경(500 m) 사이 — 3D 와 박스가 함께
-    ///            ③ 기기 규칙으로: 앵커 자리가 없으면 3D 도 인디케이터도 없다 (원점에 뜨지 않게) · 나침반 자리에 놓이면 둘 다 · 거리 숨김은 그대로
+    ///            ③ 기기 규칙으로: 앵커 자리가 없으면 3D 도 인디케이터도 없다 (원점에 뜨지 않게) · 앵커를 만들었어도 추적 전엔 자리 없음 (12-05) ·
+    ///              나침반 자리에 놓이면 둘 다 · 거리 숨김은 그대로
     ///            ④ 화살표가 개수 제한을 넘어도 보고 있는 큐브의 박스는 남고, 잘리는 건 먼 화살표
     /// 시험용 상자만 만들고 끝나면 지운다 — 서버 · 장소 데이터는 건드리지 않는다.
     /// </summary>
@@ -162,6 +164,21 @@ namespace Redesign0926
             Do(() => log.Add($"  앵커 자리 없음 — 3D {(shown(tc) ? "보임" : "숨김")} · 인디케이터 {ind(tc)}"));
             Check(() => !shown(tc), "앵커 자리가 없으면 거리 안이어도 3D 를 켜지 않는다 — 원점에 인디케이터 없이 뜨지 않게");
             Check(() => !isBox(tc) && !isArrow(tc), "인디케이터도 없다 (둘이 엇갈리지 않는다)");
+            // 12-05 — 앵커를 만들었어도 아직 추적 전이면 자리 없음 (예전엔 만들자마자 자리 있음 → AR 원점에 사진 없는 박스가 「0m」로 · 친구 friendfix).
+            // 에디터엔 진짜 앵커가 없어(다음 프레임에 Update 가 되돌린다) 같은 프레임 안에서 상태만 바꿔 본다
+            Check(() =>
+            {
+                var fc = typeof(CustomARGeospatialCreatorAnchor).GetField("_anchorCreated", BindingFlags.NonPublic | BindingFlags.Instance);
+                var ft = typeof(CustomARGeospatialCreatorAnchor).GetField("_hasBeenTracking", BindingFlags.NonPublic | BindingFlags.Instance);
+                fc.SetValue(ac, true);
+                bool untracked = !ac.HasWorldPose && !tc.IsAnchorReady && !ac.MayShow;
+                ft.SetValue(ac, true);
+                bool tracked = ac.HasWorldPose && tc.IsAnchorReady && ac.MayShow;
+                fc.SetValue(ac, false);
+                ft.SetValue(ac, false);
+                log.Add($"  앵커를 만들고 추적 전 — 자리 {(untracked ? "없음" : "있음")} · 첫 추적 뒤 — 자리 {(tracked ? "있음" : "없음")}");
+                return untracked && tracked;
+            }, "앵커를 만들었어도 추적 전엔 자리 없음(박스 · 목록 거리 · 길안내가 원점을 쓰지 않는다) — 첫 추적 뒤에 자리 있음");
             Do(() => ac.CompassPlace(posC, Quaternion.identity));
             Sleep(0.6f);
             Do(() => log.Add($"  나침반 자리 — 3D {(shown(tc) ? "보임" : "숨김")} · 인디케이터 {ind(tc)}"));

@@ -147,6 +147,7 @@ public class R0926ShopMenu
     public bool gateMenu, gateOrder, gateTable, gatePrepaid;
     public string tableToken, tableKind, tableLabel;
     public bool offline;   // 서버에 닿지 못해 기기에 둔 메뉴를 보여 준다 (주문은 안 된다)
+    public bool mine;      // 보는 사람이 이 가게 사장님 — 메뉴판에서 꾸욱 눌러 고치기 · 지우기 · 분류 순서 (12-05)
     public readonly List<KeyValuePair<int, string>> cats = new List<KeyValuePair<int, string>>();
     public readonly List<R0926ShopItem> items = new List<R0926ShopItem>();
 
@@ -194,6 +195,7 @@ public class R0926ShopMenu
             prepMin = head["prep_min"].AsInt,
             orderOpen = head["order_open"].AsBool,
             tableOpen = head["table_open"].AsBool,
+            mine = head["mine"].AsBool,
         };
         if (string.IsNullOrEmpty(m.shopName)) m.shopName = fallbackName ?? "";
         var how = head["how"];

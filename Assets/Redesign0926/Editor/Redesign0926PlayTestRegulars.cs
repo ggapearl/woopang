@@ -18,7 +18,9 @@ namespace Redesign0926
         private static bool rgRun, rgPreview;
         private const string RgSt = "st_t_rg1", RgTour = "tr_990077", RgPlOther = "pl_990021", RgPlMine = "pl_990011";
         private const string RgOther = "rg_other_user", RgOtherName = "단골친구", RgPrivate = "rg_private_user";
-        private const string RgRow = "FullProfilePanel/Content/BottomPanel/RegularRow0926";
+        private const string RgRow = "FullProfilePanel/Content/BottomPanel/RegularRow0926";   // 예전 줄 — 12-05 숫자 칸으로 옮겨 가 없어야 한다
+        private const string RgStats = "FullProfilePanel/Content/BottomPanel/FollowStats";
+        private const string RgPlaces = RgStats + "/PlacesStat0926", RgRegular = RgStats + "/RegularStat0926";
         private const string RgBack = "ListPanel/Sheet0926/RegularBack0926";
 
         private static void RgFinish()
@@ -52,7 +54,7 @@ namespace Redesign0926
             R0926FriendsMap map = null;
             R0926RegularView view = null;
             var mineKeys = new List<string>();
-            bool pub = false, startedOut = false;
+            bool pub = false, placesPub = false, startedOut = false;
             string lastAdd = null;
             double zoomBefore = 0;
 
@@ -83,9 +85,23 @@ namespace Redesign0926
                 [RgTour] = Item(RgTour, "tour", tour.title, tour.mapy, tour.mapx, false, TourJson(tour.contentid, tour.title, tour.mapy, tour.mapx)),
             };
             string upload = Item(RgPlMine, "place", placeMine.name, placeMine.latitude, placeMine.longitude, true, PlaceJson(placeMine.id, placeMine.name, SfMe, placeMine.latitude, placeMine.longitude));
-            string otherItems = "[" + Item("pl_990031", "place", "친구가 올린 장소", 35.1595, 126.8526, true, PlaceJson(990031, "친구가 올린 장소", RgOtherName, 35.1595, 126.8526))
-                + "," + Item("st_t_o1", "store", "친구 단골 식당", 36.3504, 127.3845, false, StoreJson("st_t_o1", "친구 단골 식당", 36.3504, 127.3845, "")) + "]";
+            string otherPlaces = "[" + Item("pl_990031", "place", "친구가 올린 장소", 35.1595, 126.8526, true, PlaceJson(990031, "친구가 올린 장소", RgOtherName, 35.1595, 126.8526)) + "]";
+            string otherRegulars = "[" + Item("st_t_o1", "store", "친구 단골 식당", 36.3504, 127.3845, false, StoreJson("st_t_o1", "친구 단골 식당", 36.3504, 127.3845, "")) + "]";
+            string lastPublic = null;
             string MineItems() => "[" + string.Join(",", mineKeys.ConvertAll(k => catalog[k])) + "]";
+            // 단골 수 — 다른 회원들이 등록한 수 + 내가 등록했으면 1 (12-05 배지 · 서버가 등록 · 해제 대답에 count 를 준다)
+            var others = new Dictionary<string, int> { [RgSt] = 4, [RgPlOther] = 11, [RgPlMine] = 2 };
+            int CountOf(string k) => (others.TryGetValue(k, out int n) ? n : 0) + (mineKeys.Contains(k) ? 1 : 0);
+            string CountsJson(string body)
+            {
+                var parts = new List<string>();
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(body ?? "", "\"((?:pl|st|tr)_[^\"]+)\""))
+                {
+                    int n = CountOf(m.Groups[1].Value);
+                    if (n > 0) parts.Add("\"" + m.Groups[1].Value + "\":" + n);
+                }
+                return "{\"ok\":true,\"counts\":{" + string.Join(",", parts) + "}}";
+            }
             string KeyOf(string body)
             {
                 var m = System.Text.RegularExpressions.Regex.Match(body ?? "", "\"key\"\\s*:\\s*\"([^\"]+)\"");
@@ -104,30 +120,39 @@ namespace Redesign0926
                     lastAdd = body;
                     if (!catalog.ContainsKey(key)) return R(400, "{\"ok\":false,\"error\":\"key\"}");
                     if (!mineKeys.Contains(key)) mineKeys.Add(key);
-                    return R(200, "{\"ok\":true,\"items\":" + MineItems() + "}");
+                    return R(200, "{\"ok\":true,\"items\":" + MineItems() + ",\"key\":\"" + key + "\",\"count\":" + CountOf(key) + "}");
                 }
                 if (method == "POST" && p == "/api/regulars/remove")
                 {
-                    mineKeys.Remove(KeyOf(body));
-                    return R(200, "{\"ok\":true,\"items\":" + MineItems() + "}");
+                    string key = KeyOf(body);
+                    mineKeys.Remove(key);
+                    return R(200, "{\"ok\":true,\"items\":" + MineItems() + ",\"key\":\"" + key + "\",\"count\":" + CountOf(key) + "}");
                 }
+                if (method == "POST" && p == "/api/regulars/counts") return R(200, CountsJson(body));
                 if (method == "POST" && p == "/api/regulars/public")
                 {
-                    pub = body != null && body.Replace(" ", "").Contains("\"public\":true");
-                    return R(200, "{\"ok\":true,\"public\":" + B(pub) + "}");
+                    string b = body != null ? body.Replace(" ", "") : "";
+                    bool on = b.Contains("\"public\":true"), places = b.Contains("\"what\":\"places\"");
+                    lastPublic = b;
+                    if (places) placesPub = on; else pub = on;
+                    return R(200, "{\"ok\":true,\"public\":" + B(on) + ",\"what\":\"" + (places ? "places" : "regulars") + "\"}");
                 }
                 if (method == "GET" && p == "/api/regulars/peek")
                 {
+                    // 12-05 — 단골가게(겉 칸) · 등록장소(places) 따로
                     string who = query.StartsWith("user_id=") ? UnityEngine.Networking.UnityWebRequest.UnEscapeURL(query.Substring(8)) : "";
-                    if (who == SfMe) return R(200, "{\"ok\":true,\"visible\":true,\"count\":" + (1 + mineKeys.Count) + ",\"public\":" + B(pub) + "}");
-                    if (who == RgOther) return R(200, "{\"ok\":true,\"visible\":true,\"count\":2,\"public\":true}");
-                    return R(200, "{\"ok\":true,\"visible\":false,\"count\":0,\"public\":false}");
+                    string Part(bool v, int n, bool pb, string why) => "\"visible\":" + B(v) + ",\"count\":" + n + ",\"public\":" + B(pb) + (v ? "" : ",\"why\":\"" + why + "\"");
+                    if (who == SfMe) return R(200, "{\"ok\":true," + Part(true, mineKeys.Count, pub, "") + ",\"places\":{" + Part(true, 1, placesPub, "") + "}}");
+                    if (who == RgOther) return R(200, "{\"ok\":true," + Part(true, 1, true, "") + ",\"places\":{" + Part(true, 1, true, "") + "}}");
+                    return R(200, "{\"ok\":true," + Part(false, 0, false, "private") + ",\"places\":{" + Part(false, 0, false, "private") + "}}");
                 }
+                bool placesKind = query.Contains("kind=places");
                 if (method == "GET" && p == "/api/regulars/user/" + SfMe)
-                    return R(200, "{\"ok\":true,\"user_id\":\"" + SfMe + "\",\"username\":\"" + SfMe + "\",\"mine\":true,\"items\":[" + upload
-                        + (mineKeys.Count > 0 ? "," + string.Join(",", mineKeys.ConvertAll(k => catalog[k])) : "") + "]}");
+                    return R(200, "{\"ok\":true,\"user_id\":\"" + SfMe + "\",\"username\":\"" + SfMe + "\",\"mine\":true,\"public\":" + B(placesKind ? placesPub : pub) + ",\"items\":"
+                        + (placesKind ? "[" + upload + "]" : MineItems()) + "}");
                 if (method == "GET" && p == "/api/regulars/user/" + RgOther)
-                    return R(200, "{\"ok\":true,\"user_id\":\"" + RgOther + "\",\"username\":\"" + RgOtherName + "\",\"mine\":false,\"items\":" + otherItems + "}");
+                    return R(200, "{\"ok\":true,\"user_id\":\"" + RgOther + "\",\"username\":\"" + RgOtherName + "\",\"mine\":false,\"public\":true,\"items\":"
+                        + (placesKind ? otherPlaces : otherRegulars) + "}");
                 if (method == "GET" && p == "/api/regulars/user/" + RgPrivate) return R(403, "{\"ok\":false,\"error\":\"private\"}");
                 return R(404, "{\"ok\":false,\"error\":\"not_found\",\"message\":\"시험 서버에 없는 주소예요\"}");   // 가게 요약 등 — 진짜 서버로 가지 않게
             }
@@ -180,12 +205,13 @@ namespace Redesign0926
                 var c = h != null ? h.Find("Count0926")?.GetComponent<Text>() : null;
                 return (t != null ? t.text : "-") + " " + (c != null ? c.text : "-");
             }
-            string RowText(string child)
+            string StatText(string path)
             {
-                var row = Find(RgRow);
-                var t = row != null ? row.Find(child)?.GetComponent<Text>() : null;
+                var c = Find(path);
+                var t = c != null ? c.Find("Text")?.GetComponent<Text>() : null;
                 return t != null ? t.text : "";
             }
+            bool StatIs(string path, string num, string word) { string t = StatText(path); return t.Contains("<b>" + num + "</b>") && t.Contains(word); }
             string ChildText(Transform row, string child)
             {
                 var t = row != null ? row.Find(child)?.GetComponent<Text>() : null;
@@ -236,11 +262,11 @@ namespace Redesign0926
                 var rg = R0926Regulars.I;
                 var pinTpl = MapField<GameObject>("regularPinTemplate");
                 log.Add($"  단골가게 관리 {(rg != null ? "있음" : "없음")} · 칸 {(win != null && win.regularTile != null ? "있음" : "없음")} · 보기 모양 {(view != null ? "있음" : "없음")} · 핀 틀 {(pinTpl != null ? "있음" : "없음")}"
-                    + $" · 프로필 줄 {(Find(RgRow) != null ? "있음" : "없음")} · 돌아가기 줄 {(Find(RgBack) != null ? "있음" : "없음")}");
+                    + $" · 숫자 칸 등록장소 {(Find(RgPlaces) != null ? "있음" : "없음")} · 단골가게 {(Find(RgRegular) != null ? "있음" : "없음")} · 예전 줄 {(Find(RgRow) != null ? "남음" : "없음")} · 돌아가기 줄 {(Find(RgBack) != null ? "있음" : "없음")}");
                 return rg != null && rg.listPanel != null && rg.modes != null && rg.rows != null && win != null && win.regularTile != null && win.regularText != null && win.regularIcon != null
-                    && win.regularOffSprite != null && win.regularOnSprite != null && view != null && pinTpl != null && Find(RgRow) != null && Find(RgBack) != null
+                    && win.regularOffSprite != null && win.regularOnSprite != null && view != null && pinTpl != null && Find(RgPlaces) != null && Find(RgRegular) != null && Find(RgRow) == null && Find(RgBack) != null
                     && ViewField<GameObject>("slider") != null && ViewField<CanvasGroup>("filters") != null && ViewField<RectTransform>("summary") != null;
-            }, "장면에 단골가게 부품이 붙어 있다 (칸 · 핀 틀 · 돌아가기 줄 · 프로필 줄 · 목록 시트 연결)");
+            }, "장면에 단골가게 부품이 붙어 있다 (칸 · 핀 틀 · 돌아가기 줄 · 프로필 숫자 칸 등록장소 · 단골가게 · 목록 시트 연결 · 예전 줄 없음)");
 
             // ── 1) 로그인 전 — 칸은 보이고, 누르면 로그인 안내 (서버에 보내지 않는다) ──
             Do(() => { startedOut = !R0926ShopApi.LoggedIn; if (startedOut) OpenData(store); else log.Add("  편집기에 로그인이 남아 있어 로그인 전 확인은 건너뜀"); });
@@ -269,7 +295,7 @@ namespace Redesign0926
             Wait(() => R0926Regulars.MineLoaded, 5f, "내 단골가게 목록 받음");
             Check(() => Calls("GET /api/regulars") >= 1 && R0926Regulars.Mine.Count == 0 && !R0926Regulars.Public, "로그인하면 내 단골가게를 받는다 (GET /api/regulars) — 처음엔 0곳 · 공개 꺼짐");
 
-            // ── 3) 가게(st_) — 「가게등록」 다음에 「단골등록」 → 누르면 등록 → 「등록해제」 ──
+            // ── 3) 가게(st_) — 맨 왼쪽 「단골등록」 → 누르면 시트가 그대로인 채 「등록해제」 · 빨간 하트 (12-05) ──
             Do(() => OpenData(store));
             Wait(WinOpen, 5f, "가게 창 열림");
             Sleep(1.0f);
@@ -280,27 +306,24 @@ namespace Redesign0926
             Check(() =>
             {
                 log.Add($"  칸 「{win.regularText.text}」 · 그림 {(win.regularIcon.sprite != null ? win.regularIcon.sprite.name : "-")}");
-                return win.regularText.text == "단골등록" && win.regularIcon.sprite == win.regularOffSprite && MoreTilesOk(win, true, true);
-            }, "가게(st_) ⋯ 시트 — 「가게등록」 다음에 「단골등록」 (선 하트 · 여섯 칸 한 줄 같은 폭)");
+                bool white = win.regularIcon.color.r > 0.9f && win.regularIcon.color.g > 0.9f && win.regularIcon.color.b > 0.9f;
+                return win.regularText.text == "단골등록" && win.regularIcon.sprite == win.regularOffSprite && white && MoreTilesOk(win, true, true);
+            }, "가게(st_) ⋯ 시트 — 맨 왼쪽 「단골등록」 (흰 선 하트) · 「가게등록」 · … 여섯 칸 한 줄 같은 폭 · 글자 모두 흰색");
             Do(TapTile);
-            Wait(() => R0926Regulars.Has(RgSt), 3f, "가게 등록됨");
+            Wait(() => R0926Regulars.Has(RgSt) && R0926Regulars.Mine.Count == 1, 3f, "가게 등록됨 (서버 대답까지)");
             Sleep(0.8f);
-            Check(() =>
-            {
-                bool sheetOff = win.moreSheet != null && !win.moreSheet.gameObject.activeInHierarchy;
-                bool toast = PsToast("단골가게로 등록했어요");
-                log.Add($"  등록 부름 {Calls("POST /api/regulars/add")}번 · 보낸 것 {lastAdd} · 시트 {(sheetOff ? "닫힘" : "열림")} · 안내 {(toast ? "뜸" : "없음")} · 내 단골가게 {R0926Regulars.Mine.Count}곳");
-                return Calls("POST /api/regulars/add") == 1 && lastAdd != null && lastAdd.Contains(RgSt) && !lastAdd.Contains("\"data\"") && sheetOff && toast && R0926Regulars.Mine.Count == 1 && WinOpen();
-            }, "「단골등록」 → 시트가 닫히고 서버에 등록 (가게는 열쇠만 보낸다) · 「단골가게로 등록했어요 — 지도에서 볼 수 있어요」 · 창은 그대로");
-            Do(OpenMore);
-            Wait(TileOn, 3f, "⋯ 시트 다시");
-            Sleep(0.6f);
             Shot("regulars_more_on");
             Check(() =>
             {
-                log.Add($"  칸 「{win.regularText.text}」 · 그림 {(win.regularIcon.sprite != null ? win.regularIcon.sprite.name : "-")}");
-                return win.regularText.text == "등록해제" && win.regularIcon.sprite == win.regularOnSprite && MoreTilesOk(win, true, true);
-            }, "등록한 가게의 칸은 「등록해제」 · 채운 하트 (같은 자리 · 같은 폭)");
+                bool sheetOn = win.moreSheet != null && win.moreSheet.gameObject.activeInHierarchy;
+                bool toast = PsToast("단골가게로 등록했어요");
+                var c = win.regularIcon.color;
+                bool red = c.r > 0.9f && c.g < 0.4f && c.b < 0.5f;
+                log.Add($"  등록 부름 {Calls("POST /api/regulars/add")}번 · 보낸 것 {lastAdd} · 시트 {(sheetOn ? "그대로" : "닫힘")} · 안내 {(toast ? "뜸" : "없음")} · 칸 「{win.regularText.text}」 · 하트 {ColorUtility.ToHtmlStringRGB(c)} · 내 단골가게 {R0926Regulars.Mine.Count}곳 · 단골 수 {R0926RegularCounts.Get(RgSt)}");
+                return Calls("POST /api/regulars/add") == 1 && lastAdd != null && lastAdd.Contains(RgSt) && !lastAdd.Contains("\"data\"") && sheetOn && !toast
+                    && win.regularText.text == "등록해제" && win.regularIcon.sprite == win.regularOnSprite && red && MoreTilesOk(win, true, true)
+                    && R0926Regulars.Mine.Count == 1 && R0926RegularCounts.Get(RgSt) == 5 && WinOpen();
+            }, "「단골등록」 → 시트는 그대로 · 그 자리에서 「등록해제」 · 하트만 빨갛게 채워짐 · 알림 없음 · 서버에 등록 (가게는 열쇠만) · 단골 수 4 → 5");
             Do(CloseMore);
             Sleep(0.6f);
             Do(() => DoubleTap3D.CloseShown());
@@ -317,8 +340,10 @@ namespace Redesign0926
             Shot("regulars_more_place");
             Check(() => win.regularText.text == "단골등록" && MoreTilesOk(win, false, true), "남이 올린 장소 — 「가게등록」 자리에 「단골등록」 (다섯 칸 · 맨 왼쪽)");
             Do(TapTile);
-            Wait(() => R0926Regulars.Has(RgPlOther), 3f, "장소 등록됨");
+            Wait(() => R0926Regulars.Has(RgPlOther) && R0926Regulars.Mine.Count == 2, 3f, "장소 등록됨 (서버 대답까지)");
             Sleep(0.6f);
+            Do(CloseMore);
+            Sleep(0.5f);
             Do(() => DoubleTap3D.CloseShown());
             Wait(WinClosed, 5f, "장소 창 닫힘");
             Sleep(0.4f);
@@ -330,9 +355,9 @@ namespace Redesign0926
             Check(() =>
             {
                 bool owner = win.ownerTile != null && win.ownerTile.gameObject.activeInHierarchy;
-                log.Add($"  내가 올린 장소: 「단골등록」 {(TileOn() ? "보임" : "없음")} · 「가게등록」 {(owner ? "보임" : "없음")}");
-                return !TileOn() && owner && MoreTilesOk(win, true, false);
-            }, "내가 올린 장소 — 「단골등록」 없음 (그 자리는 「가게등록」 · 올린 장소는 내 단골가게 목록에 저절로 든다)");
+                log.Add($"  내가 올린 장소: 「단골등록」 {(TileOn() ? "「" + win.regularText.text + "」" : "없음")} · 「가게등록」 {(owner ? "보임" : "없음")}");
+                return TileOn() && win.regularText.text == "단골등록" && owner && MoreTilesOk(win, true, true, false);
+            }, "내가 올린 장소 — 맨 왼쪽 「단골등록」 · 「가게등록」 · 「신고」 없음 (12-05 대표님 「올린 사람도 '단골등록' 이 가능하도록」)");
             Do(CloseMore);
             Sleep(0.6f);
             Do(() => DoubleTap3D.CloseShown());
@@ -340,7 +365,7 @@ namespace Redesign0926
             Sleep(0.4f);
             // 관광공사 장소 — 서버에 없는 곳이라 창에 뜬 자료를 같이 보낸다 (창은 관광공사 서버를 불러서 열지 않고 등록만)
             Do(() => R0926Regulars.I.Toggle(new R0926RegularPlace { key = RgTour, kind = "tour", name = tour.title, lat = tour.mapy, lon = tour.mapx, data = tour }));
-            Wait(() => R0926Regulars.Has(RgTour), 3f, "관광 장소 등록됨");
+            Wait(() => R0926Regulars.Has(RgTour) && R0926Regulars.Mine.Count == 3, 3f, "관광 장소 등록됨 (서버 대답까지)");
             Check(() =>
             {
                 log.Add("  관광 장소 보낸 것: " + (lastAdd != null && lastAdd.Length > 140 ? lastAdd.Substring(0, 140) + "…" : lastAdd));
@@ -348,39 +373,87 @@ namespace Redesign0926
             }, "관광공사 장소는 창에 뜬 자료(이름 · 자리 · 사진 주소)를 같이 보낸다 · 내 단골가게 3곳");
             Sleep(2.6f);   // 안내가 사라질 때까지
 
-            // ── 5) 내 프로필 「단골가게  4곳 · 나만 보기 ›」 ──
+            // ── 5) 내 프로필 숫자 줄 — 팔로잉 · 팔로워 · 등록장소 · 단골가게 · 보물찾기 (12-05) ──
             Do(() => Click("Dock0926/MiniProfile"));
             Wait(() => Active("FullProfilePanel"), 4f, "내 프로필 열림");
-            Wait(() => Active(RgRow) && RowText("Value").Contains("나만 보기"), 4f, "프로필 「단골가게」 줄");
+            Wait(() => StatIs(RgPlaces, "1", "등록장소") && StatIs(RgRegular, "3", "단골가게"), 4f, "프로필 숫자 칸 「등록장소 1」 · 「단골가게 3」");
             Sleep(0.8f);
             Shot("regulars_profile_mine");
             Check(() =>
             {
-                var row = Find(RgRow) as RectTransform;
-                if (row == null || !row.gameObject.activeInHierarchy) { log.Add("  「단골가게」 줄이 안 보임"); return false; }
+                var stats = Find(RgStats) as RectTransform;
+                if (stats == null) { log.Add("  숫자 줄 없음"); return false; }
                 Canvas.ForceUpdateCanvases();
-                var me = World(row);
-                var root = World((RectTransform)row.GetComponentInParent<Canvas>().rootCanvas.transform);
-                bool inside = me.xMin >= root.xMin - 1f && me.xMax <= root.xMax + 1f && me.yMin >= root.yMin - 1f;
-                var clash = new List<string>();
-                foreach (Transform s in row.parent)
+                var names = new[] { "FollowingBtn", "FollowersBtn", "PlacesStat0926", "RegularStat0926", "HuntStat0926" };
+                var rects = new List<Rect>();
+                var order = new List<string>();
+                foreach (Transform c in stats) if (c.gameObject.activeInHierarchy) order.Add(c.name);
+                foreach (var n in names) { var c = stats.Find(n) as RectTransform; if (c != null && c.gameObject.activeInHierarchy) rects.Add(World(c)); }
+                var card = World((RectTransform)stats.GetComponentInParent<R0926ProfileLayout>().transform);
+                bool five = rects.Count == 5 && string.Join(",", order) == string.Join(",", names), line = true, apart = true, same = true, inside = true;
+                for (int i = 0; i < rects.Count; i++)
                 {
-                    if (s == row || !s.gameObject.activeInHierarchy || !(s is RectTransform sr)) continue;
-                    if (s.name != "EditProfileButton" && s.name != "ShopRow0926" && s.name != "HuntSection0926" && s.name != "LogoutButton") continue;
-                    var o = World(sr);
-                    if (o.yMin < me.yMax - 1f && o.yMax > me.yMin + 1f) clash.Add(s.name);
+                    if (Mathf.Abs(rects[i].center.y - rects[0].center.y) > 1f) line = false;
+                    if (Mathf.Abs(rects[i].width - rects[0].width) > 1f) same = false;
+                    if (i > 0 && rects[i].xMin < rects[i - 1].xMax - 1f) apart = false;
+                    if (rects[i].xMin < card.xMin || rects[i].xMax > card.xMax) inside = false;
                 }
-                var edit = row.parent.Find("EditProfileButton") as RectTransform;
-                bool below = edit == null || !edit.gameObject.activeInHierarchy || World(edit).yMin >= me.yMax - 1f;
-                log.Add($"  줄 「{RowText("Label")}」 「{RowText("Value")}」 · 크기 {row.rect.width:0}x{row.rect.height:0} · 화면 안 {(inside ? "예" : "아니오")} · 「프로필 편집」 아래 {(below ? "예" : "아니오")} · 겹침 {(clash.Count == 0 ? "없음" : string.Join(",", clash))}");
-                return RowText("Label") == "단골가게" && RowText("Value") == "4곳 · 나만 보기 ›" && inside && below && clash.Count == 0;
-            }, "내 프로필 — 「단골가게  4곳 · 나만 보기 ›」 (올린 1 + 등록 3) · 「프로필 편집」 아래 · 다른 줄과 겹치지 않음");
+                var huntMain = Find(RgStats + "/HuntStat0926/Main")?.GetComponent<Text>();
+                bool huntOk = huntMain != null && huntMain.text.Contains("보물찾기") && !huntMain.text.Contains("주최");
+                log.Add($"  칸 차례 {string.Join(" · ", order)} · 한 줄 {(line ? "예" : "아니오")} · 같은 폭 {(same ? "예" : "아니오")} · 겹침 {(apart ? "없음" : "있음")} · 카드 안 {(inside ? "예" : "아니오")} · 보물찾기 칸 {(huntOk ? "「보물찾기」" : huntMain != null ? huntMain.text : "-")}");
+                return five && line && same && apart && inside && huntOk && Find(RgRow) == null;
+            }, "내 프로필 숫자 줄 — 팔로잉 · 팔로워 · 등록장소 1 · 단골가게 3 · 보물찾기 다섯 칸이 한 줄에 같은 폭 · 겹치지 않음 · 카드 안 (예전 「단골가게 N곳 ›」 줄 없음)");
 
-            // ── 6) 줄 → 「나의 단골가게」 목록 ──
-            Do(() => { R0926ShopApi.EditorCalls.Clear(); Click(RgRow); });
+            // ── 5b) 「등록장소」 → 「나의 등록장소」 — 올린 장소만 · 등록장소 공개 스위치 따로 · 핀 → 정보 창 ──
+            Do(() => { R0926ShopApi.EditorCalls.Clear(); Click(RgPlaces); });
+            Wait(() => R0926Regulars.Viewing && R0926Regulars.ViewPlaces && Active("ListPanel") && !Active("FullProfilePanel"), 5f, "나의 등록장소 보기");
+            Wait(() => Active(RgBack + "/Public0926") && ListRows().Count == 1, 4f, "돌아가기 줄 · 공개 스위치 · 목록 1줄");
+            Sleep(1.0f);
+            Shot("regulars_places_mine");
+            Check(() =>
+            {
+                var label = Find(RgBack)?.Find("Label")?.GetComponent<Text>();
+                log.Add($"  창 제목 「{SheetTitle()}」 · 줄 「{(label != null ? label.text : "-")}」 · 스위치 {SwitchName()} · 목록 {ListRows().Count}줄 · 부름 {Calls("GET /api/regulars/user/" + SfMe + "?kind=places")}번");
+                return label != null && label.text == "나의 등록장소" && SheetTitle() == "등록장소 1" && SwitchName() == "r0926_sw_off" && ListRows().Count == 1
+                    && Calls("GET /api/regulars/user/" + SfMe + "?kind=places") == 1;
+            }, "「나의 등록장소」 — 내가 올린 장소만 1줄 · 창 제목 「등록장소 1」 · 등록장소 공개 스위치(꺼짐)");
+            Do(() => Click(RgBack + "/Public0926"));
+            Wait(() => placesPub, 3f, "등록장소 공개 켜짐");
+            Sleep(0.6f);
+            Check(() =>
+            {
+                bool toast = PsToast("팔로워가 내 등록장소를 볼 수 있어요");
+                log.Add($"  보낸 것 {lastPublic} · 스위치 {SwitchName()} · 단골가게 공개 {(pub ? "켜짐" : "꺼짐")} · 안내 {(toast ? "뜸" : "없음")}");
+                return placesPub && !pub && lastPublic != null && lastPublic.Contains("\"what\":\"places\"") && SwitchName() == "r0926_sw_on" && toast;
+            }, "등록장소 공개 스위치 — 서버에 what:places 로 · 단골가게 공개는 그대로 꺼짐 · 「팔로워가 내 등록장소를 볼 수 있어요」");
+            Do(() => Modes()?.Show(1));
+            Wait(() => map != null && map.RegularFocus && Pin(RgPlMine) != null, 5f, "지도에 등록장소 핀");
+            Sleep(1.0f);
+            Do(() => Tap(Pin(RgPlMine), "내 장소 핀"));
+            Wait(WinOpen, 5f, "핀으로 정보 창 열림");
+            Sleep(1.0f);
+            Shot("regulars_pin_detail");
+            Check(() =>
+            {
+                var d = DoubleTap3D.Shown;
+                var place = d != null && DataManager.Instance != null ? DataManager.Instance.PlaceOf(d) : null;
+                log.Add($"  핀으로 연 창: {(place != null ? place.name + " #" + place.id : "-")} · 보기 {(R0926Regulars.Viewing ? "그대로" : "끝남")}");
+                return WinOpen() && place != null && place.id == placeMine.id && R0926Regulars.Viewing;
+            }, "등록장소 핀을 누르면 그 장소의 정보 창 (두 번 누른 것과 같은 창 · 보기는 그대로)");
+            Do(() => DoubleTap3D.CloseShown());
+            Wait(WinClosed, 5f, "정보 창 닫힘");
+            Sleep(0.8f);
+            Do(() => Modes()?.Show(0));
+            Sleep(0.8f);
+            Do(() => Click(RgBack));
+            Wait(() => Active("FullProfilePanel") && !R0926Regulars.Viewing, 5f, "돌아가기 — 내 프로필");
+            Sleep(0.8f);
+
+            // ── 6) 「단골가게」 → 「나의 단골가게」 목록 (단골로 등록한 곳만) ──
+            Do(() => { R0926ShopApi.EditorCalls.Clear(); Click(RgRegular); });
             Wait(() => R0926Regulars.Viewing && Active("ListPanel"), 4f, "단골가게 보기 시작 · 목록 시트 열림");
             Wait(() => !Active("FullProfilePanel"), 4f, "프로필 닫힘");
-            Wait(() => Active(RgBack + "/Public0926") && ListRows().Count == 4, 4f, "돌아가기 줄 · 공개 스위치 · 목록 4줄");
+            Wait(() => Active(RgBack + "/Public0926") && ListRows().Count == 3, 4f, "돌아가기 줄 · 공개 스위치 · 목록 3줄");
             Sleep(1.0f);
             Shot("regulars_list_mine");
             Check(() =>
@@ -401,12 +474,43 @@ namespace Redesign0926
                 log.Add($"  창 제목 「{SheetTitle()}」 · 줄 「{label.text}」 · 스위치 {(box.gameObject.activeInHierarchy ? SwitchName() : "없음")} · 슬라이더 {(slider.activeSelf ? "보임" : "숨김")} · 칩 {filters.alpha:0.00} · 목록 {rows.Count}줄 · 요약 「{SummaryText()}」"
                     + $" · 쪽 {Modes()?.Current} · 제목과 스위치 {(apart ? "안 겹침" : "겹침")} · 줄 → 요약 → 목록 {(stacked ? "차례대로" : "겹침")} · 목록 부름 {Calls("GET /api/regulars/user/" + SfMe)}번");
                 return view.Focus && back.gameObject.activeInHierarchy && label.text == "나의 단골가게" && box.gameObject.activeInHierarchy && SwitchName() == "r0926_sw_off"
-                    && !slider.activeSelf && filters.alpha < 0.01f && !filters.blocksRaycasts && rows.Count == 4 && SheetTitle() == "단골가게 4" && SummaryText() == "가까운 순" && Modes()?.Current == 0
+                    && !slider.activeSelf && filters.alpha < 0.01f && !filters.blocksRaycasts && rows.Count == 3 && SheetTitle() == "단골가게 3" && SummaryText() == "가까운 순" && Modes()?.Current == 0
                     && apart && stacked && Calls("GET /api/regulars/user/" + SfMe) == 1;
-            }, "「나의 단골가게」 — 돌아가기 줄 + 「팔로워에게 공개」(꺼짐) · 거리 슬라이더 · 종류 칩 숨김 · 창 제목 「단골가게 4」 · 목록 4줄 · 요약 「가까운 순」 · 서로 겹치지 않음");
+            }, "「나의 단골가게」 — 돌아가기 줄 + 「팔로워에게 공개」(꺼짐) · 거리 슬라이더 · 종류 칩 숨김 · 창 제목 「단골가게 3」 · 목록 3줄(올린 장소는 등록장소 쪽) · 요약 「가까운 순」 · 서로 겹치지 않음");
 
-            // 공개 스위치
+            // 공개 스위치 — 안내 알약이 보이는 동안 자리·크기가 한 프레임도 바뀌지 않아야 한다 (12-05 「알림푸시가 덜덜 떨면서 발생하거든?」)
+            var tqMoves = new List<string>();
+            int tqFrames = 0;
+            float tqEnd = -1f;
+            Vector3[] tqPrev = null;
+            Do(() => { tqMoves.Clear(); tqFrames = 0; tqEnd = -1f; tqPrev = null; });
             Do(() => Click(RgBack + "/Public0926"));
+            Wait(() =>
+            {
+                if (tqEnd < 0f) tqEnd = Time.unscaledTime + 1.6f;
+                var tm = ToastManager.Instance;
+                var stack = tm != null ? tm.transform.Find("Stack") : null;
+                if (stack != null)
+                    foreach (Transform c in stack)
+                    {
+                        if (c.name != "Toast" || !c.gameObject.activeInHierarchy) continue;
+                        var cg = c.GetComponent<CanvasGroup>();
+                        var tx = c.Find("Text")?.GetComponent<Text>();
+                        if (cg == null || cg.alpha < 0.02f || tx == null || !tx.text.Contains("팔로워가")) continue;
+                        var w = new Vector3[4];
+                        ((RectTransform)c).GetWorldCorners(w);
+                        tqFrames++;
+                        if (tqPrev != null && (Vector3.Distance(w[0], tqPrev[0]) > 0.5f || Vector3.Distance(w[2], tqPrev[2]) > 0.5f) && tqMoves.Count < 4)
+                            tqMoves.Add($"{tqFrames}번째 프레임 {tqPrev[0]}~{tqPrev[2]} → {w[0]}~{w[2]}");
+                        tqPrev = w;
+                    }
+                return Time.unscaledTime >= tqEnd;
+            }, 4f, "안내 알약 1.6초 지켜보기");
+            Check(() =>
+            {
+                log.Add($"  안내 알약 {tqFrames}프레임 · 움직임 {tqMoves.Count}번" + (tqMoves.Count > 0 ? " — " + string.Join(" / ", tqMoves) : ""));
+                return tqFrames >= 10 && tqMoves.Count == 0;
+            }, "공개 안내 알약 — 나타나는 동안 떨리지 않는다 (자리·크기 그대로)");
             Wait(() => R0926Regulars.Public, 3f, "공개 켜짐");
             Sleep(0.6f);
             Shot("regulars_list_public");
@@ -414,7 +518,7 @@ namespace Redesign0926
             {
                 bool toast = PsToast("팔로워가 내 단골가게를 볼 수 있어요");
                 log.Add($"  스위치 {SwitchName()} · 공개 부름 {Calls("POST /api/regulars/public")}번 · 안내 {(toast ? "뜸" : "없음")}");
-                return SwitchName() == "r0926_sw_on" && Calls("POST /api/regulars/public") == 1 && toast && pub;
+                return SwitchName() == "r0926_sw_on" && Calls("POST /api/regulars/public") == 1 && toast && pub && lastPublic != null && lastPublic.Contains("\"what\":\"regulars\"");
             }, "「팔로워에게 공개」를 켜면 서버에 저장 · 스위치 켜짐 · 「팔로워가 내 단골가게를 볼 수 있어요」");
 
             // ── 7) 지도 — 그 목록만 · 사진 핀 · 「+N」 ──
@@ -430,30 +534,12 @@ namespace Redesign0926
                 var more = stPin != null ? stPin.Find("More") : null;
                 string plus = more != null && more.gameObject.activeSelf ? more.GetComponentInChildren<Text>(true)?.text ?? "" : "";
                 var hint = MapField<Text>("listHint");
-                string sub = ChildText(MapRow(RgPlMine), "Sub");
                 log.Add($"  핀 {pins.Count}: {Names(pins)} · 묶음 「{plus}」 · 사진 {(PinPhoto(RgSt) ? "올라감" : "없음")} · 줄 {Names(MapRows("RegRow_"))} · 제목 줄 {MapRows("RegularSection").Count} · 안내 「{(hint != null ? hint.text : "-")}」"
-                    + $" · 올린 장소 줄 「{sub}」 · 가림막 {(MapHidden("dim") && MapHidden("consentCard") ? "없음" : "있음")}");
-                return map.RegularFocus && pins.Count == 3 && stPin != null && Pin(RgTour) != null && Pin(RgPlMine) != null && plus == "+1" && PinPhoto(RgSt)
-                    && MapRows("RegRow_").Count == 4 && MapRows("RegularSection").Count == 0 && MapHidden("dim") && MapHidden("consentCard")
-                    && hint != null && hint.text.StartsWith("4곳") && sub.Contains("직접 올린 장소");
-            }, "지도 — 내 목록만: 분홍 테 핀 3개(가까운 두 곳은 「+1」로 묶음) · 가게 핀에 대표 사진 · 아래 줄 4개(「직접 올린 장소」 표시) · 친구 지도 안내가 가리지 않음");
-
-            // 핀 → 그 장소의 정보 창 (AR 에 없어도) → 닫으면 지도 그대로
-            Do(() => Tap(Pin(RgPlMine), "내 장소 핀"));
-            Wait(WinOpen, 5f, "핀으로 정보 창 열림");
-            Sleep(1.0f);
-            Shot("regulars_pin_detail");
-            Check(() =>
-            {
-                var d = DoubleTap3D.Shown;
-                var place = d != null && DataManager.Instance != null ? DataManager.Instance.PlaceOf(d) : null;
-                log.Add($"  핀으로 연 창: {(place != null ? place.name + " #" + place.id : "-")} · 보기 {(R0926Regulars.Viewing ? "그대로" : "끝남")}");
-                return WinOpen() && place != null && place.id == placeMine.id && R0926Regulars.Viewing;
-            }, "핀을 누르면 그 장소의 정보 창 (두 번 누른 것과 같은 창 · 보기는 그대로)");
-            Do(() => DoubleTap3D.CloseShown());
-            Wait(WinClosed, 5f, "정보 창 닫힘");
-            Sleep(1.0f);
-            Check(() => Active("ListPanel") && R0926Regulars.Viewing && Modes()?.Current == 1 && map.RegularFocus && RegPins().Count == 3, "창을 닫으면 지도 쪽 그대로 (그 목록 · 핀 3개)");
+                    + $" · 가림막 {(MapHidden("dim") && MapHidden("consentCard") ? "없음" : "있음")}");
+                return map.RegularFocus && pins.Count == 2 && stPin != null && Pin(RgTour) != null && Pin(RgPlMine) == null && plus == "+1" && PinPhoto(RgSt)
+                    && MapRows("RegRow_").Count == 3 && MapRows("RegularSection").Count == 0 && MapHidden("dim") && MapHidden("consentCard")
+                    && hint != null && hint.text.StartsWith("3곳");
+            }, "지도 — 내 단골가게만: 분홍 테 핀 2개(가까운 두 곳은 「+1」로 묶음) · 가게 핀에 대표 사진 · 아래 줄 3개(올린 장소 없음) · 친구 지도 안내가 가리지 않음");
 
             // 줄 → 그 자리로 (지도만 옮긴다) · 줄 사진 → 정보 창 → 「등록해제」
             Do(() => { zoomBefore = Zoom(); Tap(MapRow(RgTour), "관광 장소 줄"); });
@@ -479,17 +565,21 @@ namespace Redesign0926
             Check(() =>
             {
                 bool toast = PsToast("단골가게에서 뺐어요");
+                bool sheetOn = win.moreSheet != null && win.moreSheet.gameObject.activeInHierarchy;
                 int n = R0926Regulars.View != null && R0926Regulars.View.items != null ? R0926Regulars.View.items.Count : -1;
-                log.Add($"  해제 부름 {Calls("POST /api/regulars/remove")}번 · 안내 {(toast ? "뜸" : "없음")} · 내 단골가게 {R0926Regulars.Mine.Count}곳 · 보는 목록 {n}곳 (다시 받음 {Calls("GET /api/regulars/user/" + SfMe)}번)");
-                return Calls("POST /api/regulars/remove") == 1 && toast && R0926Regulars.Mine.Count == 2 && n == 3 && Calls("GET /api/regulars/user/" + SfMe) == 1;
-            }, "「등록해제」 → 서버에서 빼고 「단골가게에서 뺐어요」 · 보던 「나의 단골가게」도 새로 받아 3곳");
+                log.Add($"  해제 부름 {Calls("POST /api/regulars/remove")}번 · 시트 {(sheetOn ? "그대로" : "닫힘")} · 칸 「{win.regularText.text}」 · 안내 {(toast ? "뜸" : "없음")} · 내 단골가게 {R0926Regulars.Mine.Count}곳 · 보는 목록 {n}곳 (다시 받음 {Calls("GET /api/regulars/user/" + SfMe)}번) · 단골 수 {R0926RegularCounts.Get(RgSt)}");
+                return Calls("POST /api/regulars/remove") == 1 && !toast && sheetOn && win.regularText.text == "단골등록" && win.regularIcon.sprite == win.regularOffSprite
+                    && R0926Regulars.Mine.Count == 2 && n == 2 && Calls("GET /api/regulars/user/" + SfMe) == 1 && R0926RegularCounts.Get(RgSt) == 4;
+            }, "「등록해제」 → 시트는 그대로 · 그 자리에서 「단골등록」 · 흰 선 하트 (알림 없음) · 서버에서 빼고 단골 수 5 → 4 · 보던 「나의 단골가게」도 새로 받아 2곳");
+            Do(CloseMore);
+            Sleep(0.4f);
             Do(() => DoubleTap3D.CloseShown());
             Wait(WinClosed, 5f, "가게 창 닫힘");
             Sleep(1.0f);
             Check(() =>
             {
                 log.Add($"  해제 뒤 지도: 핀 {Names(RegPins())} · 줄 {Names(MapRows("RegRow_"))}");
-                return MapRows("RegRow_").Count == 3 && MapRow(RgSt) == null && Pin(RgSt) == null;
+                return MapRows("RegRow_").Count == 2 && MapRow(RgSt) == null && Pin(RgSt) == null;
             }, "해제한 가게는 지도 핀 · 줄에서 바로 빠진다");
 
             // ── 8) 돌아가기 줄 → 내 프로필 (보기 끝) ──
@@ -497,14 +587,14 @@ namespace Redesign0926
             Sleep(1.0f);
             Do(() => Click(RgBack));
             Wait(() => Active("FullProfilePanel") && !R0926Regulars.Viewing, 5f, "돌아가기 — 내 프로필 · 보기 끝");
-            Wait(() => RowText("Value").Contains("공개"), 4f, "프로필 줄 새로");
+            Wait(() => StatIs(RgRegular, "2", "단골가게"), 4f, "프로필 숫자 칸 새로");
             Sleep(1.0f);
             Shot("regulars_back_profile");
             Check(() =>
             {
-                log.Add($"  돌아온 프로필 줄 「{RowText("Value")}」 · 목록 시트 {(Active("ListPanel") ? "열림" : "닫힘")} · 열린 창 {OpenPanels()}");
-                return Active("FullProfilePanel") && !Active("ListPanel") && !R0926Regulars.Viewing && Active(RgRow) && RowText("Value") == "3곳 · 공개 ›";
-            }, "「‹ 나의 단골가게」를 누르면 내 프로필로 (목록 시트는 닫힘 · 보기 끝) · 줄은 「3곳 · 공개 ›」");
+                log.Add($"  돌아온 프로필 칸 등록장소 「{StatText(RgPlaces).Replace("\n", " ")}」 · 단골가게 「{StatText(RgRegular).Replace("\n", " ")}」 · 목록 시트 {(Active("ListPanel") ? "열림" : "닫힘")} · 열린 창 {OpenPanels()}");
+                return Active("FullProfilePanel") && !Active("ListPanel") && !R0926Regulars.Viewing && StatIs(RgRegular, "2", "단골가게") && StatIs(RgPlaces, "1", "등록장소");
+            }, "「‹ 나의 단골가게」를 누르면 내 프로필로 (목록 시트는 닫힘 · 보기 끝) · 숫자 칸 단골가게 2 · 등록장소 1");
             Do(CloseProfile);
             Wait(() => !Active("FullProfilePanel"), 3f, "프로필 닫힘");
             Sleep(0.6f);
@@ -546,16 +636,12 @@ namespace Redesign0926
 
             // ── 10) 남의 프로필 — 볼 수 있을 때만 줄 · 「ㅇㅇㅇ님의 단골가게」 ──
             Do(() => ProfileManager.Instance.ShowProfile(RgOther));
-            Wait(() => Active("FullProfilePanel") && Active(RgRow), 5f, "친구 프로필 「단골가게」 줄");
+            Wait(() => Active("FullProfilePanel") && StatIs(RgRegular, "1", "단골가게") && StatIs(RgPlaces, "1", "등록장소"), 5f, "친구 프로필 숫자 칸");
             Sleep(0.8f);
             Shot("regulars_profile_other");
-            Check(() =>
-            {
-                log.Add($"  친구 프로필 줄 「{RowText("Label")}」 「{RowText("Value")}」");
-                return RowText("Value") == "2곳 ›";
-            }, "남의 프로필 — 「단골가게  2곳 ›」 (공개 · 나만 보기 글 없음)");
-            Do(() => { R0926ShopApi.EditorCalls.Clear(); Click(RgRow); });
-            Wait(() => R0926Regulars.Viewing && Active("ListPanel") && ListRows().Count == 2, 5f, "친구의 단골가게 목록");
+            Check(() => StatIs(RgRegular, "1", "단골가게") && StatIs(RgPlaces, "1", "등록장소"), "남의 프로필 — 공개한 목록은 숫자 (등록장소 1 · 단골가게 1)");
+            Do(() => { R0926ShopApi.EditorCalls.Clear(); Click(RgRegular); });
+            Wait(() => R0926Regulars.Viewing && Active("ListPanel") && ListRows().Count == 1, 5f, "친구의 단골가게 목록");
             Wait(() => !Active("FullProfilePanel"), 4f, "친구 프로필 닫힘");
             Sleep(1.0f);
             Shot("regulars_list_other");
@@ -564,16 +650,16 @@ namespace Redesign0926
                 var back = Find(RgBack);
                 var label = back != null ? back.Find("Label")?.GetComponent<Text>() : null;
                 log.Add($"  창 제목 「{SheetTitle()}」 · 줄 「{(label != null ? label.text : "-")}」 · 스위치 {(Active(RgBack + "/Public0926") ? "보임" : "없음")} · 목록 {ListRows().Count}줄 · 요약 「{SummaryText()}」 · 쪽 {Modes()?.Current}");
-                return view.Focus && label != null && label.text == RgOtherName + "님의 단골가게" && !Active(RgBack + "/Public0926") && ListRows().Count == 2 && SheetTitle() == "단골가게 2" && SummaryText() == "가까운 순" && Modes()?.Current == 0;
-            }, "「단골친구님의 단골가게」 — 공개 스위치 없음 · 목록 2줄 · 목록 쪽에서 시작 (보던 지도 쪽이 아니라)");
+                return view.Focus && label != null && label.text == RgOtherName + "님의 단골가게" && !Active(RgBack + "/Public0926") && ListRows().Count == 1 && SheetTitle() == "단골가게 1" && Modes()?.Current == 0;
+            }, "「단골친구님의 단골가게」 — 공개 스위치 없음 · 단골가게만 1줄 · 목록 쪽에서 시작 (보던 지도 쪽이 아니라)");
             Do(() => Modes()?.Show(1));
             Sleep(2.0f);
             Shot("regulars_map_other");
             Check(() =>
             {
                 log.Add($"  친구 목록의 지도: 핀 {Names(RegPins())} · 줄 {Names(MapRows("RegRow_"))} · 제목 줄 {MapRows("RegularSection").Count}");
-                return map.RegularFocus && RegPins().Count == 2 && Pin("pl_990031") != null && Pin("st_t_o1") != null && Pin(RgPlOther) == null && Pin(RgTour) == null
-                    && MapRows("RegRow_").Count == 2 && MapRows("RegularSection").Count == 0 && MapHidden("dim");
+                return map.RegularFocus && RegPins().Count == 1 && Pin("pl_990031") == null && Pin("st_t_o1") != null && Pin(RgPlOther) == null && Pin(RgTour) == null
+                    && MapRows("RegRow_").Count == 1 && MapRows("RegularSection").Count == 0 && MapHidden("dim");
             }, "친구의 단골가게를 보는 동안 지도에는 그 목록만 (내 단골가게 · 친구 핀 줄 없음)");
             // 시트를 닫으면 보기도 끝난다
             Do(() => Click("ListPanel/DockMirror0926/XButton_List/ClosePx0926"));
@@ -582,10 +668,17 @@ namespace Redesign0926
             Check(() => !R0926Regulars.Viewing && OpenPanels() == "-" && Modes()?.Current == 1, "목록 시트를 닫으면 단골가게 보기도 끝난다 (프로필이 되살아나지 않음 · 다음에 열면 보던 지도 쪽)");
             // 다시 들어가 돌아가기 줄 → 그 사람 프로필
             Do(() => ProfileManager.Instance.ShowProfile(RgOther));
-            Wait(() => Active("FullProfilePanel") && Active(RgRow), 5f, "친구 프로필 다시");
+            Wait(() => Active("FullProfilePanel") && StatIs(RgPlaces, "1", "등록장소"), 5f, "친구 프로필 다시");
             Sleep(0.6f);
-            Do(() => Click(RgRow));
-            Wait(() => R0926Regulars.Viewing && Active("ListPanel") && !Active("FullProfilePanel"), 5f, "친구의 단골가게 다시");
+            Do(() => Click(RgPlaces));
+            Wait(() => R0926Regulars.Viewing && R0926Regulars.ViewPlaces && Active("ListPanel") && !Active("FullProfilePanel") && ListRows().Count == 1, 5f, "친구의 등록장소");
+            Sleep(1.0f);
+            Shot("regulars_places_other");
+            Check(() =>
+            {
+                var label = Find(RgBack)?.Find("Label")?.GetComponent<Text>();
+                return label != null && label.text == RgOtherName + "님의 등록장소" && !Active(RgBack + "/Public0926") && SheetTitle() == "등록장소 1";
+            }, "「단골친구님의 등록장소」 — 그 사람이 올린 장소만 · 공개 스위치 없음");
             Sleep(1.0f);
             Do(() => Click(RgBack));
             Wait(() => Active("FullProfilePanel") && !R0926Regulars.Viewing, 5f, "돌아가기 — 친구 프로필");
@@ -595,7 +688,7 @@ namespace Redesign0926
                 var shown = ProfileManager.Instance.EditorShowing;
                 log.Add($"  돌아온 프로필 {(shown != null ? shown.id : "-")} · 목록 시트 {(Active("ListPanel") ? "열림" : "닫힘")}");
                 return shown != null && shown.id == RgOther && !Active("ListPanel") && !R0926Regulars.Viewing;
-            }, "「‹ 단골친구님의 단골가게」를 누르면 그 사람 프로필로 돌아간다");
+            }, "「‹ 단골친구님의 등록장소」를 누르면 그 사람 프로필로 돌아간다");
             Do(CloseProfile);
             Wait(() => !Active("FullProfilePanel"), 3f, "친구 프로필 닫힘");
             Sleep(0.6f);
@@ -604,7 +697,10 @@ namespace Redesign0926
             Do(() => ProfileManager.Instance.ShowProfile(RgPrivate));
             Wait(() => Active("FullProfilePanel"), 5f, "비공개 회원 프로필");
             Sleep(1.2f);
-            Check(() => !Active(RgRow), "공개하지 않은 회원의 프로필에는 「단골가게」 줄이 없다");
+            Check(() => StatIs(RgRegular, "-", "단골가게") && StatIs(RgPlaces, "-", "등록장소"), "공개하지 않은 회원의 프로필 — 등록장소 · 단골가게 칸은 「-」");
+            Do(() => Click(RgRegular));
+            Sleep(0.6f);
+            Check(() => PsToast("단골가게를 공개하지 않았어요") && !R0926Regulars.Viewing, "「-」 칸을 누르면 목록 대신 「단골가게를 공개하지 않았어요」");
             Do(() => R0926Regulars.I.Open(RgPrivate, "비공개친구"));
             Sleep(1.0f);
             Check(() =>

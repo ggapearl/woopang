@@ -30,29 +30,29 @@ namespace Redesign0926
             var stats = statsGo.transform;
             var center = new Vector2(0.5f, 0.5f);
 
-            // ── 숫자 줄 끝 '주최' 칸 — 주최한 적이 있는 사람만 (R0926HuntProfile 이 켠다) ──
+            // ── 숫자 줄 끝 「보물찾기」 칸 — 늘 보인다 · 주최한 횟수 + 「보물찾기」 (12-05 — 예전 「주최」 칸) ──
+            // 칸 폭 · 간격은 ApplyRegulars(RegularProfileStats)가 다섯 칸에 맞춰 마지막에 정한다
             var col = FindOrCreate(stats, "HuntStat0926");
             col.transform.SetAsLastSibling();
-            RT(col).sizeDelta = new Vector2(330, 250);
+            RT(col).sizeDelta = new Vector2(200, 190);
             var hit = Img(col, null, new Color(0, 0, 0, 0), Image.Type.Simple);
             hit.raycastTarget = true;
             var colBtn = Ensure<Button>(col);
             colBtn.transition = Selectable.Transition.None; colBtn.targetGraphic = hit;
             var box = FindOrCreate(col.transform, "Box");
             box.transform.SetAsFirstSibling();
-            SetRect(RT(box), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, 12), new Vector2(300, 268));
-            var boxImg = Img(box, Spr("r0926_pill"), new Color(HuntGold.r, HuntGold.g, HuntGold.b, 0.12f), Image.Type.Sliced, 64f / 44f);
+            Stretch(RT(box));
+            RT(box).offsetMin = new Vector2(-6, -14); RT(box).offsetMax = new Vector2(6, 14);
+            var boxImg = Img(box, Spr("r0926_pill"), new Color(HuntGold.r, HuntGold.g, HuntGold.b, 0f), Image.Type.Sliced, 64f / 44f);   // 펼쳤을 때만 옅은 금색
             boxImg.raycastTarget = false;
             var main = FindOrCreate(col.transform, "Main");
-            SetRect(RT(main), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 190));
+            Stretch(RT(main));
             var mainT = Txt(main, "", 46, Ink, TextAnchor.MiddleCenter, FontStyle.Normal);
             mainT.supportRichText = true; mainT.lineSpacing = 1f; mainT.resizeTextForBestFit = false;
             mainT.horizontalOverflow = HorizontalWrapMode.Overflow; mainT.verticalOverflow = VerticalWrapMode.Overflow;
-            var lab = FindOrCreate(col.transform, "Label");
-            SetRect(RT(lab), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -176), new Vector2(0, 64));
-            var labT = Txt(lab, "주최", 46, Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
-            labT.horizontalOverflow = HorizontalWrapMode.Overflow; labT.verticalOverflow = VerticalWrapMode.Overflow; labT.resizeTextForBestFit = false;
-            col.SetActive(false);
+            var oldLabel = col.transform.Find("Label");   // 예전 「주최」 글 (12-05 대표님 「'주최' 는 없도록」)
+            if (oldLabel != null) Object.DestroyImmediate(oldLabel.gameObject);
+            col.SetActive(true);
             var shl = stats.GetComponent<HorizontalLayoutGroup>();
             if (shl != null) { shl.padding = new RectOffset(0, 0, 0, 0); EditorUtility.SetDirty(shl); }
 
@@ -242,8 +242,7 @@ namespace Redesign0926
             var so = new SerializedObject(hp);
             void S(string prop, Object v) { var p = so.FindProperty(prop); if (p != null) p.objectReferenceValue = v; else log.Add("보물찾기 프로필: 칸 없음 " + prop); }
             S("layout", lay);
-            S("stats", stats as RectTransform); S("statsRow", shl);
-            S("column", colBtn); S("columnBox", boxImg); S("columnMain", mainT); S("columnLabel", labT);
+            S("column", colBtn); S("columnBox", boxImg); S("columnMain", mainT);
             S("section", srt); S("scroll", sr); S("content", scroll as RectTransform);
             S("headRight", headRight); S("suspendBox", sus.gameObject); S("suspendText", susText);
             S("recordBox", rec.gameObject); SetArray(so.FindProperty("recordNums"), recordNums); S("recordFoot", recordFoot);

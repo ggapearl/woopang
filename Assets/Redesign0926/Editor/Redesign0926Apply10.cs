@@ -945,11 +945,18 @@ namespace Redesign0926
             log.Add("mirror wired: " + m.name + " (sources " + src.arraySize + ")");
         }
 
+        // 키보드 위에 뜨는 입력줄 세 가지(키보드 위 입력줄 · 대화 · 댓글)가 같이 쓰는 크기 — 12-05 대표님 「1.5배는 크도록」
+        internal const float InputBarField = 160f, InputBarMargin = 22f, InputBarSend = 136f;
+        internal const int InputBarFont = 52, InputBarHintFont = 50;
+        internal const float InputBarEmojiKey = 108f, InputBarEmojiIcon = 68f, InputBarEmojiPad = (InputBarField - InputBarEmojiKey) * 0.5f;
+
         private static void InputBar(GameObject area, string inputName, string sendName, bool isMirror, List<string> log)
         {
-            // 대화 입력줄은 10-25 대표님 「메세지 입력창 글자 너무 작다」로 키웠다(칸 110→132 · 글자 46→54 · 보내기 116→136) — 키보드 위 입력줄은 그대로
+            // 대화 입력줄은 10-25 대표님 「메세지 입력창 글자 너무 작다」로 키웠다(칸 110→132 · 글자 46→54 · 보내기 116→136).
+            // 12-05 대표님 「키패드 위에 발생하는 입력창이 너무 작고 글자사이즈도 너무 작은데 … 세로 길이가 1.5배는 크도록 ('장소 추가' 이름 입력박스 정도)」
+            // — 키보드 위 입력줄 · 대화 입력줄 모두 칸 160 (키보드 위 110 · 대화 132 에서) · 키보드 위 글자 46→52 · 보내기 136 (댓글 입력줄은 Apply9 CommentBar 가 같은 값)
             const float Pad = 40f;
-            float sendSize = isMirror ? 116f : 136f, half = isMirror ? 55f : 66f, textPad = isMirror ? 40f : 46f;
+            float sendSize = InputBarSend, half = InputBarField * 0.5f, textPad = 46f;
             // 바탕: 채팅은 창 안이라 투명(위에 가는 줄), 키보드 위 입력줄은 창 색으로 꽉
             var bg = area.GetComponent<Image>();
             if (bg != null) { bg.sprite = null; bg.color = isMirror ? CardBg : new Color(0, 0, 0, 0); EditorUtility.SetDirty(bg); }
@@ -959,7 +966,7 @@ namespace Redesign0926
             // 채팅 입력줄은 카드보다 넓어(좌우 15) 줄이 카드 둥근 끝 밖으로 삐져나왔다 → 입력칸 양 끝에 맞춘다
             SetRect(RT(line), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(isMirror ? 0 : -2 * Pad, 2));
             var art = RT(area);
-            art.sizeDelta = new Vector2(art.sizeDelta.x, isMirror ? 150 : 176);
+            art.sizeDelta = new Vector2(art.sizeDelta.x, InputBarField + InputBarMargin * 2f);
 
             var input = area.transform.Find(inputName);
             InputField field = null;
@@ -973,7 +980,7 @@ namespace Redesign0926
                 foreach (var t in input.GetComponentsInChildren<Text>(true))
                 {
                     bool ph = field != null && field.placeholder == t;
-                    t.fontSize = ph ? (isMirror ? 44 : 52) : (isMirror ? 46 : 54); t.color = ph ? Muted : Ink; t.alignment = TextAnchor.MiddleLeft;
+                    t.fontSize = ph ? (isMirror ? InputBarHintFont : 52) : (isMirror ? InputBarFont : 54); t.color = ph ? Muted : Ink; t.alignment = TextAnchor.MiddleLeft;
                     t.fontStyle = FontStyle.Normal;
                     if (font != null) t.font = font;
                     var trt = t.rectTransform; trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
@@ -994,7 +1001,7 @@ namespace Redesign0926
                 var ic = FindOrCreate(send.transform, "Icon0926");
                 var icImg = Img(ic, Spr(isMirror ? "r0926_check" : "r0926_arrow_short"), Color.white, Image.Type.Simple);
                 icImg.raycastTarget = false; icImg.preserveAspect = true;
-                SetRect(RT(ic), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, isMirror ? new Vector2(58, 58) : new Vector2(58, 72));
+                SetRect(RT(ic), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, isMirror ? new Vector2(64, 64) : new Vector2(58, 72));
                 RT(ic).localEulerAngles = isMirror ? Vector3.zero : new Vector3(0, 0, 180);   // 아래 화살표를 뒤집어 보내기(위)
                 foreach (var t in send.GetComponentsInChildren<Text>(true)) t.enabled = false;
             }

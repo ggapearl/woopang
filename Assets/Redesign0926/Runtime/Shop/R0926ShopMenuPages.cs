@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using SimpleJSON;
 using UnityEngine;
@@ -24,6 +25,17 @@ public class R0926ShopMenuPage : R0926ShopPage
     private int spyOn = -1;
     private int heroAt;
 
+    // 사장님 — 꾸욱 눌러 고치기 · 지우기 · 분류 이름을 끌어 순서 바꾸기 (12-05)
+    private struct CatRow { public int cat; public RectTransform head, card; }
+    private readonly List<CatRow> catRows = new List<CatRow>();
+    private bool sorting, webHooked;
+    private int sortKey;
+    private RectTransform sortHead, sortHolder, sortLift;
+    private float sortGrab, sortScrollY;
+    private Vector2 sortPoint;
+    private Camera sortCam;
+    private readonly List<int> sortBefore = new List<int>();
+
     /// <param name="tableToken">테이블 QR 로 들어왔으면 그 토큰 (없으면 3시간 안에 찍은 그 가게 테이블)</param>
     public R0926ShopMenuPage(string shopId, string shopName, string tableToken = null)
     {
@@ -45,6 +57,9 @@ public class R0926ShopMenuPage : R0926ShopPage
         sections.Clear();
         chipRail = null;
         spyOn = -1;
+        catRows.Clear();
+        sorting = false;
+        sortHead = sortHolder = sortLift = null;
         if (!asked) { asked = true; Load(); }
 
         if (Menu == null)
@@ -56,6 +71,7 @@ public class R0926ShopMenuPage : R0926ShopPage
 
         BuildHero();
         BuildBands();
+        BuildOwnerHint();
         BuildChips();
         BuildItems();
         BuildStoreInfo();
@@ -74,7 +90,11 @@ public class R0926ShopMenuPage : R0926ShopPage
         if (!first) OnCart();
     }
 
-    protected override void Closing() => R0926ShopCart.Changed -= OnCart;
+    protected override void Closing()
+    {
+        R0926ShopCart.Changed -= OnCart;
+        if (webHooked) { R0926Web.Returned -= OnWebBack; webHooked = false; }
+    }
 
     protected override void Focus(bool on)
     {
@@ -131,6 +151,7 @@ public class R0926ShopMenuPage : R0926ShopPage
             {
                 Menu = R0926ShopMenu.Parse(ShopId, fallbackName, cached, cached);
                 Menu.offline = true;
+                Menu.mine = false;
                 Rebuild();
                 return;
             }
@@ -437,7 +458,9 @@ public class R0926ShopMenuPage : R0926ShopPage
                 if (i > 0) R0926ShopUI.Divider(card);
                 ItemRow(card, list[i]);
             }
+            catRows.Add(new CatRow { cat = c.Key, head = (RectTransform)head.transform, card = card });
         }
+        if (CanSort) foreach (var r in catRows) if (r.cat != int.MinValue) HoldHead(r);
     }
 
     private bool HasCat(int id)
@@ -464,6 +487,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         if (it.Soldout) row.gameObject.AddComponent<CanvasGroup>().alpha = 0.5f;
         int id = it.id;
         R0926ShopUI.Tap(row, () => OpenItem(id));
+        if (Owner) row.gameObject.AddComponent<R0926ShopPress>().Held = () => ItemMenu(id);
     }
 
     private void OpenItem(int id)
@@ -471,6 +495,307 @@ public class R0926ShopMenuPage : R0926ShopPage
         var it = Menu != null ? Menu.Item(id) : null;
         if (it == null || Host == null) return;
         Host.Push(new R0926ShopItemPage(this, it));
+    }
+
+    // ── 사장님: 꾸욱 눌러 고치기 · 지우기 (12-05 대표님 「가게등록한 사람이 '사용자 보는 시점' 에 있어서도 꾸욱 눌러서 버튼발생하면 삭제하거나 편집할 수 있도록」) ──
+
+    /// <summary>보는 사람이 이 가게 사장님 — 서버가 메뉴판 대답에 알려 준다 (기기에 둔 메뉴로 보는 중이면 아니다)</summary>
+    private bool Owner => Menu != null && Menu.mine && !Menu.offline;
+
+    /// <summary>분류 이름을 끌어 순서를 바꿀 수 있나 — 사장님 · 진짜 분류가 둘 이상</summary>
+    private bool CanSort
+    {
+        get
+        {
+            if (!Owner) return false;
+            int n = 0;
+            foreach (var r in catRows) if (r.cat != int.MinValue) n++;
+            return n >= 2;
+        }
+    }
+
+    private void BuildOwnerHint()
+    {
+        if (!Owner || Menu.items.Count == 0) return;
+        int cats = 0;
+        foreach (var c in ShownCats()) if (c.Key != int.MinValue) cats++;
+        Small(Body, "사장님만 보여요 — 메뉴를 꾸욱 누르면 편집 · 삭제" + (cats >= 2 ? " · 분류 이름을 꾸욱 누른 채 위아래로 끌면 순서를 바꿔요" : ""), S.sub);
+    }
+
+    private void ItemMenu(int id)
+    {
+        var it = Menu != null ? Menu.Item(id) : null;
+        if (it == null || Host == null || Closed || sorting || Host.ModalShowing) return;
+        Host.OpenSheet(m =>
+        {
+            R0926ShopUI.Space(m.Content, S.rowGap * 0.5f);
+            R0926ShopUI.Label(m.Content, it.name, S.headSize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
+            Small(m.Content, "사장님만 보는 창이에요");
+            R0926ShopUI.Space(m.Content, S.gap * 0.5f);
+            var row = R0926ShopUI.Make("Buttons", m.Content);
+            R0926ShopUI.Row(row, S.rowGap, 0f, 0f, TextAnchor.MiddleCenter).childForceExpandWidth = true;
+            R0926ShopUI.Cta(row, "편집", S.pink, Color.white, () => Host.CloseModal(m, () => EditItem(id))).name = "Edit";
+            R0926ShopUI.Ghost(row, "삭제", S.no, () => Host.CloseModal(m, () => AskDelete(id)), S.ctaH).name = "Delete";
+            R0926ShopUI.Ghost(row, "취소", S.sub, () => Host.CloseModal(m, null), S.ctaH).name = "Cancel";
+        });
+    }
+
+    /// <summary>편집 — 사장님 웹의 그 메뉴 칸 (앱 로그인을 이어 간다). 돌아오면 메뉴판을 새로</summary>
+    private void EditItem(int id)
+    {
+        if (!webHooked) { R0926Web.Returned += OnWebBack; webHooked = true; }   // 아이폰 — 시트가 닫혔다 (안드로이드는 앱이 앞으로 오면 Focus 가 새로 묻는다)
+        R0926ShopWindow.OwnerWeb("/shop/menu/" + id + "?shop=" + UnityWebRequest.EscapeURL(ShopId));
+    }
+
+    private void OnWebBack(string _)
+    {
+        R0926Web.Returned -= OnWebBack;
+        webHooked = false;
+        Reload();
+    }
+
+    private void AskDelete(int id)
+    {
+        var it = Menu != null ? Menu.Item(id) : null;
+        if (it == null || Host == null || Closed) return;
+        Host.Ask("「" + it.name + "」 메뉴를 지울까요?", "지우면 손님 메뉴판에서 바로 빠져요", "지우기", () => DeleteItem(id), danger: true);
+    }
+
+    private void DeleteItem(int id)
+    {
+        if (Host == null || Closed) return;
+        var body = new JSONObject();
+        body["shop"] = ShopId;
+        Host.Busy("지우는 중…");
+        Host.StartCoroutine(R0926ShopApi.Delete("/api/shop/me/menu/" + id + "?shop=" + UnityWebRequest.EscapeURL(ShopId), body, (code, j) =>
+        {
+            if (Host != null) Host.Unbusy();
+            if (Closed || Host == null) return;
+            if (R0926ShopApi.Ok(code, j)) { Gone(id, R0926ShopApi.Str(j["message"])); return; }
+            string e = R0926ShopApi.Error(j);
+            if (code == 409 && (e == "ordered" || e == "coupon"))   // 주문 · 쿠폰 기록이 있는 메뉴는 지우지 않는다 — 숨기기로
+            {
+                Host.Ask(e == "ordered" ? "주문된 적이 있는 메뉴라 지울 수 없어요" : "단골 혜택 쿠폰에 쓰는 메뉴라 지울 수 없어요",
+                    "대신 숨기면 손님 메뉴판에서 안 보여요 — 사장님 웹에서 다시 보이게 할 수 있어요", "숨기기", () => HideItem(id));
+                return;
+            }
+            R0926ShopApi.Warn(code, j);
+        }));
+    }
+
+    private void HideItem(int id)
+    {
+        if (Host == null || Closed) return;
+        var body = new JSONObject();
+        body["shop"] = ShopId;
+        body["state"] = "hidden";
+        Host.Busy("숨기는 중…");
+        Post("/api/shop/me/menu/" + id + "/state", body, (code, j) =>
+        {
+            if (Host != null) Host.Unbusy();
+            if (Closed) return;
+            if (R0926ShopApi.Ok(code, j)) Gone(id, R0926ShopApi.Str(j["message"]));
+            else R0926ShopApi.Warn(code, j);
+        }, true);
+    }
+
+    /// <summary>지웠다 · 숨겼다 — 메뉴판에서 바로 빼고, 판 번호가 바뀌었으니 서버에 다시 묻는다</summary>
+    private void Gone(int id, string msg)
+    {
+        R0926ShopApi.Info(string.IsNullOrEmpty(msg) ? "지웠어요" : msg);
+        if (Menu != null) Menu.items.RemoveAll(x => x.id == id);
+        Rebuild();
+        Reload();
+    }
+
+    // ── 사장님: 분류 이름을 꾸욱 누른 채 위아래로 끌면 순서 — 메뉴는 분류를 따라간다 (12-05 대표님 「'메뉴카테고리' 에 있어서는 꾸욱 누른 채로
+    //    스와이프하면 위아래 보이는 바의 목록을 메뉴랑 같이 다 바꿀 수 있도록 … woopang.com/bookmark 에서 각각의 링크 페이지를 눌러 이동하는 것마냥」).
+    //    꾸욱 누르면 메뉴 칸이 접혀 분류 이름만 남고, 잡은 이름이 손가락을 따라간다 · 지나가는 이름은 자리를 비켜 준다 · 놓으면 그 순서로 펼쳐지고 서버에 저장.
+    //    위아래 끝에 손가락을 대고 있으면 몸통이 따라 굴러간다. 「그 밖의 메뉴」(분류 없는 메뉴)는 늘 맨 아래.
+
+    private void HoldHead(CatRow r)
+    {
+        var t = r.head.GetComponent<Text>();
+        if (t != null) t.raycastTarget = true;
+        var hold = r.head.gameObject.AddComponent<R0926ShopPress>();
+        int key = r.cat;
+        hold.Held = () => SortStart(key, hold);
+        hold.Dragging = e => SortMove(e.position);
+        hold.Dropped = SortEnd;
+    }
+
+    private static float MidY(RectTransform rt, RectTransform space) => space.InverseTransformPoint(rt.TransformPoint(rt.rect.center)).y;
+
+    private float FingerY(Vector2 screen, RectTransform space)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(space, screen, sortCam, out var l);
+        return l.y;
+    }
+
+    private void SortStart(int key, R0926ShopPress hold)
+    {
+        if (sorting || Scroll == null || Body == null || Host == null || Host.ModalShowing) return;
+        int at = catRows.FindIndex(r => r.cat == key);
+        if (at < 0) return;
+        sorting = true;
+        sortKey = key;
+        sortHead = catRows[at].head;
+        sortCam = hold.Cam;
+        sortPoint = hold.Point;
+        sortScrollY = Body.anchoredPosition.y;
+        sortBefore.Clear();
+        foreach (var r in catRows) if (r.cat != int.MinValue) sortBefore.Add(r.cat);
+        Scroll.StopMovement();
+
+        // 메뉴 칸을 접는다 — 분류 이름만 남는다 (놓으면 다시 그린다)
+        foreach (var r in catRows) { r.card.gameObject.SetActive(false); r.card.SetAsLastSibling(); }
+        sortHolder = R0926ShopUI.Make("SortHolder", Body);
+        sortHolder.SetSiblingIndex(sortHead.GetSiblingIndex());
+        R0926ShopUI.Size(sortHolder, -1f, sortHead.rect.height);
+        R0926ShopUI.Box(sortHolder, S.card, S.cardRadius * 0.6f);   // 놓을 자리 — 메뉴 칸 색 (흰색을 옅게 깔면 선형 색 공간이라 진한 회색으로 보였다)
+        var le = sortHead.GetComponent<LayoutElement>();
+        if (le == null) le = sortHead.gameObject.AddComponent<LayoutElement>();
+        le.ignoreLayout = true;
+        // 잡은 이름 뒤 알약 — 지나가는 글자와 겹쳐도 읽히게
+        sortLift = R0926ShopUI.Make("SortLift", Body);
+        sortLift.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        sortLift.anchorMin = sortLift.anchorMax = sortLift.pivot = new Vector2(0.5f, 0.5f);
+        float pad = S.side * 0.5f;
+        sortLift.sizeDelta = new Vector2(sortHead.rect.width + pad * 2f, sortHead.rect.height + pad);
+        R0926ShopUI.Box(sortLift, S.chipLine, S.cardRadius * 0.6f);
+        sortLift.SetAsLastSibling();
+        sortHead.SetAsLastSibling();   // 다른 이름 위에 그려진다
+        var t = sortHead.GetComponent<Text>();
+        if (t != null) t.color = S.pinkText;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(Body);
+
+        // 빈자리가 손가락 밑에 오게 굴린다 (몸통 끝을 넘지 않게) — 남는 차이는 잡은 자리로
+        var vp = Scroll.viewport;
+        float max = Mathf.Max(0f, Body.rect.height - vp.rect.height);
+        float d = FingerY(sortPoint, vp) - MidY(sortHolder, vp);
+        Body.anchoredPosition = new Vector2(Body.anchoredPosition.x, Mathf.Clamp(Body.anchoredPosition.y + d, 0f, max));
+        sortGrab = MidY(sortHolder, vp) - FingerY(sortPoint, vp);
+        SortPlace();
+        Run(SortEdge());
+    }
+
+    private void SortMove(Vector2 screen)
+    {
+        if (!sorting || sortHead == null) return;
+        sortPoint = screen;
+        SortPlace();
+        SortOrder();
+    }
+
+    /// <summary>잡은 이름을 손가락 자리로 (보이는 칸 안)</summary>
+    private void SortPlace()
+    {
+        if (sortHead == null || Scroll == null) return;
+        var vp = Scroll.viewport;
+        float half = sortHead.rect.height * 0.5f;
+        float y = Mathf.Clamp(FingerY(sortPoint, vp) + sortGrab, vp.rect.yMin + half, vp.rect.yMax - half);
+        float dy = vp.TransformPoint(new Vector3(0f, y, 0f)).y - vp.TransformPoint(new Vector3(0f, MidY(sortHead, vp), 0f)).y;
+        sortHead.position += new Vector3(0f, dy, 0f);
+        if (sortLift != null) sortLift.position = sortHead.TransformPoint(sortHead.rect.center);
+    }
+
+    /// <summary>빈자리를 잡은 이름 위에 있는 이름 수만큼 아래로 — 이름들은 한 덩어리로 붙어 있다</summary>
+    private void SortOrder()
+    {
+        if (sortHead == null || sortHolder == null) return;
+        var vp = Scroll.viewport;
+        float y = MidY(sortHead, vp);
+        int above = 0, first = sortHolder.GetSiblingIndex();
+        foreach (var r in catRows)
+        {
+            if (r.cat == int.MinValue || r.head == sortHead) continue;
+            if (MidY(r.head, vp) > y) above++;
+            first = Mathf.Min(first, r.head.GetSiblingIndex());
+        }
+        if (sortHolder.GetSiblingIndex() == first + above) return;
+        sortHolder.SetSiblingIndex(first + above);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(Body);
+    }
+
+    /// <summary>손가락이 위아래 끝에 있으면 몸통을 굴린다</summary>
+    private IEnumerator SortEdge()
+    {
+        while (sorting && sortHead != null && Scroll != null && Body != null)
+        {
+            var vp = Scroll.viewport;
+            float f = FingerY(sortPoint, vp), zone = S.ctaH, v = 0f;
+            if (f > vp.rect.yMax - zone) v = (f - (vp.rect.yMax - zone)) / zone;
+            else if (f < vp.rect.yMin + zone) v = -((vp.rect.yMin + zone) - f) / zone;
+            if (v != 0f)
+            {
+                float max = Mathf.Max(0f, Body.rect.height - vp.rect.height);
+                float y = Mathf.Clamp(Body.anchoredPosition.y - Mathf.Clamp(v, -1f, 1f) * 1600f * Time.unscaledDeltaTime, 0f, max);
+                if (!Mathf.Approximately(y, Body.anchoredPosition.y))
+                {
+                    Body.anchoredPosition = new Vector2(Body.anchoredPosition.x, y);
+                    SortPlace();
+                    SortOrder();
+                }
+            }
+            yield return null;
+        }
+    }
+
+    private void SortEnd()
+    {
+        if (!sorting) return;
+        sorting = false;
+        if (sortHead == null || sortHolder == null || Menu == null) { Rebuild(); return; }
+        var order = new List<KeyValuePair<int, int>>();
+        foreach (var r in catRows)
+            if (r.cat != int.MinValue) order.Add(new KeyValuePair<int, int>(r.cat, (r.head == sortHead ? sortHolder : r.head).GetSiblingIndex()));
+        order.Sort((a, b) => a.Value.CompareTo(b.Value));
+        var shown = new List<int>();
+        foreach (var kv in order) shown.Add(kv.Key);
+        bool moved = false;
+        for (int i = 0; i < shown.Count; i++) if (i >= sortBefore.Count || shown[i] != sortBefore[i]) moved = true;
+        sortHead = sortHolder = sortLift = null;
+
+        if (moved) PutCatOrder(shown);
+        Rebuild();
+        if (moved)
+        {
+            foreach (var r in catRows) if (r.cat == sortKey) { ScrollTo(r.head, S.rowGap); break; }   // 옮긴 분류로 굴러간다
+            SaveCatOrder();
+        }
+        else if (Body != null && Scroll != null)
+        {
+            float max = Mathf.Max(0f, Body.rect.height - Scroll.viewport.rect.height);
+            Body.anchoredPosition = new Vector2(Body.anchoredPosition.x, Mathf.Clamp(sortScrollY, 0f, max));   // 그대로 놓았다 — 보던 자리
+        }
+    }
+
+    /// <summary>보이는 분류의 새 순서를 전체 분류에 — 메뉴가 없어 안 보이는 분류는 제자리</summary>
+    private void PutCatOrder(List<int> shown)
+    {
+        var full = new List<KeyValuePair<int, string>>(Menu.cats);
+        var byKey = new Dictionary<int, KeyValuePair<int, string>>();
+        foreach (var c in full) byKey[c.Key] = c;
+        var slots = new List<int>();
+        for (int i = 0; i < full.Count; i++) if (shown.Contains(full[i].Key)) slots.Add(i);
+        for (int i = 0; i < slots.Count && i < shown.Count; i++) full[slots[i]] = byKey[shown[i]];
+        Menu.cats.Clear();
+        Menu.cats.AddRange(full);
+    }
+
+    private void SaveCatOrder()
+    {
+        var body = new JSONObject();
+        body["shop"] = ShopId;
+        var arr = new JSONArray();
+        foreach (var c in Menu.cats) arr.Add(c.Key);
+        body["cats"] = arr;
+        Post("/api/shop/me/menu/order", body, (code, j) =>
+        {
+            if (R0926ShopApi.Ok(code, j)) R0926ShopApi.Info("분류 순서를 바꿨어요");
+            else R0926ShopApi.Warn(code, j);
+            Reload();   // 판 번호가 바뀌었다 (못 했으면 서버 순서로 되돌아간다)
+        });
     }
 
     // ── 아래 장바구니 띠 ─────────────────────────────────

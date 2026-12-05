@@ -485,6 +485,9 @@ public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHa
         return FetchShared();
     }
 
+    /// <summary>지금 바로 다시 받는다 — 앱을 켜거나 돌아와 내 자리가 잡힌 뒤 (P2PManager · 12-05). 로그인 전 · 받는 중이면 null</summary>
+    public static IEnumerator SharedNow() => SharedIfDue(0f);
+
     private static IEnumerator FetchShared()
     {
         sharedBusy = true;

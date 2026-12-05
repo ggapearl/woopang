@@ -7,13 +7,15 @@ using UnityEngine.UI;
 namespace Redesign0926
 {
     /// <summary>
-    /// 내 프로필 오른쪽 위 「링크공유」 (R0926ProfileShare) — 11-30 대표님 「'프로필' 탭 우측상단 x버튼 없애고 '링크공유' 버튼으로 바꾸자」.
-    /// X(CloseButton) 자리에 같은 유리색 알약(링크 그림 + 「링크공유」)을 두고, X 에는 CanvasGroup 을 달아 내 프로필에서만 투명 · 안 눌리게 한다.
-    /// X 는 켜진 채라 뒤로가기 · 아래로 밀어 닫기 · 도크 X 는 그대로 닫는다. 크기 · 자리는 Inspector 에서 고칠 수 있다
+    /// 내 프로필 오른쪽 위 공유 단추 (R0926ProfileShare) — 11-30 대표님 「'프로필' 탭 우측상단 x버튼 없애고 '링크공유' 버튼으로 바꾸자」.
+    /// 12-05 대표님 「링크공유의 경우 한글로 저렇게 있지 않고 그냥 '공유이모지' 만 … '근처장소' 모달 발생할 때처럼 좌측상단에 x표시, 우측상단에 공유이모지 …
+    /// x표시의 경우에도 프로필에 있는 거 말고 '근처장소' 모달에서 있는 걸로」 — 알약(링크 그림 + 「링크공유」) → 근처장소 창과 같은 동그라미 공유 단추,
+    /// 프로필 X 도 근처장소 창의 X 와 같은 동그라미(옅은 원 + 테 + 흰 X). 내 프로필에선 X 가 왼쪽 위로 간다 (R0926ProfileShare.Refresh).
+    /// X 는 켜진 채라 뒤로가기 · 아래로 밀어 닫기 · 도크 X 는 그대로 닫는다
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        private const float ShareW = 330f, ShareH = 112f, ShareIcon = 52f, ShareGap = 14f;
+        private const float ProfileCorner = 97f;   // 근처장소 창의 × · 공유 단추와 같은 자리 (카드 모서리에서)
 
         private static void ApplyProfileShare(Transform root, List<string> log)
         {
@@ -23,43 +25,35 @@ namespace Redesign0926
             var pm = Object.FindAnyObjectByType<ProfileManager>(FindObjectsInactive.Include);
             if (close == null || pm == null) { log.Add("링크공유: 프로필 X 또는 ProfileManager 없음"); return; }
 
-            // X 와 같은 줄 — 오른쪽 끝을 X 오른쪽 끝에, 높이 가운데를 X 가운데에
-            var crt = RT(close.gameObject);
-            float right = crt.anchoredPosition.x + (1f - crt.pivot.x) * crt.sizeDelta.x;
-            float midY = crt.anchoredPosition.y + (0.5f - crt.pivot.y) * crt.sizeDelta.y;
-            var go = FindOrCreate(content, "ShareLink0926");
+            // X — 근처장소 창의 × 와 같은 모양 · 자리 (오른쪽 위 — 내 프로필에선 R0926ProfileShare 가 왼쪽 위로 뒤집는다)
+            var c = new Vector2(0.5f, 0.5f);
+            SetRect(RT(close.gameObject), new Vector2(1, 1), new Vector2(1, 1), c, new Vector2(-ProfileCorner, -ProfileCorner), new Vector2(NearHit, NearHit));
+            var hit = Img(close.gameObject, null, new Color(1, 1, 1, 0), Image.Type.Simple);
+            hit.raycastTarget = true;
+            hit.canvasRenderer.cullTransparentMesh = false;   // 투명해도 눌리게
+            var cb0 = close.GetComponent<Button>();
+            if (cb0 != null) { cb0.transition = Selectable.Transition.None; EditorUtility.SetDirty(cb0); }
+            var disc = FindOrCreate(close, "Disc");
+            disc.transform.SetSiblingIndex(0);
+            SetRect(RT(disc), c, c, c, Vector2.zero, new Vector2(100, 100));
+            Img(disc, Spr("r0926_circle"), new Color(1, 1, 1, 0.22f), Image.Type.Simple).raycastTarget = false;
+            NearRing(disc.transform, 0.4f, 50f);
+            var xIcon = close.Find("Icon0926");   // 그림은 Apply2 가 만든 것을 그대로 — 원 위에 흰 X
+            if (xIcon != null)
+            {
+                xIcon.SetSiblingIndex(disc.transform.GetSiblingIndex() + 1);
+                SetRect(RT(xIcon.gameObject), c, c, c, Vector2.zero, new Vector2(52, 52));
+                var xi = xIcon.GetComponent<Image>();
+                if (xi != null) { xi.color = Color.white; xi.preserveAspect = true; EditorUtility.SetDirty(xi); }
+            }
+
+            // 공유 단추 — 근처장소 창의 공유 단추와 같은 동그라미 (X 가 비운 오른쪽 위)
+            var btn = NearButton(content, "ShareLink0926", new Vector2(1, 1), new Vector2(-ProfileCorner, -ProfileCorner), 100f, 0.22f, 0.4f, "r0926_i_share", 50f, 0f);
+            var go = btn.gameObject;
             go.transform.SetSiblingIndex(close.GetSiblingIndex() + 1);   // X 보다 나중에 그린다 — 같은 자리에서 누름을 먼저 받는다
-            SetRect(RT(go), new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 0.5f), new Vector2(right, midY), new Vector2(ShareW, ShareH));
-            Img(go, Spr("r0926_pill"), new Color(1, 1, 1, 0.12f), Image.Type.Sliced, 64f / (ShareH / 2f)).raycastTarget = true;
-            var btn = Ensure<Button>(go);
-            btn.transition = Selectable.Transition.ColorTint;
-            var cb = btn.colors;
-            cb.normalColor = Color.white; cb.highlightedColor = Color.white; cb.selectedColor = Color.white;
-            cb.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f);
-            btn.colors = cb;
+            var oldRow = go.transform.Find("Row0926");   // 예전 알약 안의 링크 그림 + 「링크공유」
+            if (oldRow != null) Object.DestroyImmediate(oldRow.gameObject);
             Ensure<UITouchForwarder>(go);   // 누르는 소리 (다른 버튼과 같게)
-
-            // 링크 그림 + 글 — 가운데 한 묶음
-            var row = FindOrCreate(go.transform, "Row0926");
-            SetRect(RT(row), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ShareW - 48f, ShareH));
-            var hl = Ensure<HorizontalLayoutGroup>(row);
-            hl.childAlignment = TextAnchor.MiddleCenter;
-            hl.spacing = ShareGap;
-            hl.childControlWidth = true; hl.childControlHeight = true;
-            hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
-            EditorUtility.SetDirty(hl);
-
-            var ic = FindOrCreate(row.transform, "Icon0926");
-            Img(ic, Spr("r0926_i_link"), Ink, Image.Type.Simple).raycastTarget = false;
-            var icLe = Ensure<LayoutElement>(ic);
-            icLe.preferredWidth = ShareIcon; icLe.preferredHeight = ShareIcon; icLe.minWidth = ShareIcon; icLe.minHeight = ShareIcon;
-            EditorUtility.SetDirty(icLe);
-
-            var lb = FindOrCreate(row.transform, "Label0926");
-            var t = Txt(lb, "링크공유", 42, Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            EditorUtility.SetDirty(t);
 
             // X — 내 프로필에서 안 보이게만 (R0926ProfileShare.Refresh)
             var group = Ensure<CanvasGroup>(close.gameObject);
@@ -79,7 +73,7 @@ namespace Redesign0926
             pso.ApplyModifiedPropertiesWithoutUndo();
 
             go.SetActive(false);   // 내 프로필을 그릴 때 켠다
-            log.Add("링크공유: 프로필 X 자리 알약 · X 투명 처리 연결");
+            log.Add("링크공유: 프로필 왼쪽 위 X · 오른쪽 위 공유 동그라미 (근처장소 모달과 같은 모양) 연결");
         }
     }
 }

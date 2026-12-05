@@ -162,6 +162,7 @@ public class P2PManager : MonoBehaviour
         R0926FriendsMap.SharedChanged += RefreshMapFriends;
         R0926PeopleSettings.Changed += RefreshMapFriends;
         StartCoroutine(MapFriendsLoop());
+        StartRevalidate();
 
         if (autoConnect)
         {
@@ -1161,7 +1162,7 @@ public class P2PManager : MonoBehaviour
     {
         var list = R0926FriendsMap.Shared;
         if (userFilterMode == UserFilterMode.None || list.Count == 0 || string.IsNullOrEmpty(currentUserId) || R0926FriendsMap.SharedOwner != currentUserId) return true;
-        if (!GeoHere.TryGet(out double myLat, out double myLon, out _)) return false;
+        if (!HereTrusted(out double myLat, out double myLon)) return false;
         double now = R0926FriendsMap.NowUnix();
         float range = PeopleRange;
         foreach (var f in list)
@@ -1203,6 +1204,69 @@ public class P2PManager : MonoBehaviour
             }
             RefreshMapFriends();
         }
+    }
+
+    // ── 앱을 켜거나 돌아온 직후 (12-05) ──
+    // 대표님 「새로고침이나 해당 값을 불러오는 데에 있어서 한번 딜레이를 주고 정확한 DB를 불러올 수 있도록」 — 켜자마자 친구를 맞추면
+    // 내 자리가 휴대폰에 남아 있던 옛 측정값일 수 있다. 내 자리를 믿을 수 있을 때까지(아래 HereTrusted · 로그인도) 기다리고, 잠깐 더 둔 뒤
+    // 친구 자리를 서버에서 새로 받아 다시 맞춘다. 기다려도 안 되면 30초에 그대로 진행 (그 뒤는 15초마다 도는 MapFriendsLoop)
+    private const float RevalidateMaxWait = 30f;
+    private const float RevalidateDelay = 2f;
+    private Coroutine revalidateCo;
+
+#if UNITY_EDITOR
+    /// <summary>시험용 (Redesign0926PlayTest friendfix) — 켜면 에디터도 기기처럼 다시 맞춘다. 기본은 기기에서만:
+    /// 에디터는 창을 오갈 때마다 앱이 돌아온 것으로 불려, 플레이 시험이 넣어 둔 친구 자료를 서버 것으로 덮는다</summary>
+    public static bool EditorRevalidate;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetEditorRevalidate() => EditorRevalidate = false;
+#endif
+
+    private void StartRevalidate()
+    {
+#if UNITY_EDITOR
+        if (!EditorRevalidate) return;
+#endif
+        if (revalidateCo != null) StopCoroutine(revalidateCo);
+        revalidateCo = StartCoroutine(RevalidateFriends());
+    }
+
+    private IEnumerator RevalidateFriends()
+    {
+        float until = Time.realtimeSinceStartup + RevalidateMaxWait;
+        var poll = new WaitForSecondsRealtime(0.5f);
+        while ((string.IsNullOrEmpty(currentUserId) || !HereTrusted(out _, out _)) && Time.realtimeSinceStartup < until) yield return poll;
+        yield return new WaitForSecondsRealtime(RevalidateDelay);
+        if (userFilterMode != UserFilterMode.None)
+        {
+            var fetch = R0926FriendsMap.SharedNow();
+            if (fetch != null) yield return StartCoroutine(fetch);   // 받으면 SharedChanged 로도 다시 맞춘다
+        }
+        RefreshMapFriends();
+        revalidateCo = null;
+    }
+
+    /// <summary>
+    /// 친구를 맞출 때 쓰는 내 자리 — 믿을 수 있을 때만: AR(Geospatial)이 정확하거나(20m 안) 휴대폰 GPS 가 새로 잰 값(UsableFix — 위치 보내기와 같은 문).
+    /// 예전엔 GeoHere 로 휴대폰에 남은 마지막 측정값(앱을 켜거나 돌아온 직후엔 옛 자리일 수 있다)까지 썼다 (12-05). 에디터는 가상 위치
+    /// </summary>
+    private bool HereTrusted(out double lat, out double lon)
+    {
+#if UNITY_EDITOR
+        return GeoHere.TryGet(out lat, out lon, out _);
+#else
+        if (earthManager == null) earthManager = FindFirstObjectByType<AREarthManager>();
+        if (earthManager != null && earthManager.EarthTrackingState == UnityEngine.XR.ARSubsystems.TrackingState.Tracking)
+        {
+            var pose = earthManager.CameraGeospatialPose;
+            if (pose.HorizontalAccuracy > 0 && pose.HorizontalAccuracy <= MaxGeoAccuracy) { lat = pose.Latitude; lon = pose.Longitude; return true; }
+        }
+        var loc = Input.location.lastData;
+        if (Input.location.status == LocationServiceStatus.Running && UsableFix(loc)) { lat = loc.latitude; lon = loc.longitude; return true; }
+        lat = lon = 0;
+        return false;
+#endif
     }
 
     #endregion
@@ -1393,6 +1457,7 @@ public class P2PManager : MonoBehaviour
             // 포그라운드 복귀
             Log("Returning to foreground");
             ResetFixGate();
+            StartRevalidate();
             if (isRegistered && positionUpdateCoroutine == null &&
                 locationVisibilityMode != LocationVisibilityMode.Private)
             {

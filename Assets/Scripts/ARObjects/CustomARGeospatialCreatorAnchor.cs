@@ -27,6 +27,9 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
     private const float LIMITED_BUFFER = 10f;        // 10s 이내 Tracking 복귀 시 freeze 유지
     private const float REATTACH_LERP_DURATION = 0.3f; // 재부착 후 부드러운 보정 시간
     private Coroutine reattachLerpCoroutine;
+    // 12-05 — 만들었는데 한 번도 추적되지 않은 앵커 (앱을 켜자마자 만든 친구 앵커가 끝내 안 잡혀 사용자 필터를 껐다 켜야 제자리에 왔다)
+    private float _untrackedSince = -1f;             // 만든 뒤 아직 추적 전인 시각
+    private const float NEVER_TRACKED_GIVEUP = 10f;  // 이만큼 지나도 안 잡히면 버리고 다시 만들게 둔다 (매니저·친구·보물 2초 재시도)
 
     // ── 나침반 모드 (R0926CompassMode, 11-06) — 어둡거나 하늘을 비춰 위치 추적이 멈춘 동안은 자리를 나침반 모드가 잡는다 ──
     /// <summary>켜져 있는 동안 앵커 만들기·포기(10초)를 멈춘다 — 위치 추적이 돌아오면 이어서</summary>
@@ -44,10 +47,12 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
     public bool HoldsARPose => _anchorCreated && _hasBeenTracking && !_compassPlaced;
 
     /// <summary>
-    /// 지금 월드 위치가 진짜 자리다 — AR 앵커가 잡았거나 나침반 모드가 GPS 로 놓았다.
-    /// 화면 밖 화살표 · 박스(Target.IsAnchorReady)가 이것을 본다 — 나침반 자리에 보이는 오브젝트도 인디케이터가 뜬다 (11-18 H3)
+    /// 지금 월드 위치가 진짜 자리다 — AR 앵커가 한 번이라도 추적됐거나(잠깐 놓쳐 얼려 둔 자리 포함) 나침반 모드가 GPS 로 놓았다.
+    /// 화면 밖 화살표 · 박스(Target.IsAnchorReady) · 목록 거리가 이것을 본다 — 나침반 자리에 보이는 오브젝트도 인디케이터가 뜬다 (11-18 H3).
+    /// 12-05 — 앵커를 만들기만 하고 아직 추적되기 전에는 자리가 없는 셈이다. 예전엔 만들자마자 참이라, 추적 전 앵커가 AR 을 시작한 자리
+    /// (원점 = 내 자리)에 있는 채로 친구 박스가 「0m」로 사진 없이 떴고(사진은 MayShow 가 막았다) 목록도 그 자리로 재 「0m」였다
     /// </summary>
-    public bool HasWorldPose => _anchorCreated || _compassPlaced;
+    public bool HasWorldPose => (_anchorCreated && _hasBeenTracking) || _compassPlaced;
 
     /// <summary>새 좌표를 받을 때마다 1씩 — 풀에서 다른 장소로 다시 나온 오브젝트를 처음 나타나는 것으로 알아보게 (R0926DistanceFade 0.2초 페이드 · 11-19 P1)</summary>
     public int Generation { get; private set; }
@@ -238,6 +243,7 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.identity;
             _anchorCreated = true;
+            _untrackedSince = Time.realtimeSinceStartup;
             // 렌더러 표시는 Update()가 anchor.trackingState == Tracking 시점에 처리
             return true;
         }
@@ -288,7 +294,11 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
 
     private void Update()
     {
-        if (CompassHold) return;   // 나침반 모드 — 얼려 둔 자리·나침반 자리를 그대로 (10초 포기도 멈춘다)
+        if (CompassHold)   // 나침반 모드 — 얼려 둔 자리·나침반 자리를 그대로 (10초 포기도 멈춘다)
+        {
+            if (_untrackedSince > 0f) _untrackedSince = Time.realtimeSinceStartup;   // 추적 전 앵커는 나침반 모드가 끝난 뒤부터 다시 잰다
+            return;
+        }
 
         // ★ Fallback 워치독 — fallback이 아닌데 forceHide=true이면 누군가 SetForceHideRenderers(false)를
         //   호출하지 않고 fallback OFF만 한 것. 자동 복원하여 영구 숨김 방지.
@@ -335,11 +345,23 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
             if (!_hasBeenTracking)
             {
                 _hasBeenTracking = true;
+                _untrackedSince = -1f;
                 if (!_forceHideRenderers) SetVisible(true);
             }
         }
         else // Limited or None
         {
+            // 만든 뒤 한 번도 안 잡힌 앵커 — 10초 넘게 그대로면 버린다. RecreateAnchor 를 부르는 2초 재시도(매니저 RetryFailedAnchorsIn ·
+            // P2PAvatarPlacer · 보물)가 IsAnchorCreated=false 를 보고 옛 앵커를 지우고 새로 만든다 (위 Limited 10초 포기와 같은 길)
+            if (!_hasBeenTracking && _untrackedSince > 0f &&
+                Time.realtimeSinceStartup - _untrackedSince > NEVER_TRACKED_GIVEUP)
+            {
+                _anchorCreated = false;
+                _untrackedSince = -1f;
+                SetVisible(false);
+                return;
+            }
+
             // Tracking → Limited 전환: 현재 world pos 스냅샷 + 앵커에서 분리
             // (앵커 transform이 원점으로 drift해도 이 오브젝트는 제자리 유지)
             if (!_isFrozen && _hasBeenTracking)

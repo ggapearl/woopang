@@ -10,7 +10,9 @@ using UnityEngine.Networking;
 /// <summary>
 /// 장소 공유 링크 — 12-01 대표님 「'근처장소' 모달 발생했을 경우에도(모달탭 말고) 해당 모달에서 좌측상단에 x표시, 우측상단에 공유 버튼 만들어서 해당 오브젝트를
 /// 공유해서 링크로 보내줄 수 있도록 해줘. 그리고 링크를 통해 앱으로 이동햇을 경우에는 해당 거리와 가까이있지 않음에도 불구하고 더블탭으로 열린 상태의 모습이 보일 수 있도록 하자」.
-///  · 보내기 — 근처 카드(R0926NearModal) 오른쪽 위 「공유」: 서버(/api/place/share · 로그인 필요)가 그 장소를 진짜 자료와 맞춰 woopang.com/p/&lt;토큰&gt; 을 주면 시스템 공유 창으로.
+///  · 보내기 — 근처 카드(R0926NearModal) 오른쪽 위 「공유」: 서버(/api/place/share)가 그 장소를 진짜 자료와 맞춰 woopang.com/p/&lt;토큰&gt; 과 보낼 글을 주면 시스템 공유 창으로.
+///    로그인했으면 「○○님이 ○○동에서 발견한 장소 ‘장소’ - 우팡에서 함께해요♥」, 로그인 안 했으면 「○○동에서 발견한 장소 ‘장소’ - …」 (12-05 대표님 — 로그인 없이도 공유된다 ·
+///    동네 이름은 서버가 장소 자리로 찾는다). 앱 언어(lang)를 보내면 글 · 카드 · 링크 화면이 그 언어로 (영어 · 일본어 · 중국어 · 스페인어)
 ///  · 받기 — woopang://place?t=&lt;토큰&gt; · https://woopang.com/p/&lt;토큰&gt;: R0926HuntPush 가 받아 덮인 창을 닫고 Show. 토큰을 풀고(/api/place/share/resolve · 로그인 없이)
 ///    그 장소 자료는 앱이 늘 받던 곳에서 다시 받는다 — 우팡 장소 /locations_detail · 가게 /api/stores/near · 교통 /api/nearby-facilities · 관광공사는 창이 열릴 때 상세를 받는다.
 ///    AR 에 떠 있으면 그 오브젝트의 창, 아니면(멀리) 대리 오브젝트(R0926PlaceInfo)에 채워 — 두 번 누른 것과 같은 창이 거리와 상관없이 열린다.
@@ -133,21 +135,17 @@ public static class R0926PlaceLink
 
     // ── 보내기 ───────────────────────────────────────────────
 
-    /// <summary>링크를 받아 시스템 공유 창으로 (카톡 · 문자 …). 로그인 전이면 로그인 안내만</summary>
+    /// <summary>링크를 받아 시스템 공유 창으로 (카톡 · 문자 …). 로그인 안 했어도 된다 — 글에 「○○님이 발견한」만 빠진다 (서버가 정한다)</summary>
     public static IEnumerator Share(Ref r, string chooserTitle)
     {
         if (sharing) yield break;
-        if (!R0926HuntApi.CanCall)
-        {
-            if (LoginManager.Instance != null) LoginManager.Instance.ShowLoginRequirementPopup();
-            yield break;
-        }
         sharing = true;
         var body = new SimpleJSON.JSONObject();
         body["kind"] = r.kind;
         body["ref"] = r.id;
         if (r.hasPos) { body["lat"] = r.lat; body["lon"] = r.lon; }
         if (!string.IsNullOrEmpty(r.svc)) body["svc"] = r.svc;
+        body["lang"] = R0926LocalizedText.Lang();   // 12-05 대표님 「디바이스 언어가 영어이면 영어버전으로 공유되도록」 — 보낼 글 · 미리보기 카드 · 링크 화면 언어
         long code = 0;
         string url = null, text = null;
         bool stub = false;

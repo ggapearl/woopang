@@ -22,6 +22,8 @@ public class CommentManager : MonoBehaviour
     public Button closeButton;
     public Text titleText;
     public GameObject buttonSpinner; // 로딩 스피너
+    [Tooltip("댓글이 하나도 없을 때 목록 맨 위 안내 (Scroll View/Viewport/Empty0926) — 12-05 대표님 「입력창을 터치해 댓글창이 위로 올라왔을 때도 상단에」")]
+    public Text emptyText;
 
     [Header("Animation")]
     public float slideDuration = 0.3f;
@@ -61,6 +63,7 @@ public class CommentManager : MonoBehaviour
 
     // 창 여닫기는 이 둘만 멈춘다 — 예전엔 StopAllCoroutines 라 보내던 댓글·미리보기 불러오기까지 끊겼다
     private Coroutine slideRoutine, fetchRoutine;
+    private bool listLoaded;   // 이 장소의 목록을 다 받았다 — 받는 동안(뼈대)과 못 받았을 때는 빈 안내를 띄우지 않는다
     private R0926CommentReportSheet reportSheet;
     private static readonly Color ReportSwipeColor = new Color(0.941f, 0.533f, 0.243f, 1f);   // 주황 — 빨간 '삭제'와 다른 일
 
@@ -396,6 +399,8 @@ public class CommentManager : MonoBehaviour
 
     void Update()
     {
+        RefreshEmpty();
+
         // 댓글 창에 ClickButtonOnBack 이 달려 있으면 BackButtonHandler 가 맡는다 —
         // 여기서도 받으면 한 번 누른 뒤로가기에 댓글과 그 아래 창(사진 보기)이 함께 닫혔다
         if (backByHandler == null)
@@ -407,6 +412,27 @@ public class CommentManager : MonoBehaviour
         {
             ClosePanel();
         }
+    }
+
+    /// <summary>댓글이 하나도 없으면 목록 맨 위에 「아직 댓글이 없습니다. 첫 댓글을 남겨보세요!」 (사진 아래 미리보기와 같은 말).
+    /// 쓰자마자(선처리 줄) · 받은 목록 · 지우기 · 신고로 빠짐을 모두 따라가도록 줄을 세어 본다</summary>
+    private void RefreshEmpty()
+    {
+        if (emptyText == null) return;
+        bool show = IsPanelOpen && listLoaded && !HasItems();
+        if (emptyText.gameObject.activeSelf == show) return;
+        if (show)
+            emptyText.text = R0926LocalizedText.Say("아직 댓글이 없습니다. 첫 댓글을 남겨보세요!", "No comments yet. Be the first to comment!",
+                "コメントはまだありません。最初の一言をどうぞ！", "暂无评论。快来抢沙发吧！", "Aún no hay comentarios. ¡Sé el primero en comentar!");
+        emptyText.gameObject.SetActive(show);
+    }
+
+    private bool HasItems()
+    {
+        if (commentContent == null) return false;
+        foreach (Transform child in commentContent)
+            if (child.gameObject.activeSelf && child.GetComponent<CommentItem>() != null) return true;
+        return false;
     }
 
     private void OnInputValueChanged(string text)
@@ -713,6 +739,7 @@ public class CommentManager : MonoBehaviour
             yield break;
         }
 
+        listLoaded = false;
         // Clear existing comments (Real & Skeleton) - 반복 중 수정 방지
         var existingChildren = new List<GameObject>();
         foreach (Transform child in commentContent)
@@ -747,6 +774,7 @@ public class CommentManager : MonoBehaviour
                     if (FindItem(comment.id) != null) continue;   // 받는 사이 보낸 내 댓글이 이미 올라와 있다
                     CreateCommentItem(comment);
                 }
+                listLoaded = true;
 
                 // 모든 댓글 로드 후 전체 레이아웃 재계산
                 StartCoroutine(RebuildContentLayoutDelayed());

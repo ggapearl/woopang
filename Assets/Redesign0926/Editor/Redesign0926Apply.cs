@@ -13,7 +13,18 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 151;  // v151: 12-05 「발견한 장소」 B안 — 오브젝트 뒤 천천히 도는 빛살 + 조명 · 둘레 별빛 넷 · 금빛 꼬리표(✦) · 남은 시간 막대 · 아래에서 살짝 올라오기 (ApplyFoundGlow · R0926FoundGlow)
+        public const int Version = 158;  // v158: 12-05 대표님 — 프로필 숫자 줄 다섯 칸 「팔로잉 · 팔로워 · 등록장소 · 단골가게 · 보물찾기」 (PlacesStat0926 · RegularStat0926 — 예전 「단골가게 N곳 ›」 줄 지움 ·
+        //        보물찾기 칸은 늘 보이고 주최 횟수 + 「보물찾기」만 · ApplyRegulars RegularProfileStats · ApplyHuntProfile) · 프로필 X · 공유 단추를 근처장소 창과 같은 동그라미로 (「링크공유」 글 알약 → 공유 그림 · ApplyProfileShare) ·
+        //        도크 프로필 테두리 틈 -4.5 (사진과 분홍 테 사이 어두운 실선)
+        // v157: 12-05 대표님 N 묶음 — 도크 프로필 테두리를 얇은 반투명 선 + 옅은 빛으로, 전체공개면 천천히 숨 쉬듯 (R0926AvatarPulse · Ring0926 — 퍼지던 물결 끔) ·
+        // 대화방 '···' 「신고하기」 흰색 · 신고 시트 「취소」를 카드 안 「신고하기」 오른쪽으로 · 장소 신고도 같은 시트 (사유 넷 + 자세한 내용 + 「신고하기 | 취소」 · BuildReasonSheet · R0926ReportSheet.Open)
+        // v156: 12-05 단골 배지 A안 — AR 오브젝트 위 (R0926RegularBadges3D · 핀치 줌과 같이) · 상세 이름 오른쪽 (R0926RegularNameBadge) (ApplyRegularBadge) ·
+        //        ⋯ 시트 글자 · 그림 모두 흰색 (신고 · 가게등록 · 단골등록 — 취소만 회색) · 「단골등록」 맨 왼쪽 · 「신고」 칸 연결 (ApplyRegulars · ApplyShop · Apply2)
+        // v155: 12-05 대화 말풍선 칸 아래 여백을 입력줄 높이(204)에서 셈 — 220 그대로면 키운 입력줄을 4 덮었다 (ApplyChat)
+        // v154: 12-05 대표님 「키패드 위 입력창이 너무 작다 · 1.5배는 크도록」 — 키보드 위 입력줄 · 대화 · 댓글 입력칸 160 · 글자 52 · 보내기 136 · 이모지 단추 108 (Apply10 InputBar · Apply9 CommentBar · ApplyEmoji)
+        // v153: 12-05 댓글 — 미리보기 줄 하트를 글 줄 가운데 · 좋아요가 생기면 살짝 올라가고 그 아래 수 (R0926LikeLift) · 댓글 창 빈 안내 Empty0926 (ApplyComment1205)
+        // v152: 12-05 상세 위 버튼 줄 바탕이 누름을 가져가 「메뉴 · 주문」이 안 눌렸다 → 바탕은 누르지 않음 (ApplyDetailGuide) · 알약을 만든 사람 줄 자리로 (ApplyShop)
+        // v151: 12-05 「발견한 장소」 B안 — 오브젝트 뒤 천천히 도는 빛살 + 조명 · 둘레 별빛 넷 · 금빛 꼬리표(✦) · 남은 시간 막대 · 아래에서 살짝 올라오기 (ApplyFoundGlow · R0926FoundGlow)
         // v150:12-04 지도 개선 3차 5 — 지도 위 길안내: 내 위치 → 목적지(길안내 중인 곳 · 꽂은 핀) 분홍 점선 + 「320m · 걸어서 5분」 알약 · 안내 중인 곳 과녁 점 (ApplyMapRoute) · 7 「내 위치」 한 번 더 → 보는 방향이 위 (ApplyMapSpin — 버튼 그림 연결)
         // v149: 12-04 지도 개선 2차 — 우팡 장소 · 가게 · 공공데이터 · 공공기관 · 교통을 지도에 (/api/map/places) + 위에 칩 7개(친구 · 보물찾기 포함) · 핀을 누르면 「두 번 누른 창」 · 한 건물에 겹친 곳은 고르는 창 (ApplyMapPlaces)
         // v148: 12-04 대표님 지도 개선 1차 「어 좋은데? 다 해」 — 위치 안내 문구를 실제(마지막으로 앱을 쓴 자리)와 맞춤 · 묶음 핀(+N) 누르면 펼치기 · 한자리면 고르는 창(ClusterPick0926) · 설정의 사용자 오브젝트 유효시간을 지도에도 · 사진 한 장마다 목록 통째로 다시 그리던 것 정리
@@ -164,6 +175,8 @@ namespace Redesign0926
             ApplyTabPager(root, log);           // 하단 탭 옆으로 넘기기 — 도크 칸 · 창 · 끌어 닫기 시트가 다 있은 뒤에
             ApplyDockFocus(root, log);          // 하단 탭 열린 칸 강조 · 움찔 · 밀어 고르기 · 꺼진 칸 대역 (v141) — 도크 칸 모습 · 도크 거울이 다 정해진 뒤에
             ApplyPetGate(root, log);            // 반려동물 인증 잇기 — 도크 덮개 · 프로필 배지 · 아이디 옆 인장 (프로필 배치 · 도크 · 프로필 편집이 다 정해진 뒤에)
+            ApplyComment1205(root, log);        // 댓글 미리보기 하트 자리 · 댓글 창 빈 안내 (v153) — 상세 배치(ApplyDetailLift) · 글자 크기(ApplyReadable)가 다 정해진 뒤에
+            ApplyRegularBadge(root, log);       // 단골 배지 — AR 오브젝트 위 · 상세 이름 오른쪽 (v156) — 이름 글꼴 · 가게(Shop0926)가 다 정해진 뒤에
             CloseStartPanels(root, log);
 
             var marker = root.GetComponentInChildren<R0926Marker>(true);
@@ -367,7 +380,29 @@ namespace Redesign0926
                     ri.sprite = Spr("r0926_ring_mini"); ri.type = Image.Type.Simple; ri.raycastTarget = false; ri.preserveAspect = true;
                     EditorUtility.SetDirty(ri);
                     if (mask != null) ring.transform.SetSiblingIndex(mask.transform.GetSiblingIndex() + 1);
-                    // 전체공개면 은은하게 숨쉬고 4초마다 물결 한 번
+                    // 12-05 대표님 「외곽선이 너무 두꺼운데 작게 … pulse 효과로 … 커졌다가 작아졌다를 반복하는 느낌(천천히)」 · 「적당히 투명도를 넣어서 자연스럽게」 —
+                    // 굵은 그림 테는 ProfileManager 가 칠하는 색만 받는 자리로 두고(그리지 않음 — R0926AvatarPulse 가 끈다), 그 색으로 얇은 반투명 선 + 옅은 빛(Ring0926)을 그린다.
+                    // 선은 사진 가장자리를 덮어 자른 자리의 계단을 가린다 · 전체공개면 천천히 숨 쉰다 (선 · 빛이 진해지며 4 만큼 벌어졌다 돌아옴)
+                    var thin = FindOrCreate(mini.transform, "Ring0926");
+                    thin.transform.SetSiblingIndex(ring.transform.GetSiblingIndex() + 1);
+                    thin.transform.localScale = Vector3.one;
+                    SetRect(RT(thin), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, MiniAvatarY), new Vector2(MiniAvatar, MiniAvatar));
+                    var pr = Ensure<R0926PulseRing>(thin);
+                    pr.raycastTarget = false;
+                    pr.color = ri.color;
+                    EditorUtility.SetDirty(pr);
+                    ri.enabled = false;
+                    var rso = new SerializedObject(pr);
+                    rso.FindProperty("radius").floatValue = MiniAvatar / 2f;
+                    rso.FindProperty("gap").floatValue = -4.5f;   // 사진 테두리(반지름 −3)를 1.5 덮는다 — −2.5 면 사진과 선 사이에 어두운 틈이 비쳤다
+                    rso.FindProperty("stroke").floatValue = 5f;
+                    rso.FindProperty("glow").floatValue = 18f;
+                    rso.FindProperty("spread").floatValue = 4f;
+                    rso.FindProperty("line").vector2Value = new Vector2(0.55f, 0.85f);
+                    rso.FindProperty("halo").vector2Value = new Vector2(0.08f, 0.3f);
+                    rso.FindProperty("corner").intValue = 24;
+                    rso.ApplyModifiedPropertiesWithoutUndo();
+                    // 예전 4초마다 퍼지던 물결 — 「번지는 느낌으로 애니메이션이 작동하도록 하지말고」 · 자리만 남기고 끈다
                     var rip = FindOrCreate(mini.transform, "Ripple0926");
                     rip.transform.SetSiblingIndex(ring.transform.GetSiblingIndex());
                     SetRect(RT(rip), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, MiniAvatarY), new Vector2(rs * 0.86f, rs * 0.86f));
@@ -378,7 +413,8 @@ namespace Redesign0926
                     var pso = new SerializedObject(pulse);
                     pso.FindProperty("outline").objectReferenceValue = ri;
                     pso.FindProperty("ripple").objectReferenceValue = ripImg;
-                    pso.FindProperty("breathScale").floatValue = 0.035f;
+                    pso.FindProperty("ring").objectReferenceValue = pr;
+                    pso.FindProperty("period").floatValue = 3.6f;
                     pso.ApplyModifiedPropertiesWithoutUndo();
                 }
                 var uname = Find(mini.transform, "Username");

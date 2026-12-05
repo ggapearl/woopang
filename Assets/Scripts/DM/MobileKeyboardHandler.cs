@@ -852,8 +852,17 @@ public class MobileKeyboardHandler : MonoBehaviour, IR0926KeyboardHost
         if (inputAreaRect != null)
         {
             float ex = column ? 0f : Mathf.Max(0f, inputAreaExpandX);   // 열 창은 폭 그대로
-            targetInputAreaOffsetMin = new Vector2(origInputAreaOffsetMin.x - ex, origInputAreaOffsetMin.y);
-            targetInputAreaOffsetMax = new Vector2(origInputAreaOffsetMax.x + ex, origInputAreaOffsetMax.y);
+            float minX = origInputAreaOffsetMin.x - ex, maxX = origInputAreaOffsetMax.x + ex;
+            if (!column)
+            {
+                // 창을 화면 양옆 밖까지 펴도(expandedSideOffset < 0) 입력줄은 화면 안에 — 대화창은 창이 30 · 입력줄이 15 더 나가
+                // 오른쪽 보내기 · 왼쪽 + 단추가 화면 끝에 잘려 보였다 (12-05 입력줄을 키우며 고침)
+                float edge = -Mathf.Min(0f, expandedSideOffset);
+                minX = Mathf.Max(minX, edge);
+                maxX = Mathf.Min(maxX, -edge);
+            }
+            targetInputAreaOffsetMin = new Vector2(minX, origInputAreaOffsetMin.y);
+            targetInputAreaOffsetMax = new Vector2(maxX, origInputAreaOffsetMax.y);
         }
     }
 

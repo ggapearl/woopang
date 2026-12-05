@@ -123,6 +123,7 @@ public class ToastManager : MonoBehaviour
         if (cg == null) cg = go.AddComponent<CanvasGroup>();
         cg.alpha = 0f;
         go.SetActive(true);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(container);   // 첫 프레임부터 제 크기 · 제자리 (보이고 나서 자리가 바뀌지 않게)
 
         var toast = new Live { go = go, cg = cg, message = message, until = Time.unscaledTime + fadeInDuration + duration };
         live.Add(toast);
@@ -135,20 +136,18 @@ public class ToastManager : MonoBehaviour
     public void ShowWarning(string message) => Show(message, ToastType.Warning);
     public void ShowInfo(string message) => Show(message, ToastType.Info);
 
+    // 나타날 땐 흐릿함만 걷힌다 — 크기는 처음부터 1. 12-05 대표님 「알림푸시가 덜덜 떨면서 발생하거든?」:
+    // 예전엔 0.96 → 1 로 커지며 떴는데, 앱 Canvas 가 pixelPerfect 라 글자·알약 모서리가 프레임마다 픽셀에 따로 붙어 떨려 보였다.
     private IEnumerator Run(Live t)
     {
-        var rt = (RectTransform)t.go.transform;
         for (float e = 0f; e < fadeInDuration; e += Time.unscaledDeltaTime)
         {
             if (t.go == null) yield break;
-            float k = e / fadeInDuration;
-            t.cg.alpha = k;
-            rt.localScale = Vector3.one * Mathf.Lerp(0.96f, 1f, k);
+            t.cg.alpha = e / fadeInDuration;
             yield return null;
         }
         if (t.go == null) yield break;
         t.cg.alpha = 1f;
-        rt.localScale = Vector3.one;
 
         while (!t.leaving && Time.unscaledTime < t.until) yield return null;
         t.leaving = true;

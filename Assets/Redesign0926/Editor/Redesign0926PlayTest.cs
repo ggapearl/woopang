@@ -155,6 +155,7 @@ namespace Redesign0926
             else if (mode == "profileedit") PlanProfileEdit();
             else if (mode == "coords") PlanCoords();
             else if (mode == "comments") PlanComments();
+            else if (mode == "commentui") PlanCommentUi();   // 12-05 댓글 — 미리보기 하트 숨김 · 하트 줄 가운데 · 좋아요면 살짝 올라가고 수 · 빈 댓글 창 안내 (가짜 댓글 서버 5098)
             else if (mode == "nocat") PlanNoCategory();
             else if (mode == "appinfo") PlanAppInfo();
             else if (mode == "copyshimmer") PlanCopyShimmer();
@@ -187,6 +188,7 @@ namespace Redesign0926
             else if (mode == "blocked") PlanBlocked();
             else if (mode == "chatreport") PlanChatReport();   // 12-03 대화방 '···' 신고하기 → 사유 시트 · 차단하기 → 한 번 더 눌러 확인   // 12-03 프로필 편집 › 차단한 친구 (차단 해제 → 팔로우 · 다시 들어오면 빠짐) · 전화번호 칸 없음   // 12-03 우팡 공식 배지 — 메세지 목록 · 검색 줄 · 어디서 연 woopang 방이든 이름 옆 같은 배지   // 12-03 「발견한 장소」 5초 뒤 아래로 사라짐 · 만지는 동안 멈춤 · 4m 밖에 나갔다 오면 다시   // 12-03 보물찾기 창 안의 아래 쪽 (주최수칙 보기 · 머리 줄 · 밀어서 뒤로 · 왼쪽 → 메세지 · 숨기기 초안 · 참여한/주최한) (가짜 서버)
             else if (mode == "dockfast") PlanDockFast();   // 12-01 도크 칸이 창이 닫히는 동안 바로 바뀌는지 (X ↔ 칸 버튼 · 시트 일찍 닫힘 · 내 프로필 바로 열기)
+            else if (mode == "friendfix") PlanFriendFix();   // 12-05 친구 「0m」 박스 — 앵커 자리 없는 동안 목록 GPS 거리 · 박스 없음 · 돌아오면 2초 뒤 친구 자리 새로 받기
             else if (mode == "placeshare") PlanPlaceShare();   // 12-04 장소 「공유」 (근처 카드 X 왼쪽 위 · 공유 오른쪽 위 · 링크로 멀리 있는 곳도 두 번 누른 창)
             else if (mode == "profileshare") PlanProfileShare();   // 12-01 프로필 「링크공유」 (X 자리 알약 · 공유 글 · 링크로 열기 · 로그인 전 이어서)
             else if (mode == "petgate") PlanPetGate();   // 12-01 반려동물 인증 (권유 창 · 막힌 탭 · 스캐너 · 소개 쓰기 · 완료 · 아이디 옆 인장 · 나의 반려동물 · 남의 반려동물 카드)
@@ -224,11 +226,13 @@ namespace Redesign0926
             else if (mode == "chatmulti") PlanChatMulti();
             else if (mode == "filter3d") PlanFilter3D();
             else if (mode == "stores") PlanStores();   // 11-20 N8a 근처 가게 (가짜 가게 서버 5795)
+            else if (mode == "regbadge") PlanRegBadge();   // 12-05 단골 배지 A안 — 상세 이름 오른쪽 · AR 오브젝트 위 (핀치 줌 같이) · ⋯ 「단골등록」 시트 그대로 · 빨간 하트 · +1 톡 · 내가 올린 장소도
             else if (mode == "regulars") PlanRegulars();   // 12-03 단골가게 — 「단골등록」 ↔ 「등록해제」 칸 · 프로필 줄 · 「ㅇㅇㅇ님의 단골가게」 목록 · 지도 핀 · 돌아가기 · 공개 스위치
             else if (mode == "maproute") PlanMapRoute();   // 12-04 지도 개선 3차 5 — 지도 위 길안내 점선 · 「거리 · 걸어서 n분」 · 과녁 점 · 화면 밖 자르기 · 먼 곳은 거리만
             else if (mode == "mapspin") PlanMapSpin();     // 12-04 지도 개선 3차 7 — 「내 위치」 한 번 더 → 보는 방향이 위 · 핀 · 점선 · 바탕 같은 자리 · 따라가기 · 끌면 북쪽
             else if (mode == "mapplaces") PlanMapPlaces();   // 12-04 지도 개선 2차 — 칩 7개 · 지도 위 장소 핀 · 묶음 · 한 건물 고르는 창 · 「두 번 누른 창」 · 「더 확대하면」 (가짜 서버)
             else if (mode == "fmappick") PlanFmapPick();   // 12-04 지도 개선 1차 — 위치 안내 문구 · 묶음 핀 펼치기 · 한자리 친구 고르기 · 유효시간 · 사진 정리 (서버 없이)
+            else if (mode == "shopowner") PlanShopOwner();   // 12-05 사장님이 손님 메뉴판에서 — 메뉴 꾸욱 → 편집 · 삭제 · 분류 이름 꾸욱 끌어 순서 (시험 대답)
             else if (mode == "shop") PlanShop();   // 11-29 우팡 다음 — 가게 창 알약 · 단골 선결제 D1~D6 · 쿠폰 · 돌려받기 · 주문 알약 · 진동벨 · 프로필 단골 줄 (시험 대답 · 운영 서버 0번)
             else if (mode == "storestay") PlanStoreStay();   // 11-29 「숙소」 — 상가정보 숙박업을 넓게 (가짜 가게 서버 5795)
             else if (mode == "huntsample") PlanHuntSample();
@@ -16150,7 +16154,8 @@ namespace Redesign0926
             foreach (var rt in new[] { k.backgroundRect, k.scrollViewRect, k.viewportRect, k.inputAreaRect })
                 if (rt != null) log.Add($"    {rt.name}: a {rt.anchorMin}~{rt.anchorMax} off {rt.offsetMin}~{rt.offsetMax} 크기 {rt.rect.size} ← {rt.parent?.name}");
             return v.yMax <= h.yMin + 1f && v.yMin >= i.yMax - 1f && v.height >= Screen.height * 0.08f
-                && h.yMax <= Screen.height + 1f && i.yMin >= kb - 1f && (!land || b.xMin >= -1f && b.xMax <= railX + 1f);   // 세로는 키보드가 뜨면 일부러 양옆 끝까지 넓힌다
+                && h.yMax <= Screen.height + 1f && i.yMin >= kb - 1f && (!land || b.xMin >= -1f && b.xMax <= railX + 1f)   // 세로는 키보드가 뜨면 일부러 양옆 끝까지 넓힌다
+                && i.xMin >= -1f && i.xMax <= Screen.width + 1f;   // 그래도 입력줄(보내기 · + 단추)은 화면 안 (12-05)
         }
 
         // 기기에서 키보드를 내리면 입력칸 포커스도 풀린다 — 에디터 가상 키보드는 포커스를 남겨 두므로 같이 푼다
@@ -16761,7 +16766,7 @@ namespace Redesign0926
             Sleep(1.2f);
             Check(() => Active("FollowPanel"), "팔로잉 목록 열림");
             Do(() => typeof(FollowManager).GetMethod("OnItemClicked", NPI)?.Invoke(FollowManager.Instance, new object[] { "3", "WOOPANG" }));
-            Wait(() => Active(P + "FollowStats/HuntStat0926"), 12f, "목록의 사람 → 프로필");
+            Wait(() => Active(P + "FollowStats/HuntStat0926") && UnityEngine.Object.FindAnyObjectByType<R0926HuntProfile>(FindObjectsInactive.Include)?.EditorLoaded == true, 12f, "목록의 사람 → 프로필");
             Check(() => !Active("FollowPanel") && ProfileManager.openedFromFollowPanel, "프로필을 열면 목록은 숨고 '목록에서 왔음' 표시");
             Do(() => Click(P + "FollowStats/HuntStat0926"));
             Sleep(1.5f);
@@ -16780,9 +16785,10 @@ namespace Redesign0926
             {
                 string v = viewer, hd = head, w = who;
                 Do(() => { R0926HuntApi.EditorTestUser = v; R0926HuntProfile.EditorHostAlias = OvlMe; ProfileManager.Instance?.ShowProfile("3"); });
-                Wait(() => Active(Col) && TextOf(Col + "/Label") == "참여", 12f, w + " → '참여' 칸");
+                Wait(() => Active(Col) && UnityEngine.Object.FindAnyObjectByType<R0926HuntProfile>(FindObjectsInactive.Include)?.EditorLoaded == true, 12f, w + " → 「보물찾기」 칸 (기록 받음)");
                 Sleep(0.8f);
-                Check(() => TextOf(Col + "/Main").Contains("<b>1</b>") && TextOf(Col + "/Main").Contains("진행 중"), w + ": 숫자 줄 '참여' 칸 1 · 진행 중");
+                Check(() => TextOf(Col + "/Main").Contains("<b>0</b>") && TextOf(Col + "/Main").Contains("보물찾기") && Find(Col + "/Label") == null,
+                    w + ": 숫자 줄 「보물찾기」 칸 — 주최 0 (12-05 「주최한 숫자만」 · 참여 게임은 펼침 안에)");
                 Do(() => Click(Col));
                 Sleep(1.2f);
                 Shot("ovl_joined_" + (v == OvlMe ? "mine" : "other"));
@@ -18879,11 +18885,11 @@ namespace Redesign0926
             });
             Sleep(0.6f);
             Do(() => { if (Active("LoginPromptPanel")) BackNow(); ProfileManager.Instance?.ShowProfile("3"); });
-            Wait(() => Active(Col), 12f, "프로필 → '주최' 칸");
+            Wait(() => Active(Col) && TextOf(Col + "/Main").Contains("<b>2</b>"), 12f, "프로필 → 「보물찾기」 칸");
             Sleep(1.0f);
             Shot("hprof_column");
-            Check(() => TextOf(Col + "/Main").Contains("<b>2</b>") && TextOf(Col + "/Main").Contains("★") && TextOf(Col + "/Main").Contains("3.8") && TextOf(Col + "/Label") == "주최",
-                "숫자 줄 '주최' 칸: 2 · ★ 3.8");
+            Check(() => TextOf(Col + "/Main").Contains("<b>2</b>") && TextOf(Col + "/Main").Contains("보물찾기") && !TextOf(Col + "/Main").Contains("★") && !TextOf(Col + "/Main").Contains("주최") && Find(Col + "/Label") == null,
+                "숫자 줄 「보물찾기」 칸: 주최 2 · 「보물찾기」 글자만 (별점 · 「주최」 없음 — 12-05)");
             Check(() => !Active(P + "HuntSection0926"), "처음엔 접혀 있음");
 
             // 펼침
@@ -18963,7 +18969,7 @@ namespace Redesign0926
             Back();
             Sleep(1.0f);
             Do(() => { R0926HuntApi.EditorTestUser = ProfHost; ProfileManager.Instance?.ShowProfile("3"); });
-            Wait(() => Active(Col), 12f, "주최자 본인 → '주최' 칸");
+            Wait(() => Active(Col) && UnityEngine.Object.FindAnyObjectByType<R0926HuntProfile>(FindObjectsInactive.Include)?.EditorLoaded == true, 12f, "주최자 본인 → 「보물찾기」 칸");
             Sleep(0.6f);
             Do(() => Click(Col));
             Sleep(1.5f);
@@ -18993,7 +18999,7 @@ namespace Redesign0926
             Back();
             Sleep(1.0f);
             Do(() => ProfileManager.Instance?.ShowProfile("3"));
-            Wait(() => Active(Col), 12f, "다시 연 내 프로필");
+            Wait(() => Active(Col) && UnityEngine.Object.FindAnyObjectByType<R0926HuntProfile>(FindObjectsInactive.Include)?.EditorLoaded == true, 12f, "다시 연 내 프로필");
             Sleep(0.6f);
             Do(() => Click(Col));
             Sleep(1.5f);
@@ -19005,10 +19011,10 @@ namespace Redesign0926
             Back();
             Sleep(1.0f);
             Do(() => { R0926HuntProfile.EditorHostAlias = ProfHost2; R0926HuntApi.EditorTestUser = ProfMe; ProfileManager.Instance?.ShowProfile("3"); });
-            Wait(() => Active(Col), 12f, "평가 한 명뿐인 주최자 → '주최' 칸");
+            Wait(() => Active(Col) && UnityEngine.Object.FindAnyObjectByType<R0926HuntProfile>(FindObjectsInactive.Include)?.EditorLoaded == true, 12f, "평가 한 명뿐인 주최자 → 「보물찾기」 칸");
             Sleep(0.6f);
-            Check(() => TextOf(Col + "/Main").Contains("<b>1</b>") && TextOf(Col + "/Main").Contains("평가 모으는 중") && !TextOf(Col + "/Main").Contains("★"),
-                "평가가 3명 미만 → 별 대신 '평가 모으는 중'");
+            Check(() => TextOf(Col + "/Main").Contains("<b>1</b>") && !TextOf(Col + "/Main").Contains("★"),
+                "평가 한 명뿐인 주최자 — 칸엔 주최 1 만 (평가는 펼침 안에)");
             Do(() => Click(Col));
             Sleep(1.5f);
             Shot("hprof_collecting");
@@ -19021,12 +19027,11 @@ namespace Redesign0926
             Do(() => { R0926HuntProfile.EditorHostAlias = "hunt_test_pnobody"; ProfileManager.Instance?.ShowProfile("3"); });
             Sleep(3.5f);
             Shot("hprof_none");
-            Check(() =>
-            {
-                var row = Find(P + "FollowStats")?.GetComponent<HorizontalLayoutGroup>();
-                log.Add("  숫자 줄 간격 " + (row != null ? row.spacing.ToString("0") : "-"));
-                return Active("FullProfilePanel") && !Active(Col) && !Active(P + "HuntSection0926") && row != null && row.spacing > 30.5f;
-            }, "주최한 적 없는 사람은 '주최' 칸·펼침 없음 · 숫자 줄 간격 원래대로");
+            Check(() => Active("FullProfilePanel") && Active(Col) && TextOf(Col + "/Main").Contains("<b>0</b>") && !Active(P + "HuntSection0926"),
+                "주최한 적 없는 사람 — 「보물찾기」 칸은 0 · 펼침 없음");
+            Do(() => Click(Col));
+            Sleep(0.6f);
+            Check(() => !Active(P + "HuntSection0926") && PsToast("아직 주최한 보물찾기가 없어요"), "0 칸을 누르면 펼치지 않고 안내만");
 
             // 별점 알림 → 주최자 프로필을 펼친 채 별점 남기기까지
             Back();
@@ -25296,6 +25301,7 @@ namespace Redesign0926
                 if (running) NmFinish();   // 가까이 모달 시험이 바꾼 메뉴 모양 · 시험 주소
                 if (running) ShFinish();   // 가게 시험이 바꾼 시험 대답 · 로그인 흉내 · 브라우저 조용히
                 if (running) RgFinish();   // 단골가게 시험도
+                if (running) RbFinish();   // 단골 배지 시험도 — AR 시험 오브젝트 · 줌
                 if (running) HpFinish();
             if (running) PbFinish();
             if (running) CrFinish();   // 보물찾기 창 안의 아래 쪽 시험 — 가짜 서버 · 숨기기 초안 · 고른 탭 저장값
@@ -25328,6 +25334,7 @@ namespace Redesign0926
                     if (pl.Length > 1 && pl[1].Trim() == "tabswipe") StashLogin();   // 시험 아이디로 메세지 · 프로필을 연다 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "dockfocus") StashLogin();   // 같은 이유 (하단 탭 강조 — 메세지 · 프로필)
                     if (pl.Length > 1 && pl[1].Trim() == "huntpages") StashLogin();   // 같은 이유 (보물찾기 창 안의 아래 쪽 — 시험 아이디로 보물찾기 · 메세지)
+                    if (pl.Length > 1 && pl[1].Trim() == "commentui") StashLogin();   // 시험 아이디로 좋아요를 누른다 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "dockfast") StashLogin();   // 같은 이유 (도크 칸 빨리 바뀌기 — 메세지 · 프로필)
                     if (pl.Length > 1 && pl[1].Trim() == "placeshare") StashLogin();   // 시험 아이디로 공유 · 로그인 전 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "profileshare") StashLogin();   // 시험 아이디로 내 프로필 · 링크 — 저장된 로그인은 덜어 둔다
@@ -25353,7 +25360,7 @@ namespace Redesign0926
             }
             catch (Exception e)
             {
-                log.Add("ERROR " + e.Message + (e.InnerException != null ? " ← " + e.InnerException.GetType().Name + ": " + e.InnerException.Message + " @ " + e.InnerException.StackTrace?.Split((char)10)[0] : ""));
+                log.Add("ERROR " + e.Message + (e.InnerException != null ? " ← " + e.InnerException.GetType().Name + ": " + e.InnerException.Message + " @ " + e.InnerException.StackTrace?.Split((char)10)[0] : " @ " + e.StackTrace?.Split((char)10)[0]));
                 steps.Clear();
             }
             if (steps.Count > 0) return;
@@ -25382,6 +25389,7 @@ namespace Redesign0926
             CmFinish();    // 분류 고르기 창 시험도 — 디스플레이 · 분류 저장값 · 가상 손가락 되돌림
             ShFinish();    // 가게 시험도 — 시험 대답 · 로그인 흉내 · 브라우저 조용히 · 주문 진행 기록 되돌림
             RgFinish();    // 단골가게 시험도 — 시험 대답 · 로그인 흉내 · 가짜 프로필 · 지도 미리보기
+            RbFinish();    // 단골 배지 시험도 — 시험 대답 · 로그인 흉내 · AR 시험 오브젝트 · 줌
             MpFinish();    // 지도 개선 2차 시험도 — 칩 설정 · 가짜 서버
             RtFinish();    // 지도 위 길안내 시험도 — 길안내 · 꽂은 핀 · 내 위치
             MsFinish();    // 지도 방향 보기 시험도 — 미리보기 각도 · 꽂은 핀 · 내 위치

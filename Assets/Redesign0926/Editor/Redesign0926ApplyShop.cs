@@ -97,6 +97,17 @@ namespace Redesign0926
                 window.prepaidPill = pills.transform.Find("PrepaidPill0926").GetComponent<Button>();
                 window.pillsGroup = pills.GetComponent<CanvasGroup>();
                 window.createdBy = cb.GetComponent<Text>();
+                // 12-05 알약이 만든 사람 줄 자리에 든다 — 줄 글자는 알약이 나타나는 만큼 사라지고(CanvasGroup), 알약은 사진 위끝 아래로 내려가지 않는다
+                var cbg = Ensure<CanvasGroup>(cb);
+                cbg.alpha = 1f;
+                cbg.blocksRaycasts = false;   // 글자 줄은 누르는 곳이 아니다 — 겹친 알약 · 사진의 누름을 막지 않게
+                EditorUtility.SetDirty(cbg);
+                window.createdByGroup = cbg;
+                var photo = Find(full.transform, "FullScreenImage");
+                window.photo = photo != null ? RT(photo) : null;
+                var placeName = Find(full.transform, "PlaceName");
+                window.placeName = placeName != null ? placeName.GetComponent<Text>() : null;   // 세로 화면 — 알약은 이름 글과 사진 사이 가운데
+                if (Mathf.Approximately(style.windowPillH, 104f)) { style.windowPillH = 92f; EditorUtility.SetDirty(style); }   // 줄 자리에 맞춰 (Inspector 로 바꾼 값은 그대로)
             }
             else log.Add("가게: 가게 창 CreatedByText 없음 — 「메뉴 · 주문」 · 「단골 되기」 알약 없이");
             var more = full != null ? Find(full.transform, "MoreSheet0926") : null;
@@ -209,11 +220,12 @@ namespace Redesign0926
             Ensure<Button>(tile);
             // 글자는 실행 중 사장님 상태에 따라 바뀐다(가게등록 · 내 가게 · 확인 중 · 등록된 가게) — 언어 바꾸기(Loc)는 달지 않는다
             var lb = FindOrCreate(tile.transform, "Label0926");
-            Txt(lb, "가게등록", 50, style.gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            // 12-03 대표님 「'가게등록' 버튼 이모지 깔끔하고 간단한 걸로 다른 이모지랑 어울리게」 — 색 그림(r0926_c_store) → 옆 칸들과 같은 굵기의 선 그림 · 글자와 같은 금색
-            MoreTile(tile, 0, tiles.childCount, "r0926_i_store", style.gold, null, false);
+            Txt(lb, "가게등록", 50, style.ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            // 12-03 대표님 「'가게등록' 버튼 이모지 깔끔하고 간단한 걸로 다른 이모지랑 어울리게」 — 색 그림(r0926_c_store) → 옆 칸들과 같은 굵기의 선 그림.
+            // 12-05 대표님 「빨간색 버튼과 글자로 발생하는 거 없이 그냥 다 흰색으로 (취소버튼 회색 그대로)」 — 금색 → 옆 칸들과 같은 흰색
+            MoreTile(tile, 0, tiles.childCount, "r0926_i_store", style.ink, null, false);
             var t = lb.GetComponent<Text>();
-            if (t != null) { t.color = style.gold; EditorUtility.SetDirty(t); }
+            if (t != null) { t.color = style.ink; EditorUtility.SetDirty(t); }
             var b = tile.GetComponent<Button>();
             b.transition = Selectable.Transition.ColorTint;
             b.targetGraphic = tile.GetComponent<Image>();

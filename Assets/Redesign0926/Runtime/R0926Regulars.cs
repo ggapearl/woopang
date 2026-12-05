@@ -14,7 +14,8 @@ public sealed class R0926RegularPlace
     public string kind;     // place · store · tour
     public string name;
     public double lat, lon;
-    public bool mine;       // 그 회원이 직접 올린 장소 (단골로 등록한 곳이 아니라)
+    public bool mine;       // 그 회원이 직접 올린 장소
+    public bool reg;        // 그 회원이 단골로 등록한 곳 — 올린 사람도 제 장소를 등록할 수 있다 (12-05 · 올린 장소는 등록했을 때만)
     public object data;     // PlaceData · StoreData · TourPlaceData — 목록 줄 · 정보 창이 쓰는 그대로
 
     /// <summary>목록 줄 id — 다른 목록 줄과 같은 규칙 (우팡 장소는 번호 · 관광공사는 contentid · 가게는 st_…)</summary>
@@ -58,7 +59,8 @@ public sealed class R0926RegularPlace
         }
         catch (Exception) { data = null; }
         if (data == null) return null;
-        return new R0926RegularPlace { key = key, kind = kind, name = n["name"].Value, lat = n["lat"].AsDouble, lon = n["lon"].AsDouble, mine = n["mine"].AsBool, data = data };
+        return new R0926RegularPlace { key = key, kind = kind, name = n["name"].Value, lat = n["lat"].AsDouble, lon = n["lon"].AsDouble, mine = n["mine"].AsBool,
+                                       reg = n.HasKey("reg") ? n["reg"].AsBool : !n["mine"].AsBool, data = data };
     }
 }
 
@@ -69,6 +71,8 @@ public sealed class R0926RegularPlace
 ///  · 장소 열쇠 — 우팡 장소 pl_ · 근처 가게 st_ · 관광공사 tr_. 열쇠가 없는 것(지하철 · 사람 · 보물찾기)은 등록 칸이 없다.
 ///  · 보기 — 「ㅇㅇㅇ님의 단골가게」: 목록 시트가 그 목록만 (PlaceListManager · R0926FriendsMap · R0926RegularView 가 ViewChanged 를 듣는다).
 ///    남의 목록은 서버가 「공개 + 내가 팔로우 + 차단 아님」일 때만 준다. 시트가 닫히면 보기도 끝난다.
+///  · 「ㅇㅇㅇ님의 등록장소」 — 같은 보기에 그 사람이 올린 장소만 (Open(…, places: true) · 12-05 대표님 「'팔로잉 / 팔로워 / 등록장소 / 단골가게 / 보물찾기' …
+///    '등록장소' 를 누르면 내가 등록한 장소가 쭉 나오도록 … 이것도 공개여부를 선택해서」). 공개 스위치도 따로 (placesPublic).
 /// Redesign0926 적용이 Shop0926 에 붙이고 칸을 잇는다.
 /// </summary>
 public class R0926Regulars : MonoBehaviour
@@ -88,13 +92,18 @@ public class R0926Regulars : MonoBehaviour
     {
         public string ownerId, ownerName;
         public bool self;                          // 내 목록 (「나의 단골가게」)
+        public bool places;                        // 「등록장소」 — 그 사람이 올린 장소만 (아니면 단골가게만)
         public List<R0926RegularPlace> items;
     }
 
     private static readonly List<R0926RegularPlace> mine = new List<R0926RegularPlace>();
     private static readonly HashSet<string> mineKeys = new HashSet<string>();
     private static readonly List<R0926RegularPlace> none = new List<R0926RegularPlace>();
-    private static bool minePublic, mineLoaded, mineBusy, wanted;
+    // 누른 대로 보이는 상태 — 서버에 보내는 중 · 보낼 차례인 곳 (12-05 「창이 사라지지 않고 그냥 '등록해제' 로 바뀌면서 하트가 채워지도록」)
+    private static readonly Dictionary<string, bool> want = new Dictionary<string, bool>();
+    // 누른 자리에서 단골 수에 더한 만큼 — 서버가 받아 주면 0, 못 받으면 되돌린다
+    private static readonly Dictionary<string, int> bumped = new Dictionary<string, int>();
+    private static bool minePublic, placesPublic, mineLoaded, mineBusy, wanted;
     private static string mineUser;
     private static float mineAt = float.NegativeInfinity;
     private static int gen, fails;
@@ -114,8 +123,8 @@ public class R0926Regulars : MonoBehaviour
     private static void ResetStatics()
     {
         I = null;
-        mine.Clear(); mineKeys.Clear();
-        minePublic = mineLoaded = mineBusy = wanted = false;
+        mine.Clear(); mineKeys.Clear(); want.Clear(); bumped.Clear();
+        minePublic = placesPublic = mineLoaded = mineBusy = wanted = false;
         mineUser = null;
         mineAt = float.NegativeInfinity;
         gen = 0; fails = 0;
@@ -129,10 +138,15 @@ public class R0926Regulars : MonoBehaviour
     // 밖에서 읽는 것
     // ============================================================
 
-    public static bool Has(string key) => !string.IsNullOrEmpty(key) && mineKeys.Contains(key);
+    /// <summary>내 단골가게인지 — 누른 뒤 서버 대답 전에도 누른 대로</summary>
+    public static bool Has(string key) => !string.IsNullOrEmpty(key) && (want.TryGetValue(key, out bool w) ? w : mineKeys.Contains(key));
     public static IReadOnlyList<R0926RegularPlace> Mine => mine;
     public static bool MineLoaded => mineLoaded;
     public static bool Public => minePublic;
+    /// <summary>보는 목록의 공개 스위치 — 「나의 등록장소」면 등록장소 것, 아니면 단골가게 것</summary>
+    public static bool ViewPublic => ViewPlaces ? placesPublic : minePublic;
+    /// <summary>「등록장소」를 보는 중</summary>
+    public static bool ViewPlaces => view != null && view.places;
     public static bool Viewing => view != null;
     public static ViewState View => view;
     /// <summary>보는 중이면 그 목록, 아니면 null (PlaceListManager 가 이 목록만 그린다)</summary>
@@ -144,10 +158,12 @@ public class R0926Regulars : MonoBehaviour
     public static string ViewTitle =>
         view == null ? "" : view.self || string.IsNullOrEmpty(view.ownerName) ? MyTitle : string.Format(OwnerTitleFormat, view.ownerName);
 
-    public static string MyTitle => L("나의 단골가게", "My favorite places", "私の常連のお店", "我的常去店铺", "Mis favoritos");
-    public static string OwnerTitleFormat => L("{0}님의 단골가게", "{0}'s favorite places", "{0}さんの常連のお店", "{0}的常去店铺", "Favoritos de {0}");
-    public static string Word => L("단골가게", "Favorite places", "常連のお店", "常去店铺", "Favoritos");
-    public static string EmptyText => L("아직 단골가게가 없어요", "No favorite places yet", "常連のお店はまだありません", "还没有常去店铺", "Aún no hay favoritos");
+    public static string MyTitle => ViewPlaces ? "나의 등록장소" : L("나의 단골가게", "My favorite places", "私の常連のお店", "我的常去店铺", "Mis favoritos");
+    public static string OwnerTitleFormat => ViewPlaces ? "{0}님의 등록장소" : L("{0}님의 단골가게", "{0}'s favorite places", "{0}さんの常連のお店", "{0}的常去店铺", "Favoritos de {0}");
+    public static string Word => ViewPlaces ? PlacesWord : RegularWord;
+    public static string RegularWord => L("단골가게", "Favorite places", "常連のお店", "常去店铺", "Favoritos");
+    public const string PlacesWord = "등록장소";
+    public static string EmptyText => ViewPlaces ? "아직 등록한 장소가 없어요" : L("아직 단골가게가 없어요", "No favorite places yet", "常連のお店はまだありません", "还没有常去店铺", "Aún no hay favoritos");
     public static string CountText(int n) => string.Format(L("{0}곳", "{0}", "{0}件", "{0}家", "{0}"), n);
     public static string NearestText => L("가까운 순", "Nearest first", "近い順", "由近到远", "Más cercanos primero");
 
@@ -191,8 +207,8 @@ public class R0926Regulars : MonoBehaviour
         {
             // 로그인 아이디가 바뀌었다 (로그인 · 로그아웃 · 계정 바꿈) — 앞 사람의 목록과 보던 화면을 버린다
             mineUser = uid;
-            mine.Clear(); mineKeys.Clear();
-            minePublic = false; mineLoaded = false; mineBusy = false;
+            mine.Clear(); mineKeys.Clear(); want.Clear(); bumped.Clear();
+            minePublic = placesPublic = false; mineLoaded = false; mineBusy = false;
             mineAt = float.NegativeInfinity;
             gen++; fails = 0;
             busyKeys.Clear();
@@ -206,6 +222,7 @@ public class R0926Regulars : MonoBehaviour
             else if (Time.unscaledTime - closedAt > closeGrace) EndView();
         }
         else closedAt = -1f;
+        R0926RegularCounts.Tick(this, uid);   // 단골 수 (배지) — 모인 장소를 묶어서 묻는다
         if (uid == null) { wanted = false; return; }
         bool due = !mineLoaded || wanted;
         wanted = false;
@@ -236,7 +253,7 @@ public class R0926Regulars : MonoBehaviour
     {
         mine.Clear(); mineKeys.Clear();
         Parse(j["items"], mine);
-        foreach (var p in mine) mineKeys.Add(p.key);
+        foreach (var p in mine) if (p.reg) mineKeys.Add(p.key);   // 단골로 등록한 곳만 (올리기만 한 장소는 아니다)
         if (j.HasKey("public")) minePublic = j["public"].AsBool;
         mineLoaded = true;
         fails = 0;
@@ -257,50 +274,79 @@ public class R0926Regulars : MonoBehaviour
     // 등록 · 해제 · 공개
     // ============================================================
 
-    /// <summary>「단골등록」 ↔ 「등록해제」 — 로그인 전이면 로그인 안내</summary>
-    public void Toggle(R0926RegularPlace p)
+    /// <summary>
+    /// 「단골등록」 ↔ 「등록해제」 — 로그인 전이면 로그인 안내. 누른 자리에서 바로 바뀐다 (하트 · 글 · 이름 옆 수 ±1) → 서버가 받으면 그 수로 바로잡고,
+    /// 못 받으면 되돌린다. 보내는 동안 또 누르면 끝난 뒤 마지막 상태로 한 번 더. quiet 면 알림 없이 (⋯ 시트 — 칸이 바뀌는 것으로 충분하다)
+    /// </summary>
+    public void Toggle(R0926RegularPlace p, bool quiet = false)
     {
         if (p == null || string.IsNullOrEmpty(p.key)) return;
         if (!R0926ShopApi.LoggedIn) { R0926ShopApi.AskLogin(); return; }
-        if (!busyKeys.Add(p.key)) return;   // 보내는 중
-        StartCoroutine(Has(p.key) ? RemoveRoutine(p.key) : AddRoutine(p));
+        Flip(p, !Has(p.key), quiet);
     }
 
     /// <summary>등록해제 — 열쇠만으로 (목록 · 지도에서)</summary>
     public void Remove(string key)
     {
-        if (string.IsNullOrEmpty(key) || !R0926ShopApi.LoggedIn || !busyKeys.Add(key)) return;
-        StartCoroutine(RemoveRoutine(key));
+        if (string.IsNullOrEmpty(key) || !R0926ShopApi.LoggedIn || !Has(key)) return;
+        Flip(new R0926RegularPlace { key = key }, false, false);
     }
 
-    private IEnumerator AddRoutine(R0926RegularPlace p)
+    private void Flip(R0926RegularPlace p, bool on, bool quiet)
     {
-        var body = new JSONObject();
-        body["key"] = p.key;
-        if (p.data is TourPlaceData t) body["data"] = TourSnapshot(t);   // 관광공사 장소는 서버에 없다 — 창에 뜬 자료를 같이 보낸다 (서버가 칸 · 길이 · 사진 주소를 거른다)
-        int g = gen;
-        long code = 0; JSONNode j = null;
-        yield return R0926ShopApi.Post("/api/regulars/add", body, (c, r) => { code = c; j = r; });
-        busyKeys.Remove(p.key);
-        if (g != gen) yield break;
-        if (!R0926ShopApi.Ok(code, j)) { Warn(code, j); yield break; }
-        TakeMine(j);
-        R0926ShopApi.Info(L("단골가게로 등록했어요 — 지도에서 볼 수 있어요", "Added to your favorites — see it on the map", "常連のお店に登録しました — 地図で見られます", "已加入常去店铺 — 可在地图上查看", "Añadido a favoritos — míralo en el mapa"));
-        RefreshSelfView();
+        string key = p.key;
+        want[key] = on;
+        int d = on ? 1 : -1;
+        bumped[key] = (bumped.TryGetValue(key, out int b) ? b : 0) + d;
+        R0926RegularCounts.Bump(key, d);
+        Changed?.Invoke();
+        if (busyKeys.Add(key)) StartCoroutine(SyncRoutine(p, quiet));
     }
 
-    private IEnumerator RemoveRoutine(string key)
+    // 누른 상태(want)가 서버(mineKeys)와 같아질 때까지 보낸다
+    private IEnumerator SyncRoutine(R0926RegularPlace p, bool quiet)
     {
-        var body = new JSONObject();
-        body["key"] = key;
+        string key = p.key;
         int g = gen;
-        long code = 0; JSONNode j = null;
-        yield return R0926ShopApi.Post("/api/regulars/remove", body, (c, r) => { code = c; j = r; });
+        while (want.TryGetValue(key, out bool on) && on != mineKeys.Contains(key))
+        {
+            var body = new JSONObject();
+            body["key"] = key;
+            if (on && p.data is TourPlaceData t) body["data"] = TourSnapshot(t);   // 관광공사 장소는 서버에 없다 — 창에 뜬 자료를 같이 보낸다 (서버가 칸 · 길이 · 사진 주소를 거른다)
+            long code = 0; JSONNode j = null;
+            yield return R0926ShopApi.Post(on ? "/api/regulars/add" : "/api/regulars/remove", body, (c, r) => { code = c; j = r; });
+            if (g != gen) yield break;   // 그사이 아이디가 바뀌었다 (want · bumped · busyKeys 는 바뀔 때 비웠다)
+            if (!R0926ShopApi.Ok(code, j))
+            {
+                // 못 받았다 — 누른 것을 다 되돌린다 (칸 · 하트 · 수)
+                busyKeys.Remove(key);
+                want.Remove(key);
+                if (bumped.TryGetValue(key, out int b)) { R0926RegularCounts.Bump(key, -b); bumped.Remove(key); }
+                Changed?.Invoke();
+                Warn(code, j);
+                yield break;
+            }
+            TakeMine(j);
+            if (mineKeys.Contains(key) != on)
+            {
+                // 받았다는데 목록이 그대로다 (그사이 장소가 없어짐 등) — 서버를 따르고 멈춘다 (같은 부름을 되풀이하지 않게)
+                want.Remove(key);
+                bumped.Remove(key);
+                if (j.HasKey("count")) R0926RegularCounts.Set(key, j["count"].AsInt);
+                break;
+            }
+            // 서버 수 + 아직 보내지 않은 누름 (보내는 동안 또 눌렀으면 그만큼)
+            int pending = want.TryGetValue(key, out bool now) && now != mineKeys.Contains(key) ? (now ? 1 : -1) : 0;
+            bumped[key] = pending;
+            if (j.HasKey("count")) R0926RegularCounts.Set(key, j["count"].AsInt + pending);
+            if (pending == 0 && !quiet)
+                R0926ShopApi.Info(on ? L("단골가게로 등록했어요 — 지도에서 볼 수 있어요", "Added to your favorites — see it on the map", "常連のお店に登録しました — 地図で見られます", "已加入常去店铺 — 可在地图上查看", "Añadido a favoritos — míralo en el mapa")
+                                     : L("단골가게에서 뺐어요", "Removed from your favorites", "常連のお店から外しました", "已从常去店铺移除", "Quitado de favoritos"));
+        }
         busyKeys.Remove(key);
-        if (g != gen) yield break;
-        if (!R0926ShopApi.Ok(code, j)) { Warn(code, j); yield break; }
-        TakeMine(j);
-        R0926ShopApi.Info(L("단골가게에서 뺐어요", "Removed from your favorites", "常連のお店から外しました", "已从常去店铺移除", "Quitado de favoritos"));
+        want.Remove(key);
+        bumped.Remove(key);
+        Changed?.Invoke();
         RefreshSelfView();
     }
 
@@ -327,63 +373,90 @@ public class R0926Regulars : MonoBehaviour
         return d;
     }
 
-    /// <summary>「팔로워에게 공개」 (내 단골가게 목록의 돌아가기 줄 스위치 — R0926RegularView) — 끝나면 done(지금 값)</summary>
-    public void SetPublic(bool on, Action<bool> done = null)
+    /// <summary>「팔로워에게 공개」 (내 목록의 돌아가기 줄 스위치 — R0926RegularView) — places 면 「등록장소」 스위치. 끝나면 done(지금 값)</summary>
+    public void SetPublic(bool on, Action<bool> done = null, bool places = false)
     {
-        if (!R0926ShopApi.LoggedIn) { R0926ShopApi.AskLogin(); done?.Invoke(minePublic); return; }
-        if (publicBusy) { done?.Invoke(minePublic); return; }
-        StartCoroutine(PublicRoutine(on, done));
+        if (!R0926ShopApi.LoggedIn) { R0926ShopApi.AskLogin(); done?.Invoke(places ? placesPublic : minePublic); return; }
+        if (publicBusy) { done?.Invoke(places ? placesPublic : minePublic); return; }
+        StartCoroutine(PublicRoutine(on, done, places));
     }
 
-    private IEnumerator PublicRoutine(bool on, Action<bool> done)
+    private IEnumerator PublicRoutine(bool on, Action<bool> done, bool places)
     {
         publicBusy = true;
         var body = new JSONObject();
         body["public"] = on;
+        body["what"] = places ? "places" : "regulars";
         int g = gen;
         long code = 0; JSONNode j = null;
         yield return R0926ShopApi.Post("/api/regulars/public", body, (c, r) => { code = c; j = r; });
         publicBusy = false;
         if (g != gen) yield break;
-        if (R0926ShopApi.Ok(code, j)) { minePublic = j["public"].AsBool; Changed?.Invoke(); }
-        else Warn(code, j);
-        done?.Invoke(minePublic);
+        if (R0926ShopApi.Ok(code, j))
+        {
+            if (places) placesPublic = j["public"].AsBool;
+            else minePublic = j["public"].AsBool;
+            Changed?.Invoke();
+        }
+        else Warn(code, j, places);
+        done?.Invoke(places ? placesPublic : minePublic);
     }
 
-    /// <summary>그 회원의 단골가게를 볼 수 있는지 · 몇 곳인지 (프로필 줄) — 못 받으면 done(false, 0)</summary>
-    public IEnumerator Peek(string userId, Action<bool, int> done)
+    /// <summary>프로필 숫자 칸 하나 — 볼 수 있는지 · 몇 곳인지 · 못 보는 까닭(private 공개 안 함 · follow 팔로우하면 보임)</summary>
+    public struct PeekPart
+    {
+        public bool visible;
+        public int count;
+        public string why;
+    }
+
+    /// <summary>그 회원의 단골가게 · 등록장소를 볼 수 있는지 · 몇 곳인지 (프로필 숫자 줄) — 못 받으면 done(false, …)</summary>
+    public IEnumerator Peek(string userId, Action<bool, PeekPart, PeekPart> done)
     {
         long code = 0; JSONNode j = null;
         yield return R0926ShopApi.Get("/api/regulars/peek?user_id=" + UnityWebRequest.EscapeURL(userId ?? ""), (c, r) => { code = c; j = r; });
         bool ok = R0926ShopApi.Ok(code, j);
-        done?.Invoke(ok && j["visible"].AsBool, ok ? j["count"].AsInt : 0);
+        PeekPart Part(JSONNode n) => new PeekPart { visible = ok && n["visible"].AsBool, count = ok ? n["count"].AsInt : 0, why = ok ? R0926ShopApi.Str(n["why"]) : "" };
+        done?.Invoke(ok, Part(j), ok && j.HasKey("places") ? Part(j["places"]) : new PeekPart());
+    }
+
+    /// <summary>볼 수 없는 목록을 눌렀을 때 — 공개 안 함 · 팔로우하면 볼 수 있음</summary>
+    public static void SayHidden(string why, bool places)
+    {
+        string word = places ? PlacesWord : RegularWord;
+        R0926ShopApi.Info(why == "follow" ? "팔로우하면 " + word + "를 볼 수 있어요" : word + "를 공개하지 않았어요");
     }
 
     // ============================================================
     // 보기 — 「ㅇㅇㅇ님의 단골가게」
     // ============================================================
 
-    /// <summary>그 회원의 단골가게 보기를 시작한다 (프로필 줄) — 프로필을 닫고 목록 시트가 그 목록만 보인다</summary>
-    public void Open(string userId, string username)
+    /// <summary>그 회원의 단골가게(places 면 등록장소) 보기를 시작한다 (프로필 숫자 칸) — 프로필을 닫고 목록 시트가 그 목록만 보인다</summary>
+    public void Open(string userId, string username, bool places = false)
     {
         if (string.IsNullOrEmpty(userId) || opening) return;
         if (!R0926ShopApi.LoggedIn) { R0926ShopApi.AskLogin(); return; }
-        StartCoroutine(OpenRoutine(userId, username));
+        StartCoroutine(OpenRoutine(userId, username, places));
     }
 
-    private IEnumerator OpenRoutine(string userId, string username)
+    private static string ListPath(string userId, bool places) =>
+        "/api/regulars/user/" + UnityWebRequest.EscapeURL(userId) + "?kind=" + (places ? "places" : "regulars");
+
+    private IEnumerator OpenRoutine(string userId, string username, bool places)
     {
         opening = true;
         int g = gen;
         long code = 0; JSONNode j = null;
-        yield return R0926ShopApi.Get("/api/regulars/user/" + UnityWebRequest.EscapeURL(userId), (c, r) => { code = c; j = r; });
+        yield return R0926ShopApi.Get(ListPath(userId, places), (c, r) => { code = c; j = r; });
         opening = false;
         if (g != gen) yield break;
-        if (!R0926ShopApi.Ok(code, j)) { Warn(code, j); yield break; }
+        if (!R0926ShopApi.Ok(code, j)) { Warn(code, j, places); yield break; }
         var items = new List<R0926RegularPlace>();
         Parse(j["items"], items);
         string name = R0926ShopApi.Str(j["username"]);
-        view = new ViewState { ownerId = userId, ownerName = string.IsNullOrEmpty(name) ? username : name, self = j["mine"].AsBool, items = items };
+        bool self = j["mine"].AsBool;
+        if (self && j.HasKey("public")) { if (places) placesPublic = j["public"].AsBool; else minePublic = j["public"].AsBool; }
+        view = new ViewState { ownerId = userId, ownerName = string.IsNullOrEmpty(name) ? username : name, self = self, places = places, items = items };
         var v = view;
         var pm = ProfileManager.Instance;
         if (pm != null) pm.ForgetReturn();   // 프로필이 닫히며 목록 · 팔로우 창 · 대화방을 되살리지 않게 (닫는 것은 아래 도크가)
@@ -401,7 +474,7 @@ public class R0926Regulars : MonoBehaviour
         // 목록을 못 열었으면 Update 가 closeGrace 뒤에 보기를 끝낸다 — 숨은 채로 목록 · 지도를 바꿔 두지 않는다
     }
 
-    // 「나의 단골가게」를 보는 중에 등록 · 해제했다 — 보는 목록도 새로 (내가 올린 장소가 섞여 있어 서버에 다시 묻는다)
+    // 내 목록(단골가게 · 등록장소)을 보는 중에 등록 · 해제했다 — 보는 목록도 새로 (등록장소는 하트 표시가 바뀐다)
     private void RefreshSelfView()
     {
         if (view != null && view.self) StartCoroutine(ReloadView(view));
@@ -410,7 +483,7 @@ public class R0926Regulars : MonoBehaviour
     private IEnumerator ReloadView(ViewState v)
     {
         long code = 0; JSONNode j = null;
-        yield return R0926ShopApi.Get("/api/regulars/user/" + UnityWebRequest.EscapeURL(v.ownerId), (c, r) => { code = c; j = r; });
+        yield return R0926ShopApi.Get(ListPath(v.ownerId, v.places), (c, r) => { code = c; j = r; });
         if (view != v || !R0926ShopApi.Ok(code, j)) yield break;
         var items = new List<R0926RegularPlace>();
         Parse(j["items"], items);
@@ -463,8 +536,10 @@ public class R0926Regulars : MonoBehaviour
     internal static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 
     // 실패 안내 — 서버가 준 말은 한국어뿐이라 오류 코드로 그 기기 말을 고른다 (끊김 · 로그인 · 준비중은 가게 쪽과 같은 길)
-    private static void Warn(long code, JSONNode j)
+    private static void Warn(long code, JSONNode j, bool places = false)
     {
+        string err = R0926ShopApi.Error(j);
+        if (places && code != 0 && (err == "private" || err == "follow")) { R0926ShopApi.Toast(err == "follow" ? "팔로우하면 등록장소를 볼 수 있어요" : "등록장소를 공개하지 않은 회원이에요"); return; }
         if (code == 401 || R0926ShopApi.Preparing(code, j)) { R0926ShopApi.Warn(code, j); return; }
         string text;
         if (code == 0) text = L("인터넷 연결을 확인해 주세요", "Please check your internet connection", "インターネット接続を確認してください", "请检查网络连接", "Comprueba tu conexión a internet");

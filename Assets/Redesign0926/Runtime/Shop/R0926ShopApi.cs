@@ -44,6 +44,8 @@ public static class R0926ShopApi
 
     public static IEnumerator Post(string path, JSONNode body, Action<long, JSONNode> done, int timeout = 15) => Send("POST", path, body ?? new JSONObject(), done, timeout);
 
+    public static IEnumerator Delete(string path, JSONNode body, Action<long, JSONNode> done, int timeout = 15) => Send("DELETE", path, body ?? new JSONObject(), done, timeout);
+
     private static IEnumerator Send(string method, string path, JSONNode body, Action<long, JSONNode> done, int timeout)
     {
 #if UNITY_EDITOR

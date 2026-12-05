@@ -262,6 +262,8 @@ namespace Editor
 
             // 앱 안 브라우저(웹 로그인·계정 관리) — Plugins/iOS/WoopangWeb.mm 의 ASWebAuthenticationSession
             project.AddFrameworkToProject(unityFrameworkGuid, "AuthenticationServices.framework", false);
+            // 사장님 웹 — 아래 도구줄 없는 앱 안 화면 (WoopangWeb.mm 의 WKWebView, 12-05)
+            project.AddFrameworkToProject(unityFrameworkGuid, "WebKit.framework", false);
 
             // Bitcode 비활성화 (Unity 권장) - 모든 타겟
             project.SetBuildProperty(mainTargetGuid, "ENABLE_BITCODE", "NO");

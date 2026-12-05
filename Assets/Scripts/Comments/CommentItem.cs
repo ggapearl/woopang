@@ -33,6 +33,9 @@ public class CommentItem : MonoBehaviour
     private int likeCount;
     private bool isExpanded = false;
     private bool isMyComment = false;
+    private R0926LikeLift likeLift;   // 하트 + 수 — 수가 없으면 하트가 줄 가운데, 생기면 살짝 올라가고 그 아래 수 (12-05)
+
+    private const float HeartSize = 60f, CountHeight = 50f, HeartLift = 28f, CountBelow = 58f;
 
     // 더블터치 감지는 CommentDoubleTapHandler에 위임
 
@@ -125,9 +128,46 @@ public class CommentItem : MonoBehaviour
                 likeRect.anchorMax = new Vector2(1, 0.5f);
                 likeRect.pivot = new Vector2(1, 0.5f);
                 likeRect.anchoredPosition = new Vector2(-5, 0);
-                likeRect.sizeDelta = new Vector2(80, 100);
+                likeRect.sizeDelta = new Vector2(100, 120);   // 하트가 올라가고 그 아래 수가 생겨도 누르는 칸 안 (12-05 · 예전 80×100)
             }
+            SetupLikeLift();
         }
+    }
+
+    /// <summary>
+    /// 하트와 수를 세로로 쌓던 VerticalLayoutGroup 을 끄고 R0926LikeLift 가 자리를 잡는다 — 12-05 대표님 「빈하트 위치가 가운데 있지 않고(숫자 발생하는 것 때문에)
+    /// 살짝 위로 쏠려있는데」: 빈 수 글도 한 줄 자리를 차지해 하트가 늘 위로 밀려 있었다. 이제 수가 없으면 하트가 줄 가운데, 수가 생기면 하트가 살짝 올라가고 그 아래 수
+    /// </summary>
+    private void SetupLikeLift()
+    {
+        var vlg = likeButton.GetComponent<VerticalLayoutGroup>();
+        if (vlg != null) vlg.enabled = false;
+        Transform heartT = likeButton.transform.Find("HeartIcon");
+        var center = new Vector2(0.5f, 0.5f);
+        if (heartT is RectTransform hr)
+        {
+            hr.anchorMin = hr.anchorMax = hr.pivot = center;
+            hr.sizeDelta = new Vector2(HeartSize, HeartSize);
+            var img = hr.GetComponent<Image>();
+            if (img != null) { img.preserveAspect = true; img.raycastTarget = false; }   // 누름은 LikeButton 이 받는다
+        }
+        if (likeCountText != null)
+        {
+            var cr = likeCountText.rectTransform;
+            cr.anchorMin = cr.anchorMax = cr.pivot = center;
+            cr.sizeDelta = new Vector2(120f, CountHeight);
+            cr.anchoredPosition = new Vector2(0f, cr.anchoredPosition.y);
+            likeCountText.alignment = TextAnchor.MiddleCenter;
+            likeCountText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            likeCountText.raycastTarget = false;
+        }
+        likeLift = likeButton.GetComponent<R0926LikeLift>();
+        if (likeLift == null) likeLift = likeButton.gameObject.AddComponent<R0926LikeLift>();
+        likeLift.heart = heartT as RectTransform;
+        likeLift.count = likeCountText;
+        likeLift.heartRest = Vector2.zero;
+        likeLift.lift = HeartLift;
+        likeLift.countBelow = CountBelow;
     }
 
     /// <summary>
@@ -203,7 +243,7 @@ public class CommentItem : MonoBehaviour
         likeCount = data.like_count;
         isLiked = data.is_liked;
 
-        UpdateLikeUI();
+        UpdateLikeUI(false);
 
         if (likeButton != null)
         {
@@ -292,12 +332,12 @@ public class CommentItem : MonoBehaviour
         return AppTimeText.Ago(date, System.DateTime.Now);
     }
 
-    private void UpdateLikeUI()
+    /// <param name="animate">좋아요를 누르거나 서버 답으로 수가 바뀔 때 — 하트가 살짝 올라가며 수가 나타난다 (처음 그릴 때는 바로)</param>
+    private void UpdateLikeUI(bool animate)
     {
-        if (likeCountText != null)
-        {
-            likeCountText.text = likeCount > 0 ? FormatLikeCount(likeCount) : "";
-        }
+        string countText = likeCount > 0 ? FormatLikeCount(likeCount) : "";
+        if (likeLift != null) likeLift.Set(countText, animate);
+        else if (likeCountText != null) likeCountText.text = countText;
 
         if (likeButton != null)
         {
@@ -372,7 +412,7 @@ public class CommentItem : MonoBehaviour
         // Optimistic UI Update
         isLiked = !isLiked;
         likeCount += isLiked ? 1 : -1;
-        UpdateLikeUI();
+        UpdateLikeUI(true);
 
         Run(ToggleLike());
     }
@@ -400,7 +440,7 @@ public class CommentItem : MonoBehaviour
                 var response = JsonUtility.FromJson<CommentLikeResponse>(request.downloadHandler.text);
                 isLiked = response.action == "liked";
                 likeCount = response.like_count;
-                UpdateLikeUI();
+                UpdateLikeUI(true);
             }
             else
             {
@@ -408,7 +448,7 @@ public class CommentItem : MonoBehaviour
                 if (this == null) yield break;
                 isLiked = !isLiked;
                 likeCount += isLiked ? 1 : -1;
-                UpdateLikeUI();
+                UpdateLikeUI(true);
                 Debug.LogError($"Like failed: {request.error}");
             }
         }

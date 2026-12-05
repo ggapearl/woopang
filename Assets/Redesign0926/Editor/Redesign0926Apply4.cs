@@ -137,13 +137,8 @@ namespace Redesign0926
             var more = Find(root, "MoreSheet0926");
             if (more != null) Add(more, BottomSheet(MoreSheetH, 40));   // 취소는 카드 안 칸 (v30)
             var rep = Find(root, "ReportSheet0926");
-            if (rep != null)
-            {
-                var card = rep.transform.Find("Card0926");
-                var cancel = rep.transform.Find("Cancel0926");
-                if (card != null) Add(card.gameObject, BottomSheet(RT(card.gameObject).sizeDelta.y, 40 + 150 + 16));
-                if (cancel != null) Add(cancel.gameObject, BottomSheet(150, 40));
-            }
+            var repCard = rep != null ? rep.transform.Find("Card0926") : null;   // 12-05 취소는 카드 안 「신고하기」 오른쪽
+            if (repCard != null) Add(repCard.gameObject, BottomSheet(RT(repCard.gameObject).sizeDelta.y, 40));
             var askSheet = Find(root, "AskAISheet0926");
             if (askSheet != null)
             {

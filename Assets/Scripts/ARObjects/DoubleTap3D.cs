@@ -538,10 +538,11 @@ public class DoubleTap3D : MonoBehaviour
     // 댓글을 쓰거나 지우거나 신고하면 사진 아래 미리보기도 바로 바꾼다 (예전엔 사진을 열 때 한 번만 채워 — 10-24 미르네집)
     private void OnCommentsChanged(int locationId)
     {
-        if (isFullscreen && locationId == id) RefreshCommentPreview();
+        if (isFullscreen && locationId == id) RefreshCommentPreview(true);
     }
 
-    private void RefreshCommentPreview()
+    /// <param name="animate">같은 장소의 댓글이 바뀌었을 때 (좋아요 → 하트가 살짝 올라가며 수가 나타난다). 창을 새로 열 때는 바로 그 모습 — 미리보기 칸은 장소마다 같이 쓴다</param>
+    private void RefreshCommentPreview(bool animate = false)
     {
         if (CommentManager.Instance == null) return;
         CommentManager.Instance.GetBestComment(this.id, (data) =>
@@ -566,27 +567,26 @@ public class DoubleTap3D : MonoBehaviour
                     previewLikeIcon.color = Color.white;
                 }
 
-                if (previewLikeCount != null)
-                {
-                    // 좋아요 0이면 숫자 표시 안함
-                    previewLikeCount.text = data.like_count > 0 ? data.like_count.ToString() : "";
-                }
+                // 좋아요 0이면 숫자 없이 하트가 글 줄 가운데 · 있으면 하트가 살짝 올라가고 그 아래 수 (12-05 · R0926LikeLift)
+                PreviewLikeCount(data.like_count > 0 ? data.like_count.ToString() : "", animate);
             }
             else
             {
                 // 앱 언어로 ('더보기'와 같은 기준 — 예전엔 이 줄만 기기 언어였다)
                 previewText.text = R0926LocalizedText.Say(noCommentTranslations["ko"], noCommentTranslations["en"],
                     noCommentTranslations["ja"], noCommentTranslations["zh"], noCommentTranslations["es"]);
-                if (previewLikeCount != null) previewLikeCount.text = "";
-                // 댓글 없으면 빈 하트 표시
-                if (previewLikeIcon != null)
-                {
-                    previewLikeIcon.sprite = likeIcon;
-                    previewLikeIcon.color = Color.white;
-                    previewLikeIcon.gameObject.SetActive(true);
-                }
+                // 12-05 대표님 「이 안내에는 하트를 남길 게 없는데 … 우측에 하트가 있을 필요가 없고」 — 댓글이 없으면 하트도 수도 없다
+                PreviewLikeCount("", false);
+                if (previewLikeIcon != null) previewLikeIcon.gameObject.SetActive(false);
             }
         });
+    }
+
+    private void PreviewLikeCount(string text, bool animate)
+    {
+        var lift = commentPreviewPanel != null ? commentPreviewPanel.GetComponent<R0926LikeLift>() : null;
+        if (lift != null) lift.Set(text, animate);
+        else if (previewLikeCount != null) previewLikeCount.text = text;
     }
 
     void OnEnable()

@@ -4922,9 +4922,10 @@ public class MessagePanelManager : MonoBehaviour
         chatRoomPanel.SetActive(true);
 
         // 직속 자식 오브젝트 모두 활성화 (씬에서 개별 비활성된 경우 대비)
+        // 신고 사유 시트는 빼고 — '···' › 신고하기가 열 때만 뜬다 (12-05: 같이 켜져 대화방을 열 때마다 시트가 입력줄을 덮고 있었다)
         foreach (Transform child in chatRoomPanel.transform)
         {
-            if (!child.gameObject.activeSelf)
+            if (!child.gameObject.activeSelf && child.GetComponent<R0926ChatReportSheet>() == null)
             {
                 child.gameObject.SetActive(true);
             }

@@ -11,7 +11,8 @@ namespace Redesign0926
     ///  · ⋯ 시트 「단골등록」 칸 (Tiles0926/RegularTile0926 — 「가게등록」 다음) → R0926ShopWindow
     ///  · 지도 핀 틀 (RegularPinTemplate0926 — 분홍 테 안에 대표 사진) · 지도 목록 줄 그림 (RowTemplate0926/RegularIcon) → R0926FriendsMap
     ///  · 목록 시트 돌아가기 줄 (RegularBack0926 — 「‹ ㅇㅇㅇ님의 단골가게」 · 내 목록이면 오른쪽 「팔로워에게 공개」 스위치) → R0926RegularView
-    ///  · 프로필 카드 「단골가게 N곳 ›」 줄 (RegularRow0926) → R0926RegularProfile · R0926ProfileLayout
+    ///  · 프로필 숫자 줄 「등록장소」 · 「단골가게」 칸 (PlacesStat0926 · RegularStat0926 — 팔로잉 · 팔로워 다음, 보물찾기 앞) → R0926RegularProfile
+    ///    (12-05 — 예전 「단골가게 N곳 ›」 줄 RegularRow0926 은 지운다)
     ///  · R0926Regulars (Shop0926) — 등록 · 해제 · 공개 · 보기 상태
     /// ApplyShop 다음에 부른다 (Shop0926 · 「가게등록」 칸 · 프로필 「단골 가게」 줄이 먼저 있어야 한다).
     /// </summary>
@@ -40,6 +41,7 @@ namespace Redesign0926
                 window.regularIcon = tile.transform.Find("Icon0926")?.GetComponent<Image>();
                 window.regularOffSprite = Spr("r0926_i_regular");
                 window.regularOnSprite = Spr("r0926_i_regular_on");
+                window.reportTile = tiles.Find("ReportButton0926") as RectTransform;   // 내가 올린 장소 · 내 가게에서는 뺀다 (12-05)
                 EditorUtility.SetDirty(window);
             }
             else missing.Add("⋯ 시트 칸");
@@ -78,27 +80,29 @@ namespace Redesign0926
             if (sheet != null) RegularBackRow(sheet, modes);
             else missing.Add("돌아가기 줄");
 
-            // ── 프로필 줄 ──
-            if (!RegularProfileRow(root)) missing.Add("프로필 줄");
+            // ── 프로필 숫자 칸 ──
+            if (!RegularProfileStats(root)) missing.Add("프로필 숫자 칸");
 
-            log.Add(missing.Count == 0 ? "단골가게: 칸 · 핀 틀 · 줄 그림 · 돌아가기 줄 · 프로필 줄"
+            log.Add(missing.Count == 0 ? "단골가게: 칸 · 핀 틀 · 줄 그림 · 돌아가기 줄 · 프로필 숫자 칸"
                                        : "단골가게: 빠진 것 — " + string.Join(" · ", missing));
         }
 
-        // 「가게등록」(금색) 다음 칸 — 분홍 하트 · 글은 실행 때 「단골등록」 ↔ 「등록해제」 (R0926ShopWindow.Regular — 다섯 언어)
+        // 맨 왼쪽 칸 — 흰 선 하트 · 글은 실행 때 「단골등록」 ↔ 「등록해제」 (R0926ShopWindow.Regular — 다섯 언어 · 등록하면 하트만 빨갛게 채워진다).
+        // 12-05 대표님 「빨간색 버튼과 글자로 발생하는 거 없이 그냥 다 흰색으로」 · 「올린 사람도 '단골등록' 이 가능하도록」 — 분홍 → 흰색, 「가게등록」 앞으로
+        // (가게등록이 뜨든 안 뜨든 하트는 늘 같은 자리)
         private static GameObject RegularTile(Transform tiles)
         {
             var tile = FindOrCreate(tiles, "RegularTile0926");
-            tile.transform.SetSiblingIndex(tiles.Find("OwnerTile0926") != null ? 1 : 0);
+            tile.transform.SetSiblingIndex(0);
             Ensure<Button>(tile);
             var lb = FindOrCreate(tile.transform, "Label0926");
-            Txt(lb, "단골등록", 50, Pink, TextAnchor.MiddleCenter, FontStyle.Bold);
-            MoreTile(tile, 1, tiles.childCount, "r0926_i_regular", Pink, null, false);
+            Txt(lb, "단골등록", 50, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            MoreTile(tile, 0, tiles.childCount, "r0926_i_regular", Ink, null, false);
             var b = tile.GetComponent<Button>();
             b.transition = Selectable.Transition.ColorTint;
             b.targetGraphic = tile.GetComponent<Image>();
             EditorUtility.SetDirty(b);
-            tile.SetActive(false);   // 실행 때 R0926ShopWindow 가 켠다 (열쇠가 있는 장소 · 내가 올린 곳이 아닐 때)
+            tile.SetActive(false);   // 실행 때 R0926ShopWindow 가 켠다 (열쇠가 있는 장소 — 내가 올린 곳도)
             return tile;
         }
 
@@ -261,84 +265,81 @@ namespace Redesign0926
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // 프로필 카드 「단골가게  12곳 ›」 — 「단골 가게」(선결제) 줄 앞 · 보물찾기 묶음 위. 켜고 끄기 · 글은 R0926RegularProfile
-        private static bool RegularProfileRow(Transform root)
+        // 프로필 숫자 줄 — 팔로잉 · 팔로워 · 등록장소 · 단골가게 · 보물찾기 다섯 칸을 같은 폭으로 (12-05 대표님 「'팔로잉 / 팔로워 / 등록장소 / 단골가게 / 보물찾기'
+        // 이렇게 있으면 될 것 같거든?」). ProfileCard(칸 모양) · ApplyHuntProfile(보물찾기 칸) 다음에 돌아 폭 · 간격을 마지막에 정한다.
+        // 예전 「단골가게  N곳 ›」 줄(RegularRow0926)은 이 칸들로 옮겨 가 지운다.
+        private const float StatW = 200f, StatH = 190f, StatGap = 13f;   // 다섯 칸 = 카드 폭 1052
+
+        private static bool RegularProfileStats(Transform root)
         {
             var panel = Find(root, "FullProfilePanel");
             var content = panel != null ? panel.transform.Find("Content") : null;
             var bottom = content != null ? content.Find("BottomPanel") : null;
             var lay = content != null ? content.GetComponent<R0926ProfileLayout>() : null;
-            if (bottom == null || lay == null) return false;
-            var style = R0926ShopStyleIn(root);
+            var statsGo = content != null ? Find(content, "FollowStats") : null;
+            var followers = statsGo != null ? statsGo.transform.Find("FollowersBtn") : null;
+            if (bottom == null || lay == null || followers == null) return false;
+            var stats = statsGo.transform;
+            float total = StatW * 5 + StatGap * 4;
 
-            var row = FindOrCreate(bottom, "RegularRow0926");
-            Transform before = bottom.Find("ShopRow0926");
-            if (before == null) before = bottom.Find("HuntSection0926");
-            if (before == null) before = bottom.Find("LogoutButton");
-            if (before != null)
+            // 예전 줄 — 카드 배치 항목에서 빼고 지운다 · 숫자 줄 항목은 다섯 칸 폭으로
+            var old = bottom.Find("RegularRow0926");
+            var lso = new SerializedObject(lay);
+            var arr = lso.FindProperty("items");
+            for (int i = arr.arraySize - 1; i >= 0; i--)
             {
-                int bi = before.GetSiblingIndex(), ri = row.transform.GetSiblingIndex();
-                row.transform.SetSiblingIndex(ri < bi ? bi - 1 : bi);
+                var it = arr.GetArrayElementAtIndex(i);
+                var o = it.FindPropertyRelative("rt").objectReferenceValue;
+                if (old != null && o == old) arr.DeleteArrayElementAtIndex(i);
+                else if (o == stats) it.FindPropertyRelative("width").floatValue = total;
             }
-            var bg = Img(row, Spr("r0926_pill"), new Color(style.pink.r, style.pink.g, style.pink.b, 0.14f), Image.Type.Sliced, 63f / 40f);
-            bg.raycastTarget = true;
-            SetRect(RT(row), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -1300), new Vector2(HuntSectionW, ShopProfileRowH));
-            Ensure<R0926SkinIgnore>(row);
-            var b = Ensure<Button>(row);
-            b.transition = Selectable.Transition.ColorTint;
-            b.targetGraphic = bg;
-            EditorUtility.SetDirty(b);
-            var label = FindOrCreate(row.transform, "Label");
-            Stretch(RT(label));
-            RT(label).offsetMin = new Vector2(50, 0); RT(label).offsetMax = new Vector2(-50, 0);
-            var lt = Txt(label, "단골가게", 46, style.ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            lt.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var value = FindOrCreate(row.transform, "Value");
-            Stretch(RT(value));
-            RT(value).offsetMin = new Vector2(50, 0); RT(value).offsetMax = new Vector2(-50, 0);
-            var vt = Txt(value, "", 46, style.pinkText, TextAnchor.MiddleRight, FontStyle.Bold);
-            vt.horizontalOverflow = HorizontalWrapMode.Overflow;
-            row.SetActive(false);   // 실행 때 R0926RegularProfile 이 켠다 (볼 수 있고 한 곳 이상일 때)
+            lso.ApplyModifiedPropertiesWithoutUndo();
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+
+            // 새 칸 — 팔로워 칸의 글 모양을 그대로 (숫자 · 이름 크기 · 색은 실행 때 R0926RegularProfile 이 칠한다)
+            var like = followers.GetComponentInChildren<Text>(true);
+            (Button b, Text t) Stat(string name, int index)
+            {
+                var go = FindOrCreate(stats, name);
+                go.transform.SetSiblingIndex(index);
+                var hit = Img(go, null, new Color(0, 0, 0, 0), Image.Type.Simple);
+                hit.raycastTarget = true;
+                var b = Ensure<Button>(go);
+                b.transition = Selectable.Transition.None;
+                b.targetGraphic = hit;
+                EditorUtility.SetDirty(b);
+                Ensure<UITouchForwarder>(go);   // 누름 소리 — 팔로잉 · 팔로워 칸과 같이
+                var tg = FindOrCreate(go.transform, "Text");
+                Stretch(RT(tg));
+                var t = Txt(tg, "", 46, Ink, TextAnchor.MiddleCenter, FontStyle.Normal);
+                if (like != null) { t.font = like.font; t.fontSize = like.fontSize; t.fontStyle = like.fontStyle; t.color = like.color; t.lineSpacing = like.lineSpacing; }
+                t.supportRichText = true; t.resizeTextForBestFit = false; t.raycastTarget = false;
+                t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
+                EditorUtility.SetDirty(t);
+                return (b, t);
+            }
+            var places = Stat("PlacesStat0926", followers.GetSiblingIndex() + 1);
+            var regular = Stat("RegularStat0926", followers.GetSiblingIndex() + 2);
+            var hunt = stats.Find("HuntStat0926");
+            if (hunt != null) hunt.SetAsLastSibling();
+
+            foreach (Transform c in stats) RT(c.gameObject).sizeDelta = new Vector2(StatW, StatH);
+            var hl = stats.GetComponent<HorizontalLayoutGroup>();
+            if (hl != null)
+            {
+                hl.spacing = StatGap; hl.childAlignment = TextAnchor.MiddleCenter;
+                hl.padding = new RectOffset(0, 0, 0, 0);
+                EditorUtility.SetDirty(hl);
+            }
+            RT(statsGo).sizeDelta = new Vector2(total, StatH);
 
             var rp = Ensure<R0926RegularProfile>(content.gameObject);
             var so = new SerializedObject(rp);
-            so.FindProperty("row").objectReferenceValue = row;
-            so.FindProperty("button").objectReferenceValue = b;
-            so.FindProperty("label").objectReferenceValue = lt;
-            so.FindProperty("value").objectReferenceValue = vt;
+            so.FindProperty("placesButton").objectReferenceValue = places.b;
+            so.FindProperty("placesText").objectReferenceValue = places.t;
+            so.FindProperty("regularButton").objectReferenceValue = regular.b;
+            so.FindProperty("regularText").objectReferenceValue = regular.t;
             so.ApplyModifiedPropertiesWithoutUndo();
-
-            // 카드 배치(R0926ProfileLayout)의 한 항목 — before 바로 앞에 (없으면 맨 끝)
-            var lso = new SerializedObject(lay);
-            var arr = lso.FindProperty("items");
-            int at = -1, beforeAt = -1;
-            for (int i = 0; i < arr.arraySize; i++)
-            {
-                var o = arr.GetArrayElementAtIndex(i).FindPropertyRelative("rt").objectReferenceValue;
-                if (o == RT(row)) at = i;
-                if (before != null && o == before) beforeAt = i;
-            }
-            if (at >= 0 && beforeAt >= 0 && at != beforeAt - 1)
-            {
-                arr.DeleteArrayElementAtIndex(at);
-                if (beforeAt > at) beforeAt--;
-                at = -1;
-            }
-            if (at < 0)
-            {
-                if (beforeAt >= 0) { arr.InsertArrayElementAtIndex(beforeAt); at = beforeAt; }
-                else { arr.arraySize++; at = arr.arraySize - 1; }
-            }
-            var it = arr.GetArrayElementAtIndex(at);
-            it.FindPropertyRelative("rt").objectReferenceValue = RT(row);
-            it.FindPropertyRelative("activeIf").objectReferenceValue = null;
-            it.FindPropertyRelative("height").floatValue = ShopProfileRowH;
-            it.FindPropertyRelative("width").floatValue = HuntSectionW;
-            it.FindPropertyRelative("gapBefore").floatValue = 40f;
-            it.FindPropertyRelative("companion").objectReferenceValue = null;
-            it.FindPropertyRelative("pair").objectReferenceValue = null;
-            it.FindPropertyRelative("tail").objectReferenceValue = null;
-            lso.ApplyModifiedPropertiesWithoutUndo();
             return true;
         }
     }

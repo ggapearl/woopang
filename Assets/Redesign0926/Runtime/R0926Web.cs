@@ -17,6 +17,7 @@ public class R0926Web : MonoBehaviour
 
 #if UNITY_IOS && !UNITY_EDITOR
     [DllImport("__Internal")] private static extern bool _WoopangWebOpen(string url, string scheme, bool ephemeral);
+    [DllImport("__Internal")] private static extern bool _WoopangPageOpen(string url, string scheme);
     private static R0926Web receiver;
 #endif
 
@@ -24,6 +25,7 @@ public class R0926Web : MonoBehaviour
     /// <summary>플레이 시험이 본다 — EditorQuiet 이면 브라우저를 띄우지 않고 연 주소만 남긴다</summary>
     public static string EditorLast;
     public static bool EditorLastShared;
+    public static bool EditorLastPage;
     public static int EditorCount;
     public static bool EditorQuiet;
 #endif
@@ -38,15 +40,11 @@ public class R0926Web : MonoBehaviour
 #if UNITY_EDITOR
         EditorLast = url;
         EditorLastShared = shareLogin;
+        EditorLastPage = false;
         EditorCount++;
         if (!EditorQuiet) Application.OpenURL(url);
 #elif UNITY_IOS
-        if (receiver == null)
-        {
-            var go = new GameObject("R0926Web");   // WoopangWeb.mm 이 이 이름으로 결과를 보낸다
-            DontDestroyOnLoad(go);
-            receiver = go.AddComponent<R0926Web>();
-        }
+        Receiver();
         bool ok = false;
         try { ok = _WoopangWebOpen(url, Scheme, !shareLogin); } catch (Exception) { }
         if (!ok) Application.OpenURL(url);
@@ -56,6 +54,40 @@ public class R0926Web : MonoBehaviour
         Application.OpenURL(url);
 #endif
     }
+
+    /// <summary>
+    /// 사장님 웹(가게 관리)처럼 앱 안에서 오래 쓰는 페이지 — 아이폰은 아래 도구줄(뒤로 · 공유 · 새로 고침) 없는 화면 (WoopangWeb.mm WoopangPageController · 위에 X 하나).
+    /// 12-05 대표님 「'저장' 버튼이 이렇게 있고 그 아래 발생하는 버튼은 없어도 되는데」. 로그인 · 결제는 Open 그대로 (구글 로그인 · 결제 앱 이동이 웹뷰를 막는다).
+    /// 닫히면 Open 과 같이 Returned (X = 빈 글 · woopang:// 로 가면 그 주소). 안드로이드는 크롬 맞춤 탭 그대로.
+    /// </summary>
+    public static void OpenPage(string url)
+    {
+        if (string.IsNullOrEmpty(url)) return;
+#if UNITY_EDITOR
+        EditorLast = url;
+        EditorLastShared = false;
+        EditorLastPage = true;
+        EditorCount++;
+        if (!EditorQuiet) Application.OpenURL(url);
+#elif UNITY_IOS
+        Receiver();
+        bool ok = false;
+        try { ok = _WoopangPageOpen(url, Scheme); } catch (Exception) { }
+        if (!ok) Open(url, false);
+#else
+        Open(url, false);
+#endif
+    }
+
+#if UNITY_IOS && !UNITY_EDITOR
+    private static void Receiver()
+    {
+        if (receiver != null) return;
+        var go = new GameObject("R0926Web");   // WoopangWeb.mm 이 이 이름으로 결과를 보낸다
+        DontDestroyOnLoad(go);
+        receiver = go.AddComponent<R0926Web>();
+    }
+#endif
 
     /// <summary>아이폰 — 시트가 닫혔다 (돌아온 주소 · 사용자가 닫았으면 빈 글). 가게 결제 화면이 듣는다 (R0926ShopLinks)</summary>
     public static event Action<string> Returned;

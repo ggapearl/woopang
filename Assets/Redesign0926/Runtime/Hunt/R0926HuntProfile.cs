@@ -8,9 +8,10 @@ using UnityEngine.Networking;
 using UnityEngine.UI;
 
 /// <summary>
-/// 프로필 카드의 '주최' 칸과 펼침 — 보물찾기에서 주최자에 관한 건 전부 그 사람 프로필에서 (2026-10-05 대표님 · 시안 우팡_보물찾기_프로필_1005).
-///  · 숫자 줄(팔로잉·팔로워) 옆 '주최' 칸 — 주최한 적이 있거나 지금 열린 게임이 있는 사람만. 숫자 아래 별점(3명부터), 적으면 '평가 모으는 중'
-///    주최한 적은 없고 남의 게임에 참여 중이면 '참여' 칸 (2026-10-13 대표님: 참석자도 내 프로필·남이 본 프로필에 진행 중인 보물찾기)
+/// 프로필 카드의 「보물찾기」 칸과 펼침 — 보물찾기에서 주최자에 관한 건 전부 그 사람 프로필에서 (2026-10-05 대표님 · 시안 우팡_보물찾기_프로필_1005).
+///  · 숫자 줄(팔로잉 · 팔로워 · 등록장소 · 단골가게 · 보물찾기)의 끝 칸 — 늘 보이고, 주최한 횟수와 「보물찾기」 글자만
+///    (12-05 대표님 「보물찾기의 경우 하단 '주최' 에 '보물찾기' 라고 있고 '주최' 는 없도록 … 어차피 이거 주최한 숫자만 나오는 거잖아?」 —
+///    예전엔 주최한 사람에게만 「주최」 칸 + 별점 줄, 참여 중이면 「참여」 칸이었다. 별점 · 참여 게임은 펼침 안에 그대로)
 ///  · 누르면 같은 카드 안에서 펼친다: 주최 기록 · 지금 열린 게임(주최/참여) · 참여자 평가 · 별점 남기기(자격 있는 참가자) · 참여자 리뷰 · 신고/차단
 ///  · 서버 한 번 부르기 GET /api/hunts/profile/&lt;아이디&gt; — 별점 POST /api/hunts/&lt;게임&gt;/rate · 신고 POST /api/hunts/report · 차단은 기존 /api/block
 ///  · 카드가 화면보다 길어지면 R0926ProfileLayout 이 펼침 칸만 줄이고 그 안을 스크롤한다
@@ -22,17 +23,16 @@ public class R0926HuntProfile : MonoBehaviour
 #if UNITY_EDITOR
     /// <summary>플레이 시험 — 보고 있는 프로필 대신 이 시험 아이디의 보물찾기 기록을 (프로필 자체는 실제 회원이어야 열린다)</summary>
     public static string EditorHostAlias;
+    /// <summary>플레이 시험 — 보고 있는 사람의 기록을 받았다 (칸 숫자가 0 이어도 받은 것)</summary>
+    public bool EditorLoaded => data != null;
 #endif
 
     [SerializeField] private R0926ProfileLayout layout;
 
-    [Header("숫자 줄의 '주최' 칸")]
-    [SerializeField] private RectTransform stats;                 // FollowStats — 카드 배치 항목
-    [SerializeField] private HorizontalLayoutGroup statsRow;
+    [Header("숫자 줄의 「보물찾기」 칸")]
     [SerializeField] private Button column;
-    [SerializeField] private Image columnBox;
-    [SerializeField] private Text columnMain;                     // 숫자 + 별
-    [SerializeField] private Text columnLabel;                    // 주최
+    [SerializeField] private Image columnBox;                     // 펼쳤을 때만 옅은 금색
+    [SerializeField] private Text columnMain;                     // 숫자 + 「보물찾기」 (팔로잉 · 팔로워 칸과 같은 모양)
 
     [Header("펼침")]
     [SerializeField] private RectTransform section;               // 카드 배치 항목 — 켜고 끈다
@@ -79,8 +79,6 @@ public class R0926HuntProfile : MonoBehaviour
     [SerializeField] private GameObject reasonTemplate;
     [SerializeField] private Button reasonCancel;
 
-    private const float ColumnSpacing = 30f;   // 세 칸일 때 숫자 줄 간격 (두 칸일 땐 원래 190)
-    private const float ColumnExtra = 60f;     // '주최' 칸은 이름 한 줄이 더 있어 숫자 줄을 이만큼 늘린다
     private const int ReviewMax = 80;          // 서버 REVIEW_MAX
     private const int ReviewsFirst = 3;
 
@@ -90,7 +88,7 @@ public class R0926HuntProfile : MonoBehaviour
     private static readonly Color Teal = new Color(0.247f, 0.757f, 0.690f, 1f);
     private static readonly Color Amber = new Color(1f, 0.702f, 0.278f, 1f);
     private static readonly Color StarOff = new Color(1f, 1f, 1f, 0.16f);
-    private static readonly Color BoxOff = new Color(0.910f, 0.749f, 0.310f, 0.12f);
+    private static readonly Color BoxOff = new Color(0.910f, 0.749f, 0.310f, 0f);
     private static readonly Color BoxOn = new Color(0.910f, 0.749f, 0.310f, 0.24f);
     private static readonly Color ChipOn = new Color(0.910f, 0.749f, 0.310f, 0.22f);
     private static readonly Color ChipOff = new Color(1f, 1f, 1f, 0.06f);
@@ -129,8 +127,7 @@ public class R0926HuntProfile : MonoBehaviour
     private int reportRid;
     private float blockArmed = -99f;
     private float lastWant = -1f;
-    private float baseSpacing = -1f;
-    private TextAnchor baseAlign;
+    private bool hasMore;               // 펼쳐 볼 것이 있다 (주최 · 열린 게임 · 참여 · 정지)
 
     private static string Lang => R0926LocalizedText.Lang();
     private static string T(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
@@ -156,7 +153,7 @@ public class R0926HuntProfile : MonoBehaviour
     private void Awake()
     {
         foreach (var t in new[] { openTemplate, chipTemplate, reviewTemplate, reasonTemplate }) if (t != null) t.SetActive(false);
-        Wire(column, () => Expand(!expanded));
+        Wire(column, OnColumn);
         Wire(sendButton, () => StartCoroutine(Rate()));
         Wire(moreButton, () => { allReviews = true; PaintReviews(); });
         Wire(reportButton, () => OpenReasons("host", 0));
@@ -190,7 +187,7 @@ public class R0926HuntProfile : MonoBehaviour
         gen++;
         busy = false;
         Expand(false);
-        SetColumn(false);
+        WriteColumn(0);
     }
 
     private void Update()
@@ -218,7 +215,8 @@ public class R0926HuntProfile : MonoBehaviour
         pick = -1;
         pickedHunt = null;
         Expand(false);
-        SetColumn(false);
+        hasMore = false;
+        WriteColumn(0);
         if (!string.IsNullOrEmpty(shownId) && R0926HuntApi.CanCall) StartCoroutine(Fetch(gen, false));
     }
 
@@ -244,7 +242,7 @@ public class R0926HuntProfile : MonoBehaviour
             for (int i = 0; i < list.Count; i++) if (list[i]["can"].AsBool && list[i]["hunt_id"].AsInt.ToString() == expandHunt) pick = i;
         }
         Paint();
-        if (open && column != null && column.gameObject.activeSelf)
+        if (open && hasMore)
         {
             bool toForm = expandToForm;
             expandFor = null;
@@ -253,42 +251,31 @@ public class R0926HuntProfile : MonoBehaviour
         }
     }
 
-    // ── 숫자 줄의 '주최' 칸 ───────────────────────────────
+    // ── 숫자 줄의 「보물찾기」 칸 ─────────────────────────
     private void Paint()
     {
         var host = data["host"];
         int hosted = host["hosted"].AsInt;
         int joined = data["joined"].Count;   // 서버가 아직 안 주면 0 — 예전 그대로
-        bool hosts = hosted > 0 || host["open"].Count > 0 || data["suspended"].AsBool;
-        SetColumn(hosts || joined > 0);
-        if (!hosts && joined == 0) { Expand(false); return; }
-        if (hosts)
-        {
-            string line2 = !host["rating"].IsNull ? Stars(host["rating"].AsFloat) + " <b>" + host["rating"].AsFloat.ToString("0.0", CI) + "</b>"
-                         : hosted > 0 ? T("평가 모으는 중", "Collecting ratings", "評価を集計中", "正在收集评分", "Reuniendo valoraciones") : T("진행 중", "Live now", "開催中", "进行中", "En curso");
-            if (columnMain != null) columnMain.text = "<size=88><b>" + hosted + "</b></size>\n<size=38><color=" + GoldHex + ">" + line2 + "</color></size>";
-            if (columnLabel != null) columnLabel.text = T("주최", "Hosted", "主催", "主办", "Organizados");
-        }
-        else
-        {
-            if (columnMain != null) columnMain.text = "<size=88><b>" + joined + "</b></size>\n<size=38><color=" + TealHex + ">" + T("진행 중", "Live now", "開催中", "进行中", "En curso") + "</color></size>";
-            if (columnLabel != null) columnLabel.text = T("참여", "Joined", "参加", "参加", "Jugando");
-        }
+        hasMore = hosted > 0 || host["open"].Count > 0 || data["suspended"].AsBool || joined > 0;
+        WriteColumn(hosted);
+        if (!hasMore) { Expand(false); return; }
         PaintSection();
     }
 
-    private void SetColumn(bool on)
+    /// <summary>주최한 횟수 + 「보물찾기」 — 팔로잉 · 팔로워 칸과 같은 크기 · 색 (R0926ProfileLayout countSize · labelSize)</summary>
+    private void WriteColumn(int hosted)
     {
-        if (column != null && column.gameObject.activeSelf != on) column.gameObject.SetActive(on);
-        if (statsRow != null)
-        {
-            if (baseSpacing < 0f) { baseSpacing = statsRow.spacing; baseAlign = statsRow.childAlignment; }
-            float sp = on ? ColumnSpacing : baseSpacing;
-            var al = on ? TextAnchor.UpperCenter : baseAlign;   // 숫자를 같은 높이에 — '주최' 칸만 아래로 길다
-            if (statsRow.spacing != sp) statsRow.spacing = sp;
-            if (statsRow.childAlignment != al) statsRow.childAlignment = al;
-        }
-        if (layout != null) layout.SetExtra(stats, on ? ColumnExtra : 0f);
+        if (column != null && !column.gameObject.activeSelf) column.gameObject.SetActive(true);
+        if (columnMain == null) return;
+        string t = "<size=88><b>" + hosted + "</b></size>\n<size=46><color=" + MutedHex + ">보물찾기</color></size>";
+        if (columnMain.text != t) columnMain.text = t;
+    }
+
+    private void OnColumn()
+    {
+        if (hasMore) { Expand(!expanded); return; }
+        if (data != null && ToastManager.Instance != null) ToastManager.Instance.ShowInfo("아직 주최한 보물찾기가 없어요");
     }
 
     private void Expand(bool on)

@@ -9,12 +9,13 @@ using UnityEngine.UI;
 /// 가게 창(근처 가게 오브젝트를 두 번 톡 · 목록 사진) 위의 새 버튼 — B2 · E1.
 ///  · 「메뉴 · 주문」(보라) — 사장님이 메뉴를 하나라도 올린 가게만. 메뉴 스위치가 꺼져 있으면 「서비스 준비중입니다」
 ///  · 「단골 되기」(금색) — 사장님이 단골 선결제를 켠 가게만. 이미 단골이면 분홍 「단골 · 잔액 6.2만」 → 잔액 시트(D4)
-///  · 「Created by WOOPANG」 줄 — 사장님 확인이 끝난 가게는 「영업 중 · 준비 약 15분」 (「사장님 확인 ✓」은 뺐다 — 11-29 대표님 「왜 필요하지?」)
+///  · 「Created by WOOPANG」 줄 — 사장님 확인이 끝난 가게는 「영업 중」 (「사장님 확인 ✓」은 뺐다 — 11-29 대표님 「왜 필요하지?」 ·
+///    「준비 약 15분」도 뺐다 — 12-05 대표님 「없어도 될 것 같아」). 알약이 뜨면 알약이 이 줄 자리에 든다 (사진을 가리지 않게 · 12-05)
 ///  · 등록한 가게(「메뉴」 알약이 뜨는 곳)는 장소 창이 사진부터 — 가게 사진 + 메뉴 대표 사진(10장까지) · 정보 글은 「메뉴」 창 맨 아래로 (사진이 없으면 지금처럼 정보 글)
 ///  · ⋯ 시트 「정보수정」 왼쪽 칸 — 「가게등록」 · 「내 가게」 · 「확인 중」 · 「등록된 가게」 (뜨면 다섯 칸 · 안 뜨면 원래 네 칸)
 ///    공공 가게(st_)는 누구에게나, 사람이 올린 장소(pl_&lt;장소번호&gt;)는 올린 사람에게만 뜬다 (11-30)
-///  · ⋯ 시트 「단골등록」 ↔ 「등록해제」 칸 (12-03) — 「가게등록」 다음 자리. 가게(st_) · 관광공사 장소(tr_) · 남이 올린 장소(pl_)에 뜬다.
-///    내가 올린 장소 · 내 가게에는 없다 (올린 장소는 단골가게 목록에 저절로 든다). 등록 · 해제 · 내 목록은 R0926Regulars.
+///  · ⋯ 시트 「단골등록」 ↔ 「등록해제」 칸 (12-03) — 맨 왼쪽. 가게(st_) · 관광공사 장소(tr_) · 사람이 올린 장소(pl_)에 뜬다.
+///    12-05 부터 내가 올린 장소 · 내 가게에도 뜬다 (대표님 「올린 사람도 '단골등록' 이 가능하도록」). 등록 · 해제 · 내 목록은 R0926Regulars.
 ///    두 칸이 다 뜨면 여섯 칸 — 글자 · 그림을 조금 더 줄인다
 /// 가게 요약은 서버(/api/shop/&lt;id&gt;/summary)에 묻고 60초 기억한다. 메뉴가 없는 가게(대부분)는 창이 지금 그대로다.
 /// Redesign0926 적용이 Shop0926 에 붙이고 칸을 잇는다 — 비어 있으면 이름으로 찾는다.
@@ -28,8 +29,14 @@ public class R0926ShopWindow : MonoBehaviour
     public Button menuPill;
     public Button prepaidPill;
     public CanvasGroup pillsGroup;
-    [Tooltip("만든 사람 줄 (CreatedByText) — 알약이 이 줄 글자 바로 아래에 붙는다")]
+    [Tooltip("만든 사람 줄 (CreatedByText) — 알약이 이 줄 자리에 든다 (12-05 · 알약이 보이는 동안 줄 글자는 사라진다)")]
     public Text createdBy;
+    [Tooltip("만든 사람 줄의 CanvasGroup — 알약이 나타나는 만큼 줄 글자가 사라진다")]
+    public CanvasGroup createdByGroup;
+    [Tooltip("장소 사진 (FullScreenImage) — 알약이 사진 위끝 아래로 내려가 사진을 가리지 않게")]
+    public RectTransform photo;
+    [Tooltip("장소 이름 (PlaceName) — 세로 화면에서 알약은 이름 글 아래끝과 사진 위끝 사이 가운데")]
+    public Text placeName;
 
     [Header("⋯ 시트 「가게등록」 칸 (MoreSheet0926/Tiles0926/OwnerTile0926 — 「정보수정」 왼쪽)")]
     public RectTransform moreSheet;
@@ -42,12 +49,16 @@ public class R0926ShopWindow : MonoBehaviour
     [Tooltip("칸이 다섯이면 (「가게등록」이 뜨면) 칸 글자 최대 크기 — 넷일 때는 장면에 넣어 둔 크기")] public int fiveLabelMax = 46;
     [Tooltip("칸이 다섯이면 그림 크기 — 넷일 때는 장면에 넣어 둔 크기")] public float fiveIconSize = 96f;
 
-    [Header("⋯ 시트 「단골등록」 칸 (Tiles0926/RegularTile0926 — 「가게등록」 다음 · 내가 올린 장소 · 내 가게에는 없다)")]
+    [Header("⋯ 시트 「단골등록」 칸 (Tiles0926/RegularTile0926 — 맨 왼쪽 · 내가 올린 장소에도 있다 12-05)")]
     public RectTransform regularTile;
     public Text regularText;
     public Image regularIcon;
     [Tooltip("등록 전 그림 (선 하트)")] public Sprite regularOffSprite;
     [Tooltip("등록한 뒤 그림 (채운 하트)")] public Sprite regularOnSprite;
+    [Tooltip("등록한 뒤 하트 색 — 12-05 대표님 「하트 흰색이 빨간색으로 채워지는 식으로만」 (등록 전은 흰 선 하트 · 글자는 늘 흰색)")]
+    public Color regularOnColor = new Color(1f, 0.278f, 0.4f, 1f);   // #FF4766 — 단골 배지 하트와 같은 빨강
+    [Tooltip("⋯ 시트 「신고」 칸 (ReportButton0926) — 내가 올린 장소 · 내 가게에는 없다 (제 것을 신고할 일은 없다)")]
+    public RectTransform reportTile;
     [Tooltip("칸이 여섯이면 (「가게등록」 + 「단골등록」) 칸 글자 최대 크기")] public int sixLabelMax = 42;
     [Tooltip("칸이 여섯이면 칸 글자 최소 크기 — 긴 말(「등록된 가게」 · 외국어)도 한 줄에 들게")] public int sixLabelMin = 28;
     [Tooltip("칸이 여섯이면 그림 크기")] public float sixIconSize = 88f;
@@ -60,7 +71,7 @@ public class R0926ShopWindow : MonoBehaviour
 
     private string current;          // 지금 창에 뜬 가게 번호 (가게가 아니면 null)
     private string asking;
-    private bool ownerShown, regularShown, tilesKnown;
+    private bool ownerShown, regularShown, tilesKnown, reportShown = true;
     private R0926RegularPlace regularPlace;   // 지금 창의 장소 (단골등록 칸이 쓴다 — 열쇠가 없는 창이면 null)
     private object regularSource;             // regularPlace 를 만든 자료 — 바뀔 때만 다시 만든다
     private readonly List<(Text t, int max, int min)> tileLabels = new List<(Text, int, int)>();
@@ -149,7 +160,7 @@ public class R0926ShopWindow : MonoBehaviour
         {
             string url = R0926ShopApi.Ok(code, j) ? R0926ShopApi.Str(j["url"]) : "";
             if (string.IsNullOrEmpty(url)) { R0926ShopApi.Warn(code, j); return; }
-            R0926Web.Open(url, false);
+            R0926Web.OpenPage(url);   // 아이폰 — 아래 도구줄 없는 앱 안 화면 (12-05)
         }));
     }
 
@@ -183,6 +194,13 @@ public class R0926ShopWindow : MonoBehaviour
         }
         if (pills == null) pills = Named("ShopPills0926");
         if (createdBy == null) { var t = Named("CreatedByText"); if (t != null) createdBy = t.GetComponent<Text>(); }
+        if (createdBy != null && createdByGroup == null)
+        {
+            createdByGroup = createdBy.GetComponent<CanvasGroup>();
+            if (createdByGroup == null) createdByGroup = createdBy.gameObject.AddComponent<CanvasGroup>();
+        }
+        if (photo == null) photo = Named("FullScreenImage");
+        if (placeName == null) { var t = Named("PlaceName"); if (t != null) placeName = t.GetComponent<Text>(); }
         if (pills != null)
         {
             if (menuPill == null) { var t = pills.Find("MenuPill0926"); if (t != null) menuPill = t.GetComponent<Button>(); }
@@ -195,6 +213,7 @@ public class R0926ShopWindow : MonoBehaviour
             if (moreTiles == null) moreTiles = moreSheet.Find("Tiles0926") as RectTransform;
             if (ownerTile == null && moreTiles != null) ownerTile = moreTiles.Find("OwnerTile0926") as RectTransform;
             if (regularTile == null && moreTiles != null) regularTile = moreTiles.Find("RegularTile0926") as RectTransform;
+            if (reportTile == null && moreTiles != null) reportTile = moreTiles.Find("ReportButton0926") as RectTransform;
             if (moreCancel == null) { var t = Named("MoreCancel0926"); if (t != null) moreCancel = t.GetComponent<Button>(); }
         }
         if (ownerTile != null && ownerText == null) ownerText = ownerTile.GetComponentInChildren<Text>(true);
@@ -261,13 +280,15 @@ public class R0926ShopWindow : MonoBehaviour
             PlacePills();
             ShopPhotos(dt, store, s);
         }
-        bool owner = Owner(id), regular = Regular();
-        if (owner != ownerShown || regular != regularShown)
+        bool owner = Owner(id), regular = Regular(), report = Report();
+        if (owner != ownerShown || regular != regularShown || report != reportShown)
         {
             ownerShown = owner;
             regularShown = regular;
+            reportShown = report;
             if (ownerTile != null) ownerTile.gameObject.SetActive(owner);
             if (regularTile != null) regularTile.gameObject.SetActive(regular);
+            if (reportTile != null) reportTile.gameObject.SetActive(report);
             LayTiles();
         }
         FadePills();
@@ -341,39 +362,94 @@ public class R0926ShopWindow : MonoBehaviour
         else if (rt != null) rt.sizeDelta = new Vector2(w, S.windowPillH);
     }
 
-    /// <summary>만든 사람 줄 글자 바로 아래 — 줄이 가로 · 세로 배치로 옮겨져도 따라간다</summary>
+    /// <summary>만든 사람 줄 자리 — 12-05 대표님 「'준비 약 15분' 이건 없어도 될 것 같아. 사진을 가리니까 '메뉴 / 주문' 이 그 위치에」.
+    /// 예전엔 줄 글자 아래에 붙어 세로 화면에서 사진 위끝을 덮었다. 이제 줄 칸 가운데에 들고(줄 글자는 FadePills 가 지운다),
+    /// 사진과 가로로 겹치는 배치(세로 화면)면 이름 글 아래끝과 사진 위끝 사이 가운데로 — 줄 칸 가운데에서 windowPillDrift 넘게 내려가지 않고,
+    /// 사진 위끝 + windowPillPhotoGap 보다 아래로는 절대 내려가지 않는다. 줄이 가로 · 세로 배치로 옮겨져도 따라간다</summary>
     private void PlacePills()
     {
         if (pills == null || createdBy == null || !pills.gameObject.activeSelf) return;
         var cb = createdBy.rectTransform;
         pills.anchorMin = cb.anchorMin;
         pills.anchorMax = cb.anchorMax;
-        pills.pivot = new Vector2(0.5f, 1f);
-        float top = cb.anchoredPosition.y + cb.rect.height * (1f - cb.pivot.y);   // 줄 칸 위끝 (부모 기준)
-        float textBottom = top;
-        if (createdBy.gameObject.activeInHierarchy)
+        pills.pivot = new Vector2(0.5f, 0.5f);
+        float y = cb.anchoredPosition.y + cb.rect.height * (0.5f - cb.pivot.y);   // 줄 칸 가운데 (부모 기준)
+        var parent = pills.parent as RectTransform;
+        if (parent != null && photo != null && photo.gameObject.activeInHierarchy && PhotoTop(parent, out float top, out float left, out float right))
         {
-            // 글자가 실제로 차지하는 높이(길면 두 줄)로 — 예전엔 글자 크기 절반으로 어림해 알약이 「영업 중 · 준비 약 15분」에 살짝 닿았다 (11-29 대표님)
-            float h = createdBy.preferredHeight, box = cb.rect.height;
-            switch (createdBy.alignment)
+            float ax = parent.rect.xMin + parent.rect.width * pills.anchorMin.x;
+            float ay = parent.rect.yMin + parent.rect.height * pills.anchorMin.y;
+            float cx = ax + cb.anchoredPosition.x;
+            if (cx > left && cx < right)
             {
-                case TextAnchor.UpperLeft: case TextAnchor.UpperCenter: case TextAnchor.UpperRight: textBottom = top - h; break;
-                case TextAnchor.LowerLeft: case TextAnchor.LowerCenter: case TextAnchor.LowerRight: textBottom = top - box; break;
-                default: textBottom = top - (box + h) * 0.5f; break;
+                float photoTop = top - ay;
+                if (NameBottom(parent, out float nameBottom))
+                    y = Mathf.Clamp((nameBottom - ay + photoTop) * 0.5f, y - S.windowPillDrift, y + S.windowPillDrift);
+                y = Mathf.Max(y, photoTop + S.windowPillPhotoGap + S.windowPillH * 0.5f);
             }
         }
-        pills.anchoredPosition = new Vector2(cb.anchoredPosition.x, textBottom - S.windowPillTop);
+        pills.anchoredPosition = new Vector2(cb.anchoredPosition.x, y);
+    }
+
+    /// <summary>이름 글이 실제로 그려진 아래끝 (parent 기준) — 글 칸이 아니라 글 높이 · 맞춤으로 (길면 두 줄)</summary>
+    private bool NameBottom(RectTransform parent, out float bottom)
+    {
+        bottom = 0f;
+        if (placeName == null || !placeName.gameObject.activeInHierarchy || string.IsNullOrEmpty(placeName.text)) return false;
+        var r = placeName.rectTransform;
+        var pr = r.parent as RectTransform;
+        if (pr == null) return false;
+        float ay = pr.rect.yMin + pr.rect.height * r.anchorMin.y;
+        float topY = ay + r.anchoredPosition.y + r.rect.height * (1f - r.pivot.y);
+        float h = Mathf.Min(placeName.preferredHeight, r.rect.height), box = r.rect.height, b;
+        switch (placeName.alignment)
+        {
+            case TextAnchor.UpperLeft: case TextAnchor.UpperCenter: case TextAnchor.UpperRight: b = topY - h; break;
+            case TextAnchor.LowerLeft: case TextAnchor.LowerCenter: case TextAnchor.LowerRight: b = topY - box; break;
+            default: b = topY - (box + h) * 0.5f; break;
+        }
+        bottom = parent.InverseTransformPoint(pr.TransformPoint(new Vector3(0f, b, 0f))).y;
+        return true;
+    }
+
+    /// <summary>사진 위끝 · 좌우 끝 (parent 기준) — 사진 자리(앵커 · 크기)로 잰다. 넘기기 · 닫기 움직임의 크기 변화는 보지 않는다</summary>
+    private bool PhotoTop(RectTransform parent, out float top, out float left, out float right)
+    {
+        top = left = right = 0f;
+        var pp = photo.parent as RectTransform;
+        if (pp == null) return false;
+        var r = photo.rect;
+        float ax = pp.rect.xMin + pp.rect.width * photo.anchorMin.x;
+        float ay = pp.rect.yMin + pp.rect.height * photo.anchorMin.y;
+        float cx = ax + photo.anchoredPosition.x + r.width * (0.5f - photo.pivot.x);
+        float t = ay + photo.anchoredPosition.y + r.height * (1f - photo.pivot.y);
+        Vector3 a = parent.InverseTransformPoint(pp.TransformPoint(new Vector3(cx - r.width * 0.5f, t, 0f)));
+        Vector3 b = parent.InverseTransformPoint(pp.TransformPoint(new Vector3(cx + r.width * 0.5f, t, 0f)));
+        top = a.y; left = Mathf.Min(a.x, b.x); right = Mathf.Max(a.x, b.x);
+        return true;
     }
 
     private void FadePills()
     {
-        if (pills == null || !pills.gameObject.activeSelf) return;
-        bool show = wantPills && current != null;
-        if (pillsGroup == null) { if (!show) pills.gameObject.SetActive(false); return; }
-        float step = S.windowPillFade > 0f ? Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / S.windowPillFade : 1f;
-        pillsGroup.alpha = Mathf.MoveTowards(pillsGroup.alpha, show ? 1f : 0f, step);
-        pillsGroup.interactable = pillsGroup.blocksRaycasts = show;
-        if (!show && pillsGroup.alpha <= 0f) pills.gameObject.SetActive(false);
+        if (pills != null && pills.gameObject.activeSelf)
+        {
+            bool show = wantPills && current != null;
+            if (pillsGroup == null) { if (!show) pills.gameObject.SetActive(false); }
+            else
+            {
+                float step = S.windowPillFade > 0f ? Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / S.windowPillFade : 1f;
+                pillsGroup.alpha = Mathf.MoveTowards(pillsGroup.alpha, show ? 1f : 0f, step);
+                pillsGroup.interactable = pillsGroup.blocksRaycasts = show;
+                if (!show && pillsGroup.alpha <= 0f) pills.gameObject.SetActive(false);
+            }
+        }
+        // 알약이 만든 사람 줄 자리에 든다 — 알약이 나타나는 만큼 줄 글자는 사라지고, 알약이 걷히면 돌아온다
+        if (createdByGroup != null)
+        {
+            bool on = pills != null && pills.gameObject.activeSelf;
+            float a = on ? (pillsGroup != null ? 1f - pillsGroup.alpha : 0f) : 1f;
+            if (!Mathf.Approximately(createdByGroup.alpha, a)) createdByGroup.alpha = a;
+        }
     }
 
     /// <summary>사장님 확인이 끝난 가게 — 「Created by WOOPANG」 대신 영업 · 준비 시간</summary>
@@ -475,41 +551,57 @@ public class R0926ShopWindow : MonoBehaviour
             if (ownerText != null && ownerText.text != text)
             {
                 ownerText.text = text;
-                ownerText.color = claim == "taken" ? S.mute : S.gold;
+                ownerText.color = claim == "taken" ? S.mute : S.ink;   // 12-05 대표님 「빨간색 버튼과 글자로 발생하는 거 없이 그냥 다 흰색으로」
             }
         }
         return show;
     }
 
     // ── ⋯ 시트 「단골등록」 칸 (12-03 대표님 「본인이 등록한 장소가 아닌 경우에는 '가게등록' 버튼이 없잖아? 이 때 같은 위치에 '단골등록' 버튼을 만들어서 …
-    //    '단골등록' 버튼 을 이미 누른 상태에서는 '등록해제' 버튼이 있어서 단골등록을 해제할 수 있도록」) ──
+    //    '단골등록' 버튼 을 이미 누른 상태에서는 '등록해제' 버튼이 있어서 단골등록을 해제할 수 있도록」 · 12-05 「올린 사람도 '단골등록' 이 가능하도록」) ──
 
     private bool Regular()
     {
         if (regularTile == null || moreSheet == null) return false;
-        var s = Current;
-        // 내가 올린 장소 · 내 가게에는 없다 — 그 자리는 「가게등록」 · 「내 가게」 (올린 장소는 내 단골가게 목록에 저절로 든다)
-        bool can = regularPlace != null && !ownPlace && !(s != null && s.claim == "mine");
-        bool show = can && moreSheet.gameObject.activeInHierarchy;
+        // 열쇠가 있는 장소면 누구에게나 — 내가 올린 장소 · 내 가게도 (12-05) · 칸은 맨 왼쪽에 늘 같은 자리
+        bool show = regularPlace != null && moreSheet.gameObject.activeInHierarchy;
         if (show)
         {
             R0926Regulars.Touch();   // 시트가 떠 있는 동안 내 목록이 오래됐으면 다시 받는다 (다른 기기에서 바꿨을 수 있다)
             bool on = R0926Regulars.Has(regularPlace.key);
             string text = on ? R0926Regulars.L("등록해제", "Unfavorite", "登録解除", "取消收藏", "Quitar")
                              : R0926Regulars.L("단골등록", "Favorite", "常連登録", "收藏", "Favorito");
-            if (regularText != null && regularText.text != text) regularText.text = text;
-            var sprite = on ? regularOnSprite : regularOffSprite;
-            if (regularIcon != null && sprite != null && regularIcon.sprite != sprite) regularIcon.sprite = sprite;
+            if (regularText != null)
+            {
+                if (regularText.text != text) regularText.text = text;
+                if (regularText.color != S.ink) regularText.color = S.ink;
+            }
+            if (regularIcon != null)
+            {
+                var sprite = on ? regularOnSprite : regularOffSprite;
+                if (sprite != null && regularIcon.sprite != sprite) regularIcon.sprite = sprite;
+                var c = on ? regularOnColor : S.ink;
+                if (regularIcon.color != c) regularIcon.color = c;
+            }
         }
         return show;
     }
 
+    // 「신고」 칸 — 내가 올린 장소 · 내 가게에서는 뺀다
+    private bool Report()
+    {
+        if (reportTile == null) return false;
+        var s = Current;
+        return !ownPlace && !(s != null && s.claim == "mine");
+    }
+
+    // 12-05 대표님 「'단골등록' 하면 해당 창이 사라지는데 사라지지 않고 그냥 '등록해제' 로 바뀌면서 하트가 채워지도록」 —
+    // 시트는 그대로 · 칸이 그 자리에서 바뀌고 (Regular 가 매 장면 그린다) · 이름 옆 배지 수가 곧바로 ±1 (R0926Regulars.Flip)
     private void OnRegular()
     {
         var p = regularPlace;
         if (p == null || R0926Regulars.I == null) return;
-        if (moreCancel != null) moreCancel.onClick.Invoke();   // ⋯ 시트를 닫고 — 결과는 알림으로 (「단골가게로 등록했어요 — 지도에서 볼 수 있어요」)
-        R0926Regulars.I.Toggle(p);
+        R0926Regulars.I.Toggle(p, true);
     }
 
     /// <summary>

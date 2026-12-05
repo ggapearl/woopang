@@ -29,12 +29,13 @@ namespace Redesign0926
             var room = root.Find("ChatRoomPanel");
             var area = root.Find("ChatRoomPanel/Clip0926/Background/InputArea") ?? root.Find("ChatRoomPanel/Background/InputArea");
             var chatInput = area != null ? area.Find("ChatInput")?.GetComponent<InputField>() : null;
-            if (room != null && chatInput != null) EmojiKey(chatInput, room.GetComponent<MobileKeyboardHandler>(), panel, 100f, 64f, 16f);
+            // 12-05 입력칸이 160 으로 커졌다 (Apply10 InputBarField) — 단추도 키우고 칸 가운데에
+            if (room != null && chatInput != null) EmojiKey(chatInput, room.GetComponent<MobileKeyboardHandler>(), panel, InputBarEmojiKey, InputBarEmojiIcon, InputBarEmojiPad);
             else log.Add("이모지: 대화 입력칸 없음");
 
             var cm = FindInScene<CommentManager>(root.gameObject);
             var field = cm != null ? cm.commentInputField : null;
-            if (field != null && cm.commentPanel != null) EmojiKey(field, cm.commentPanel.GetComponent<MobileKeyboardHandler>(), panel, 90f, 58f, 10f);
+            if (field != null && cm.commentPanel != null) EmojiKey(field, cm.commentPanel.GetComponent<MobileKeyboardHandler>(), panel, InputBarEmojiKey, InputBarEmojiIcon, InputBarEmojiPad);
             else log.Add("이모지: 댓글 입력칸 없음");
 
             // 장소 추가·수정 — 키보드 위 입력줄 (11-05 대표님 「'장소추가' 하는 탭의 텍스트입력필드에서도 '이모지'」). 이 칸들을 쓸 때만 단추가 보인다
@@ -241,7 +242,7 @@ namespace Redesign0926
                 et.convert = false;
                 EditorUtility.SetDirty(et);
             }
-            const float Size = 86f, Icon = 56f, Pad = 12f;   // 입력줄 칸 높이 110 (Apply10 InputBar) — 가운데에
+            const float Size = InputBarEmojiKey, Icon = InputBarEmojiIcon, Pad = InputBarEmojiPad;   // 입력줄 칸 높이 160 (Apply10 InputBarField · 12-05) — 가운데에
             var key = EmojiKey(bar, null, panel, Size, Icon, Pad, false);
             var bso = new SerializedObject(key.GetComponent<R0926EmojiButton>());
             bso.FindProperty("mirror").objectReferenceValue = m;

@@ -27,8 +27,7 @@ namespace Redesign0926
             // 뒤로가기로 닫혀야 하는데 등록이 없던 닫기·취소 버튼
             foreach (var p in new[]
             {
-                "AskAISheet0926/Cancel0926",
-                "FullScreenPanel/ReportSheet0926/Cancel0926",
+                "AskAISheet0926/Cancel0926",   // 장소 신고 시트(ReportSheet0926)는 12-05 부터 취소가 카드 안 — 끌어 닫기 · 뒤로가기를 BuildReasonSheet 가 함께 단다
                 FixPanel + MoreCancelPath,
                 "FollowPanel/Background/Header/BackButton",
                 "FollowPanel/UnfollowConfirmDialog/DialogBox/ButtonContainer/CancelButton",
@@ -134,8 +133,6 @@ namespace Redesign0926
             S("ChatRoomPanel/Background", "ChatRoomPanel/Background/Header/BackButton",
               new[] { "ChatRoomPanel/Background/Header/BackButton", "ChatRoomPanel/DockMirror0926/CloseButton" }),
             S("AskAISheet0926/Card0926", "AskAISheet0926/Cancel0926", new[] { "AskAISheet0926/Cancel0926" }, new[] { "AskAISheet0926/Cancel0926" }),
-            S("FullScreenPanel/ReportSheet0926/Card0926", "FullScreenPanel/ReportSheet0926/Cancel0926",
-              new[] { "FullScreenPanel/ReportSheet0926/Cancel0926" }, new[] { "FullScreenPanel/ReportSheet0926/Cancel0926" }),
             S(FixPanel + "MoreSheet0926", FixPanel + MoreCancelPath,
               new[] { FixPanel + MoreCancelPath, "FullScreenPanel/FullScreenGuide/TopUIPanel/FixButton_Opposite" }),
             S("FollowPanel/Background", "FollowPanel/Background/Header/BackButton", new[] { "FollowPanel/Background/Header/BackButton" }),

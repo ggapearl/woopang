@@ -28,6 +28,11 @@ namespace Redesign0926
             if (top == null) { log.Add("상세 길안내: TopUIPanel 없음"); return; }
             var c = new Vector2(0.5f, 1f);
 
+            // 12-05 대표님 「'메뉴, 주문' 버튼이 아예 눌리지를 않는데?」 — 줄 바탕(보이지 않는 1400×1000 그림)이 줄 아래 이름 · 「메뉴 · 주문」 알약 ·
+            // 사진 위끝까지 덮어 누름을 먼저 가져갔다. 바탕은 누르지 않는다 — 버튼은 저마다 제 그림으로 받는다
+            var topImg = top.GetComponent<Image>();
+            if (topImg != null && topImg.raycastTarget) { topImg.raycastTarget = false; EditorUtility.SetDirty(topImg); }
+
             var go = FindOrCreate(top.transform, "GuideButton0926");
             SetRect(RT(go), c, c, c, new Vector2(DetailGuideX, DetailBtnY), new Vector2(DetailBtnSize, DetailBtnSize));
             var img = Img(go, Spr("r0926_ring_line"), Color.white, Image.Type.Simple);   // 흰 테두리 원 — 투명도 없이 (11-26 대표님 · 누르는 칸은 칸 전체)

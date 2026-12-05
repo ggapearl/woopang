@@ -1,6 +1,9 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -8,6 +11,9 @@ using UnityEngine.UI;
 /// 다시 올라와 껐다 켜는 느낌이었다).
 ///  · 목록 → 대화방: 대화방이 오른쪽에서 밀려 들어오고 목록은 왼쪽으로 살짝 비켜났다가 꺼진다
 ///  · ← · 뒤로가기: 대화방이 오른쪽으로 빠지고 목록이 제자리로 돌아온 뒤 원래 ← 를 누른다(정리 로직은 그대로)
+///  · 대화방을 왼쪽에서 오른쪽으로 밀면 ← 와 같다 — 대화방이 손가락을 따라 빠지고 목록이 왼쪽에서 따라 들어온다. 놓으면 마저 목록으로 · 덜 밀었으면 제자리
+///    (12-05 대표님 「채팅창에서 좌측에서 우측으로 스와이프 했을 때 해당 채팅창을 나와서 '메세지창' 으로 이동하도록」).
+///    위아래 · 왼쪽 밀기 · 입력칸 · 가로 목록 · 키보드 위 입력줄 · 대화방 위에 뜬 창(신고 · 메뉴 · 사진)은 손가락을 놓는다
 /// 패널 켜고 끄기·대화 정리는 MessagePanelManager 그대로 — 이 컴포넌트는 그 사이의 움직임만 맡는다.
 /// 늘 켜져 있는 오브젝트(메시지 매니저 쪽)에 붙인다.
 /// </summary>
@@ -26,12 +32,36 @@ public class R0926ChatNav : MonoBehaviour
     [SerializeField] private float duration = 0.3f;
     [Tooltip("목록이 비켜나는 정도 (시트 폭 대비)")]
     [SerializeField] private float parallax = 0.28f;
+    [Header("밀어서 목록으로 (12-05)")]
+    [Tooltip("이만큼(폭 비율) 오른쪽으로 밀고 놓으면 목록으로")]
+    [SerializeField] private float backAt = 0.3f;
+    [Tooltip("이보다 빠르게 오른쪽으로 튕기면 짧게 밀어도 목록으로 (캔버스 단위/초)")]
+    [SerializeField] private float backFlick = 1000f;
+
+    private const float DecidePx = 14f;   // 다른 끌기들(끌어 닫기 · 하단 탭 넘기기)과 같은 순간에 방향을 정한다
+    private enum Phase { Idle, Pending, Ignored, Dragging }
+    private Phase phase;
+    private Pointer tracked;
+    private Vector2 startPos, lastPos;
+    private float lastTime, velocity, dragW, dragX;
+    private ScrollRect frozen;
+    private R0926SwipeDismiss chatSwipe;
+    private Canvas rootCanvas;
+    private static readonly List<RaycastResult> hits = new List<RaycastResult>();
 
     private Coroutine running;
     private float msgApplied, chatApplied;   // 지금 더해 둔 가로 오프셋 (안전영역·다른 배치와 겹쳐도 정확히 되돌리게 증분으로만)
 
     private void Awake() { Instance = this; }
     private void OnDestroy() { if (Instance == this) Instance = null; }
+
+    private void OnDisable()
+    {
+        if (phase == Phase.Dragging) EndDrag();
+        phase = Phase.Idle;
+    }
+
+    private void Update() => Swipe();
 
     /// <summary>목록이 떠 있을 때 대화방을 열기 직전에 부른다 — 대화방은 아래에서 올라오지 않고 옆에서 들어온다</summary>
     public bool TryPushFromList()
@@ -78,19 +108,27 @@ public class R0926ChatNav : MonoBehaviour
         running = null;
     }
 
-    private IEnumerator Pop()
+    private IEnumerator Pop() => Pop(-1f, 0f);
+
+    // from < 0 — ← · 뒤로가기 (처음부터) · 아니면 손가락이 from 까지 끌어 놓았다 (목록은 이미 켜져 있다)
+    private IEnumerator Pop(float from, float w)
     {
-        // 키패드(또는 이모지 창)가 떠 있으면 대화방이 빠지기 시작할 때 같이 내린다 (11-30) — 창은 키패드 몫만 덜고,
-        // 옆으로 빠지는 몫은 키보드 처리기가 건드리지 않는다 (예전엔 제자리로 당겨 오른쪽으로 빠지다가 왼쪽으로 살짝 되돌아왔다)
-        var kb = Keyboard();
-        if (kb != null && kb.KeyboardUp) kb.DismissBySwipe();
-        float w = Width();
-        if (messageSlide != null) messageSlide.SkipNext();
-        messagePanel.SetActive(true);
-        SetMsg(-w * parallax);
-        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        if (from < 0f)
         {
-            float e = Ease(t / duration);
+            // 키패드(또는 이모지 창)가 떠 있으면 대화방이 빠지기 시작할 때 같이 내린다 (11-30) — 창은 키패드 몫만 덜고,
+            // 옆으로 빠지는 몫은 키보드 처리기가 건드리지 않는다 (예전엔 제자리로 당겨 오른쪽으로 빠지다가 왼쪽으로 살짝 되돌아왔다)
+            var kb = Keyboard();
+            if (kb != null && kb.KeyboardUp) kb.DismissBySwipe();
+            w = Width();
+            from = 0f;
+            if (messageSlide != null) messageSlide.SkipNext();
+            messagePanel.SetActive(true);
+            SetMsg(-w * parallax);
+        }
+        float start = Mathf.Clamp01(from / w), left = duration * (1f - start);
+        for (float t = 0f; t < left; t += Time.unscaledDeltaTime)
+        {
+            float e = start + (1f - start) * Ease(t / left);
             SetChat(w * e);
             SetMsg(-w * parallax * (1f - e));
             yield return null;
@@ -102,6 +140,119 @@ public class R0926ChatNav : MonoBehaviour
         if (messageSlide != null) messageSlide.SkipNext();
         if (backButton != null) backButton.onClick.Invoke();
         if (messageSlide != null) messageSlide.ClearSkip();
+    }
+
+    // 덜 밀고 놓았다 — 대화방이 제자리로, 목록은 왼쪽으로 비켜났다가 다시 꺼진다 (Push 끝과 같게)
+    private IEnumerator Stay(float from, float w)
+    {
+        float start = Mathf.Clamp01(from / w), left = Mathf.Max(0.08f, duration * start);
+        for (float t = 0f; t < left; t += Time.unscaledDeltaTime)
+        {
+            float e = start * (1f - Ease(t / left));
+            SetChat(w * e);
+            SetMsg(-w * parallax * (1f - e));
+            yield return null;
+        }
+        SetChat(0f);
+        SetMsg(0f);
+        if (messagePanel != null && chatPanel != null && chatPanel.activeInHierarchy) messagePanel.SetActive(false);
+        running = null;
+    }
+
+    // ── 밀어서 목록으로 (12-05) ──
+    private void Swipe()
+    {
+        if (phase == Phase.Idle)
+        {
+            if (running != null || chatPanel == null || !chatPanel.activeInHierarchy || chatSheet == null || messagePanel == null) return;
+            tracked = null;
+            foreach (var d in InputSystem.devices)
+                if (d is Pointer p && d.enabled && p.press.wasPressedThisFrame) { tracked = p; break; }
+            if (tracked != null) Begin(tracked.position.ReadValue());
+            return;
+        }
+        if (tracked == null || !tracked.added || !tracked.press.isPressed)
+        {
+            if (phase == Phase.Dragging) Release();
+            phase = Phase.Idle;
+            return;
+        }
+        Vector2 now = tracked.position.ReadValue();
+        if (phase == Phase.Pending)
+        {
+            Vector2 d = now - startPos;
+            if (d.magnitude < DecidePx) return;
+            if (d.x <= 0f || d.x < Mathf.Abs(d.y) * 1.3f || R0926SwipeDismiss.AnyDragging || !chatPanel.activeInHierarchy) { phase = Phase.Ignored; return; }
+            StartDrag(now);
+        }
+        if (phase != Phase.Dragging) return;
+        if (!chatPanel.activeInHierarchy) { EndDrag(); phase = Phase.Ignored; SetChat(0f); SetMsg(0f); return; }   // 끄는 도중 다른 길로 닫혔다
+        float scale = rootCanvas != null ? rootCanvas.scaleFactor : 1f;
+        float x = Mathf.Clamp((now.x - startPos.x) / scale, 0f, dragW);
+        float dt = Time.unscaledTime - lastTime;
+        if (dt > 0.0001f) velocity = Mathf.Lerp(velocity, (now.x - lastPos.x) / scale / dt, 0.5f);
+        lastPos = now;
+        lastTime = Time.unscaledTime;
+        dragX = x;
+        SetChat(x);
+        SetMsg(-dragW * parallax * (1f - x / dragW));
+    }
+
+    private void Begin(Vector2 at)
+    {
+        phase = Phase.Ignored;
+        if (chatSwipe == null) chatSwipe = chatSheet.GetComponent<R0926SwipeDismiss>();
+        if (chatSwipe != null && chatSwipe.Busy) return;
+        if (R0926SwipeDismiss.AnyDragging || R0926KeyboardSwipe.Claims(at)) return;
+        var es = EventSystem.current;
+        if (es == null) return;
+        hits.Clear();
+        es.RaycastAll(new PointerEventData(es) { position = at }, hits);
+        if (hits.Count == 0 || !hits[0].gameObject.transform.IsChildOf(chatSheet)) return;   // 대화방 위가 아니거나 그 위에 뜬 창(신고 · 사진)에 가려짐
+        for (var t = hits[0].gameObject.transform; t != null && t != chatSheet; t = t.parent)
+            if (t.name == "Popover0926") return;   // '···' 메뉴
+        frozen = null;
+        var handler = ExecuteEvents.GetEventHandler<IDragHandler>(hits[0].gameObject);
+        if (handler != null && handler.transform.IsChildOf(chatSheet))
+        {
+            var sr = handler.GetComponent<ScrollRect>();
+            if (sr == null || sr.horizontal) return;   // 입력칸 · 슬라이더 · 가로 목록 — 그쪽 끌기
+            frozen = sr;
+        }
+        startPos = at;
+        phase = Phase.Pending;
+    }
+
+    private void StartDrag(Vector2 now)
+    {
+        phase = Phase.Dragging;
+        startPos = lastPos = now;   // 여기서부터 따라간다 (판단 거리만큼 튀지 않게)
+        lastTime = Time.unscaledTime;
+        velocity = dragX = 0f;
+        if (rootCanvas == null) { var c = chatSheet.GetComponentInParent<Canvas>(true); rootCanvas = c != null ? c.rootCanvas : null; }
+        if (frozen != null) { frozen.StopMovement(); frozen.enabled = false; }   // 옆으로 미는 동안 말풍선이 위아래로 흔들리지 않게
+        if (chatSwipe != null) chatSwipe.HoldClicks();   // 손을 뗄 때 밑의 말풍선 · 버튼이 눌리지 않게
+        var kb = Keyboard();
+        if (kb != null && kb.KeyboardUp) kb.DismissBySwipe();
+        dragW = Width();
+        if (messageSlide != null) messageSlide.SkipNext();
+        messagePanel.SetActive(true);   // 밑에서 따라 들어올 목록 (← 와 같은 길)
+        SetMsg(-dragW * parallax);
+    }
+
+    private void Release()
+    {
+        EndDrag();
+        float gone = dragW > 0f ? dragX / dragW : 0f;
+        if (velocity > -backFlick && (gone > backAt || velocity > backFlick)) Run(Pop(dragX, dragW));
+        else Run(Stay(dragX, dragW));
+    }
+
+    private void EndDrag()
+    {
+        if (frozen != null) frozen.enabled = true;
+        frozen = null;
+        if (chatSwipe != null) chatSwipe.ReleaseClicks();
     }
 
     private MobileKeyboardHandler keyboard;

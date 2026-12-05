@@ -20,7 +20,8 @@ namespace Redesign0926
         private const string PlsTokNear = "NearPlace1234_gh", PlsTokStore = "StorePlace123_ij", PlsTokFac = "FacPlace12345_kl", PlsTokGone = "GonePlace9999_zz";
         private const string PlsFarName = "멀리 있는 시험 장소", PlsStoreName = "시험 가게", PlsFacName = "시험역";
         private const string PlsUrl = "https://woopang.com/p/ShareTok1234_xy";
-        private const string PlsText = "숨은장소 「시험」 — 우팡에서 같이 가 봐요♥";
+        private const string PlsText = "pdnom님이 발견한 장소 ‘시험’ - 우팡에서 함께해요♥";
+        private const string PlsGuestText = "시험 - 우팡에서 함께해요♥";
         private static bool plsLogin;
         private static int plsResolves;
         private static string plsBody;
@@ -115,8 +116,9 @@ namespace Redesign0926
             // 4) 누르면 — 서버가 준 글 + 링크를 공유 창으로
             Do(() => { R0926Share.EditorLast = null; plsBody = null; shared0 = R0926PlaceLink.EditorShared; nmModal.EditorShareButton.onClick.Invoke(); });
             Wait(() => R0926Share.EditorLast != null, 3f, "공유 창");
-            DfLive(() => R0926Share.EditorLast == PlsText + "\n" + PlsUrl, () => "누르면 공유 창에 「숨은장소 「…」 — 우팡에서 같이 가 봐요♥」 + 링크 (보낸 글 「" + (R0926Share.EditorLast ?? "-").Replace("\n", " ⏎ ") + "」)");
-            DfLive(() => PlsBodyHas("kind", "pl") && PlsBodyHas("ref", plsNearId), () => "서버에 보낸 것 = 종류 · 번호 (" + (plsBody ?? "-") + ")");
+            DfLive(() => R0926Share.EditorLast == PlsText + "\n" + PlsUrl, () => "누르면 공유 창에 「○○님이 발견한 장소 ‘…’ - 우팡에서 함께해요♥」 + 링크 (보낸 글 「" + (R0926Share.EditorLast ?? "-").Replace("\n", " ⏎ ") + "」)");
+            DfLive(() => PlsBodyHas("kind", "pl") && PlsBodyHas("ref", plsNearId) && PlsBodyHas("lang", AppLanguage.Code),
+                   () => "서버에 보낸 것 = 종류 · 번호 · 앱 언어 (12-05 — 글 · 카드가 그 언어로) (" + (plsBody ?? "-") + ")");
             Check(() => R0926PlaceLink.EditorShared == shared0 + 1 && nmModal.EditorShowing && nmModal.EditorCurrent == a, "한 번 누르면 한 번만 · 카드는 그대로");
 
             // 5) 서버가 못 찾은 장소(404) · 서버 실패 — 공유 창 없이 안내만
@@ -131,12 +133,22 @@ namespace Redesign0926
             Do(() => plsReply = body => (200, "{\"ok\":true,\"url\":\"" + PlsUrl + "\",\"text\":\"" + PlsText + "\"}"));
             Wait(() => !R0926PlaceLink.Sharing, 2f, "공유 끝");
 
-            // 6) 로그인 전 — 로그인 안내만 (서버에 묻지 않는다)
-            Do(() => { SfLogin(false); plsLogin = false; shared0 = R0926PlaceLink.EditorShared; nmModal.EditorShareButton.onClick.Invoke(); });
-            Wait(() => Active("LoginPromptPanel"), 3f, "로그인 안내");
-            Check(() => Active("LoginPromptPanel") && R0926PlaceLink.EditorShared == shared0, "로그인 전이면 — 로그인 안내 · 링크를 만들지 않는다");
+            // 6) 로그인 전에도 공유된다 (12-05) — 서버가 「○○님이 발견한」 없는 글을 준다 · 로그인 안내는 뜨지 않는다
+            Do(() =>
+            {
+                SfLogin(false); plsLogin = false;
+                R0926Share.EditorLast = null;
+                plsReply = body => (200, "{\"ok\":true,\"url\":\"" + PlsUrl + "\",\"text\":\"" + PlsGuestText + "\"}");
+                shared0 = R0926PlaceLink.EditorShared;
+                nmModal.EditorShareButton.onClick.Invoke();
+            });
+            Wait(() => R0926Share.EditorLast != null, 3f, "로그인 전 공유 창");
+            DfLive(() => R0926Share.EditorLast == PlsGuestText + "\n" + PlsUrl && R0926PlaceLink.EditorShared == shared0 + 1 && !Active("LoginPromptPanel"),
+                () => "로그인 전에도 — 공유 창에 「장소 - 우팡에서 함께해요♥」 + 링크 · 로그인 안내 없음 (보낸 글 「" + (R0926Share.EditorLast ?? "-").Replace("\n", " ⏎ ") + "」)");
             Do(() => { if (Active("LoginPromptPanel")) BackNow(); });
             Do(() => InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()));
+            Wait(() => !R0926PlaceLink.Sharing, 2f, "공유 끝");
+            Do(() => plsReply = body => (200, "{\"ok\":true,\"url\":\"" + PlsUrl + "\",\"text\":\"" + PlsText + "\"}"));
             Sleep(0.6f);
             Do(() => { SfLogin(true); plsLogin = true; });
 

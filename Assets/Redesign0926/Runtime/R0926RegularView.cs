@@ -10,6 +10,7 @@ using UnityEngine.UI;
 ///  · 설정 쪽으로 넘기면 줄이 옅어진다 (설정은 보기와 상관없다).
 ///  · 내 목록(「나의 단골가게」)이면 줄 오른쪽에 「팔로워에게 공개」 스위치 — 켜면 나를 팔로우하는 사람이 내 프로필에서 이 목록을 볼 수 있다 (처음엔 꺼짐).
 ///    스위치는 누르자마자 그 모양으로 바뀌고, 서버가 못 바꿨으면 제 모양으로 돌아온다.
+///  · 「나의 등록장소」(12-05)도 같은 줄 · 같은 스위치 — 그때는 등록장소 공개 스위치 (R0926Regulars.ViewPlaces).
 /// 무엇을 보여 줄지는 R0926Regulars(보기 상태) · PlaceListManager(목록) · R0926FriendsMap(지도)가 한다 — 여기는 시트의 모양만.
 /// 시트가 닫히면 보기를 끝내는 것도 R0926Regulars (잠깐 꺼졌다 켜지는 것은 넘긴다).
 /// Redesign0926 적용이 목록 시트(ListPanel 의 Sheet0926)에 붙이고 칸을 잇는다.
@@ -133,7 +134,7 @@ public class R0926RegularView : MonoBehaviour
     {
         bool self = shown != null && shown.self;
         if (self) R0926Regulars.Touch();
-        bool show = self && R0926Regulars.MineLoaded && publicBox != null;
+        bool show = self && (shown.places || R0926Regulars.MineLoaded) && publicBox != null;   // 등록장소 공개 여부는 목록과 같이 왔다
         if (publicBox != null && publicBox.activeSelf != show)
         {
             publicBox.SetActive(show);
@@ -144,7 +145,7 @@ public class R0926RegularView : MonoBehaviour
             }
         }
         if (!show || publicSwitch == null) return;
-        var sprite = (pending ?? R0926Regulars.Public) ? switchOn : switchOff;
+        var sprite = (pending ?? R0926Regulars.ViewPublic) ? switchOn : switchOff;
         if (sprite != null && publicSwitch.sprite != sprite) publicSwitch.sprite = sprite;
     }
 
@@ -153,17 +154,19 @@ public class R0926RegularView : MonoBehaviour
         var rg = R0926Regulars.I;
         if (rg == null || pending.HasValue || shown == null || !shown.self) return;
         if (UIFeedbackManager.Instance != null) UIFeedbackManager.Instance.HandleTouchFeedbackDirect();
-        bool want = !R0926Regulars.Public;
+        bool want = !R0926Regulars.ViewPublic;
         var v = shown;
+        bool places = v.places;
         pending = want;
         rg.SetPublic(want, now =>
         {
             if (shown == v) pending = null;
             if (now != want) return;   // 못 바꿨다 — 안내는 R0926Regulars 가 했다
-            R0926ShopApi.Info(now
+            if (places) R0926ShopApi.Info(now ? "팔로워가 내 등록장소를 볼 수 있어요" : R0926Regulars.L("이제 나만 볼 수 있어요", "Only you can see them now", "自分だけが見られるようになりました", "现在只有你能看到", "Ahora solo tú puedes verlos"));
+            else R0926ShopApi.Info(now
                 ? R0926Regulars.L("팔로워가 내 단골가게를 볼 수 있어요", "Your followers can now see your favorite places", "フォロワーが常連のお店を見られるようになりました", "关注者现在可以看到你的常去店铺", "Tus seguidores ya pueden ver tus favoritos")
                 : R0926Regulars.L("이제 나만 볼 수 있어요", "Only you can see them now", "自分だけが見られるようになりました", "现在只有你能看到", "Ahora solo tú puedes verlos"));
-        });
+        }, places);
     }
 
     private void Apply(R0926Regulars.ViewState v)

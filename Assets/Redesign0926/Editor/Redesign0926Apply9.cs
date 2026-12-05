@@ -739,7 +739,11 @@ namespace Redesign0926
             var area = panel != null ? Find(panel.transform, "InputArea") : null;
             if (area == null) { log.Add("댓글 입력줄 없음"); return; }
             const float Edge = 50f + 40f;   // 시트가 화면보다 좌우 50씩 넓다
-            const float BarPad = 20f, FieldH = 110f;
+            // 12-05 대표님 「입력창이 너무 작다 · 1.5배는 크도록」 — 칸 110 → 160 · 글자 46 → 52 · 보내기 128 → 136 (키보드 위 입력줄 · 대화와 같은 값 · Apply10)
+            const float BarPad = InputBarMargin, FieldH = InputBarField;
+            var areaRt = RT(area);
+            areaRt.sizeDelta = new Vector2(areaRt.sizeDelta.x, BarPad * 2f + FieldH);
+            EditorUtility.SetDirty(areaRt);
 
             // 입력줄 바탕 — 반투명 시트 뒤로 도크가 비치지 않게
             var bgBar = FindOrCreate(area.transform, "Bg0926");
@@ -750,18 +754,18 @@ namespace Redesign0926
             Img(bgBar, null, new Color(0.082f, 0.094f, 0.106f, 1f), Image.Type.Simple).raycastTarget = true;
 
             var scroll = Find(panel.transform, "Scroll View");
-            if (scroll != null) { var srt = RT(scroll); srt.offsetMin = new Vector2(srt.offsetMin.x, 150); EditorUtility.SetDirty(srt); }
+            if (scroll != null) { var srt = RT(scroll); srt.offsetMin = new Vector2(srt.offsetMin.x, BarPad * 2f + FieldH); EditorUtility.SetDirty(srt); }   // 목록 아래끝 = 입력줄 위끝
 
             var container = area.transform.Find("InputContainer");
             if (container != null)
             {
                 // 아래 고정 + 높이는 sizeDelta.y — 댓글매니저가 붙이는 AutoExpandInputField 가 그렇게 가정한다 (여러 줄이면 위로 늘린다)
                 var crt = (RectTransform)container;
-                float l = Edge + 116 + 24, r = Edge + 128 + 24;
+                float l = Edge + 116 + 24, r = Edge + InputBarSend + 24;
                 crt.anchorMin = new Vector2(0, 0); crt.anchorMax = new Vector2(1, 0); crt.pivot = new Vector2(0.5f, 0);
                 crt.anchoredPosition = new Vector2((l - r) / 2f, BarPad); crt.sizeDelta = new Vector2(-(l + r), FieldH);
                 EditorUtility.SetDirty(crt);
-                Img(container.gameObject, Spr("r0926_pill"), new Color(1, 1, 1, 0.07f), Image.Type.Sliced, 63f / 55f).raycastTarget = true;
+                Img(container.gameObject, Spr("r0926_pill"), new Color(1, 1, 1, 0.07f), Image.Type.Sliced, 63f / (FieldH * 0.5f)).raycastTarget = true;
                 foreach (var n in new[] { "Text", "Placeholder" })
                 {
                     var tt = container.Find(n)?.GetComponent<Text>();
@@ -769,7 +773,7 @@ namespace Redesign0926
                     var trt = tt.rectTransform;
                     trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.pivot = new Vector2(0.5f, 0.5f);
                     trt.offsetMin = new Vector2(40, 0); trt.offsetMax = new Vector2(-40, 0);
-                    tt.fontSize = 46; tt.alignment = TextAnchor.MiddleLeft;
+                    tt.fontSize = n == "Text" ? InputBarFont : InputBarHintFont; tt.alignment = TextAnchor.MiddleLeft;
                     tt.color = n == "Text" ? Ink : new Color(0.49f, 0.525f, 0.557f, 1f);
                     if (font != null) tt.font = font;
                     EditorUtility.SetDirty(tt);
@@ -780,7 +784,7 @@ namespace Redesign0926
             Image sendBg = null;
             if (btn != null)
             {
-                SetRect((RectTransform)btn, new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0.5f), new Vector2(-Edge, BarPad + FieldH / 2f), new Vector2(128, 128));
+                SetRect((RectTransform)btn, new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0.5f), new Vector2(-Edge, BarPad + FieldH / 2f), new Vector2(InputBarSend, InputBarSend));
                 sendBg = Img(btn.gameObject, Spr("r0926_circle"), new Color(0.227f, 0.251f, 0.275f, 1f), Image.Type.Simple);
                 sendBg.raycastTarget = true;
                 var b = btn.GetComponent<Button>();
