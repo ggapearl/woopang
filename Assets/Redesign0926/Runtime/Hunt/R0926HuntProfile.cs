@@ -12,9 +12,11 @@ using UnityEngine.UI;
 ///  · 숫자 줄(팔로잉 · 팔로워 · 등록장소 · 단골가게 · 보물찾기)의 끝 칸 — 늘 보이고, 주최한 횟수와 「보물찾기」 글자만
 ///    (12-05 대표님 「보물찾기의 경우 하단 '주최' 에 '보물찾기' 라고 있고 '주최' 는 없도록 … 어차피 이거 주최한 숫자만 나오는 거잖아?」 —
 ///    예전엔 주최한 사람에게만 「주최」 칸 + 별점 줄, 참여 중이면 「참여」 칸이었다. 별점 · 참여 게임은 펼침 안에 그대로)
-///  · 누르면 같은 카드 안에서 펼친다: 주최 기록 · 지금 열린 게임(주최/참여) · 참여자 평가 · 별점 남기기(자격 있는 참가자) · 참여자 리뷰 · 신고/차단
+///  · 누르면 프로필 카드 안의 아래 쪽(R0926SubPages)으로 연다 — 오른쪽에서 밀려 들어오고 맨 위 「‹ ㅇㅇㅇ님의 보물찾기」 줄 · 왼쪽→오른쪽 밀기로 프로필로
+///    (12-05 저녁 대표님 「'보물찾기' 클릭했을 때도 '단골가게 / 등록장소' 발생하는 것처럼 해당 페이지가 자연스레 발생하도록」 — 예전엔 카드 안에서 아래로 펼쳤다).
+///    담긴 것: 주최 기록 · 지금 열린 게임(주최/참여) · 참여자 평가 · 별점 남기기(자격 있는 참가자) · 참여자 리뷰 · 신고/차단
 ///  · 서버 한 번 부르기 GET /api/hunts/profile/&lt;아이디&gt; — 별점 POST /api/hunts/&lt;게임&gt;/rate · 신고 POST /api/hunts/report · 차단은 기존 /api/block
-///  · 카드가 화면보다 길어지면 R0926ProfileLayout 이 펼침 칸만 줄이고 그 안을 스크롤한다
+///  · 쪽 안은 스스로 스크롤한다 (쪽이 없던 예전 배치에선 R0926ProfileLayout 이 펼침 칸만 줄였다 — pages 를 비우면 그 길)
 ///  · 별점 알림(review=1)·게임 상세의 주최자 줄로 열면 펼친 채로 (ExpandNext)
 /// 리뷰 한 줄은 키보드 위 입력줄(프로필 창의 UploadInputMirror)로 쓴다.
 /// </summary>
@@ -28,6 +30,10 @@ public class R0926HuntProfile : MonoBehaviour
 #endif
 
     [SerializeField] private R0926ProfileLayout layout;
+
+    [Header("보물찾기 쪽 — 프로필 카드 안의 아래 쪽 (12-05)")]
+    [SerializeField] private R0926SubPages pages;
+    [SerializeField] private Text pageTitle;                      // 「‹ ㅇㅇㅇ님의 보물찾기」 줄의 글
 
     [Header("숫자 줄의 「보물찾기」 칸")]
     [SerializeField] private Button column;
@@ -195,6 +201,12 @@ public class R0926HuntProfile : MonoBehaviour
         var pm = ProfileManager.Instance;
         string id = pm != null ? pm.CurrentProfileId : null;
         if (id != shownId) { shownId = id; Load(); }
+        if (expanded && pages != null && !pages.IsShowing(section))
+        {
+            // 머리 줄 ‹ · 밀어서 뒤로 — 쪽이 나갔다
+            expanded = false;
+            if (reasonBox != null) reasonBox.SetActive(false);
+        }
         if (!expanded) return;
         Fit();
         if (form != null && form.activeInHierarchy && reviewCount != null)
@@ -246,7 +258,7 @@ public class R0926HuntProfile : MonoBehaviour
         {
             bool toForm = expandToForm;
             expandFor = null;
-            Expand(true);
+            Expand(true, true);   // 게임 상세 · 별점 알림에서 왔다 — 쪽이 떠 있는 채로 연다
             if (toForm && form != null && form.activeSelf) StartCoroutine(ScrollTo((RectTransform)form.transform));
         }
     }
@@ -278,13 +290,23 @@ public class R0926HuntProfile : MonoBehaviour
         if (data != null && ToastManager.Instance != null) ToastManager.Instance.ShowInfo("아직 주최한 보물찾기가 없어요");
     }
 
-    private void Expand(bool on)
+    private void Expand(bool on, bool instant = false)
     {
         expanded = on && data != null;
-        if (columnBox != null) columnBox.color = expanded ? BoxOn : BoxOff;
+        if (columnBox != null) columnBox.color = expanded && pages == null ? BoxOn : BoxOff;
         if (section == null) return;
-        if (section.gameObject.activeSelf != expanded) section.gameObject.SetActive(expanded);
         if (reasonBox != null && !expanded) reasonBox.SetActive(false);
+        if (pages != null)
+        {
+            // 카드 안의 아래 쪽 — 닫기는 늘 바로 (다른 사람 프로필 · 창이 닫힘 · 볼 것이 없어짐). 손으로 돌아가는 것은 R0926SubPages 가 움직인다
+            if (!expanded) { pages.Back(true); return; }
+            Title();
+            pages.Open(section, instant);
+            if (content != null) LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            if (scroll != null) { scroll.StopMovement(); scroll.verticalNormalizedPosition = 1f; }
+            return;
+        }
+        if (section.gameObject.activeSelf != expanded) section.gameObject.SetActive(expanded);
         if (!expanded) { lastWant = -1f; if (layout != null) layout.SetExtra(section, 0f); return; }
         if (content != null) LayoutRebuilder.ForceRebuildLayoutImmediate(content);
         lastWant = -1f;
@@ -295,11 +317,27 @@ public class R0926HuntProfile : MonoBehaviour
     // 펼침 칸은 내용 높이만큼 — 화면보다 길면 카드 배치가 줄이고 그 안을 스크롤한다
     private void Fit()
     {
-        if (content == null || layout == null) return;
+        if (pages != null || content == null || layout == null) return;
         float want = LayoutUtility.GetPreferredHeight(content);
         if (Mathf.Approximately(want, lastWant)) return;
         lastWant = want;
         layout.SetExtra(section, want);
+    }
+
+    // 「‹ ㅇㅇㅇ님의 보물찾기」 — 단골가게 · 등록장소 보기 줄과 같은 말 (R0926Regulars.ViewTitle). 한국어 밖에선 원래 있던 「보물찾기」 말
+    private void Title()
+    {
+        if (pageTitle == null) return;
+        string t;
+        if (Lang != "ko") t = T("보물찾기", "Treasure hunts", "宝探し", "寻宝", "Búsqueda del tesoro");
+        else
+        {
+            var pm = ProfileManager.Instance;
+            string name = pm != null ? pm.CurrentProfileName : null;
+            bool mine = data != null && data["me"]["is_me"].AsBool;
+            t = mine ? "나의 보물찾기" : string.IsNullOrEmpty(name) ? "보물찾기" : name + "님의 보물찾기";
+        }
+        if (pageTitle.text != t) pageTitle.text = t;
     }
 
     // ── 펼침 ──────────────────────────────────────────────

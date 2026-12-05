@@ -6,9 +6,12 @@ using UnityEngine;
 ///  · 오브젝트 맨 위(뿌리)의 자식 — 핀치 줌은 뿌리 크기를 바꾸므로(ARObjectZoomController.Fit) 배지도 같은 배율로 커지고 작아진다.
 ///    멀어지면 오브젝트와 똑같이 작아진다 (월드 캔버스).
 ///  · 크기는 오브젝트 가로의 sizeK 배 (1단계 높이) — 오브젝트 모양(사진 상자 · 3D 모델)은 실행 중 다시 잰다 (모델은 늦게 받아진다).
-///  · 자리 — 오브젝트 경계 상자 여덟 귀퉁이를 화면에 비춰 가장 높은 곳(눈높이보다 높으면 앞 윗변 · 낮으면 뒤 윗변)과 가로 가운데.
-///    깊이는 가장 가까운 귀퉁이보다 조금 앞이라 제 오브젝트에 가리지 않고, 앞으로 나온 만큼 줄여 화면 크기는 오브젝트 맨 위 가운데에 놓인 것과 같다.
-///    화면과 나란히 선다 (스티커처럼 · 비스듬히 찌그러지지 않게).
+///  · 자리 — 12-05 저녁 대표님 「카메라 앵글 따라 발생하면 안되고 그냥 오브젝트 위에 고정적으로 … 오브젝트를 돌려도(기본프리팹 돌아가는 구조) 얘는 그대로」:
+///    오브젝트 맨 위 가운데에 배지 밑변이 닿게 선다. 모양은 손으로 돌리기 전(CubeTouchRotator.RestLocalRotation) 모습으로 재서, 큐브를 돌려도 자리 · 크기가 그대로다.
+///    방향은 처음 보인 순간 나를 바라보는 쪽(세로로 곧게)으로 정해 두고 휴대폰을 기울이거나 옮겨도 따라 돌지 않는다.
+///    뒤로 돌아가 거꾸로 보이게 되면(100도 넘게) 그때만 반대쪽으로 한 번 돌아선다 — 글자가 뒤집혀 보이지 않게.
+///    (예전: 귀퉁이를 화면에 비춰 가장 높은 곳에 · 화면과 나란히 — 휴대폰 각도에 따라 앞 윗변 · 뒤 윗변을 오가고 같이 기울었다)
+///  · 근처 장소 창(R0926NearModal)은 칸 카메라로 오브젝트를 따로 찍는다 — Pose 로 같은 자리 · 크기를 알려 주면 창이 그 그림 위에 같은 배지를 얹는다.
 ///  · 오브젝트가 숨으면(렌더러를 끈다 — 앵커가 자리 잡기 전 · 거리 · 필터) 같이 숨는다. 풀로 돌아가면(꺼지면) 스스로 없어진다 —
 ///    다른 장소로 다시 쓰일 때 옛 수가 비치지 않게. 붙이고 떼는 것은 R0926RegularBadges3D.
 /// </summary>
@@ -22,12 +25,15 @@ public class R0926RegularBadge3D : MonoBehaviour
     private Renderer[] rends;
     private Vector3 localTop;
     private float localSize, sizeK, baseScale;
-    private readonly Vector3[] corner = new Vector3[8];
     private bool measured;
     private float nextMeasure;
     private int stableMeasures;
     private string key;
     private Camera cam;
+    private float yaw;
+    private bool faced;
+    private readonly System.Collections.Generic.List<CubeTouchRotator> spin = new System.Collections.Generic.List<CubeTouchRotator>();
+    private readonly System.Collections.Generic.List<Quaternion> spinWas = new System.Collections.Generic.List<Quaternion>();
 
     public string Key => key;
     public R0926RegularBadge Badge => badge;
@@ -43,14 +49,7 @@ public class R0926RegularBadge3D : MonoBehaviour
         var c = go.AddComponent<Canvas>();
         c.renderMode = RenderMode.WorldSpace;
         c.enabled = false;   // 처음 잴 때까지
-        var inner = new GameObject("Badge", typeof(RectTransform));
-        inner.layer = target.layer;
-        inner.SetActive(false);   // 그림 · 글꼴을 넣은 뒤에 켠다 — 켜지는 순간(Awake) 부품을 만든다
-        inner.transform.SetParent(t, false);
-        var b = inner.AddComponent<R0926RegularBadge>();
-        b.height = CanvasHeight;
-        b.font = cfg.font; b.pill = cfg.pill; b.heart = cfg.heart; b.glint = cfg.glint; b.glow = cfg.glow;
-        inner.SetActive(true);
+        var b = cfg.Make(t, CanvasHeight);
         var me = go.AddComponent<R0926RegularBadge3D>();
         me.root = target.transform;
         me.badge = b;
@@ -81,24 +80,36 @@ public class R0926RegularBadge3D : MonoBehaviour
         if (canvas.enabled != vis) canvas.enabled = vis;
         if (!vis) return;
         if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
-        if (cam == null) return;
-        // 맨 위 가운데 (크기 기준 깊이 · 가로 자리) · 귀퉁이 중 화면에서 가장 높은 곳 · 가장 가까운 깊이
-        Vector3 top = cam.WorldToScreenPoint(root.TransformPoint(localTop));
-        float near = cam.nearClipPlane + 0.05f;
-        if (top.z <= near) { if (canvas.enabled) canvas.enabled = false; return; }   // 카메라 뒤 · 너무 가까움
-        float sy = top.y, minZ = top.z;
-        for (int i = 0; i < 8; i++)
+        if (Mathf.Abs(transform.localScale.x - baseScale) > baseScale * 1e-4f) transform.localScale = new Vector3(baseScale, baseScale, baseScale);
+        Pose(out var center, out _);
+        transform.position = center;
+        if (cam != null)
         {
-            var p = cam.WorldToScreenPoint(root.TransformPoint(corner[i]));
-            if (p.z <= near) continue;
-            if (p.y > sy) sy = p.y;
-            if (p.z < minZ) minZ = p.z;
+            Vector3 to = center - cam.transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude > 1e-6f)
+            {
+                float look = Quaternion.LookRotation(to).eulerAngles.y;
+                if (!faced) { yaw = look; faced = true; }
+                else if (Mathf.Abs(Mathf.DeltaAngle(yaw, look)) > 100f) yaw = Mathf.Repeat(yaw + 180f, 360f);   // 뒤로 돌아갔다 — 반대쪽으로 한 번
+            }
         }
-        float z = Mathf.Max(near, minZ * 0.97f);   // 가장 가까운 귀퉁이보다 조금 앞 — 제 오브젝트에 가리지 않게
-        transform.position = cam.ScreenToWorldPoint(new Vector3(top.x, sy, z));
-        transform.rotation = cam.transform.rotation;
-        float s = baseScale * z / top.z;   // 앞으로 나온 만큼 줄인다 — 화면 크기는 맨 위 가운데에 놓인 것과 같게
-        if (Mathf.Abs(transform.localScale.x - s) > s * 1e-4f) transform.localScale = new Vector3(s, s, s);
+        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+    }
+
+    /// <summary>
+    /// 배지 가운데(월드)와 1단계 높이(월드) — 오브젝트 맨 위 가운데에 밑변이 닿는 자리. 근처 장소 창이 칸 카메라 그림 위에 같은 자리 · 크기로 얹을 때도 쓴다
+    /// </summary>
+    public bool Pose(out Vector3 center, out float baseHeight)
+    {
+        center = root != null ? root.position : transform.position;
+        baseHeight = 0f;
+        if (!measured || root == null || badge == null) return false;
+        float k = transform.parent != null ? transform.parent.lossyScale.y : 1f;
+        baseHeight = CanvasHeight * baseScale * k;
+        float h = badge.Size.y * baseScale * k;
+        center = root.TransformPoint(localTop) + Vector3.up * (h * 0.5f + baseHeight * 0.06f);
+        return true;
     }
 
     private bool AnyRendererOn()
@@ -111,6 +122,16 @@ public class R0926RegularBadge3D : MonoBehaviour
 
     // 오브젝트 모양을 뿌리 좌표로 잰다 — 렌더러마다 자기 경계 상자를 뿌리 좌표로 옮겨 합친다 (뿌리가 돌아 있어도 꼭 맞게)
     private void Measure()
+    {
+        // 손으로 돌린 큐브는 잠깐 제자리 모습으로 돌려 놓고 잰다 (그리기 전에 바로 되돌린다) — 돌려도 배지 자리 · 크기가 그대로
+        root.GetComponentsInChildren(true, spin);
+        spinWas.Clear();
+        foreach (var s in spin) { spinWas.Add(s.transform.localRotation); s.transform.localRotation = s.RestLocalRotation; }
+        try { MeasureNow(); }
+        finally { for (int i = 0; i < spin.Count; i++) if (spin[i] != null) spin[i].transform.localRotation = spinWas[i]; }
+    }
+
+    private void MeasureNow()
     {
         rends = root.GetComponentsInChildren<Renderer>(true);
         bool any = false;
@@ -144,8 +165,6 @@ public class R0926RegularBadge3D : MonoBehaviour
         stableMeasures = same ? stableMeasures + 1 : 0;
         localTop = newTop;
         localSize = newSize;
-        for (int i = 0; i < 8; i++)
-            corner[i] = new Vector3((i & 1) == 0 ? min.x : max.x, (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z);
         baseScale = sizeK * localSize / CanvasHeight;
         measured = true;
         // 모양이 자리 잡을 때까지 자주 (3D 모델은 늦게 받아진다) — 그 뒤엔 가끔

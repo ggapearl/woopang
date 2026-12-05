@@ -3,8 +3,11 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 단골 배지 그림 — 하트 + 단골 수 (12-05 대표님 A안 · 시안 「우팡_단골배지_시안_1205.html」의 .bdg · .a1~.a4 를 그대로).
-///  · 1~9명 남색 바탕 + 흰 테 + 빨간 하트 · 10~29명 분홍 + 흰 테 + 분홍 빛 (1.06배) · 30~99명 진한 분홍 + 금테 + 별빛 하나 (1.12배)
-///    · 100명~ 금색 + 밤색 글자 + 흰 테 두른 빨간 하트 + 별빛 둘 + 천천히 숨 쉬는 빛 (1.24배)
+///  · 12-05 저녁 대표님 「내부 회색배경이 맘에 안드는데 좀 투명하게 … 하트수가 많아져서 디자인이 바뀌더라도 이러한 어둑한 배경보다는 투명한 배경이」 —
+///    테 그림(ring · r0926_pill_ring)이 있으면 안쪽 바탕 없이 테 선만. 단계는 테 색 · 하트 색 · 빛으로 (글자는 흰색 + 옅은 그림자 — 밝은 하늘에서도 읽히게):
+///    1~9명 흰 테 + 빨간 하트 · 10~29명 분홍 테 + 분홍 하트 + 분홍 빛 (1.06배) · 30~99명 금테 + 분홍 하트 + 별빛 하나 (1.12배)
+///    · 100명~ 밝은 금테 + 흰 테 두른 빨간 하트 + 금빛 글자 + 별빛 둘 + 천천히 숨 쉬는 빛 (1.24배)
+///  · ring 이 없으면 예전 그대로 — 1~9명 남색 바탕 · 10~ 분홍 · 30~ 진한 분홍 · 100~ 금색 바탕
 ///  · 수가 바뀌면 톡 튄다 (Set(n, pop)). 0 이면 스스로 숨지 않는다 — 쓰는 쪽(R0926RegularNameBadge · R0926RegularBadge3D)이 끈다.
 /// 부품은 실행 때 스스로 만든다 (AR 오브젝트 위 배지는 실행 중에만 생기고, 이름 옆 배지도 같은 모양이어야 해서 한 곳에서).
 /// </summary>
@@ -14,6 +17,9 @@ public class R0926RegularBadge : MonoBehaviour
     [Tooltip("1단계 높이 (캔버스 단위) — 단계마다 1.06 · 1.12 · 1.24 배")] public float height = 56f;
     public Font font;
     [Tooltip("둥근 알약 (r0926_pill — 9분할)")] public Sprite pill;
+    [Tooltip("알약 테 선 (r0926_pill_ring — 9분할) · 있으면 안쪽 바탕 없이 투명")] public Sprite ring;
+    [Tooltip("숫자 크기 (높이 배)")] public float numK = 0.56f;
+    [Tooltip("하트 크기 (높이 배)")] public float heartK = 0.62f;
     [Tooltip("채운 하트 (r0926_i_regular_on)")] public Sprite heart;
     [Tooltip("네 갈래 별빛 (r0926_glint)")] public Sprite glint;
     [Tooltip("둘레 빛 (r0926_glow)")] public Sprite glow;
@@ -29,6 +35,7 @@ public class R0926RegularBadge : MonoBehaviour
     private Image glowImg, rimImg, fillImg, heartImg, heartRimImg, sparkRImg, sparkLImg;
     private R0926BadgeGradient grad;
     private Text num;
+    private Shadow numShadow;
     private bool built;
     private int count = -1, tier = -1;
     private float popAt = -10f, glowBase;
@@ -95,6 +102,9 @@ public class R0926RegularBadge : MonoBehaviour
         num.horizontalOverflow = HorizontalWrapMode.Overflow;
         num.verticalOverflow = VerticalWrapMode.Overflow;
         num.raycastTarget = false;
+        numShadow = ngo.AddComponent<Shadow>();
+        numShadow.effectColor = new Color(0f, 0f, 0f, 0.55f);
+        numShadow.enabled = false;
         sparkRImg = Part("SparkR", glint, out sparkR, false);
         sparkLImg = Part("SparkL", glint, out sparkL, false);
     }
@@ -115,11 +125,16 @@ public class R0926RegularBadge : MonoBehaviour
     }
 
     private float H => height * TierK[Mathf.Clamp(tier, 0, 3)];
+    private bool Clear => ring != null;   // 안쪽 바탕 없이 테 선만 (12-05 저녁)
 
     // 단계 색 — 시안 .a1 ~ .a4
     private void Paint()
     {
-        switch (tier)
+        rimImg.sprite = Clear ? ring : pill;
+        fillImg.enabled = !Clear;
+        numShadow.enabled = Clear;
+        if (Clear) PaintClear();
+        else switch (tier)
         {
             case 0:
                 rimImg.color = A(Color.white, 0.9f);
@@ -154,13 +169,43 @@ public class R0926RegularBadge : MonoBehaviour
         sparkRImg.color = sparkLImg.color = Spark;
     }
 
+    // 투명 바탕 — 테 선 · 하트 · 글자 · 빛만
+    private void PaintClear()
+    {
+        switch (tier)
+        {
+            case 0:
+                rimImg.color = A(Color.white, 0.88f);
+                heartImg.color = Rose; num.color = Color.white;
+                glowBase = 0f;
+                break;
+            case 1:
+                rimImg.color = PinkA;
+                heartImg.color = PinkA; num.color = Color.white;
+                glowImg.color = A(PinkB, 0.45f); glowBase = 0.45f;
+                break;
+            case 2:
+                rimImg.color = GoldRim;
+                heartImg.color = PinkA; num.color = Color.white;
+                glowImg.color = A(new Color(1f, 190 / 255f, 80 / 255f), 0.42f); glowBase = 0.42f;
+                break;
+            default:
+                rimImg.color = GoldEdge;
+                heartImg.color = RoseDeep; num.color = GoldA;
+                glowImg.color = A(GoldB, 0.5f); glowBase = 0.5f;
+                break;
+        }
+    }
+
     // 자리 — 시안: 높이 h · 왼쪽 0.27h · 오른쪽 0.36h · 하트 0.62h · 사이 0.14h · 글자 0.56h · 테 0.065h (금테 0.085h · 금색 0.07h)
     private void Layout()
     {
         float h = H;
-        num.fontSize = Mathf.Max(1, Mathf.RoundToInt(h * 0.56f));
+        num.fontSize = Mathf.Max(1, Mathf.RoundToInt(h * numK));
         float numW = num.preferredWidth;
-        float heartS = h * 0.62f, padL = h * 0.27f, padR = h * 0.36f, gap = h * 0.14f;
+        float heartS = h * heartK, padL = h * 0.27f, padR = h * (numK > 0.6f ? 0.3f : 0.36f), gap = h * 0.14f;
+        float sd = h * 0.035f;
+        numShadow.effectDistance = new Vector2(sd, -sd);
         float w = padL + heartS + gap + numW + padR;
         rt.sizeDelta = new Vector2(w, h);
         float rim = h * (tier == 2 ? 0.085f : tier == 3 ? 0.07f : 0.065f);

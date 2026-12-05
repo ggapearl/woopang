@@ -33,11 +33,18 @@ public class CubeTouchRotator : MonoBehaviour
     private float velocityY = 0f;
     private Camera mainCamera;
     private Collider myCollider;
+    private Quaternion restRotation;
+    private bool restSet;
+
+    /// <summary>손으로 돌리기 전 제자리 회전 (단골 배지가 큐브를 돌려도 자리 · 크기를 그대로 두려고 이 모습으로 잰다 — R0926RegularBadge3D)</summary>
+    public Quaternion RestLocalRotation => restSet ? restRotation : transform.localRotation;
 
     private void Awake()
     {
         mainCamera = Camera.main;
         myCollider = GetComponent<Collider>();
+        restRotation = transform.localRotation;
+        restSet = true;
     }
 
     private void Update()

@@ -182,6 +182,7 @@ namespace Redesign0926
             else if (mode == "firstopen") PlanFirstOpen();   // 12-01 목록 · 추가를 처음 열 때 멈춤 재기 (프로파일러 — 고치지 않음)
             else if (mode == "dockfocus") PlanDockFocus();   // 12-03 하단 탭 강조 (열린 칸 알약 · 누르면 움찔 · 탭 줄 밀어 고르기 · 꺼진 칸 대역)
             else if (mode == "huntpages") PlanHuntPages();
+            else if (mode == "hprofpage") PlanHuntProfPage();
             else if (mode == "foundfade") PlanFoundFade();
             else if (mode == "foundglow") PlanFoundGlow();   // 12-05 「발견한 장소」 B안 (빛살 · 별빛 · 금빛 꼬리표 · 남은 시간 막대 · 올라오기)
             else if (mode == "officialbadge") PlanOfficialBadge();
@@ -15667,11 +15668,19 @@ namespace Redesign0926
             });
             Sleep(1.0f);
             Do(() => { var rt = Find("MessagePanel/Clip0926/Background") as RectTransform; if (rt != null) msgPos = rt.anchoredPosition; });
+            Do(() => { navFrames.Clear(); Canvas.willRenderCanvases -= NavRecord; Canvas.willRenderCanvases += NavRecord; });
             Do(() => UnityEngine.Object.FindAnyObjectByType<MessagePanelManager>(FindObjectsInactive.Include)?.OpenChatRoom("3", "WOOPANG", null, true));
             Sleep(0.12f);
             Shot("nav_push_mid");
             Sleep(0.6f);
+            Do(() => Canvas.willRenderCanvases -= NavRecord);
             Shot("nav_chat");
+            // 12-05 저녁 대표님 「메세지창에서 채팅창 들어갈 때 한번 깜빡이면서」 — 그려지는 프레임마다: 대화방 첫 프레임은 오른쪽 밖 · 그늘은 한 겹
+            Do(() => { string all = string.Join(" ", navFrames); log.Add("  넘기는 프레임 (대화방 오프셋/폭 · 그늘): " + (all.Length > 600 ? all.Substring(0, 600) + " …" : all)); });
+            Check(() => { string first = navFrames.Find(f => f.StartsWith("C")); return first != null && float.Parse(first.Substring(1, first.IndexOf('/') - 1), System.Globalization.CultureInfo.InvariantCulture) >= 0.9f; },
+                "대화방이 켜지는 첫 프레임부터 오른쪽 밖 (제자리에 한 번 비치지 않는다)");
+            Check(() => navFrames.Count > 3 && navFrames.TrueForAll(f => { int k = f.IndexOf('d'); return k < 0 || float.Parse(f.Substring(k + 1), System.Globalization.CultureInfo.InvariantCulture) <= 0.37f; }),
+                "넘기는 동안 그늘은 한 겹 (두 창 그늘이 겹쳐 어두워졌다 밝아지지 않는다)");
             Check(() => Active("ChatRoomPanel") && !Active("MessagePanel"), "넘긴 뒤: 대화방만 켜짐");
             Check(() => OnScreen("ChatRoomPanel/Clip0926/Background"), "대화방이 화면 안");
             Do(() => Click("ChatRoomPanel/Clip0926/Background/Header/BackButton/ClosePx0926"));
@@ -15775,6 +15784,19 @@ namespace Redesign0926
                 list.Add(sb.ToString());
             }
             return list;
+        }
+        private static readonly List<string> navFrames = new List<string>();
+        // 그리기 직전 — 대화방이 켜져 있으면 「C오프셋/폭」, 화면을 덮는 그늘(두 창 바탕을 겹친 어둡기) 「d0.35」
+        private static void NavRecord()
+        {
+            var chat = Find("ChatRoomPanel");
+            var msg = Find("MessagePanel");
+            bool c = chat != null && chat.gameObject.activeInHierarchy, m = msg != null && msg.gameObject.activeInHierarchy;
+            float a1 = m ? (msg.GetComponent<Image>()?.color.a ?? 0f) : 0f, a2 = c ? (chat.GetComponent<Image>()?.color.a ?? 0f) : 0f;
+            float dark = 1f - (1f - a1) * (1f - a2);
+            var sheet = Find("ChatRoomPanel/Clip0926/Background") as RectTransform;
+            float w = sheet != null ? Mathf.Max(1f, sheet.rect.width) : 1f;
+            navFrames.Add((c ? "C" + (NavOffset() / w).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "/w" : "") + "d" + dark.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
         }
         private static float NavOffset()
         {
@@ -16761,7 +16783,7 @@ namespace Redesign0926
 
             // ③ 팔로잉 목록 → 사람 → 그 프로필의 보물찾기 줄
             const string P = "FullProfilePanel/Content/BottomPanel/";
-            const string C = P + "HuntSection0926/Scroll/Viewport/Content/";
+            const string C = "FullProfilePanel/Content/HuntSection0926/Scroll/Viewport/Content/";   // 12-05 — 보물찾기는 카드 안의 아래 쪽 (BottomPanel 밖)
             Do(() => FollowManager.Instance?.ShowFollowing("3", "WOOPANG"));
             Sleep(1.2f);
             Check(() => Active("FollowPanel"), "팔로잉 목록 열림");
@@ -18863,8 +18885,9 @@ namespace Redesign0926
         private static void PlanHuntProfile()
         {
             const string P = "FullProfilePanel/Content/BottomPanel/";
+            const string PS = "FullProfilePanel/Content/";   // 12-05 — 보물찾기 쪽은 카드 바로 아래 (R0926SubPages)
             const string Col = P + "FollowStats/HuntStat0926";
-            const string C = P + "HuntSection0926/Scroll/Viewport/Content/";
+            const string C = PS + "HuntSection0926/Scroll/Viewport/Content/";
             Do(() =>
             {
                 R0926HuntApi.EditorBase = "http://127.0.0.1:5099";
@@ -18890,13 +18913,13 @@ namespace Redesign0926
             Shot("hprof_column");
             Check(() => TextOf(Col + "/Main").Contains("<b>2</b>") && TextOf(Col + "/Main").Contains("보물찾기") && !TextOf(Col + "/Main").Contains("★") && !TextOf(Col + "/Main").Contains("주최") && Find(Col + "/Label") == null,
                 "숫자 줄 「보물찾기」 칸: 주최 2 · 「보물찾기」 글자만 (별점 · 「주최」 없음 — 12-05)");
-            Check(() => !Active(P + "HuntSection0926"), "처음엔 접혀 있음");
+            Check(() => !Active(PS + "HuntSection0926"), "처음엔 접혀 있음");
 
             // 펼침
             Do(() => Click(Col));
             Sleep(1.5f);
             Shot("hprof_open");
-            Check(() => Active(P + "HuntSection0926") && TextOf(C + "Head/Right") == "주최 기록 · 리뷰", "'주최' 칸을 누르면 같은 카드 안에 펼침 · 머리 '주최 기록 · 리뷰'");
+            Check(() => Active(PS + "HuntSection0926") && TextOf(C + "Head/Right") == "주최 기록 · 리뷰", "「보물찾기」 칸을 누르면 카드 안의 아래 쪽 · 머리 '주최 기록 · 리뷰'");
             Check(() => TextOf(C + "RecordBox/Nums/N0").Contains("<b>2</b>") && TextOf(C + "RecordBox/Nums/N2").Contains("<b>4</b>") && TextOf(C + "RecordBox/Foot/Left").StartsWith("첫 주최"),
                 "주최 기록: 주최 2 · 평균 참가 4 · 첫 주최 날짜");
             Check(() => ActiveChildren(C + "OpenList") == 1 && (FirstActiveChild(C + "OpenList")?.Find("Title")?.GetComponent<Text>()?.text ?? "").Contains("프로필 시험 보물 B")
@@ -18909,8 +18932,8 @@ namespace Redesign0926
             Check(() => Active(C + "Actions/Row/Report") && Active(C + "Actions/Row/Block") && TextOf(C + "Actions/Row/Report/Label") == "주최자 신고",
                 "주최자 신고 · 차단 (참가한 적 있음)");
             Check(() => !Active(C + "SuspendBox"), "남의 프로필엔 정지 안내 없음");
-            Check(() => CardFits(P, C), "펼친 카드가 화면 안 (위 안전 영역 아래 ~ 도크 위) · 넘치는 만큼 펼침 칸 안 스크롤");
-            Do(() => { var sr = Find(P + "HuntSection0926/Scroll")?.GetComponent<ScrollRect>(); if (sr != null) { sr.StopMovement(); sr.verticalNormalizedPosition = 0f; } });
+            Check(() => CardFits(PS, C), "카드가 화면 안 (위 안전 영역 아래 ~ 도크 위) · 보물찾기 쪽 안은 스크롤");
+            Do(() => { var sr = Find(PS + "HuntSection0926/Scroll")?.GetComponent<ScrollRect>(); if (sr != null) { sr.StopMovement(); sr.verticalNormalizedPosition = 0f; } });
             Sleep(0.6f);
             Shot("hprof_bottom");
 
@@ -18945,7 +18968,7 @@ namespace Redesign0926
             Shot("hprof_reasons");
             Check(() => Active(C + "ReasonBox") && ActiveChildren(C + "ReasonBox/List") == 5 && (FirstActiveChild(C + "ReasonBox/List")?.Find("Label")?.GetComponent<Text>()?.text ?? "") == "위험한 곳에 숨김",
                 "신고 → 사유 다섯 (위험한 곳에 숨김부터 정한 순서)");
-            Check(() => InView(C + "ReasonBox", P + "HuntSection0926/Scroll/Viewport"), "사유 칸까지 스크롤");
+            Check(() => InView(C + "ReasonBox", PS + "HuntSection0926/Scroll/Viewport"), "사유 칸까지 스크롤");
             Do(() => FirstActiveChild(C + "ReasonBox/List")?.GetComponent<Button>()?.onClick.Invoke());
             Sleep(2.0f);
             Check(() => !Active(C + "ReasonBox") && TextOf(C + "Actions/Row/Report/Label") == "신고함 — 관리자가 확인 중"
@@ -19027,20 +19050,20 @@ namespace Redesign0926
             Do(() => { R0926HuntProfile.EditorHostAlias = "hunt_test_pnobody"; ProfileManager.Instance?.ShowProfile("3"); });
             Sleep(3.5f);
             Shot("hprof_none");
-            Check(() => Active("FullProfilePanel") && Active(Col) && TextOf(Col + "/Main").Contains("<b>0</b>") && !Active(P + "HuntSection0926"),
+            Check(() => Active("FullProfilePanel") && Active(Col) && TextOf(Col + "/Main").Contains("<b>0</b>") && !Active(PS + "HuntSection0926"),
                 "주최한 적 없는 사람 — 「보물찾기」 칸은 0 · 펼침 없음");
             Do(() => Click(Col));
             Sleep(0.6f);
-            Check(() => !Active(P + "HuntSection0926") && PsToast("아직 주최한 보물찾기가 없어요"), "0 칸을 누르면 펼치지 않고 안내만");
+            Check(() => !Active(PS + "HuntSection0926") && PsToast("아직 주최한 보물찾기가 없어요"), "0 칸을 누르면 펼치지 않고 안내만");
 
             // 별점 알림 → 주최자 프로필을 펼친 채 별점 남기기까지
             Back();
             Sleep(1.0f);
             Do(() => { R0926HuntProfile.EditorHostAlias = ProfHost; R0926HuntPush.Open(profHuntA.ToString(), "3", true); });
-            Wait(() => Active(P + "HuntSection0926") && Active(C + "Form"), 15f, "별점 알림 → 주최자 프로필 펼침");
+            Wait(() => Active(PS + "HuntSection0926") && Active(C + "Form"), 15f, "별점 알림 → 주최자 프로필 펼침");
             Sleep(1.0f);
             Shot("hprof_push");
-            Check(() => Active(C + "Form") && InView(C + "Form", P + "HuntSection0926/Scroll/Viewport") && TextOf(C + "Form/Title").Contains("프로필 시험 보물 A"),
+            Check(() => Active(C + "Form") && InView(C + "Form", PS + "HuntSection0926/Scroll/Viewport") && TextOf(C + "Form/Title").Contains("프로필 시험 보물 A"),
                 "별점 알림 → 펼친 채 별점 남기기(그 게임)가 보이게 내려감");
             Do(() => { R0926HuntApi.EditorBase = null; R0926HuntApi.EditorTestUser = null; R0926HuntProfile.EditorHostAlias = null; });
         }
@@ -25333,7 +25356,8 @@ namespace Redesign0926
                     if (pl.Length > 1 && pl[1].Trim() == "fmap1105") StashLogin();
                     if (pl.Length > 1 && pl[1].Trim() == "tabswipe") StashLogin();   // 시험 아이디로 메세지 · 프로필을 연다 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "dockfocus") StashLogin();   // 같은 이유 (하단 탭 강조 — 메세지 · 프로필)
-                    if (pl.Length > 1 && pl[1].Trim() == "huntpages") StashLogin();   // 같은 이유 (보물찾기 창 안의 아래 쪽 — 시험 아이디로 보물찾기 · 메세지)
+                    if (pl.Length > 1 && pl[1].Trim() == "huntpages") StashLogin();
+                    if (pl.Length > 1 && pl[1].Trim() == "hprofpage") StashLogin();   // 시험 아이디로 내 프로필 · 보물찾기 쪽 (12-05)   // 같은 이유 (보물찾기 창 안의 아래 쪽 — 시험 아이디로 보물찾기 · 메세지)
                     if (pl.Length > 1 && pl[1].Trim() == "commentui") StashLogin();   // 시험 아이디로 좋아요를 누른다 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "dockfast") StashLogin();   // 같은 이유 (도크 칸 빨리 바뀌기 — 메세지 · 프로필)
                     if (pl.Length > 1 && pl[1].Trim() == "placeshare") StashLogin();   // 시험 아이디로 공유 · 로그인 전 — 저장된 로그인은 덜어 둔다

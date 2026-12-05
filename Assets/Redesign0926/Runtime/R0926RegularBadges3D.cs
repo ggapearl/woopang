@@ -17,6 +17,7 @@ public class R0926RegularBadges3D : MonoBehaviour
     [Tooltip("떠 있는 오브젝트를 훑는 간격 (초)")] public float interval = 0.25f;
     public Font font;
     public Sprite pill, heart, glint, glow;
+    [Tooltip("알약 테 선 (r0926_pill_ring) — 있으면 배지 안쪽이 투명 (12-05 저녁)")] public Sprite ring;
 
     private readonly Dictionary<GameObject, R0926RegularBadge3D> badges = new Dictionary<GameObject, R0926RegularBadge3D>();
     private readonly List<(string key, GameObject go)> scan = new List<(string, GameObject)>();
@@ -29,6 +30,23 @@ public class R0926RegularBadges3D : MonoBehaviour
     public IReadOnlyDictionary<GameObject, R0926RegularBadge3D> Badges => badges;
 
     private void Awake() { if (I == null) I = this; }
+
+    /// <summary>같은 그림 · 글꼴의 배지를 parent 아래에 만든다 (AR 오브젝트 위 · 근처 장소 창 그림 위)</summary>
+    public R0926RegularBadge Make(Transform parent, float height)
+    {
+        var inner = new GameObject("Badge", typeof(RectTransform));
+        inner.layer = parent.gameObject.layer;
+        inner.SetActive(false);   // 그림 · 글꼴을 넣은 뒤에 켠다 — 켜지는 순간(Awake) 부품을 만든다
+        inner.transform.SetParent(parent, false);
+        var b = inner.AddComponent<R0926RegularBadge>();
+        b.height = height;
+        b.font = font; b.pill = pill; b.ring = ring; b.heart = heart; b.glint = glint; b.glow = glow;
+        inner.SetActive(true);
+        return b;
+    }
+
+    /// <summary>이 오브젝트에 붙은 배지 (없으면 null)</summary>
+    public R0926RegularBadge3D Of(GameObject go) => go != null && badges.TryGetValue(go, out var b) && b != null ? b : null;
     private void OnDestroy() { if (I == this) I = null; }
 
     private void Update()

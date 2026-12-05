@@ -15,7 +15,7 @@ public class R0926RegularNameBadge : MonoBehaviour
 {
     [SerializeField] private Text target;
     [SerializeField] private R0926RegularBadge badge;
-    [Tooltip("배지 1단계 높이 (이름 글자 크기 배)")] [SerializeField] private float heightK = 0.74f;
+    [Tooltip("배지 1단계 높이 (이름 글자 크기 배)")] [SerializeField] private float heightK = 0.80f;
     [Tooltip("이름 끝과 배지 사이 (이름 글자 크기 배)")] [SerializeField] private float gapK = 0.2f;
     [Tooltip("창이 열릴 때 이보다 오래된 수면 새로 묻는다 (초)")] [SerializeField] private float freshOnOpen = 5f;
 

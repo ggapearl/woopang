@@ -365,11 +365,20 @@ public class FollowManager : MonoBehaviour
 
     private void OnSwipeRight()
     {
-        // 오른쪽 스와이프: 팔로워(오른쪽) → 팔로잉(왼쪽)
-        if (showingFollowers)
-        {
-            SwitchTab(false);
-        }
+        // 오른쪽 스와이프: 팔로워(오른쪽) → 팔로잉(왼쪽). 첫 칸(팔로잉)에서는 앞 화면(프로필)으로 — 머리 줄 ‹ 를 누른 것과 같은 길
+        // (12-05 대표님 「'팔로잉 / 팔로워' 탭에 있어서도 좌측에서 우측으로 스와이프하면 이전페이지로」 — 목록 창 첫 쪽에서 오른쪽으로 밀면 앞 쪽으로 가는 것과 같다)
+        if (showingFollowers) SwitchTab(false);
+        else Back();
+    }
+
+    // ‹ 와 같은 길 — 창이 내려가며 닫히고 프로필이 돌아온다 (덮개 R0926CloseProxy 가 없으면 바로)
+    private void Back()
+    {
+        if (panel == null || !panel.activeInHierarchy) return;
+        if (unfollowConfirmDialog != null && unfollowConfirmDialog.activeInHierarchy) return;
+        foreach (var px in panel.GetComponentsInChildren<R0926CloseProxy>(true))
+            if (px.Real != null && (px.Real == closeButton || px.Real.name == "BackButton")) { px.Run(); return; }   // 도크 X(메인으로) 덮개는 빼고
+        Close();
     }
 
     /// <summary>

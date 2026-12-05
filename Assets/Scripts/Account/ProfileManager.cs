@@ -171,6 +171,7 @@ public class ProfileManager : MonoBehaviour
     private ProfileData currentProfile;
     private bool isMyProfile = false;
     public string CurrentProfileId => currentProfile != null ? currentProfile.id : null;
+    public string CurrentProfileName => currentProfile != null ? currentProfile.username : null;   // 보물찾기 쪽 머리 줄 「ㅇㅇㅇ님의 보물찾기」 (R0926HuntProfile)
 
     // FollowPanel에서 열렸는지 여부
     public static bool openedFromFollowPanel = false;

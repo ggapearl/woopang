@@ -22,6 +22,8 @@ public class R0926SubPages : MonoBehaviour
     [SerializeField] private RectTransform home;
     [Tooltip("아래 쪽들 (꺼 둔 채) — Open 으로 연다")]
     [SerializeField] private RectTransform[] pages = new RectTransform[0];
+    [Tooltip("첫 쪽과 같이 밀려 나가고 옅어지는 것 — 첫 쪽이 둘로 나뉜 창 (프로필 카드: home = TopPanel · 여기 BottomPanel)")]
+    [SerializeField] private RectTransform[] homeAlso = new RectTransform[0];
     [Tooltip("첫 쪽에서만 보이는 것 (제목 옆 '주최수칙 보기') — 첫 쪽과 같이 옅어지고 눌리지 않는다")]
     [SerializeField] private CanvasGroup[] homeOnly = new CanvasGroup[0];
     [Header("움직임")]
@@ -125,6 +127,9 @@ public class R0926SubPages : MonoBehaviour
         if (instant || !isActiveAndEnabled) { Park(cur); cur = null; closing = false; slide = 1f; Place(); return; }
         closing = true;
     }
+
+    /// <summary>머리 줄 「‹ 쪽 이름」 — 버튼에 바로 잇는다 (Back 은 인자가 있어 버튼에 못 붙인다)</summary>
+    public void GoBack() => Back();
 
     // 처음 켜질 때 — 떠 있지 않은 아래 쪽은 꺼 둔 제자리로 (적용이 꺼 두지만, 손으로 켜 둔 쪽이 첫 쪽을 가리지 않게)
     private void Awake()
@@ -294,6 +299,9 @@ public class R0926SubPages : MonoBehaviour
             if (homeGroup == null && !home.TryGetComponent(out homeGroup)) homeGroup = home.gameObject.AddComponent<CanvasGroup>();
             Fade(homeGroup, 1f - he, he < 0.5f);
         }
+        if (homeAlso != null)
+            foreach (var t in homeAlso)
+                if (t != null) { SetX(t, -he * w); Fade(Group(t), 1f - he, he < 0.5f); }
         if (homeOnly != null)
             foreach (var g in homeOnly)
                 if (g != null) Fade(g, 1f - he, he < 0.5f);

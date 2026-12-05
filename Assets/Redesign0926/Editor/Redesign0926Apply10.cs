@@ -947,7 +947,7 @@ namespace Redesign0926
 
         // 키보드 위에 뜨는 입력줄 세 가지(키보드 위 입력줄 · 대화 · 댓글)가 같이 쓰는 크기 — 12-05 대표님 「1.5배는 크도록」
         internal const float InputBarField = 160f, InputBarMargin = 22f, InputBarSend = 136f;
-        internal const int InputBarFont = 52, InputBarHintFont = 50;
+        internal const int InputBarFont = 64, InputBarHintFont = 58;   // v159: 12-05 저녁 대표님 「입력창 높이는 좋은데 폰트는 안키웠더라고」 — 52 · 50 → 64 · 58 (대화 입력칸도 같게)
         internal const float InputBarEmojiKey = 108f, InputBarEmojiIcon = 68f, InputBarEmojiPad = (InputBarField - InputBarEmojiKey) * 0.5f;
 
         private static void InputBar(GameObject area, string inputName, string sendName, bool isMirror, List<string> log)
@@ -980,7 +980,7 @@ namespace Redesign0926
                 foreach (var t in input.GetComponentsInChildren<Text>(true))
                 {
                     bool ph = field != null && field.placeholder == t;
-                    t.fontSize = ph ? (isMirror ? InputBarHintFont : 52) : (isMirror ? InputBarFont : 54); t.color = ph ? Muted : Ink; t.alignment = TextAnchor.MiddleLeft;
+                    t.fontSize = ph ? InputBarHintFont : InputBarFont; t.color = ph ? Muted : Ink; t.alignment = TextAnchor.MiddleLeft;
                     t.fontStyle = FontStyle.Normal;
                     if (font != null) t.font = font;
                     var trt = t.rectTransform; trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,8 +8,9 @@ namespace Redesign0926
 {
     /// <summary>
     /// 보물찾기 — 프로필 카드의 '주최' 칸과 펼침 (2026-10-05 대표님 · 시안 우팡_보물찾기_프로필_1005).
-    /// 숫자 줄 끝에 '주최' 칸, 버튼 아래(로그아웃 위)에 펼침 칸, 리뷰 한 줄은 키보드 위 입력줄로.
-    /// 움직임은 R0926HuntProfile, 높이·화면 맞추기는 R0926ProfileLayout.
+    /// 숫자 줄 끝에 「보물찾기」 칸, 누르면 카드 안의 아래 쪽(R0926SubPages)으로 「‹ ㅇㅇㅇ님의 보물찾기」 쪽, 리뷰 한 줄은 키보드 위 입력줄로.
+    /// (12-05 저녁 대표님 「'단골가게 / 등록장소' 발생하는 것처럼 해당 페이지가 자연스레」 — 예전엔 버튼 아래 · 로그아웃 위에 펼침 칸이 카드를 늘렸다)
+    /// 움직임은 R0926HuntProfile · R0926SubPages (첫 쪽 = TopPanel + BottomPanel).
     /// ProfileCard(Apply10)가 배치 항목과 숫자 칸 모양을 매번 새로 깔므로 그 뒤(ApplyHunt 다음)에 돈다.
     /// </summary>
     public static partial class Redesign0926Apply
@@ -18,12 +20,14 @@ namespace Redesign0926
         private static readonly Color HuntRedText = new Color(1f, 0.58f, 0.58f, 1f);
         private static readonly Color HuntBox = new Color(1f, 1f, 1f, 0.045f);
         private const float HuntSectionW = 1052f;
+        private const float HuntPageTop = 176f;    // 쪽 윗변 — 모서리 X · 공유 동그라미(모서리에서 97 · 누르는 칸 150) 줄 바로 아래. 내 프로필은 X 가 왼쪽 위라 ‹ 줄과 겹치지 않게 그 아래로
 
         private static void ApplyHuntProfile(Transform root, List<string> log)
         {
             var panel = Find(root, "FullProfilePanel");
             var content = panel != null ? panel.transform.Find("Content") : null;
             var bottom = content != null ? content.Find("BottomPanel") : null;
+            var top = content != null ? content.Find("TopPanel") : null;
             var statsGo = content != null ? Find(content, "FollowStats") : null;
             var lay = content != null ? content.GetComponent<R0926ProfileLayout>() : null;
             if (bottom == null || statsGo == null || lay == null) { log.Add("보물찾기 프로필: 프로필 카드 없음"); return; }
@@ -56,21 +60,44 @@ namespace Redesign0926
             var shl = stats.GetComponent<HorizontalLayoutGroup>();
             if (shl != null) { shl.padding = new RectOffset(0, 0, 0, 0); EditorUtility.SetDirty(shl); }
 
-            // ── 펼침 칸 (버튼 아래 · 로그아웃 위) — 길면 카드 배치가 줄이고 그 안을 스크롤 ──
-            var sec = FindOrCreate(bottom, "HuntSection0926");
+            // ── 보물찾기 쪽 — 카드 안의 아래 쪽 (12-05). 카드 전체를 덮고 X · 링크공유는 그 위 그대로 ──
+            var oldSec = bottom.Find("HuntSection0926");   // 예전 자리 (BottomPanel 안 펼침 칸)
+            if (oldSec != null) oldSec.SetParent(content, false);
+            var sec = FindOrCreate(content, "HuntSection0926");
+            sec.transform.SetSiblingIndex(bottom.GetSiblingIndex() + 1);
+            foreach (var over in new[] { content.Find("CloseButton"), content.Find("ShareLink0926") })
+                if (over != null && over.GetSiblingIndex() < sec.transform.GetSiblingIndex()) over.SetAsLastSibling();
             var logout = bottom.Find("LogoutButton");
-            if (logout != null) sec.transform.SetSiblingIndex(logout.GetSiblingIndex());
             var srt = RT(sec);
-            SetRect(srt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -1400), new Vector2(HuntSectionW, 0));
+            srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.pivot = new Vector2(0.5f, 0.5f);
+            srt.offsetMin = new Vector2(0, 40); srt.offsetMax = new Vector2(0, -HuntPageTop);
+            srt.localScale = Vector3.one;
+            EditorUtility.SetDirty(srt);
+            Ensure<RectMask2D>(content.gameObject);   // 들어오고 나가는 쪽이 카드 밖(화면 가장자리)에 비치지 않게 — 보물찾기 창 Body0926 과 같이
             var scroll = HuntScroll(sec.transform, "Scroll", out var view, out var sr);
-            RT(view).offsetMax = new Vector2(0, -2);
+            RT(view).offsetMax = Vector2.zero;
             var svl = scroll.GetComponent<VerticalLayoutGroup>();
-            svl.padding = new RectOffset(0, 0, 34, 30); svl.spacing = 24;
+            svl.padding = new RectOffset((int)UP, (int)UP, 24, 80); svl.spacing = 24;
             EditorUtility.SetDirty(svl);
-            var line = FindOrCreate(sec.transform, "Line0926");
-            line.transform.SetAsLastSibling();
-            SetRect(RT(line), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 2));
-            Img(line, null, new Color(1, 1, 1, 0.08f), Image.Type.Simple).raycastTarget = false;
+            var oldLine = sec.transform.Find("Line0926");   // 펼침 칸 윗줄 — 쪽에서는 머리 줄 밑줄이 맡는다
+            if (oldLine != null) Object.DestroyImmediate(oldLine.gameObject);
+            // 머리 줄 「‹ ㅇㅇㅇ님의 보물찾기」 — 글은 R0926HuntProfile 이 사람마다 (번역 부품 없이)
+            var pageHead = SubHead(view, new[] { "보물찾기", "Treasure hunts", "宝探し", "寻宝", "Búsqueda del tesoro" });
+            var pageTitleGo = pageHead.transform.Find("Title");
+            var pageTitle = pageTitleGo != null ? pageTitleGo.GetComponent<Text>() : null;
+            if (pageTitleGo != null)
+            {
+                var loc = pageTitleGo.GetComponent<R0926LocalizedText>();
+                if (loc != null) Object.DestroyImmediate(loc);
+            }
+            var pages = Ensure<R0926SubPages>(content.gameObject);
+            var pso = new SerializedObject(pages);
+            pso.FindProperty("home").objectReferenceValue = top as RectTransform;
+            SetArray(pso.FindProperty("homeAlso"), new Object[] { bottom as RectTransform });
+            SetArray(pso.FindProperty("pages"), new Object[] { srt });
+            SetArray(pso.FindProperty("homeOnly"), new Object[0]);
+            pso.ApplyModifiedPropertiesWithoutUndo();
+            if (top == null) log.Add("보물찾기 프로필: TopPanel 없음 — 첫 쪽이 반만 밀린다");
 
             var tpl = FindOrCreate(sec.transform, "Templates0926");
             Stretch(RT(tpl));
@@ -254,34 +281,22 @@ namespace Redesign0926
             S("reviewsBox", rvb.gameObject); S("reviewList", reviewList); S("reviewTemplate", reviewTpl); S("moreButton", more);
             S("actions", act); S("reportButton", report); S("blockButton", block);
             S("reasonBox", rsn.gameObject); S("reasonTitle", reasonTitle); S("reasonList", reasonList); S("reasonTemplate", reasonTpl); S("reasonCancel", cancel);
+            S("pages", pages); S("pageTitle", pageTitle);
             so.ApplyModifiedPropertiesWithoutUndo();
+            ResetListeners(pageHead);
+            UnityEventTools.AddPersistentListener(pageHead.onClick, pages.GoBack);
 
-            // ── 카드 배치 — 펼침 칸을 로그아웃 앞에, 숫자 줄은 세 칸이 들어가게 넓게, 화면에 맞추기 ──
+            // ── 카드 배치 — 숫자 줄은 다섯 칸이 들어가게 넓게. 보물찾기는 쪽으로 열려 배치 항목이 아니다 (예전 펼침 칸 항목은 뺀다) ──
             var lso = new SerializedObject(lay);
             var arr = lso.FindProperty("items");
-            int at = -1, logoutAt = -1;
-            for (int i = 0; i < arr.arraySize; i++)
+            for (int i = arr.arraySize - 1; i >= 0; i--)
             {
                 var e = arr.GetArrayElementAtIndex(i);
                 var o = e.FindPropertyRelative("rt").objectReferenceValue;
-                if (o == srt) at = i;
-                if (logout != null && o == logout) logoutAt = i;
+                if (o == srt) { arr.DeleteArrayElementAtIndex(i); continue; }
                 if (o == stats) e.FindPropertyRelative("width").floatValue = HuntSectionW;   // 두 칸 850 · 세 칸 1050
             }
-            if (at < 0)
-            {
-                // 새 칸은 로그아웃 자리에 — 로그아웃은 한 칸 뒤로 (아래에서 모든 값을 다시 쓴다)
-                if (logoutAt >= 0) { arr.InsertArrayElementAtIndex(logoutAt); at = logoutAt; }
-                else { arr.arraySize++; at = arr.arraySize - 1; }
-            }
-            var it = arr.GetArrayElementAtIndex(at);
-            it.FindPropertyRelative("rt").objectReferenceValue = srt;
-            it.FindPropertyRelative("activeIf").objectReferenceValue = null;
-            it.FindPropertyRelative("height").floatValue = 0f;
-            it.FindPropertyRelative("width").floatValue = HuntSectionW;
-            it.FindPropertyRelative("gapBefore").floatValue = 50f;
-            it.FindPropertyRelative("companion").objectReferenceValue = null;
-            lso.FindProperty("shrinkItem").objectReferenceValue = srt;
+            lso.FindProperty("shrinkItem").objectReferenceValue = null;
             var dock = panel.transform.Find("DockMirror0926");
             lso.FindProperty("floor").objectReferenceValue = dock as RectTransform;
             lso.FindProperty("homeY").floatValue = RT(content.gameObject).anchoredPosition.y;

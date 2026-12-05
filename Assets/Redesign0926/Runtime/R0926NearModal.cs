@@ -116,6 +116,8 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         public int layer;
         public Item item;
         public bool big, fresh;
+        public R0926RegularBadge badge;      // 단골 배지 — AR 오브젝트 위 배지와 같은 자리 · 크기로 그림 위에 (PlaceBadge)
+        public CanvasGroup badgeGroup;
     }
 
     private struct Near { public GameObject obj; public Kind kind; public float dist; public string key; }
@@ -1260,6 +1262,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         if (sh.rt != null) { RenderTexture.ReleaseTemporary(sh.rt); sh.rt = null; }
         if (sh.view != null) { sh.view.texture = null; sh.view.enabled = false; }
         if (sh.photo != null) sh.photo.Hide();
+        if (sh.badge != null && sh.badge.gameObject.activeSelf) sh.badge.gameObject.SetActive(false);
         sh.item = null;
     }
 
@@ -1391,6 +1394,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
                 if (sh.view.enabled) sh.view.enabled = false;
                 sh.cam.enabled = false;
                 if (sh.photo != null) sh.photo.Hide();
+                PlaceBadge(sh, null, 0f);
                 sh.item = null;
                 continue;
             }
@@ -1426,6 +1430,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
                 if (m > 0f) sh.photo.Show(a * m, it.kind == Kind.Person, it.photo, it.ring, it.kind == Kind.Hunt);
                 else sh.photo.Hide();
             }
+            PlaceBadge(sh, use3D && sh.view.enabled ? it : null, a * (1f - m));
             if (ad < best) { best = ad; front = vr; }
         }
         if (front != null && front != frontView) { front.SetAsLastSibling(); frontView = front; }   // 가운데 칸이 맨 앞
@@ -1435,6 +1440,37 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
             float sa = 0.25f * (1f - Mathf.Clamp01(best));
             if (!Mathf.Approximately(c.a, sa)) { c.a = sa; shadow.color = c; }
         }
+    }
+
+    // 단골 배지 — 12-05 저녁 대표님 「근처장소 모달 발생했을 때도 해당 하트가 오브젝트 위에 있어야 해」.
+    // 칸 카메라는 오브젝트 렌더러만 빌려 찍어 AR 배지(월드 캔버스)는 그림에 안 담긴다 — AR 배지가 알려 주는 자리 · 크기(Pose)를 칸 카메라로 비춰 그림 위에 같은 배지를 얹는다
+    private void PlaceBadge(Shot sh, Item it, float alpha)
+    {
+        var reg = R0926RegularBadges3D.I;
+        var b3 = it != null && reg != null ? reg.Of(it.obj) : null;
+        if (b3 == null || b3.Badge == null || b3.Badge.Count <= 0 || !b3.Pose(out var c, out float bh) || bh <= 0f || sh.cam == null || sh.view == null)
+        {
+            if (sh.badge != null && sh.badge.gameObject.activeSelf) sh.badge.gameObject.SetActive(false);
+            return;
+        }
+        if (sh.badge == null)
+        {
+            sh.badge = reg.Make(sh.view.transform, 56f);
+            sh.badgeGroup = sh.badge.gameObject.AddComponent<CanvasGroup>();
+            sh.badgeGroup.blocksRaycasts = false;
+            sh.badgeGroup.interactable = false;
+        }
+        if (!sh.badge.gameObject.activeSelf) sh.badge.gameObject.SetActive(true);
+        var cam = sh.cam;
+        Vector3 up = cam.transform.up;
+        Vector3 v0 = cam.WorldToViewportPoint(c - up * (bh * 0.5f)), v1 = cam.WorldToViewportPoint(c + up * (bh * 0.5f)), vc = cam.WorldToViewportPoint(c);
+        var r = sh.view.rectTransform.rect;
+        sh.badge.SetHeight(Mathf.Max(8f, Mathf.Abs(v1.y - v0.y) * r.height));
+        sh.badge.Set(b3.Badge.Count, false);
+        var brt = (RectTransform)sh.badge.transform;
+        brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 0.5f);
+        brt.localPosition = new Vector3(r.xMin + vc.x * r.width, r.yMin + vc.y * r.height, 0f);
+        if (!Mathf.Approximately(sh.badgeGroup.alpha, alpha)) sh.badgeGroup.alpha = alpha;
     }
 
     // 칸 크기에 맞춘 판 — 가운데는 크게(560 · MSAA 4), 옆은 작게(300 · MSAA 2). 자리가 바뀌면 판을 바꿔 끼우고 그 프레임에 바로 찍는다
@@ -2076,6 +2112,8 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
     public float EditorFoundSeen => foundSeen;
     public R0926FoundGlow EditorFoundGlow => foundGlow;
     public void EditorPress(bool on) => pressed = on;
+    public R0926RegularBadge EditorBadge(int i) => shots != null && i >= 0 && i < shots.Length ? shots[i].badge : null;
+    public RawImage EditorView(int i) => shots != null && i >= 0 && i < shots.Length ? shots[i].view : null;
     public int EditorCount => items.Count;
     public bool EditorShowing => cardOn && vis >= 0.99f;
     public bool EditorCardOn => cardOn;

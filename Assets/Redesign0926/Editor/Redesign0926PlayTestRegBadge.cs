@@ -370,27 +370,23 @@ namespace Redesign0926
                 if (a == null) return 0f;
                 var c = new Vector3[4];
                 ((RectTransform)a.Badge.transform).GetWorldCorners(c);
-                var cam = Camera.main;
-                float zb = cam.WorldToScreenPoint(a.Badge.transform.position).z, zt = cam.WorldToScreenPoint(TopPoint()).z;
-                return Vector3.Distance(c[0], c[1]) * zt / Mathf.Max(0.001f, zb);
+                return Vector3.Distance(c[0], c[1]);   // 맨 위에 서 있다 (12-05 저녁 — 예전엔 카메라 쪽으로 나와 있어 깊이로 환산했다)
             }
             // 상자 맨 위 가운데 — 배지는 그 점에서 카메라 쪽으로 나와 있어 화면에서는 그 점 자리에 보인다 (카메라를 향한 선 위라 화면 자리가 같다)
             Vector3 TopPoint() => cube.TransformPoint(new Vector3(0f, 0.5f, 0f));
-            // 화면에 보이는 상자 윗변 — 여덟 귀퉁이 중 가장 높은 곳 (눈높이보다 높으면 앞 윗변) · 가장 가까운 귀퉁이 깊이
+            // 12-05 저녁 — 배지 밑변 가운데가 상자 맨 위 가운데에 닿아 서 있다 (카메라 쪽으로 나오지 않는다) · 세로로 곧게(기울지 않음)
             bool OnTop(out string why)
             {
                 var a = Ar();
-                var cam = Camera.main;
-                float topY = float.NegativeInfinity, nearZ = float.PositiveInfinity;
-                for (int i = 0; i < 8; i++)
-                {
-                    var p = cam.WorldToScreenPoint(cube.TransformPoint(new Vector3((i & 1) == 0 ? -0.5f : 0.5f, (i & 2) == 0 ? -0.5f : 0.5f, (i & 4) == 0 ? -0.5f : 0.5f)));
-                    topY = Mathf.Max(topY, p.y);
-                    nearZ = Mathf.Min(nearZ, p.z);
-                }
-                Vector3 ts = cam.WorldToScreenPoint(TopPoint()), bs = cam.WorldToScreenPoint(a.Badge.transform.position);
-                why = $"화면 자리 배지 ({bs.x:0},{bs.y:0}) / 상자 윗변 ({ts.x:0},{topY:0}) · 깊이 배지 {bs.z:0.00} m · 가장 가까운 귀퉁이 {nearZ:0.00} m";
-                return Mathf.Abs(bs.x - ts.x) < Screen.width * 0.01f && Mathf.Abs(bs.y - topY) < Screen.height * 0.006f && bs.z < nearZ;
+                var c = new Vector3[4];
+                ((RectTransform)a.Badge.transform).GetWorldCorners(c);
+                float h = Vector3.Distance(c[0], c[1]);
+                Vector3 foot = (c[0] + c[3]) / 2f, top = TopPoint();
+                var e = a.transform.rotation.eulerAngles;
+                bool upright = Mathf.Abs(Mathf.DeltaAngle(e.x, 0f)) < 0.5f && Mathf.Abs(Mathf.DeltaAngle(e.z, 0f)) < 0.5f;
+                float side = new Vector2(foot.x - top.x, foot.z - top.z).magnitude, gap = foot.y - top.y;
+                why = $"밑변 가운데 ↔ 상자 위 가운데: 옆 {side:0.000} m · 위 {gap:0.000} m (배지 높이 {h:0.000}) · 기울기 x {Mathf.DeltaAngle(e.x, 0f):0.0}° z {Mathf.DeltaAngle(e.z, 0f):0.0}° · 방향 {e.y:0}°";
+                return upright && side < 0.01f * Mathf.Max(1f, h / 0.2f) && gap > -0.002f && gap < h * 0.15f;
             }
             Wait(() => Ar() != null && Ar().Showing, 3f, "AR 배지 붙음");
             Sleep(0.6f);
@@ -405,7 +401,7 @@ namespace Redesign0926
                 if (!parts) return false;
                 log.Add($"  AR: 배지 {a.Badge.Count} (단계 {a.Badge.Tier}) · 높이 {arH1:0.000} m (상자 가로 1 m × 0.2 × 1.06 = 0.212) · {why} · 부모 {a.transform.parent.name}");
                 return a.transform.parent == rbObj.transform && a.Badge.Count == 11 && Mathf.Abs(arH1 - 0.212f) < 0.02f && top;
-            }, "AR 오브젝트 위 배지 — 오브젝트(뿌리)의 자식 · 화면에서 맨 위 가운데에 걸쳐 섬 (오브젝트보다 앞) · 크기는 오브젝트 가로 비례 (가로 1 m → 높이 0.21 m)");
+            }, "AR 오브젝트 위 배지 — 오브젝트(뿌리)의 자식 · 맨 위 가운데에 밑변이 닿아 세로로 곧게 섬 · 크기는 오브젝트 가로 비례 (가로 1 m → 높이 0.21 m)");
             Do(() => NmZoom(2f));
             Sleep(0.5f);
             Shot("regbadge_ar_zoom2");
@@ -428,12 +424,42 @@ namespace Redesign0926
             }, "핀치 줌 0.6배 — 배지도 0.6배로 작아짐");
             Do(NmResetZoom);
             Sleep(0.3f);
-            // 비스듬히 돌아 있으면 — 앞 귀퉁이보다도 앞 · 윗변 가운데 그대로
+            // 비스듬히 돌아 있어도 — 맨 위 가운데 그대로 · 방향은 처음 정한 그대로 (오브젝트를 따라 돌지 않는다)
+            float yaw0 = 0f;
+            Vector3 pos0 = Vector3.zero;
+            Do(() => { yaw0 = Ar().transform.rotation.eulerAngles.y; pos0 = Ar().transform.position; });
             Do(() => rbObj.transform.rotation *= Quaternion.Euler(0f, 45f, 0f));
             Sleep(0.3f);
             Shot("regbadge_ar_turned");
-            Check(() => { bool top = OnTop(out string why); log.Add("  45° 돌림: " + why); return top; }, "오브젝트가 비스듬히(45°) 돌아 있어도 — 배지는 화면 윗변 가운데 · 가장 앞 귀퉁이보다 앞 (가리지 않음)");
+            Check(() =>
+            {
+                bool top = OnTop(out string why);
+                float dy = Mathf.DeltaAngle(yaw0, Ar().transform.rotation.eulerAngles.y);
+                log.Add($"  45° 돌림: {why} · 방향 바뀜 {dy:0.0}°");
+                return top && Mathf.Abs(dy) < 0.5f;
+            }, "오브젝트가 비스듬히(45°) 돌아 있어도 — 배지는 맨 위 가운데 그대로 · 방향도 그대로 (따라 돌지 않음)");
             Do(() => rbObj.transform.rotation *= Quaternion.Euler(0f, -45f, 0f));
+            Sleep(0.3f);   // 배지가 제 방향으로 돌아선 뒤에 잰다 (뿌리를 돌린 그 프레임엔 아직 같이 돌아 있다)
+
+            // 손으로 돌리는 큐브(CubeTouchRotator) — 돌려도 배지 자리 · 크기 · 방향이 그대로 (대표님 「오브젝트를 돌려도 얘는 그대로」)
+            float h0 = 0f;
+            Do(() =>
+            {
+                cube.gameObject.AddComponent<CubeTouchRotator>();   // 깨어날 때 제자리 회전을 기억한다
+                h0 = ArH(); pos0 = Ar().transform.position; yaw0 = Ar().transform.rotation.eulerAngles.y;
+                cube.localRotation = Quaternion.Euler(35f, 50f, 20f) * cube.localRotation;   // 손으로 비스듬히 돌린 모습
+            });
+            Sleep(3.6f);   // 모양을 다시 재는 틈 (자리 잡은 뒤엔 3초마다)
+            Shot("regbadge_ar_spun");
+            Check(() =>
+            {
+                var a = Ar();
+                float moved = Vector3.Distance(a.transform.position, pos0), k = ArH() / Mathf.Max(0.0001f, h0);
+                float dy = Mathf.DeltaAngle(yaw0, a.transform.rotation.eulerAngles.y);
+                log.Add($"  손으로 돌림: 자리 {moved:0.0000} m · 크기 {k:0.000}배 · 방향 {dy:0.0}°");
+                return moved < 0.002f && Mathf.Abs(k - 1f) < 0.01f && Mathf.Abs(dy) < 0.5f;
+            }, "큐브를 손으로 돌려도(CubeTouchRotator) — 배지 자리 · 크기 · 방향 그대로");
+            Do(() => { cube.localRotation = Quaternion.identity; Object.Destroy(cube.GetComponent<CubeTouchRotator>()); });
 
             // 숨으면 같이 숨는다 (앵커가 자리 잡기 전 · 거리 · 필터는 렌더러를 끈다)
             Do(() => cube.GetComponent<Renderer>().enabled = false);

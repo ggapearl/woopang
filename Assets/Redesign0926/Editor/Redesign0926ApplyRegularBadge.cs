@@ -18,7 +18,9 @@ namespace Redesign0926
         {
             var missing = new List<string>();
             Sprite pill = Spr("r0926_pill"), heart = Spr("r0926_i_regular_on"), glint = Spr("r0926_glint"), glow = Spr("r0926_glow");
+            Sprite ring = Spr("r0926_pill_ring");   // v159: 안쪽 바탕 없이 테 선만 (12-05 저녁 대표님 「투명하게」)
             if (pill == null) missing.Add("r0926_pill");
+            if (ring == null) missing.Add("r0926_pill_ring");
             if (heart == null) missing.Add("r0926_i_regular_on");
             if (glint == null) missing.Add("r0926_glint");
             if (glow == null) missing.Add("r0926_glow");
@@ -34,7 +36,7 @@ namespace Redesign0926
             {
                 var scan = Ensure<R0926RegularBadges3D>(shop.gameObject);
                 scan.font = font;
-                scan.pill = pill; scan.heart = heart; scan.glint = glint; scan.glow = glow;
+                scan.pill = pill; scan.heart = heart; scan.glint = glint; scan.glow = glow; scan.ring = ring;
                 EditorUtility.SetDirty(scan);
             }
             else missing.Add("Shop0926");
@@ -50,7 +52,10 @@ namespace Redesign0926
                 var badge = Ensure<R0926RegularBadge>(badgeGo);
                 badge.height = 56f;
                 badge.font = font;
-                badge.pill = pill; badge.heart = heart; badge.glint = glint; badge.glow = glow;
+                badge.pill = pill; badge.heart = heart; badge.glint = glint; badge.glow = glow; badge.ring = ring;
+                // v159: 12-05 저녁 대표님 「장소이름 옆 … 하트랑 숫자 조금 키워줘. 숫자는 … 확실히 좀 더 키워줘」 — 배지 높이 이름 0.74 → 0.80 배 · 숫자 높이 0.56 → 0.78 배
+                badge.numK = 0.78f;
+                badge.heartK = 0.62f;
                 Ensure<R0926SkinIgnore>(badgeGo);   // 물방울 · 네온 창 바탕 맞춤이 배지 색을 바꾸지 않게
                 badgeGo.SetActive(false);           // 단골이 1명 이상일 때 R0926RegularNameBadge 가 켠다
                 EditorUtility.SetDirty(badge);
@@ -59,6 +64,7 @@ namespace Redesign0926
                 var so = new SerializedObject(nb);
                 so.FindProperty("target").objectReferenceValue = nameText;
                 so.FindProperty("badge").objectReferenceValue = badge;
+                so.FindProperty("heightK").floatValue = 0.80f;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
             else missing.Add("FullScreenPanel/PlaceName");

@@ -92,6 +92,41 @@ namespace Redesign0926
             Do(() => NmSpy(a, 0));   // 여기서부터 찍는 순간을 엿본다 (카드에 한 곳 — 0번 칸)
             Shot("near_single");
             Check(() => nmModal.EditorShowing && nmModal.EditorMode == "Found" && nmModal.EditorCount == 1 && nmModal.EditorCurrent == a, "4m 안(3m)에 들어오면 화면 가운데 「발견한 장소」 카드에 그 오브젝트 하나");
+            // 12-05 저녁 대표님 「근처장소 모달 발생했을 때도 해당 하트가 오브젝트 위에 있어야 해」 — 카드 칸 그림 위 오브젝트 위에 같은 배지
+            // 배지는 로그인해야 붙는다 (R0926RegularBadges3D.Scan) — 시험 아이디로 들어가고, 단골 수 묻기는 가짜 대답(그 장소 11명)
+            string aKey = null;
+            Do(() =>
+            {
+                foreach (var kv in DataManager.Instance.GetSpawnedObjects()) if (kv.Value == a) aKey = "pl_" + kv.Key;
+                log.Add("  단골 배지 시험 — 장소 " + (aKey ?? "못 찾음"));
+                if (aKey == null) return;
+                R0926ShopApi.EditorFake = (m, path, body) => path != null && path.StartsWith("/api/regulars/counts")
+                    ? new KeyValuePair<long, string>(200, "{\"ok\":true,\"counts\":{\"" + aKey + "\":11}}") : (KeyValuePair<long, string>?)null;
+                SfLogin(true);
+            });
+            Sleep(0.3f);   // 아이디가 바뀌면 아는 수를 버린다 — 그 뒤에 넣는다
+            Do(() => { if (aKey != null) R0926RegularCounts.EditorSet(aKey, 11); });
+            Wait(() => { var bd = nmModal.EditorBadge(0); return aKey == null || (bd != null && bd.gameObject.activeInHierarchy && bd.Count == 11); }, 5f, "카드 칸 단골 배지");
+            Sleep(0.4f);
+            Shot("near_badge");
+            Check(() =>
+            {
+                if (aKey == null) { log.Add("  (우팡 장소가 아니라 건너뜀)"); return true; }
+                var bd = nmModal.EditorBadge(0);
+                var v = nmModal.EditorView(0);
+                var g = bd != null ? bd.GetComponent<CanvasGroup>() : null;
+                if (bd == null || v == null || !bd.gameObject.activeInHierarchy) return false;
+                Rect vr = ScreenRect(v.rectTransform), br = ScreenRect((RectTransform)bd.transform);
+                log.Add($"  카드 칸 배지: 수 {bd.Count} · 칸 {vr} · 배지 {br} · 밝기 {(g != null ? g.alpha : 1f):0.00}");
+                return bd.Count == 11 && vr.Contains(br.center) && br.center.y > vr.center.y && (g == null || g.alpha > 0.9f);
+            }, "근처 장소 카드 — 오브젝트 그림 위에 단골 배지 (11 · 칸 안 · 물체 가운데보다 위)");
+            Do(() =>
+            {
+                if (aKey == null) return;
+                R0926RegularCounts.EditorSet(aKey, 0);
+                SfLogin(false);
+                R0926ShopApi.EditorFake = null;
+            });
             Check(() =>
             {
                 string t = nmModal.EditorTitle;

@@ -1128,13 +1128,15 @@ public class MessagePanelManager : MonoBehaviour
         isAdminChat = isAdmin;
 
         // 메시지 패널에서 채팅룸으로 이동 시 메시지 패널 닫기 — 목록에서 들어갈 땐 옆으로 넘긴 뒤에 닫는다 (R0926ChatNav)
+        bool pushed = false;
         if (messagePanel != null && messagePanel.activeSelf)
         {
-            if (R0926ChatNav.Instance == null || !R0926ChatNav.Instance.TryPushFromList())
-                messagePanel.SetActive(false);
+            pushed = R0926ChatNav.Instance != null && R0926ChatNav.Instance.TryPushFromList();
+            if (!pushed) messagePanel.SetActive(false);
         }
 
         ActivateChatRoomPanel();
+        if (pushed) R0926ChatNav.Instance.ChatShown();   // 켠 그 자리에서 대화방 그늘을 걷는다 — 목록 그늘과 겹쳐 한 번 어두워졌다 밝아지지 않게 (12-05)
 
         // chatRoomTitle 유효성 검증 + 재연결
         ValidateAndReconnectChatRoomTitle();

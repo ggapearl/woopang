@@ -81,11 +81,13 @@ public class R0926ProfileLayout : MonoBehaviour
             foreach (var p in stretchParents)
             {
                 if (p == null) continue;
-                if (p.anchorMin != Vector2.zero || p.anchorMax != Vector2.one || p.offsetMin != Vector2.zero || p.offsetMax != Vector2.zero)
+                // 가로 자리(x)는 건드리지 않는다 — 보물찾기 쪽이 들어오면 R0926SubPages 가 첫 쪽(TopPanel · BottomPanel)을 왼쪽으로 민다 (12-05)
+                if (p.anchorMin != Vector2.zero || p.anchorMax != Vector2.one || p.sizeDelta != Vector2.zero)
                 {
                     p.anchorMin = Vector2.zero; p.anchorMax = Vector2.one;
-                    p.offsetMin = Vector2.zero; p.offsetMax = Vector2.zero;
+                    p.sizeDelta = Vector2.zero;
                 }
+                if (p.anchoredPosition.y != 0f) p.anchoredPosition = new Vector2(p.anchoredPosition.x, 0f);
             }
 
         StyleVisibility();
@@ -127,7 +129,7 @@ public class R0926ProfileLayout : MonoBehaviour
             if (p == null) continue;
             if (p.pivot != new Vector2(0.5f, 1f)) p.pivot = new Vector2(0.5f, 1f);
             if (!Mathf.Approximately(p.localScale.x, k)) p.localScale = new Vector3(k, k, 1f);
-            if (p.anchoredPosition != Vector2.zero) p.anchoredPosition = Vector2.zero;
+            if (p.anchoredPosition.y != 0f) p.anchoredPosition = new Vector2(p.anchoredPosition.x, 0f);   // x 는 R0926SubPages 몫
         }
     }
 

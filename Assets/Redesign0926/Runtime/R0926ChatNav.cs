@@ -14,6 +14,9 @@ using UnityEngine.UI;
 ///  · 대화방을 왼쪽에서 오른쪽으로 밀면 ← 와 같다 — 대화방이 손가락을 따라 빠지고 목록이 왼쪽에서 따라 들어온다. 놓으면 마저 목록으로 · 덜 밀었으면 제자리
 ///    (12-05 대표님 「채팅창에서 좌측에서 우측으로 스와이프 했을 때 해당 채팅창을 나와서 '메세지창' 으로 이동하도록」).
 ///    위아래 · 왼쪽 밀기 · 입력칸 · 가로 목록 · 키보드 위 입력줄 · 대화방 위에 뜬 창(신고 · 메뉴 · 사진)은 손가락을 놓는다
+///  · 깜빡임 없이 (12-05 저녁 대표님 「메세지창에서 채팅창 들어갈 때 한번 깜빡이면서 들어가지는데」):
+///    대화방은 켜지는 그 프레임부터 오른쪽 밖에 있다 (예전엔 첫 프레임에 제자리에 한 번 그려진 뒤 밖으로 옮겨져 들어왔다) ·
+///    두 창이 같이 떠 있는 동안 대화방 그늘은 걷는다 (예전엔 그늘 35% 두 겹이 0.3초 겹쳐 확 어두워졌다가 목록이 꺼지며 다시 밝아졌다)
 /// 패널 켜고 끄기·대화 정리는 MessagePanelManager 그대로 — 이 컴포넌트는 그 사이의 움직임만 맡는다.
 /// 늘 켜져 있는 오브젝트(메시지 매니저 쪽)에 붙인다.
 /// </summary>
@@ -63,11 +66,26 @@ public class R0926ChatNav : MonoBehaviour
 
     private void Update() => Swipe();
 
+    /// <summary>목록에서 넘기며 대화방을 막 켰다 (MessagePanelManager.OpenChatRoom) — 그 자리에서 대화방 그늘을 걷는다.
+    /// 켜기 전엔 그늘 부품이 아직 깨어나지 않았을 수 있어(처음 여는 대화방) 켠 뒤에 부른다</summary>
+    public void ChatShown()
+    {
+        if (running != null) ChatDim(false);
+    }
+
+    // 대화방 그늘 — 목록이 밑에 같이 떠 있는 동안은 끈다 (목록 그늘 한 겹만)
+    private void ChatDim(bool on)
+    {
+        if (chatSwipe == null && chatSheet != null) chatSwipe = chatSheet.GetComponent<R0926SwipeDismiss>();
+        if (chatSwipe != null) chatSwipe.HideDim(!on);
+    }
+
     /// <summary>목록이 떠 있을 때 대화방을 열기 직전에 부른다 — 대화방은 아래에서 올라오지 않고 옆에서 들어온다</summary>
     public bool TryPushFromList()
     {
         if (messagePanel == null || !messagePanel.activeInHierarchy || chatSheet == null) return false;
         if (chatSlide != null) chatSlide.SkipNext();
+        SetChat(Width()); SetMsg(0f);   // 켜지는 그 프레임부터 오른쪽 밖 (폭은 꺼져 있어도 읽힌다 — 다음 프레임에 한 번 더 맞춘다)
         Run(Push());
         return true;
     }
@@ -95,6 +113,7 @@ public class R0926ChatNav : MonoBehaviour
         yield return null;   // 대화방이 켜지고 배치가 잡힌 다음 프레임부터 (폭을 읽는다)
         float w = Width();
         SetChat(w); SetMsg(0f);
+        ChatDim(false);
         for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
         {
             float e = Ease(t / duration);
@@ -105,6 +124,7 @@ public class R0926ChatNav : MonoBehaviour
         SetChat(0f);
         SetMsg(0f);
         if (messagePanel != null) messagePanel.SetActive(false);   // 예전처럼 대화방에 있는 동안 목록은 꺼 둔다
+        ChatDim(true);   // 같은 프레임에 — 목록 그늘이 걷히는 순간 대화방 그늘
         running = null;
     }
 
@@ -123,6 +143,7 @@ public class R0926ChatNav : MonoBehaviour
             from = 0f;
             if (messageSlide != null) messageSlide.SkipNext();
             messagePanel.SetActive(true);
+            ChatDim(false);
             SetMsg(-w * parallax);
         }
         float start = Mathf.Clamp01(from / w), left = duration * (1f - start);
@@ -156,6 +177,7 @@ public class R0926ChatNav : MonoBehaviour
         SetChat(0f);
         SetMsg(0f);
         if (messagePanel != null && chatPanel != null && chatPanel.activeInHierarchy) messagePanel.SetActive(false);
+        ChatDim(true);
         running = null;
     }
 
@@ -186,7 +208,7 @@ public class R0926ChatNav : MonoBehaviour
             StartDrag(now);
         }
         if (phase != Phase.Dragging) return;
-        if (!chatPanel.activeInHierarchy) { EndDrag(); phase = Phase.Ignored; SetChat(0f); SetMsg(0f); return; }   // 끄는 도중 다른 길로 닫혔다
+        if (!chatPanel.activeInHierarchy) { EndDrag(); phase = Phase.Ignored; SetChat(0f); SetMsg(0f); ChatDim(true); return; }   // 끄는 도중 다른 길로 닫혔다
         float scale = rootCanvas != null ? rootCanvas.scaleFactor : 1f;
         float x = Mathf.Clamp((now.x - startPos.x) / scale, 0f, dragW);
         float dt = Time.unscaledTime - lastTime;
@@ -237,6 +259,7 @@ public class R0926ChatNav : MonoBehaviour
         dragW = Width();
         if (messageSlide != null) messageSlide.SkipNext();
         messagePanel.SetActive(true);   // 밑에서 따라 들어올 목록 (← 와 같은 길)
+        ChatDim(false);
         SetMsg(-dragW * parallax);
     }
 

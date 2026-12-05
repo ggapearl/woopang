@@ -485,6 +485,7 @@ public class R0926TabPager : MonoBehaviour
         int n = cur + to;
         if (cur < 0 || n < 0 || n >= pages.Length || pages[n] == null || pages[n].root == null) return false;
         if (rowsUnder && to > 0) return false;   // 메세지 줄 위 왼쪽 밀기 = 삭제
+        if (to < 0 && pages[cur].root != null && R0926SubPages.ShowingIn(pages[cur].root.transform)) return false;   // 창 안의 아래 쪽(프로필 › 보물찾기 등) 위 오른쪽 밀기 — 그 쪽의 뒤로
         switch (pages[cur].kind)
         {
             case Kind.List: return R0926PrivacyPage.Showing ? to > 0 : (to < 0 || listModes == null || listModes.Current == listModes.Last);   // 설정 위에 장이 떠 있으면 왼쪽 밀기만 '추가'로 (오른쪽은 장의 뒤로)
