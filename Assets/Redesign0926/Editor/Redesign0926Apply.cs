@@ -13,7 +13,8 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 167;  // v167: 12-06 상세 이름 옆 배지 inkDropK 0.07 → 0.02 (적용 화면에서 배지가 글자보다 3px 아래였다)
+        public const int Version = 168;  // v168: 12-06 가게 — 안내 띠(바탕을 레이아웃에서 빼 · 글자 46) · 메뉴 상세 화면 없앰(옵션은 담기 아래 창) · 메뉴 줄 끌어 순서 · 매장 먼저 · 시간 바퀴 (스타일 새 칸 저장)
+        // v167: 12-06 상세 이름 옆 배지 inkDropK 0.07 → 0.02 (적용 화면에서 배지가 글자보다 3px 아래였다)
         // v166: 12-06 단골 배지 2차 — 숫자 주아 · 그림자 없음 · 하트 가운데 + 2.5% (R0926RegularBadge numFont · numLiftK · numInkK) · 상세 이름 옆 배지를 글자 가운데 높이로 (R0926RegularNameBadge inkDropK 0.07)
         // v165: 12-06 주아 이름 칸 위아래 8 좁힘 · 줄 간격 0.8 · 가장 작게 38 (두 줄이 노란 바탕 밖으로 나가던 것) · v164: 애견동반 주아 이름 — 크게(1.1 · 가장 큰 크기까지) · 아래로(크기 × 0.12) (R0926PlaceRows petDropK · petLineSpacing · petInset · petMinFont)
         // v163: 12-05 밤 검토 — 프로필 아이디 한 줄(긴 아이디는 글씨 줄이고 그래도 넘치면 … · R0926ProfileLayout minFont) · 보물찾기 프로필 열린 게임 제목 한 줄 · v162 반려동물 카드 ‹ · 밀어서 닫기

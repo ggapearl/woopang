@@ -16,7 +16,9 @@ namespace Redesign0926
         //  · 분류 이름 꾸욱 + 위로 끌기 → 메뉴 칸이 접히고 이름만 · 놓으면 그 순서로 펼쳐짐 · POST order {cats} (메뉴 없는 분류는 제자리)
         //  · 사장님이 아니면 아무것도 없다. 서버 대신 R0926ShopApi.EditorFake (운영 서버 0번)
         // 12-05 저녁 대표님 — 분류마다 상자(이름 줄 + 메뉴) · 이름 줄 꾸욱 → 그 상자가 통째로 옅어져 손가락을 따라감 · 사진은 왼쪽 큼직하게 · 눌러 크게(실제 비율 · X · 바깥 누르면 닫힘) ·
-        //  오른쪽 「담기」 = 그 자리에서 장바구니 (꼭 고를 옵션이 있으면 상세) · 휴대폰처럼 손가락이 조금 떨려도 꾸욱이 된다 (예전엔 10px 만 움직여도 굴리기로 넘어가 꾸욱이 안 됐다)
+        //  오른쪽 「담기」 = 그 자리에서 장바구니 · 휴대폰처럼 손가락이 조금 떨려도 꾸욱이 된다 (예전엔 10px 만 움직여도 굴리기로 넘어가 꾸욱이 안 됐다)
+        // 12-06 대표님 — 메뉴 줄을 눌러도 화면을 옮기지 않는다(메뉴 상세 화면 없앰) · 옵션이 있으면 「담기」가 아래 창 · 메뉴 줄 꾸욱 + 끌기 = 그 분류 안 순서 ·
+        //  받는 방법은 「매장에서」 먼저 · 시간은 시간 단위 바퀴 · 영업 시간이 아닐 때 노란 안내 띠 (글자 크게 · 아래 여백 없이)
         private const string OwShop = "st_t_own";
         private const string OwThumb = "https://test.invalid/owner_cold_t.jpg";   // 콜드브루 줄 사진 (정사각) — 시험이 그 화면 사진 모음에 미리 넣어 둔다 (받지 않는다)
         private const string OwBig = "https://test.invalid/owner_cold.jpg";       // 콜드브루 큰 사진 — 세로 2:3
@@ -33,7 +35,7 @@ namespace Redesign0926
 
         private static void PlanShopOwner()
         {
-            bool mine = true;
+            bool mine = true, closed = false;
             var cats = new List<int> { 1, 2, 3, 4 };
             var names = new Dictionary<int, string> { { 1, "커피" }, { 2, "빵" }, { 3, "디저트" }, { 4, "계절 메뉴" } };
             var items = new List<int> { 101, 102, 103, 104, 201, 202, 203, 204, 301, 302, 303 };
@@ -57,10 +59,20 @@ namespace Redesign0926
                         + (id == 104 ? ",\"thumb\":\"" + OwThumb + "\",\"photos\":[\"" + OwBig + "\"]" : ",\"thumb\":\"\",\"photos\":[]")
                         + ",\"takeout\":true,\"dinein\":true,\"groups\":"
                         + (id == 303 ? "[{\"id\":1,\"name\":\"크기\",\"min\":1,\"max\":1,\"options\":[{\"id\":11,\"name\":\"작은 조각\",\"price\":0},{\"id\":12,\"name\":\"큰 조각\",\"price\":1000}]}]" : "[]") + "}");
-                return "{\"ok\":true,\"ver\":" + (10 + menuGets) + ",\"same\":false,\"mine\":" + (mine ? "true" : "false") + ",\"state\":\"open\",\"byline\":\"영업 중\",\"hours\":\"매일 08:00 – 21:00\","
+                return "{\"ok\":true,\"ver\":" + (10 + menuGets) + ",\"same\":false,\"mine\":" + (mine ? "true" : "false") + ",\"state\":\"" + (closed ? "closed" : "open") + "\",\"byline\":\"" + (closed ? "영업 전" : "영업 중") + "\",\"hours\":\"매일 08:00 – 21:00\","
                     + "\"prep_min\":15,\"order_open\":true,\"table_open\":false,\"how\":{\"takeout\":true,\"bell\":true,\"table\":false},"
                     + "\"gates\":{\"menu\":true,\"order\":true,\"table_qr\":true,\"prepaid\":true},\"shop\":{\"id\":\"" + OwShop + "\",\"name\":\"시험 사장님 카페\"},"
                     + "\"cats\":[" + string.Join(",", cs) + "],\"items\":[" + string.Join(",", its) + "]}";
+            }
+            // 받을 시간 10분 칸 — 오늘 15:00~18:50 (16:00 은 다 참) · 내일 09:00~10:50
+            string Slots()
+            {
+                var l = new List<string>();
+                void Add(string day, int h, int mi, bool full) => l.Add("{\"at\":\"2026-12-0" + (day == "오늘" ? "6" : "7") + "T" + h.ToString("00") + ":" + mi.ToString("00") + ":00+09:00\",\"label\":\""
+                    + h.ToString("00") + ":" + mi.ToString("00") + "\",\"day\":\"" + day + "\",\"full\":" + (full ? "true" : "false") + "}");
+                for (int h = 15; h <= 18; h++) for (int mi = 0; mi < 60; mi += 10) Add("오늘", h, mi, h == 16 && mi == 0);
+                for (int h = 9; h <= 10; h++) for (int mi = 0; mi < 60; mi += 10) Add("내일", h, mi, false);
+                return "{\"ok\":true,\"now_ok\":true,\"prep_min\":15,\"slots\":[" + string.Join(",", l) + "]}";
             }
             KeyValuePair<long, string>? Fake(string method, string path, string body)
             {
@@ -68,11 +80,14 @@ namespace Redesign0926
                 int q = p.IndexOf('?');
                 if (q >= 0) p = p.Substring(0, q);
                 if (method == "GET" && p == "/api/shop/" + OwShop + "/menu") { menuGets++; return R(200, Menu()); }
+                if (method == "GET" && p == "/api/shop/" + OwShop + "/slots") return R(200, Slots());
                 if (method == "POST" && p == "/api/shop/me/menu/order")
                 {
                     orderBody = (body ?? "").Replace(" ", "");
                     var m = System.Text.RegularExpressions.Regex.Match(orderBody, "\"cats\":\\[([0-9,]*)\\]");
                     if (m.Success) { cats.Clear(); foreach (var x in m.Groups[1].Value.Split(',')) if (int.TryParse(x, out var n)) cats.Add(n); }
+                    var mi = System.Text.RegularExpressions.Regex.Match(orderBody, "\"items\":\\[([0-9,]*)\\]");
+                    if (mi.Success) { items.Clear(); foreach (var x in mi.Groups[1].Value.Split(',')) if (int.TryParse(x, out var n)) items.Add(n); }
                     return R(200, "{\"ok\":true,\"menu_ver\":30,\"message\":\"순서를 바꿨어요\"}");
                 }
                 if (method == "DELETE" && p.StartsWith("/api/shop/me/menu/"))
@@ -122,6 +137,37 @@ namespace Redesign0926
             bool BoxHas(RectTransform box, string word) { if (box == null) return false; foreach (var t in box.GetComponentsInChildren<Text>(false)) if (t.text == word) return true; return false; }
             RectTransform AddOf(string name) { var r = RowOf(name); var a = r != null ? r.Find("Add") : null; return a as RectTransform; }
             RectTransform ThumbOf(string name) { var r = RowOf(name); var a = r != null ? r.Find("Thumb") : null; return a as RectTransform; }
+            List<string> RowNames(RectTransform box)
+            {
+                var l = new List<string>();
+                if (box == null) return l;
+                foreach (Transform c in box)
+                {
+                    if (c.name != "Item" || !c.gameObject.activeSelf) continue;
+                    var t = c.Find("Text")?.GetComponentInChildren<Text>();
+                    if (t != null) l.Add(t.text);
+                }
+                return l;
+            }
+            Button ModalNamed(string name)
+            {
+                var s = Sheet();
+                if (s == null) return null;
+                foreach (var b in s.stack.GetComponentsInChildren<Button>(false)) if (b.name == name) return b;
+                return null;
+            }
+            Button ModalChip(string start)
+            {
+                var s = Sheet();
+                if (s == null) return null;
+                foreach (var b in s.stack.GetComponentsInChildren<Button>(false))
+                {
+                    if (b.name != "Chip") continue;
+                    var t = b.GetComponentInChildren<Text>(false);
+                    if (t != null && t.text.StartsWith(start)) return b;
+                }
+                return null;
+            }
             RectTransform PhotoModal() { var st = Sheet() != null ? Sheet().stack : null; var m = st != null ? st.Find("PhotoModal") : null; return m as RectTransform; }
             R0926ShopLine CartLine(int id) { foreach (var ln in R0926ShopCart.Lines) if (ln.id == id) return ln; return null; }
 
@@ -380,13 +426,57 @@ namespace Redesign0926
                 return ok && Mathf.Abs(raw.uvRect.width - 1f) < 0.01f && Mathf.Abs(raw.uvRect.height - 1f) < 0.01f;
             }, "사진이 있는 메뉴 — 줄 사진 칸을 꽉 채운다 (정사각 칸 · 정사각 사진은 자르지 않음)");
 
-            // 1) 짧게 누르면 그대로 메뉴 상세
+            // 0) 메뉴 줄 꾸욱 + 위로 끌기 — 「바닐라라테」를 같은 분류 「아메리카노」 위로 (12-06 대표님 「각 카테고리에 있는 메뉴(ex. 아메리카노) 의 경우 꾸욱 눌러서 스와이프해서 옮길 수 있도록」)
+            bool itemHolder = false, linesHidden = true, inBox = true;
+            float itemAlpha = 9f;
+            DragHold(() => At(RowOf("바닐라라테")), 0.8f, () =>
+            {
+                var r = RowOf("아메리카노");
+                return r != null ? ScreenRect(r).yMax + 30f : (float?)null;
+            }, 18, () =>
+            {
+                var box = BoxOf("커피");
+                var h = box != null ? box.Find("SortHolder") : null;
+                var a = RowOf("아메리카노");
+                return h != null && a != null && h.GetSiblingIndex() < a.GetSiblingIndex();
+            }, 4f, fy =>
+            {
+                var box = BoxOf("커피");
+                var h = box != null ? box.Find("SortHolder") : null;
+                if (h == null) return;
+                itemHolder = true;
+                RectTransform dragged = null;
+                foreach (Transform c in box) if (c.name == "Item" && c.Find("Text")?.GetComponentInChildren<Text>()?.text == "바닐라라테") dragged = (RectTransform)c;
+                if (dragged == null) return;
+                var g = dragged.GetComponent<CanvasGroup>();
+                itemAlpha = Mathf.Min(itemAlpha, g != null ? g.alpha : 1f);
+                foreach (Transform c in box) if (c.name == "Line" && c.gameObject.activeSelf) linesHidden = false;
+                Rect b = ScreenRect(box), d = ScreenRect(dragged);
+                if (d.center.y > b.yMax || d.center.y < b.yMin) inBox = false;
+            }, "shopowner_item_drag");
+            Wait(() => orderBody != null, 4f, "메뉴 순서 저장");
+            Wait(Ready, 4f, "메뉴판 다시 그림");
+            Sleep(0.6f);
+            Shot("shopowner_item_sorted");
+            Check(() =>
+            {
+                string names = string.Join(" · ", RowNames(BoxOf("커피")));
+                bool modal = Sheet() != null && Sheet().ModalShowing;
+                log.Add($"  끄는 동안: 빈자리 {(itemHolder ? "있음" : "없음")} · 진하기 {itemAlpha:0.00} · 줄 사이 선 숨김 {linesHidden} · 상자 안 {inBox} → 보낸 것 {orderBody} · 커피 상자 「{names}」 · 시트 {(modal ? "열림" : "없음")}");
+                return itemHolder && Mathf.Abs(itemAlpha - R0926ShopStyle.I.sortAlpha) < 0.02f && linesHidden && inBox && !modal
+                    && orderBody != null && orderBody.Contains("\"items\":[103,101,102,104,201,202,203,204,301,302,303]") && names == "바닐라라테 · 아메리카노 · 카페라테 · 콜드브루";
+            }, "메뉴 줄 꾸욱 + 위로 끌기 → 그 줄이 옅어져 손가락을 따라가고(그 분류 상자 안) · 놓으면 「바닐라라테 · 아메리카노 · 카페라테 · 콜드브루」 · 저장 items (편집 시트는 안 뜸)");
+            Do(() => orderBody = null);
+            Sleep(0.3f);
+
+            // 1) 짧게 누르면 아무 화면도 안 열린다 (메뉴 상세 화면 없음 · 12-06)
             HoldMove(() => At(RowOf("카페라테")), 0.05f, new Vector2[0], 1, null, null);
-            Wait(() => Top() is R0926ShopItemPage && !R0926ShopSheet.Locked, 3f, "메뉴 상세 열림");
-            Check(() => Top() is R0926ShopItemPage && (Sheet() == null || !Sheet().ModalShowing), "짧게 누르면 예전처럼 메뉴 상세 (시트 없음)");
-            Do(() => Sheet()?.Pop());
-            Wait(Ready, 3f, "메뉴판으로 돌아옴");
-            Sleep(0.4f);
+            Sleep(0.6f);
+            Check(() =>
+            {
+                log.Add($"  카페라테 줄 짧게 → 맨 위 {Top()?.GetType().Name} · 시트 {(Sheet() != null && Sheet().ModalShowing ? "열림" : "없음")}");
+                return Top() is R0926ShopMenuPage && !Sheet().ModalShowing;
+            }, "메뉴 줄을 짧게 누르면 아무 화면도 안 열린다 (예전 메뉴 상세 화면은 없앰)");
 
             // 1-2) 「담기」 — 그 자리에서 장바구니에 하나 · 메뉴 상세로 가지 않는다 (12-05 저녁 「바로 우측에 … '담기' 버튼 … 해당 페이지로 이동할 필요 없어」)
             HoldMove(() => At(AddOf("바닐라라테")), 0.05f, new Vector2[0], 1, null, null);
@@ -413,14 +503,35 @@ namespace Redesign0926
             Do(() => { var r = RowOf("티라미수"); if (r != null) Page().ScrollTo(r, 400f); });
             Sleep(0.6f);
             HoldMove(() => At(AddOf("티라미수")), 0.05f, new Vector2[0], 1, null, null);
-            Wait(() => Top() is R0926ShopItemPage && !R0926ShopSheet.Locked, 3f, "티라미수 상세");
+            Wait(() => ModalNamed("AddCta") != null && !R0926ShopSheet.Locked, 3f, "티라미수 옵션 창");
+            Sleep(0.3f);
+            Shot("shopowner_option_sheet");
             Check(() =>
             {
-                log.Add($"  티라미수(크기 꼭 고르기) 「담기」 → 맨 위 {Top()?.GetType().Name} · 장바구니에 티라미수 {(CartLine(303) != null ? "있음" : "없음")}");
-                return Top() is R0926ShopItemPage && CartLine(303) == null;
-            }, "꼭 골라야 하는 옵션이 있는 메뉴의 「담기」 — 상세에서 고르고 담는다 (그냥 담지 않음)");
-            Do(() => Sheet()?.Pop());
-            Wait(Ready, 3f, "메뉴판으로 돌아옴");
+                var cta = ModalNamed("AddCta");
+                string ct = cta != null ? cta.transform.Find("Label")?.GetComponent<Text>()?.text : null;
+                log.Add($"  티라미수(크기 꼭 고르기) 「담기」 → 맨 위 {Top()?.GetType().Name} · 창 「{ct}」 · 작은 조각 {(ModalChip("작은 조각") != null)} · 큰 조각 {(ModalChip("큰 조각") != null)} · 장바구니에 티라미수 {(CartLine(303) != null ? "있음" : "없음")}");
+                return Top() is R0926ShopMenuPage && ModalHas("티라미수") && ct == "크기을(를) 골라 주세요" && ModalChip("큰 조각") != null && CartLine(303) == null;
+            }, "옵션이 있는 메뉴의 「담기」 — 화면을 옮기지 않고 아래 창 (크기 · 「크기을(를) 골라 주세요」 · 아직 안 담김)");
+            Do(() => ModalNamed("AddCta")?.onClick.Invoke());
+            Sleep(0.5f);
+            Check(() => Sheet().ModalShowing && CartLine(303) == null, "다 고르지 않고 누르면 — 창 그대로 · 안 담김");
+            Do(() => ModalChip("큰 조각")?.onClick.Invoke());
+            Sleep(0.2f);
+            Check(() =>
+            {
+                string ct = ModalNamed("AddCta")?.transform.Find("Label")?.GetComponent<Text>()?.text;
+                log.Add($"  큰 조각 고름 → 「{ct}」");
+                return ct == "담기 · " + R0926ShopApi.Won(3000 + 303 * 10 + 1000);
+            }, "옵션을 고르면 「담기 · 값(옵션 더함)」");
+            Do(() => ModalNamed("AddCta")?.onClick.Invoke());
+            Wait(() => !Sheet().ModalShowing && !R0926ShopSheet.Locked, 3f, "옵션 창 닫힘");
+            Check(() =>
+            {
+                var ln = CartLine(303);
+                log.Add($"  담은 것: 티라미수 {(ln != null ? ln.qty + "개 · " + ln.unit + "원 · 옵션 " + string.Join(",", ln.opts) : "없음")} · 맨 위 {Top()?.GetType().Name}");
+                return ln != null && ln.qty == 1 && ln.unit == 3000 + 303 * 10 + 1000 && ln.opts.Count == 1 && ln.opts[0] == 12 && Top() is R0926ShopMenuPage;
+            }, "「담기 · 값」 → 옵션째 장바구니에 · 창이 닫히고 메뉴판 그대로");
             Do(() => { var p = Page(); if (p != null) { p.Scroll.StopMovement(); p.Body.anchoredPosition = new Vector2(p.Body.anchoredPosition.x, 0f); } });
             Sleep(0.4f);
 
@@ -504,24 +615,70 @@ namespace Redesign0926
                 log.Add($"  덜 민 동안: 장바구니 x {cartX:0} · 밑 메뉴판 보임 {menuSeen} → 놓은 뒤: 맨 위 {Top()?.GetType().Name} · x {(cp != null && cp.Root != null ? cp.Root.anchoredPosition.x : -1f):0} · 메뉴판 다시 숨김 {hidden} · 받는 방법 화면 {(Sheet().Find<R0926ShopHowPage>() != null ? "열림" : "없음")}");
                 return cp != null && cartX > 100f && menuSeen && Mathf.Abs(cp.Root.anchoredPosition.x) < 0.5f && hidden && Sheet().Find<R0926ShopHowPage>() == null;
             }, "장바구니를 오른쪽으로 덜 밀고 놓으면 — 손가락을 따라왔다가 제자리 · 밑에 메뉴판이 보였다가 다시 숨음 · 누르고 있던 「받는 방법 고르기」는 안 눌림");
+            // 받는 방법 — 「매장에서」가 먼저 · 기본 · 「시간 정하기」 = 시간 단위 바퀴 (12-06 대표님 「기본적으로 '포장' 말고 매장에서 먹는 것이 먼저 … 분단위 없애고 시간단위로만」)
+            R0926ShopHowPage How() => Top() as R0926ShopHowPage;
+            Do(() => { var b = CartPage() != null && CartPage().Bottom != null ? CartPage().Bottom.GetComponentInChildren<Button>() : null; b?.onClick.Invoke(); });
+            Wait(() => How() != null && !R0926ShopSheet.Locked, 3f, "받는 방법");
+            Wait(() => How() != null && How().Body.GetComponentsInChildren<Text>(false).Length > 3, 3f, "받는 방법 그림");
+            Sleep(0.4f);
+            Check(() =>
+            {
+                var seg = How().Body.Find("Segment");
+                var names = new List<string>();
+                if (seg != null) foreach (var t in seg.GetComponentsInChildren<Text>(false)) names.Add(t.text);
+                log.Add($"  받는 방법 칸 「{string.Join(" · ", names)}」 · 고른 것 {How().How}");
+                return names.Count == 2 && names[0] == "매장에서" && names[1] == "포장" && How().How == "bell";
+            }, "받는 방법 — 「매장에서」가 왼쪽(먼저) · 처음 고른 것도 매장");
+            Do(() =>
+            {
+                foreach (var b in How().Body.GetComponentsInChildren<Button>(false))
+                    if (b.GetComponentInChildren<Text>(false)?.text == "시간 정하기") { b.onClick.Invoke(); break; }
+            });
+            Wait(() => How() != null && How().Wheel != null && How().Wheel.labels.Count > 0, 3f, "시간 바퀴");
+            Sleep(0.4f);
+            string[] wantHours = { "15시", "17시", "18시", "내일 9시", "내일 10시" };
+            Check(() =>
+            {
+                var w = How().Wheel;
+                var shown = new List<string>();
+                foreach (var t in w.labels) shown.Add(t.text);
+                log.Add($"  바퀴 줄 「{string.Join(" · ", shown)}」 · 가운데 {w.At} · 고른 시간 「{How().PickLabel}」");
+                return shown.Count == 5 && shown[0] == "오늘  15시" && shown[1] == "오늘  17시" && shown[3] == "내일  9시" && w.At == 0 && How().PickLabel == "15시";
+            }, "시간 정하기 → 굴리는 바퀴 · 정각만(10분 칸 없음 · 다 찬 16시는 빠짐) · 처음엔 맨 앞 시간이 골라져 있다");
+            float wheelRow = 0f;
+            Do(() => { var w = How().Wheel; wheelRow = w.labels.Count > 0 ? ScreenRect(w.labels[0].rectTransform.parent as RectTransform).height : 0f; });
+            Do(() => log.Add($"  줄 높이(화면) {wheelRow:0}"));
+            HoldMove(() => { var w = How()?.Wheel; return w != null ? At(w) : null; }, 0.05f, new[] { new Vector2(0f, 250f) }, 12, null, null);
+            Sleep(1.2f);
+            Shot("shopowner_how_wheel");
+            Check(() =>
+            {
+                var w = How().Wheel;
+                float y = w.content.anchoredPosition.y;
+                string want = w.At >= 0 && w.At < wantHours.Length ? wantHours[w.At] : "?";
+                log.Add($"  위로 굴림 → 가운데 {w.At} · 내용 y {y:0.0} (줄 {w.rowH:0} 배수여야) · 고른 시간 「{How().PickLabel}」 (원함 「{want}」)");
+                return w.At >= 1 && Mathf.Abs(y - w.At * w.rowH) < 1f && How().PickLabel == want;
+            }, "바퀴를 위로 굴리면 — 놓은 뒤 가장 가까운 줄에 딱 붙고 그 시간이 골라진다");
+            int tapTo = 1;
+            Do(() => { var w = How().Wheel; tapTo = w.At == 1 ? 4 : 1; var row = w.labels[tapTo].transform.parent.GetComponent<Button>(); row?.onClick.Invoke(); });
+            Sleep(1.0f);
+            Check(() =>
+            {
+                var w = How().Wheel;
+                log.Add($"  {tapTo}번 줄 「{wantHours[tapTo]}」을 누름 → 가운데 {w.At} · 고른 시간 「{How().PickLabel}」 · 내용 y {w.content.anchoredPosition.y:0.0}");
+                return w.At == tapTo && How().PickLabel == wantHours[tapTo] && Mathf.Abs(w.content.anchoredPosition.y - tapTo * w.rowH) < 1f;
+            }, "바퀴 줄을 누르면 그 줄이 가운데로 굴러와 골라진다");
+            Do(() => Sheet()?.Pop());
+            Wait(() => CartPage() != null && !R0926ShopSheet.Locked, 3f, "장바구니로 돌아옴");
+            Sleep(0.3f);
             HoldMove(() => ViewAt(CartPage(), 0.25f, 0.6f), 0.05f, new[] { new Vector2(Screen.width * 0.6f, 0f) }, 14, null, null);
             Wait(() => Top() is R0926ShopMenuPage && !R0926ShopSheet.Locked, 3f, "밀어서 메뉴판으로");
             Check(() =>
             {
                 log.Add($"  다 밀고 놓음 → 맨 위 {Top()?.GetType().Name} · 장바구니 화면 {(Sheet().Find<R0926ShopCartPage>() != null ? "남음" : "닫힘")} · 담은 것 {R0926ShopCart.Count}");
-                return Top() is R0926ShopMenuPage && Sheet().Find<R0926ShopCartPage>() == null && R0926ShopCart.Count == 2;
+                return Top() is R0926ShopMenuPage && Sheet().Find<R0926ShopCartPage>() == null && R0926ShopCart.Count == 3;
             }, "장바구니를 왼쪽→오른쪽으로 밀면 메뉴판으로 (‹ 와 같다 · 담은 것 그대로)");
             Sleep(0.3f);
-            HoldMove(() => At(RowOf("아메리카노")), 0.05f, new Vector2[0], 1, null, null);
-            Wait(() => Top() is R0926ShopItemPage && !R0926ShopSheet.Locked, 3f, "아메리카노 상세");
-            Sleep(0.3f);
-            HoldMove(() => ViewAt(Top() as R0926ShopItemPage, 0.2f, 0.25f), 0.05f, new[] { new Vector2(Screen.width * 0.55f, 0f) }, 14, null, null);
-            Wait(() => Top() is R0926ShopMenuPage && !R0926ShopSheet.Locked, 3f, "밀어서 메뉴판으로");
-            Check(() =>
-            {
-                log.Add($"  메뉴 상세에서 밀기 → 맨 위 {Top()?.GetType().Name} · 담은 것 {R0926ShopCart.Count}");
-                return Top() is R0926ShopMenuPage && Sheet().Find<R0926ShopItemPage>() == null && R0926ShopCart.Count == 2;
-            }, "메뉴 상세도 왼쪽→오른쪽으로 밀면 메뉴판으로 (담지 않음)");
 
             // 메뉴판 — 굴려 둔 채 아래로 밀면 글이 위로 굴러갈 뿐 · 글이 맨 위일 때 아래로 끌면 창이 따라 내려오다 닫힌다
             Do(() => { var p = Page(); if (p != null) { p.Scroll.StopMovement(); p.Body.anchoredPosition = new Vector2(p.Body.anchoredPosition.x, 900f); } });
@@ -561,7 +718,7 @@ namespace Redesign0926
             HoldMove(() => { var c = Page() != null && Page().Bottom != null ? Page().Bottom.Find("CartRow/Cancel") : null; return c != null ? At(c) : null; }, 0.05f, new Vector2[0], 1, null, null);
             Wait(() => ModalButton("모두 빼기") != null && !R0926ShopSheet.Locked, 3f, "비우기 확인");
             Shot("shopowner_cancel_ask");
-            Check(() => ModalHas("담은 메뉴를 모두 뺄까요?") && ModalButton("그대로 두기") != null && R0926ShopCart.Count == 2, "「취소」 → 「담은 메뉴를 모두 뺄까요?」 · 「그대로 두기 / 모두 빼기」 (아직 그대로)");
+            Check(() => ModalHas("담은 메뉴를 모두 뺄까요?") && ModalButton("그대로 두기") != null && R0926ShopCart.Count == 3, "「취소」 → 「담은 메뉴를 모두 뺄까요?」 · 「그대로 두기 / 모두 빼기」 (아직 그대로)");
             Do(() => ModalButton("모두 빼기")?.onClick.Invoke());
             Wait(() => !Sheet().ModalShowing && !R0926ShopSheet.Locked, 3f, "확인 닫힘");
             Sleep(0.3f);
@@ -742,6 +899,32 @@ namespace Redesign0926
                     if (!(w.StartsWith("POST /api/regulars/counts") || w.StartsWith("POST /api/shop/web-link") || w.StartsWith("DELETE /api/shop/me/menu/") || w.StartsWith("POST /api/shop/me/menu/101/state") || w.StartsWith("POST /api/shop/me/menu/order"))) ok = false;
                 return ok && R0926ShopApi.EditorFake != null;
             }, "서버 부름은 모두 시험 대답 — 쓰기는 (단골 수 묻기 ·) 편집 링크 · 지우기 · 숨기기 · 분류 순서뿐 (운영 서버 0번)");
+
+            // 9) 영업 시간이 아닐 때 — 맨 위 노란 안내 (12-06 대표님 「'지금은 영업 시간이 아니에요 - 예약 주문만 돼요' 이런 안내에 있어서 하단에 여백이 많잖아?」)
+            Do(() => { closed = true; Page()?.Reload(); });
+            Wait(() => Ready() && Page().Menu.state == "closed", 4f, "영업 전 메뉴판");
+            Do(() => { var p = Page(); if (p != null) { p.Scroll.StopMovement(); p.Body.anchoredPosition = new Vector2(p.Body.anchoredPosition.x, 0f); } });
+            Sleep(0.5f);
+            Shot("shopowner_closed_band");
+            Check(() =>
+            {
+                var p = Page();
+                var band = p != null && p.TopBar != null ? p.TopBar.Find("BandWrap/Band") as RectTransform : null;
+                var t = band != null ? band.GetComponentInChildren<Text>() : null;
+                if (t == null) { log.Add("  노란 안내 없음"); return false; }
+                Rect b = ScreenRect(band), r = ScreenRect(t.rectTransform);
+                var v = band.GetComponent<VerticalLayoutGroup>();
+                float want = v != null ? v.padding.top + v.padding.bottom + t.preferredHeight : -1f, scale = band.lossyScale.y > 0f ? ScreenRect(band).height / band.rect.height : 1f;
+                log.Add($"  노란 안내 「{t.text}」 글자 {t.fontSize} · 띠 y {b.yMin:0}~{b.yMax:0} (높이 {b.height:0} · 캔버스 {band.rect.height:0} = 여백 위 {v?.padding.top} + 글 {t.preferredHeight:0} + 아래 {v?.padding.bottom} 이어야 {want:0}) · 글 칸 y {r.yMin:0}~{r.yMax:0} · 줄 수 {t.cachedTextGenerator.lineCount}");
+                return t.text.StartsWith("지금은 영업 시간이 아니에요") && t.fontSize == R0926ShopStyle.I.bandSize && t.fontSize > R0926ShopStyle.I.subSize && v != null && v.padding.top < v.padding.bottom
+                    && Mathf.Abs(band.rect.height - want) < 1f && band.rect.height < R0926ShopStyle.I.bandSize * 2.6f;
+            }, "영업 시간이 아니면 맨 위 노란 안내 「지금은 영업 시간이 아니에요 — 예약 주문만 돼요」 — 글자 크게 · 띠 높이 = 여백 + 글 (바탕 그림이 띠를 늘리지 않음) · 글자가 띠 가운데 (12-06)");
+            Check(() =>
+            {
+                string right = Page()?.Right;
+                log.Add($"  머리줄 오른쪽 「{right}」");
+                return right == "매장 · 포장";
+            }, "메뉴판 머리줄 오른쪽 「매장 · 포장」 (매장이 먼저)");
 
             Do(() =>
             {

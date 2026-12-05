@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using SimpleJSON;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 
@@ -13,9 +14,9 @@ using UnityEngine.UI;
 public class R0926ShopOrderDraft
 {
     public string shopId, shopName;
-    public string how = "takeout";   // takeout · bell · table
+    public string how = "bell";      // bell(매장 · 진동벨) · takeout · table — 12-06 매장이 먼저
     public string pickup;            // null = 지금 · 칸 시각(ISO)
-    public string pickupLabel;       // 「14:20」 · 「내일 09:10」
+    public string pickupLabel;       // 「14시」 · 「내일 9시」 (지금이면 「14:20」쯤)
     public string table, tableLabel, note;
     public readonly string idem = R0926ShopApi.Idem();
 
@@ -30,7 +31,8 @@ public class R0926ShopOrderDraft
     }
 }
 
-/// <summary>B6 받는 방법 — 포장 / 매장에서(진동벨) · 지금 / 시간 정하기(10분 칸) · 사장님께 한마디</summary>
+/// <summary>B6 받는 방법 — 매장에서(진동벨) / 포장 · 지금 / 시간 정하기(시간 단위 바퀴) · 사장님께 한마디
+/// (12-06 대표님 「기본적으로 '포장' 말고 매장에서 먹는 것이 먼저 나오도록 해주고, 예약시간에 있어서 … 그냥 대충 스크롤 해서 … 분단위 없애고 시간단위로만 하자」)</summary>
 public class R0926ShopHowPage : R0926ShopPage
 {
     private readonly R0926ShopMenuPage menuPage;
@@ -39,12 +41,19 @@ public class R0926ShopHowPage : R0926ShopPage
     private bool asked, loading, failed, pickTime;
     private bool nowOk = true;
     private int prepMin;
+    private R0926ShopWheel wheel;
+    private readonly List<JSONNode> hours = new List<JSONNode>();
+
+    /// <summary>플레이 시험 — 고른 받는 방법 · 고른 시간 글 (시간 정하기가 아니면 null) · 시간 바퀴</summary>
+    public string How => draft.how;
+    public string PickLabel => pickTime ? draft.pickupLabel : null;
+    public R0926ShopWheel Wheel => wheel;
 
     public R0926ShopHowPage(R0926ShopMenuPage menuPage)
     {
         this.menuPage = menuPage;
         var m = menuPage.Menu;
-        draft = new R0926ShopOrderDraft { shopId = m.shopId, shopName = m.shopName, how = m.howTakeout ? "takeout" : "bell" };
+        draft = new R0926ShopOrderDraft { shopId = m.shopId, shopName = m.shopName, how = m.howBell ? "bell" : "takeout" };
         prepMin = m.prepMin;
         nowOk = m.state != "closed";
         pickTime = !nowOk;
@@ -91,8 +100,8 @@ public class R0926ShopHowPage : R0926ShopPage
         if (!asked) { asked = true; LoadSlots(); }
         var m = menuPage.Menu;
         var hows = new List<string>();
+        if (m.howBell) hows.Add("bell");         // 매장에서 먼저 (12-06)
         if (m.howTakeout) hows.Add("takeout");
-        if (m.howBell) hows.Add("bell");
         if (hows.Count == 0) { Note(Body, "지금은 앱으로 받는 방법이 없어요 — 가게에 직접 물어봐 주세요"); return; }
         if (!hows.Contains(draft.how)) draft.how = hows[0];
 
@@ -132,35 +141,85 @@ public class R0926ShopHowPage : R0926ShopPage
         R0926ShopUI.Cta(Bottom, "다음", S.pink, Color.white, Next);
     }
 
+    // 받을 시간 — 위아래로 굴리는 바퀴 · 가운데 줄이 고른 시간. 서버의 10분 칸 가운데 「정각」만 (다 찬 시간은 뺀다)
     private void Slots()
     {
+        wheel = null;
         if (loading && slots.Count == 0) { Small(Body, "시간을 불러오는 중이에요"); return; }
         if (failed && slots.Count == 0) { Note(Body, "시간을 불러오지 못했어요", "다시 불러오기", () => { LoadSlots(); Rebuild(); }); return; }
-        if (slots.Count == 0) { Small(Body, "오늘 · 내일 고를 수 있는 시간이 없어요"); return; }
-        string day = null;
-        RectTransform flowRt = null;
+        hours.Clear();
         foreach (var s in slots)
+            if (!s["full"].AsBool && Hour(s) >= 0 && R0926ShopApi.Str(s["label"]).EndsWith(":00")) hours.Add(s);
+        if (hours.Count == 0) { Small(Body, "오늘 · 내일 고를 수 있는 시간이 없어요"); return; }
+
+        float rowH = S.wheelRowH;
+        int rows = hours.Count >= 5 ? 5 : 3;
+        float viewH = rows * rowH, pad = (viewH - rowH) * 0.5f;
+        var view = R0926ShopUI.Make("Wheel", Body);
+        R0926ShopUI.Size(view, -1f, viewH);
+        R0926ShopUI.Box(view, S.card, S.cardRadius, true);
+        view.gameObject.AddComponent<RectMask2D>();
+        var pick = R0926ShopUI.Make("Pick", view);   // 가운데 고른 줄
+        pick.anchorMin = new Vector2(0f, 0.5f);
+        pick.anchorMax = new Vector2(1f, 0.5f);
+        pick.pivot = new Vector2(0.5f, 0.5f);
+        pick.sizeDelta = new Vector2(-S.cardPad, rowH);
+        pick.anchoredPosition = Vector2.zero;
+        R0926ShopUI.Box(pick, S.chipLine, rowH * 0.5f);
+        var content = R0926ShopUI.Make("Content", view);
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.sizeDelta = new Vector2(0f, (hours.Count - 1) * rowH + viewH);
+        content.anchoredPosition = Vector2.zero;
+        wheel = view.gameObject.AddComponent<R0926ShopWheel>();
+        wheel.horizontal = false;
+        wheel.vertical = true;
+        wheel.viewport = view;
+        wheel.content = content;
+        wheel.movementType = ScrollRect.MovementType.Elastic;
+        wheel.elasticity = 0.1f;
+        wheel.inertia = true;
+        wheel.decelerationRate = 0.12f;
+        wheel.scrollSensitivity = rowH;
+        wheel.rowH = rowH;
+        wheel.onInk = S.ink;
+        wheel.offInk = S.mute;
+        for (int i = 0; i < hours.Count; i++)
         {
-            string d = R0926ShopApi.Str(s["day"]);
-            if (d != day || flowRt == null)
-            {
-                day = d;
-                Small(Body, d);
-                flowRt = R0926ShopUI.Make("Slots", Body);
-                var flow = flowRt.gameObject.AddComponent<R0926ShopFlow>();
-                flow.spacing = S.rowGap;
-            }
-            string at = R0926ShopApi.Str(s["at"]), label = R0926ShopApi.Str(s["label"]);
-            bool full = s["full"].AsBool;
-            string shown = d == "오늘" ? label : d + " " + label;
-            R0926ShopUI.Chip(flowRt, label, draft.pickup == at, () =>
-            {
-                if (full) { R0926ShopApi.Toast("그 시간은 주문이 다 찼어요 — 다른 시간을 골라 주세요"); return; }
-                draft.pickup = at;
-                draft.pickupLabel = shown;
-                Rebuild();
-            }, full);
+            int k = i;
+            var row = R0926ShopUI.Make("Hour" + i, content);
+            row.anchorMin = new Vector2(0f, 1f);
+            row.anchorMax = new Vector2(1f, 1f);
+            row.pivot = new Vector2(0.5f, 1f);
+            row.sizeDelta = new Vector2(0f, rowH);
+            row.anchoredPosition = new Vector2(0f, -(pad + i * rowH));
+            var t = R0926ShopUI.Label(row, Day(hours[i]) + "  " + Hour(hours[i]) + "시", S.bodySize, S.mute, TextAnchor.MiddleCenter, false, FontStyle.Bold);
+            R0926ShopUI.Stretch((RectTransform)t.transform);
+            R0926ShopUI.Tap(row, () => wheel?.Go(k, false));
+            wheel.labels.Add(t);
         }
+        var list = hours;
+        wheel.changed = k =>
+        {
+            if (k < 0 || k >= list.Count) return;
+            draft.pickup = R0926ShopApi.Str(list[k]["at"]);
+            draft.pickupLabel = (Day(list[k]) == "오늘" ? "" : Day(list[k]) + " ") + Hour(list[k]) + "시";
+        };
+        int at = 0;
+        for (int i = 0; i < hours.Count; i++) if (R0926ShopApi.Str(hours[i]["at"]) == draft.pickup) at = i;
+        wheel.Go(at, true);
+        Small(Body, "위아래로 굴려 받을 시간을 골라 주세요");
+    }
+
+    private static string Day(JSONNode s) => R0926ShopApi.Str(s["day"]);
+
+    /// <summary>「14:00」 → 14 (읽지 못하면 -1)</summary>
+    private static int Hour(JSONNode s)
+    {
+        string label = R0926ShopApi.Str(s["label"]);
+        int c = label.IndexOf(':');
+        return c > 0 && int.TryParse(label.Substring(0, c), out int h) ? h : -1;
     }
 
     /// <summary>가게에서 먼가 — 위치를 모르면 멀지 않다고 본다 (막지 않고 권하기만)</summary>
@@ -873,5 +932,91 @@ public class R0926ShopDonePage : R0926ShopPage
         var menu = new R0926ShopMenuPage(ShopId, ShopName);
         Host.ResetTo(menu);
         Host.Push(new R0926ShopCartPage(menu));
+    }
+}
+
+/// <summary>
+/// 위아래로 굴려 고르는 바퀴 — 가운데 줄이 고른 것 · 놓으면 가장 가까운 줄로 붙는다 · 줄을 누르면 그 줄로 굴러간다
+/// (12-06 대표님 「예약시간에 있어서 … 그냥 대충 스크롤 해서 시간 … 분단위 없애고 시간단위로만 하자」). 내용 위끝 = 첫 줄이 가운데 · 줄 하나 = rowH
+/// </summary>
+public class R0926ShopWheel : ScrollRect
+{
+    public float rowH = 120f;
+    public Color onInk = Color.white, offInk = Color.gray;
+    public readonly List<Text> labels = new List<Text>();
+    public Action<int> changed;
+    /// <summary>지금 가운데 줄</summary>
+    public int At { get; private set; } = -1;
+
+    private bool held;
+    private float? snap;
+
+    public override void OnBeginDrag(PointerEventData e)
+    {
+        base.OnBeginDrag(e);
+        held = true;
+        snap = null;
+    }
+
+    public override void OnEndDrag(PointerEventData e)
+    {
+        base.OnEndDrag(e);
+        held = false;
+    }
+
+    /// <summary>k 번째 줄을 가운데로 — now 면 바로 (굴러가지 않고)</summary>
+    public void Go(int k, bool now)
+    {
+        if (labels.Count == 0 || content == null) return;
+        k = Mathf.Clamp(k, 0, labels.Count - 1);
+        StopMovement();
+        snap = k * rowH;
+        if (!now) return;
+        snap = null;
+        content.anchoredPosition = new Vector2(content.anchoredPosition.x, k * rowH);
+        Paint(k * rowH);
+        Pick(k);
+    }
+
+    protected override void LateUpdate()
+    {
+        base.LateUpdate();
+        if (!Application.isPlaying || content == null || labels.Count == 0) return;
+        float y = content.anchoredPosition.y, max = (labels.Count - 1) * rowH;
+        if (!held)
+        {
+            if (snap == null && Mathf.Abs(velocity.y) < rowH * 3f && y > -1f && y < max + 1f)
+                snap = Mathf.Clamp(Mathf.Round(y / rowH), 0f, labels.Count - 1) * rowH;
+            if (snap != null)
+            {
+                velocity = Vector2.zero;
+                y = Mathf.Lerp(y, snap.Value, 1f - Mathf.Exp(-16f * Time.unscaledDeltaTime));
+                if (Mathf.Abs(y - snap.Value) < 0.5f) y = snap.Value;
+                content.anchoredPosition = new Vector2(content.anchoredPosition.x, y);
+            }
+        }
+        Paint(y);
+        Pick(Mathf.Clamp(Mathf.RoundToInt(y / rowH), 0, labels.Count - 1));
+    }
+
+    private void Pick(int k)
+    {
+        if (k == At) return;
+        At = k;
+        changed?.Invoke(k);
+    }
+
+    // 가운데 줄은 진하게 · 멀수록 옅고 조금 작게
+    private void Paint(float y)
+    {
+        for (int i = 0; i < labels.Count; i++)
+        {
+            var t = labels[i];
+            if (t == null) continue;
+            float d = Mathf.Abs(i * rowH - y) / rowH;
+            t.color = Color.Lerp(onInk, offInk, Mathf.Clamp01(d));
+            float k = Mathf.Lerp(1f, 0.86f, Mathf.Clamp01(d * 0.5f));
+            t.rectTransform.localScale = new Vector3(k, k, 1f);
+        }
     }
 }

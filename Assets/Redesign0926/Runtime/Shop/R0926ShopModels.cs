@@ -171,12 +171,12 @@ public class R0926ShopMenu
         return null;
     }
 
-    /// <summary>머리줄 오른쪽 — 「포장 · 매장」</summary>
+    /// <summary>머리줄 오른쪽 — 「매장 · 포장」 (12-06 매장이 먼저)</summary>
     public string HowText()
     {
         var bits = new List<string>();
-        if (howTakeout) bits.Add("포장");
         if (howBell || tableOpen) bits.Add("매장");
+        if (howTakeout) bits.Add("포장");
         return string.Join(" · ", bits);
     }
 

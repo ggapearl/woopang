@@ -1163,13 +1163,19 @@ public abstract class R0926ShopPage
         return R0926ShopUI.Label(parent, text, S.smallSize, color ?? S.mute, TextAnchor.UpperLeft);
     }
 
-    /// <summary>색 띠 (테이블 · 영업 안 함 · 준비중)</summary>
+    /// <summary>색 띠 (테이블 · 영업 안 함 · 준비중) — 12-06 대표님 「'지금은 영업 시간이 아니에요 - 예약 주문만 돼요' 이런 안내에 있어서 하단에 여백이 많잖아?
+    /// 그런 것들 여백없도록 글자 좀 키우고」: 둥근 바탕 그림(9조각)이 제 높이(약 125)를 레이아웃에 내서 띠가 글보다 컸고, 글은 위에 붙어 아래가 비었다 (위 25px · 아래 40px).
+    /// 바탕은 레이아웃에서 빼 띠 높이 = 여백 + 글 · 글자는 키우고 · 글자가 줄 칸 가운데보다 살짝 아래에 그려지니 위 여백을 그만큼 덜고 아래에 더해 가운데로</summary>
     protected RectTransform Band(Transform parent, string text, Color bg, Color fg)
     {
         var rt = R0926ShopUI.Make("Band", parent);
-        R0926ShopUI.Box(rt, bg, S.cardRadius * 0.7f);
-        R0926ShopUI.Column(rt, 0f, S.cardPad, S.cardPad * 0.6f, S.cardPad * 0.6f);
-        R0926ShopUI.Label(rt, text, S.subSize, fg, TextAnchor.MiddleLeft, true, FontStyle.Bold);
+        var back = R0926ShopUI.Make("Back", rt);
+        R0926ShopUI.Stretch(back);
+        R0926ShopUI.Box(back, bg, S.cardRadius * 0.7f);
+        back.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        float pad = S.cardPad * S.bandPadK, ink = S.bandSize * S.bandInkK;
+        R0926ShopUI.Column(rt, 0f, S.cardPad, Mathf.Max(0f, pad - ink), pad + ink);
+        R0926ShopUI.Label(rt, text, S.bandSize, fg, TextAnchor.MiddleLeft, true, FontStyle.Bold);
         return rt;
     }
 

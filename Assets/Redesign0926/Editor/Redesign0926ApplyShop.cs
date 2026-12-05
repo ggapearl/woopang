@@ -109,6 +109,7 @@ namespace Redesign0926
                 window.placeName = placeName != null ? placeName.GetComponent<Text>() : null;   // 세로 화면 — 알약은 이름 글과 사진 사이 가운데
                 if (Mathf.Approximately(style.windowPillH, 104f)) { style.windowPillH = 92f; EditorUtility.SetDirty(style); }   // 줄 자리에 맞춰 (Inspector 로 바꾼 값은 그대로)
                 if (style.windowPillFont == 42) { style.windowPillFont = 48; EditorUtility.SetDirty(style); }   // 12-06 글자 조금 크게 (Inspector 로 바꾼 값은 그대로)
+                if (Mathf.Approximately(style.bandInkK, 0.48f)) { style.bandInkK = 0.06f; EditorUtility.SetDirty(style); }   // 12-06 안내 띠 — 바탕을 레이아웃에서 뺀 뒤 실측값
             }
             else log.Add("가게: 가게 창 CreatedByText 없음 — 「메뉴 · 주문」 · 「단골 되기」 알약 없이");
             var more = full != null ? Find(full.transform, "MoreSheet0926") : null;

@@ -114,6 +114,12 @@ public class R0926ShopStyle : MonoBehaviour
     [Tooltip("「담기」 버튼 좌우 여백")] public float addPad = 40f;
     [Tooltip("메뉴판 분류 상자 — 이름 줄 아래 여백")] public float catHeadGap = 6f;
     [Tooltip("분류를 꾸욱 잡아 끄는 동안 그 상자 진하기")] [Range(0.2f, 1f)] public float sortAlpha = 0.6f;
+    [Tooltip("메뉴 줄을 꾸욱 누른 뒤 이만큼(화면 짧은 변 비율) 움직이면 끌기 — 덜 움직이고 놓으면 편집 시트 (12-06)")] public float itemDragSlop = 0.02f;
+    [Tooltip("「담기」 옵션 창 — 옵션 칸 최대 높이 (화면 높이 비율 · 넘으면 그 안에서 굴린다)")] [Range(0.2f, 0.8f)] public float optionSheetMaxH = 0.5f;
+    [Tooltip("받을 시간 바퀴 — 줄 하나 높이 (12-06 시간 단위로 굴려 고르기)")] public float wheelRowH = 120f;
+    [Tooltip("노란 · 금색 안내 띠 글자 크기 (12-06 대표님 「여백없도록 글자 좀 키우고」)")] public int bandSize = 46;
+    [Tooltip("안내 띠 위아래 여백 (묶음 칸 안쪽 여백 배)")] public float bandPadK = 0.5f;
+    [Tooltip("안내 띠 — 글자가 줄 칸 가운데보다 이만큼(글자 크기 배) 아래에 그려진다. 위 여백에서 덜고 아래에 더해 글자를 띠 가운데로 (12-06 실측 0.06)")] public float bandInkK = 0.06f;
     [Tooltip("사진 크게 보기 창 — 화면 좌우 여백")] public float photoModalSide = 50f;
     [Tooltip("사진 크게 보기 창 — 최대 높이 (화면 비율)")] [Range(0.3f, 0.95f)] public float photoModalMaxH = 0.72f;
     [Tooltip("사진 크게 보기 창 — 오른쪽 위 X 한 변")] public float photoCloseSize = 110f;

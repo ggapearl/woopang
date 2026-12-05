@@ -6,7 +6,9 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 
-// 메뉴판 · 메뉴 상세 · 장바구니 — 흐름 documents/woopang_next_flow.html B3 · B4 · B5 (테이블 QR 은 C1).
+// 메뉴판 · 장바구니 — 흐름 documents/woopang_next_flow.html B3 · B5 (테이블 QR 은 C1).
+// 12-06 대표님 「그냥 이 메뉴판 상태에서 그냥 '담기' 하면 되니까 해당 페이지는 삭제해줘」 — B4 메뉴 상세 화면 · 사진 화면을 없앴다.
+// 옵션은 「담기」를 누르면 아래에서 올라오는 창에서 고르고, 사진은 누른 그 자리에서 크게(Host.ShowPhoto) 본다.
 // 금액은 보여 주기용 — 주문할 때 서버가 DB 값으로 다시 셈한다 (다르면 price_changed).
 
 /// <summary>B3 메뉴판 — 분류 칩(누르면 그 자리로 · 내리면 따라감) · 메뉴 줄 · 아래 장바구니 띠</summary>
@@ -35,6 +37,12 @@ public class R0926ShopMenuPage : R0926ShopPage
     private Vector2 sortPoint;
     private Camera sortCam;
     private readonly List<int> sortBefore = new List<int>();
+    // 사장님 — 메뉴 줄 꾸욱: 그대로 놓으면 「편집 · 삭제 · 취소」 · 끌면 그 분류 안에서 순서 (12-06)
+    private readonly Dictionary<RectTransform, int> itemIds = new Dictionary<RectTransform, int>();
+    private bool sortItem, itemMoved;
+    private RectTransform liftRow;
+    private int liftId;
+    private Vector2 liftAt;
 
     /// <param name="tableToken">테이블 QR 로 들어왔으면 그 토큰 (없으면 3시간 안에 찍은 그 가게 테이블)</param>
     public R0926ShopMenuPage(string shopId, string shopName, string tableToken = null)
@@ -58,8 +66,9 @@ public class R0926ShopMenuPage : R0926ShopPage
         chipRail = null;
         spyOn = -1;
         catRows.Clear();
-        sorting = settling = false;
-        sortBox = sortHolder = null;
+        itemIds.Clear();
+        sorting = settling = sortItem = false;
+        sortBox = sortHolder = liftRow = null;
         if (!asked) { asked = true; Load(); }
 
         if (Menu == null)
@@ -226,9 +235,6 @@ public class R0926ShopMenuPage : R0926ShopPage
         var photos = HeroPhotos();
         int n = photos.Count;
         if (n == 0) return;   // 사진이 없으면 메뉴 줄만
-        var urls = new List<string>();
-        foreach (var p in photos) urls.Add(p.url);
-
         var hero = R0926ShopUI.Make("Hero", Body);
         R0926ShopUI.Size(hero, -1f, S.menuHeroH);
         R0926ShopUI.Box(hero, new Color(0.173f, 0.153f, 0.314f, 1f), S.cardRadius, true);
@@ -251,7 +257,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         pager.pageCount = n;
         for (int i = 0; i < n; i++)
         {
-            int k = i, id = photos[i].item;
+            string url = photos[i].url, cap = photos[i].caption;
             var cell = R0926ShopUI.Make("Photo" + i, content);
             cell.anchorMin = new Vector2((float)i / n, 0f);
             cell.anchorMax = new Vector2((float)(i + 1) / n, 1f);
@@ -261,8 +267,7 @@ public class R0926ShopMenuPage : R0926ShopPage
             raw.raycastTarget = false;
             Photo(raw, photos[i].url);
             if (!string.IsNullOrEmpty(photos[i].caption)) Tag(cell, photos[i].caption, new Vector2(0f, 0f));
-            if (id >= 0) R0926ShopUI.Tap(cell, () => OpenItem(id));
-            else R0926ShopUI.Tap(cell, () => Host?.Push(new R0926ShopPhotoPage(Title, urls, k)));
+            R0926ShopUI.Tap(cell, () => ShowUrl(url, cap));   // 12-06 — 화면을 옮기지 않고 그 자리에서 크게
         }
         if (n < 2) return;
         var label = Tag(hero, (heroAt + 1) + "/" + n, new Vector2(1f, 0f));
@@ -501,8 +506,9 @@ public class R0926ShopMenuPage : R0926ShopPage
         return false;
     }
 
-    // 메뉴 한 줄 — 왼쪽 큰 사진(누르면 크게) · 이름 · 설명 · 값 · 오른쪽 「담기」 (12-05 저녁 대표님 「메뉴 버튼 우측에 '담기' 버튼이 있으면 돼 … 해당 페이지로 이동할 필요 없어 ·
-    // 사진의 경우 현재 우측에 있는데 왼쪽에 … 위아래 여유두지말고 목록에 있어서 큼직하게」). 줄을 누르면 예전처럼 메뉴 상세.
+    // 메뉴 한 줄 — 왼쪽 큰 사진(누르면 그 자리에서 크게) · 이름 · 설명 · 값 · 오른쪽 「담기」 (12-05 저녁 대표님 「메뉴 버튼 우측에 '담기' 버튼이 있으면 돼 … 해당 페이지로 이동할 필요 없어 ·
+    // 사진의 경우 현재 우측에 있는데 왼쪽에 … 위아래 여유두지말고 목록에 있어서 큼직하게」). 12-06 대표님 「해당 버튼 눌렀을 때 현재 또 페이지 이동하거든? 이렇게 하면 안되고
+    // 그냥 '사진' 눌럿을때만 해당 창에서 그냥 모달로 크게」 — 줄을 눌러도 다른 화면으로 가지 않는다 (메뉴 상세 화면은 없앰 · 옵션은 「담기」의 아래 창에서 고른다).
     private void ItemRow(Transform parent, R0926ShopItem it, bool canAdd)
     {
         var row = R0926ShopUI.Make("Item", parent);
@@ -517,6 +523,8 @@ public class R0926ShopMenuPage : R0926ShopPage
         R0926ShopUI.Flex(col);
         R0926ShopUI.Label(col, it.name, S.bodySize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
         if (!string.IsNullOrEmpty(it.desc)) R0926ShopUI.Label(col, it.desc, S.smallSize, S.mute, TextAnchor.UpperLeft);
+        string facts = Facts(it);
+        if (facts != null) R0926ShopUI.Label(col, facts, S.smallSize, S.mute, TextAnchor.UpperLeft);   // 메뉴 상세에 있던 알레르기 · 원산지
         var price = R0926ShopUI.Make("Price", col);
         R0926ShopUI.Row(price, S.rowGap, 0f, 0f, TextAnchor.MiddleLeft);
         R0926ShopUI.Label(price, R0926ShopApi.Comma(it.price), S.priceSize, it.Soldout ? S.mute : S.ink, TextAnchor.MiddleLeft, false, FontStyle.Bold);
@@ -532,13 +540,24 @@ public class R0926ShopMenuPage : R0926ShopPage
             if (w > 0f) { var le = R0926ShopUI.Size(add, w, S.addH); le.minWidth = w; }   // 「담았어요」로 바뀌어도 줄이 흔들리지 않게
         }
         if (it.Soldout) row.gameObject.AddComponent<CanvasGroup>().alpha = 0.5f;
-        R0926ShopUI.Tap(row, () => OpenItem(id));
         if (big != null) R0926ShopUI.Tap(thumb, () => ShowPhoto(id));
         if (Owner)
         {
-            row.gameObject.AddComponent<R0926ShopPress>().Held = () => ItemMenu(id);
-            if (big != null) thumb.gameObject.AddComponent<R0926ShopPress>().Held = () => ItemMenu(id);   // 사진 위를 꾸욱 눌러도
+            itemIds[row] = id;
+            var hit = row.gameObject.AddComponent<Image>();   // 줄 빈 곳을 꾸욱 눌러도 받게 (손님 줄은 누를 것이 없다)
+            hit.color = new Color(0f, 0f, 0f, 0f);
+            HoldItem(row, row.gameObject.AddComponent<R0926ShopPress>(), id);
+            if (big != null) HoldItem(row, thumb.gameObject.AddComponent<R0926ShopPress>(), id);   // 사진 위를 꾸욱 눌러도
         }
+    }
+
+    /// <summary>알레르기 · 원산지 한 줄 (예전 메뉴 상세에 있던 것) — 없으면 null</summary>
+    private static string Facts(R0926ShopItem it)
+    {
+        var bits = new List<string>();
+        if (!string.IsNullOrEmpty(it.allergy)) bits.Add("알레르기 " + it.allergy);
+        if (!string.IsNullOrEmpty(it.origin)) bits.Add("원산지 " + it.origin);
+        return bits.Count > 0 ? string.Join(" · ", bits) : null;
     }
 
     private const string Added = "담았어요";
@@ -552,7 +571,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         return w;
     }
 
-    /// <summary>크게 볼 사진 — 메뉴 상세 첫 장(원본) · 없으면 줄 사진</summary>
+    /// <summary>크게 볼 사진 — 메뉴 사진 첫 장(원본) · 없으면 줄 사진</summary>
     private static string BigPhoto(R0926ShopItem it)
     {
         if (it.photos.Count > 0 && !string.IsNullOrEmpty(it.photos[0])) return it.photos[0];
@@ -564,11 +583,16 @@ public class R0926ShopMenuPage : R0926ShopPage
     {
         var it = Menu != null ? Menu.Item(id) : null;
         if (it == null || Host == null || Closed || sorting || Host.ModalShowing) return;
-        string url = BigPhoto(it);
-        if (url != null) Host.ShowPhoto(url, Textures, it.name);
+        ShowUrl(BigPhoto(it), it.name);
     }
 
-    // ── 「담기」 — 그 자리에서 장바구니에 하나 (메뉴 상세로 가지 않는다). 꼭 골라야 하는 옵션이 있는 메뉴만 상세에서 고르고 담는다 ──
+    private void ShowUrl(string url, string caption)
+    {
+        if (string.IsNullOrEmpty(url) || Host == null || Closed || sorting || liftRow != null || Host.ModalShowing) return;
+        Host.ShowPhoto(url, Textures, caption);
+    }
+
+    // ── 「담기」 — 그 자리에서 장바구니에 하나. 옵션이 있는 메뉴는 아래에서 올라오는 창에서 고르고 담는다 (12-06 — 메뉴 상세 화면 대신) ──
 
     private void QuickAdd(int id, Button btn)
     {
@@ -576,8 +600,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         if (it == null || Host == null || Closed || sorting || it.Soldout) return;
         string block = Block;
         if (block != null) { R0926ShopApi.Toast(block); return; }
-        foreach (var g in it.groups)
-            if (g.Required) { OpenItem(id); return; }
+        if (it.groups.Count > 0) { OptionSheet(it, btn); return; }
         if (R0926ShopCart.IsOther(ShopId))
         {
             Host.Ask("장바구니에 " + (string.IsNullOrEmpty(R0926ShopCart.ShopName) ? "다른 가게" : R0926ShopCart.ShopName) + " 메뉴가 있어요. 비우고 담을까요?",
@@ -587,17 +610,19 @@ public class R0926ShopMenuPage : R0926ShopPage
         AddOne(it, btn);
     }
 
-    private void AddOne(R0926ShopItem it, Button btn)
+    private void AddOne(R0926ShopItem it, Button btn) => AddLine(new R0926ShopLine
     {
-        R0926ShopCart.Add(ShopId, Menu != null ? Menu.shopName : "", new R0926ShopLine
-        {
-            id = it.id,
-            name = it.name,
-            photo = it.thumb,
-            basePrice = it.price,
-            unit = it.price,
-            qty = 1,
-        });
+        id = it.id,
+        name = it.name,
+        photo = it.thumb,
+        basePrice = it.price,
+        unit = it.price,
+        qty = 1,
+    }, btn);
+
+    private void AddLine(R0926ShopLine line, Button btn)
+    {
+        R0926ShopCart.Add(ShopId, Menu != null ? Menu.shopName : "", line);
         if (UIFeedbackManager.Instance != null) UIFeedbackManager.Instance.HandleTouchFeedbackDirect();
         if (btn != null) Run(AddedPop(btn));   // 아래 「담은 것」 띠는 곧바로 바뀐다 (OnCart)
     }
@@ -619,11 +644,159 @@ public class R0926ShopMenuPage : R0926ShopPage
         if (t != null) t.text = "담기";
     }
 
-    private void OpenItem(int id)
+    // ── 옵션 고르기 — 「담기」를 누르면 아래에서 올라오는 창 (12-06 대표님 「사진을 누르던 메뉴를 누르던 그 안에 페이지로 들어가는데 그냥 이 메뉴판 상태에서
+    //    그냥 '담기' 하면 되니까 해당 페이지는 삭제해줘」 — 예전 메뉴 상세의 옵션 · 개수 · 담기를 이 창으로). 많으면 옵션 칸만 굴린다 ──
+
+    private void OptionSheet(R0926ShopItem it, Button btn)
     {
-        var it = Menu != null ? Menu.Item(id) : null;
-        if (it == null || Host == null) return;
-        Host.Push(new R0926ShopItemPage(this, it));
+        var picked = new Dictionary<int, List<int>>();
+        foreach (var g in it.groups) picked[g.id] = new List<int>();
+        var chips = new Dictionary<int, List<KeyValuePair<int, Button>>>();
+        var marks = new Dictionary<int, Text>();
+        var cards = new Dictionary<int, RectTransform>();
+        int qty = 1;
+        Text total = null;
+        Button cta = null;
+        R0926ShopModal sheet = null;
+
+        long Unit()
+        {
+            long u = it.price;
+            foreach (var g in it.groups)
+                foreach (int oid in picked[g.id])
+                {
+                    var o = it.Option(oid);
+                    if (o != null) u += o.price;
+                }
+            return u;
+        }
+        R0926ShopGroup Missing()
+        {
+            foreach (var g in it.groups) if (picked[g.id].Count < g.min) return g;
+            return null;
+        }
+        void Paint()
+        {
+            foreach (var g in it.groups)
+            {
+                if (chips.TryGetValue(g.id, out var cs)) foreach (var kv in cs) R0926ShopUI.SetChip(kv.Value, picked[g.id].Contains(kv.Key));
+                if (marks.TryGetValue(g.id, out var mk) && mk != null)
+                {
+                    bool done = picked[g.id].Count >= g.min;
+                    mk.text = done ? "✓" : "골라 주세요";
+                    mk.color = done ? S.ok : S.pinkText;
+                }
+            }
+            if (total != null) total.text = R0926ShopApi.Won(Unit() * qty);
+            if (cta == null) return;
+            var miss = Missing();
+            var bg = cta.GetComponent<Image>();
+            var label = cta.transform.Find("Label")?.GetComponent<Text>();
+            if (bg != null) bg.color = miss != null ? S.chipLine : S.pink;
+            if (label != null)
+            {
+                label.text = miss != null ? miss.name + "을(를) 골라 주세요" : "담기 · " + R0926ShopApi.Won(Unit() * qty);
+                label.color = miss != null ? S.ink : Color.white;
+            }
+        }
+        void Pick(R0926ShopGroup g, R0926ShopOption o)
+        {
+            var sel = picked[g.id];
+            if (sel.Contains(o.id)) sel.Remove(o.id);
+            else if (o.soldout) { R0926ShopApi.Toast(o.name + " — 오늘 품절이에요"); return; }
+            else if (g.Single) { sel.Clear(); sel.Add(o.id); }
+            else if (sel.Count >= g.max) { if (cards.TryGetValue(g.id, out var full)) Run(R0926ShopUI.Shake(full)); return; }
+            else sel.Add(o.id);
+            Paint();
+        }
+        void Add()
+        {
+            var miss = Missing();
+            if (miss != null) { if (cards.TryGetValue(miss.id, out var card)) Run(R0926ShopUI.Shake(card)); return; }
+            string block = Block;
+            if (block != null) { R0926ShopApi.Toast(block); return; }
+            var line = new R0926ShopLine { id = it.id, name = it.name, photo = it.thumb, basePrice = it.price, unit = Unit(), qty = qty };
+            foreach (var g in it.groups)
+                foreach (var o in g.options)
+                    if (picked[g.id].Contains(o.id)) { line.opts.Add(o.id); line.optNames.Add(o.name); }
+            Host.CloseModal(sheet, () =>
+            {
+                if (Closed || Host == null) return;
+                if (R0926ShopCart.IsOther(ShopId))
+                    Host.Ask("장바구니에 " + (string.IsNullOrEmpty(R0926ShopCart.ShopName) ? "다른 가게" : R0926ShopCart.ShopName) + " 메뉴가 있어요. 비우고 담을까요?",
+                        "한 번에 한 가게만 주문할 수 있어요", "비우고 담기", () => { R0926ShopCart.Clear(); AddLine(line, btn); }, "그대로 두기");
+                else AddLine(line, btn);
+            });
+        }
+
+        sheet = Host.OpenSheet(m =>
+        {
+            R0926ShopUI.Label(m.Content, it.name, S.headSize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
+            if (!string.IsNullOrEmpty(it.desc)) Small(m.Content, it.desc);
+
+            var view = R0926ShopUI.Make("Options", m.Content);
+            view.gameObject.AddComponent<RectMask2D>();
+            var hit = view.gameObject.AddComponent<Image>();
+            hit.color = new Color(0f, 0f, 0f, 0f);
+            var list = R0926ShopUI.Make("List", view);
+            list.anchorMin = new Vector2(0f, 1f);
+            list.anchorMax = new Vector2(1f, 1f);
+            list.pivot = new Vector2(0.5f, 1f);
+            list.offsetMin = list.offsetMax = Vector2.zero;
+            R0926ShopUI.Column(list, S.rowGap);
+            list.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var sr = view.gameObject.AddComponent<ScrollRect>();
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.viewport = view;
+            sr.content = list;
+            sr.movementType = ScrollRect.MovementType.Elastic;
+            sr.elasticity = 0.1f;
+            sr.scrollSensitivity = 60f;
+            foreach (var g in it.groups)
+            {
+                var grp = g;
+                var card = R0926ShopUI.Card(list, S.rowGap);
+                card.name = "Group";
+                cards[g.id] = card;
+                var gh = R0926ShopUI.Make("Head", card);
+                R0926ShopUI.Row(gh, S.rowGap, 0f, 0f, TextAnchor.MiddleLeft);
+                R0926ShopUI.Label(gh, g.name, S.bodySize, S.ink, TextAnchor.MiddleLeft, false, FontStyle.Bold);
+                if (g.Required)
+                {
+                    R0926ShopUI.Pill(gh, "필수", S.chipOn, S.chipOnInk, S.chipH * 0.62f, 20f, S.smallSize - 4, null);
+                    R0926ShopUI.Flex(R0926ShopUI.Make("Space", gh));
+                    marks[g.id] = R0926ShopUI.Label(gh, "", S.subSize, S.pinkText, TextAnchor.MiddleRight, false, FontStyle.Bold);
+                }
+                else R0926ShopUI.Label(gh, "· " + g.min + "~" + g.max, S.subSize, S.mute, TextAnchor.MiddleLeft, false);
+                var flowRt = R0926ShopUI.Make("Chips", card);
+                flowRt.gameObject.AddComponent<R0926ShopFlow>().spacing = S.rowGap;
+                var cs = new List<KeyValuePair<int, Button>>();
+                foreach (var o in g.options)
+                {
+                    var opt = o;
+                    string text = o.name + (o.price != 0 ? " " + R0926ShopApi.Plus(o.price) : "");
+                    cs.Add(new KeyValuePair<int, Button>(o.id, R0926ShopUI.Chip(flowRt, text, false, () => Pick(grp, opt), o.soldout)));
+                }
+                chips[g.id] = cs;
+            }
+            var viewSize = R0926ShopUI.Size(view, -1f, 1f);
+
+            var row = R0926ShopUI.Make("Qty", m.Content);
+            R0926ShopUI.Row(row, S.gap, 0f, 0f, TextAnchor.MiddleLeft);
+            R0926ShopUI.Stepper(row, qty, v => { qty = v; Paint(); }, 1, 99);
+            R0926ShopUI.Flex(R0926ShopUI.Make("Space", row));
+            total = R0926ShopUI.Label(row, "", S.priceSize, S.ink, TextAnchor.MiddleRight, false, FontStyle.Bold);
+            cta = R0926ShopUI.Cta(m.Content, "", S.pink, Color.white, Add);
+            cta.name = "AddCta";
+            Paint();
+
+            // 옵션 칸 높이 — 다 보이면 그만큼 · 많으면 화면 절반까지만 (그 안에서 굴린다 · 「담기」는 늘 보인다)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(m.Content);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(list);
+            float most = Mathf.Max(S.ctaH * 2f, m.Root.rect.height * S.optionSheetMaxH);
+            viewSize.preferredHeight = viewSize.minHeight = Mathf.Min(list.rect.height, most);
+        });
     }
 
     // ── 사장님: 꾸욱 눌러 고치기 · 지우기 (12-05 대표님 「가게등록한 사람이 '사용자 보는 시점' 에 있어서도 꾸욱 눌러서 버튼발생하면 삭제하거나 편집할 수 있도록」) ──
@@ -648,7 +821,192 @@ public class R0926ShopMenuPage : R0926ShopPage
         if (!Owner || Menu.items.Count == 0) return;
         int cats = 0;
         foreach (var c in ShownCats()) if (c.Key != int.MinValue) cats++;
-        Small(Body, "사장님만 보여요 — 메뉴를 꾸욱 누르면 편집 · 삭제" + (cats >= 2 ? " · 분류 이름 줄을 꾸욱 누른 채 위아래로 끌면 분류 상자째 순서를 바꿔요" : ""), S.sub);
+        Small(Body, "사장님만 보여요 — 메뉴를 꾸욱 누르면 편집 · 삭제 · 꾸욱 누른 채 위아래로 끌면 그 분류 안에서 순서를 바꿔요"
+            + (cats >= 2 ? " · 분류 이름 줄을 꾸욱 누른 채 끌면 분류 상자째 순서를 바꿔요" : ""), S.sub);
+    }
+
+    // ── 사장님: 메뉴 줄 꾸욱 (12-06 대표님 「카테고리는 잘 이동이 되는데 여전히 각 카테고리에 있는 메뉴(ex. 아메리카노) 의 경우 꾸욱 눌러서 스와이프해서 옮길 수 있도록」).
+    //    꾸욱 → 줄이 살짝 떠오름. 그대로 놓으면 예전처럼 「편집 · 삭제 · 취소」 · 끌면 그 줄이 옅어져 손가락을 따라가고 그 분류 상자 안에서 자리를 바꾼다
+    //    (분류 상자 끌기와 같은 빈자리 · 위아래 끝 굴리기). 놓으면 그 순서로 저장 — POST order {items}. 다른 분류로는 옮기지 않는다 ──
+
+    private void HoldItem(RectTransform row, R0926ShopPress press, int id)
+    {
+        press.Held = () => ItemLift(row, id, press);
+        press.Dragging = e => ItemMove(e.position);
+        press.Dropped = ItemDrop;
+    }
+
+    private void ItemLift(RectTransform row, int id, R0926ShopPress press)
+    {
+        if (sorting || settling || liftRow != null || Scroll == null || Body == null || Host == null || Host.ModalShowing) return;
+        liftRow = row;
+        liftId = id;
+        itemMoved = false;
+        sortCam = press.Cam;
+        liftAt = sortPoint = press.Point;
+        Scroll.StopMovement();
+        row.localScale = new Vector3(1.02f, 1.02f, 1f);
+    }
+
+    private void ItemMove(Vector2 screen)
+    {
+        if (liftRow == null) return;
+        sortPoint = screen;
+        if (!itemMoved)
+        {
+            float slop = Mathf.Min(Screen.width, Screen.height) * S.itemDragSlop;
+            if ((screen - liftAt).sqrMagnitude < slop * slop || !ItemDragStart()) return;
+            itemMoved = true;
+        }
+        SortPlace();
+        SortOrder();
+    }
+
+    private void ItemDrop()
+    {
+        var row = liftRow;
+        if (row == null) return;
+        if (itemMoved) { SortEnd(); return; }
+        liftRow = null;
+        row.localScale = Vector3.one;
+        ItemMenu(liftId);
+    }
+
+    /// <summary>끌기 시작 — 그 자리엔 같은 높이 빈자리 · 줄은 레이아웃에서 빼 맨 위에 그린다 · 줄 사이 선은 끄는 동안 숨김</summary>
+    private bool ItemDragStart()
+    {
+        var row = liftRow;
+        var box = row != null ? row.parent as RectTransform : null;
+        if (box == null || Body == null || Scroll == null || sorting || settling) return false;
+        sorting = true;
+        sortItem = true;
+        sortBox = row;
+        sortScrollY = Body.anchoredPosition.y;
+        sortBefore.Clear();
+        foreach (Transform c in box)
+        {
+            if (itemIds.TryGetValue((RectTransform)c, out int cid)) sortBefore.Add(cid);
+            else if (c.name == "Line") c.gameObject.SetActive(false);
+        }
+        LayoutRebuilder.ForceRebuildLayoutImmediate(Body);
+        sortHolder = R0926ShopUI.Make("SortHolder", box);
+        sortHolder.SetSiblingIndex(row.GetSiblingIndex());
+        R0926ShopUI.Size(sortHolder, -1f, row.rect.height);
+        var hb = R0926ShopUI.Box(sortHolder, S.chipLine, S.thumbRadius);
+        var hc = hb.color; hc.a *= 0.35f; hb.color = hc;
+        var vp = Scroll.viewport;
+        sortGrab = MidY(row, vp) - FingerY(liftAt, vp);
+        var le = row.GetComponent<LayoutElement>();
+        if (le == null) le = row.gameObject.AddComponent<LayoutElement>();
+        le.ignoreLayout = true;
+        var g = row.GetComponent<CanvasGroup>();
+        if (g == null) g = row.gameObject.AddComponent<CanvasGroup>();
+        g.alpha = S.sortAlpha;
+        row.SetAsLastSibling();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(Body);
+        Run(SortEdge());
+        return true;
+    }
+
+    /// <summary>그 분류 상자 안 메뉴 줄 (끄는 줄은 빼고 · 빈자리는 넣지 않는다) — 형제 순서대로</summary>
+    private List<RectTransform> OtherRows()
+    {
+        var l = new List<RectTransform>();
+        if (sortHolder == null) return l;
+        foreach (Transform c in sortHolder.parent)
+        {
+            var rt = (RectTransform)c;
+            if (rt != sortBox && itemIds.ContainsKey(rt)) l.Add(rt);
+        }
+        return l;
+    }
+
+    /// <summary>빈자리를 끄는 줄보다 위에 있는 줄 수만큼 아래로 (줄 높이가 같아 줄 가운데로 잰다)</summary>
+    private void ItemOrder()
+    {
+        if (sortBox == null || sortHolder == null) return;
+        var others = OtherRows();
+        if (others.Count == 0) return;
+        var vp = Scroll.viewport;
+        float y = MidY(sortBox, vp);
+        int above = 0;
+        foreach (var o in others) if (MidY(o, vp) > y) above++;
+        int cur = sortHolder.GetSiblingIndex();
+        int to = above < others.Count ? others[above].GetSiblingIndex() : others[others.Count - 1].GetSiblingIndex() + 1;
+        if (to > cur) to--;
+        if (to == cur) return;
+        sortHolder.SetSiblingIndex(to);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(Body);
+    }
+
+    /// <summary>끄는 줄이 갈 수 있는 높이 — 그 상자의 맨 위 줄 ~ 맨 아래 줄 (상자 밖으로 안 나감)</summary>
+    private void ItemRange(RectTransform vp, out float lo, out float hi)
+    {
+        lo = hi = MidY(sortHolder, vp);
+        foreach (var o in OtherRows())
+        {
+            float y = MidY(o, vp);
+            lo = Mathf.Min(lo, y);
+            hi = Mathf.Max(hi, y);
+        }
+    }
+
+    /// <summary>놓았다 — 그 순서를 메뉴판에 넣고 다시 그린 뒤 저장 (그대로면 저장 안 함)</summary>
+    private void ItemSettled(RectTransform row, RectTransform holder)
+    {
+        var order = new List<KeyValuePair<int, int>>();
+        foreach (Transform c in holder.parent)
+        {
+            var rt = (RectTransform)c;
+            if (rt == holder) order.Add(new KeyValuePair<int, int>(liftId, rt.GetSiblingIndex()));
+            else if (rt != row && itemIds.TryGetValue(rt, out int id)) order.Add(new KeyValuePair<int, int>(id, rt.GetSiblingIndex()));
+        }
+        order.Sort((a, b) => a.Value.CompareTo(b.Value));
+        var ids = new List<int>();
+        foreach (var kv in order) ids.Add(kv.Key);
+        bool moved = ids.Count != sortBefore.Count;
+        for (int i = 0; !moved && i < ids.Count; i++) if (ids[i] != sortBefore[i]) moved = true;
+        float keep = Body != null ? Body.anchoredPosition.y : 0f;
+        sortBox = sortHolder = liftRow = null;
+        sortItem = false;
+        if (moved) PutItemOrder(ids);
+        Rebuild();
+        if (Body != null && Scroll != null)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(Body);
+            float max = Mathf.Max(0f, Body.rect.height - Scroll.viewport.rect.height);
+            Body.anchoredPosition = new Vector2(Body.anchoredPosition.x, Mathf.Clamp(keep, 0f, max));   // 보던 자리 그대로
+        }
+        if (moved) SaveItemOrder();
+    }
+
+    /// <summary>그 분류 메뉴의 새 순서를 전체 메뉴에 — 그 메뉴들이 있던 자리에 새 순서로 (다른 분류 메뉴는 제자리)</summary>
+    private void PutItemOrder(List<int> ids)
+    {
+        var byId = new Dictionary<int, R0926ShopItem>();
+        var slots = new List<int>();
+        for (int i = 0; i < Menu.items.Count; i++)
+        {
+            byId[Menu.items[i].id] = Menu.items[i];
+            if (ids.Contains(Menu.items[i].id)) slots.Add(i);
+        }
+        for (int i = 0; i < slots.Count && i < ids.Count; i++) Menu.items[slots[i]] = byId[ids[i]];
+    }
+
+    /// <summary>보이는 메뉴 전부를 지금 순서로 — 서버는 보낸 메뉴만 그 순서로 바꾸고 숨긴 메뉴는 제자리에 둔다</summary>
+    private void SaveItemOrder()
+    {
+        var body = new JSONObject();
+        body["shop"] = ShopId;
+        var arr = new JSONArray();
+        foreach (var it in Menu.items) arr.Add(it.id);
+        body["items"] = arr;
+        Post("/api/shop/me/menu/order", body, (code, j) =>
+        {
+            if (R0926ShopApi.Ok(code, j)) R0926ShopApi.Info("메뉴 순서를 바꿨어요");
+            else R0926ShopApi.Warn(code, j);
+            Reload();
+        });
     }
 
     private void ItemMenu(int id)
@@ -763,10 +1121,11 @@ public class R0926ShopMenuPage : R0926ShopPage
 
     private void SortStart(int key, R0926ShopPress hold)
     {
-        if (sorting || settling || Scroll == null || Body == null || Host == null || Host.ModalShowing) return;
+        if (sorting || settling || liftRow != null || Scroll == null || Body == null || Host == null || Host.ModalShowing) return;
         int at = catRows.FindIndex(r => r.cat == key);
         if (at < 0) return;
         sorting = true;
+        sortItem = false;
         sortKey = key;
         sortBox = catRows[at].card;
         sortCam = hold.Cam;
@@ -813,6 +1172,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         if (sortBox == null || Scroll == null) return;
         var vp = Scroll.viewport;
         float y = FingerY(sortPoint, vp) + sortGrab;
+        if (sortItem && sortHolder != null) { ItemRange(vp, out float lo, out float hi); y = Mathf.Clamp(y, lo, hi); }
         float dy = vp.TransformPoint(new Vector3(0f, y, 0f)).y - vp.TransformPoint(new Vector3(0f, MidY(sortBox, vp), 0f)).y;
         sortBox.position += new Vector3(0f, dy, 0f);
     }
@@ -820,6 +1180,7 @@ public class R0926ShopMenuPage : R0926ShopPage
     /// <summary>빈자리를 손가락보다 위에 있는 상자 수만큼 아래로 — 상자들은 한 덩어리로 붙어 있다 (큰 상자를 끌어도 들썩이지 않게 손가락으로 잰다)</summary>
     private void SortOrder()
     {
+        if (sortItem) { ItemOrder(); return; }
         if (sortBox == null || sortHolder == null) return;
         var vp = Scroll.viewport;
         float y = FingerY(sortPoint, vp);
@@ -887,7 +1248,8 @@ public class R0926ShopMenuPage : R0926ShopPage
             yield return null;
         }
         settling = false;
-        if (box == null || holder == null || Menu == null) { sortBox = sortHolder = null; Rebuild(); yield break; }
+        if (box == null || holder == null || Menu == null) { sortBox = sortHolder = liftRow = null; sortItem = false; Rebuild(); yield break; }
+        if (sortItem) { ItemSettled(box, holder); yield break; }
         var order = new List<KeyValuePair<int, int>>();
         foreach (var r in catRows)
             if (r.cat != int.MinValue) order.Add(new KeyValuePair<int, int>(r.cat, (r.card == box ? holder : r.card).GetSiblingIndex()));
@@ -977,367 +1339,6 @@ public class R0926ShopMenuPage : R0926ShopPage
         var have = Host.Find<R0926ShopCartPage>();
         if (have != null) { Host.PopTo(p => p == have); return; }
         Host.Push(new R0926ShopCartPage(this));
-    }
-}
-
-/// <summary>B4 메뉴 상세 — 사진(옆으로 1~5장 · 눌러서 크게) · 옵션(최소 n · 최대 m) · 개수 · 담기</summary>
-public class R0926ShopItemPage : R0926ShopPage
-{
-    private readonly R0926ShopMenuPage menuPage;
-    private readonly R0926ShopItem item;
-    private readonly Dictionary<int, List<int>> picked = new Dictionary<int, List<int>>();
-    private readonly Dictionary<int, RectTransform> groupCards = new Dictionary<int, RectTransform>();
-    private int qty = 1;
-    private bool showInfo;
-    private int photoAt;
-
-    public R0926ShopItemPage(R0926ShopMenuPage menuPage, R0926ShopItem item)
-    {
-        this.menuPage = menuPage;
-        this.item = item;
-        foreach (var g in item.groups) picked[g.id] = new List<int>();
-    }
-
-    protected override float BodyPad => 0f;
-
-    private long Unit
-    {
-        get
-        {
-            long u = item.price;
-            foreach (var g in item.groups)
-                foreach (int oid in picked[g.id])
-                {
-                    var o = item.Option(oid);
-                    if (o != null) u += o.price;
-                }
-            return u;
-        }
-    }
-
-    /// <summary>아직 고르지 않은 필수 묶음 (없으면 null)</summary>
-    private R0926ShopGroup Missing()
-    {
-        foreach (var g in item.groups) if (picked[g.id].Count < g.min) return g;
-        return null;
-    }
-
-    protected override void Build()
-    {
-        groupCards.Clear();
-        Hero();
-        var col = R0926ShopUI.Make("Detail", Body);
-        R0926ShopUI.Column(col, S.gap, S.side, S.gap * 0.5f, 0f);
-        Info(col);
-        foreach (var g in item.groups) Group(col, g);
-        BottomBar();
-    }
-
-    // ── 사진 ────────────────────────────────────────────
-
-    private void Hero()
-    {
-        int n = item.photos.Count;
-        var hero = R0926ShopUI.Make("Hero", Body);
-        R0926ShopUI.Size(hero, -1f, n > 0 ? S.heroH : S.heroH * 0.55f);
-        R0926ShopUI.Box(hero, new Color(0.173f, 0.153f, 0.314f, 1f), 0f, true);
-        if (n == 0)
-        {
-            var t = R0926ShopUI.Label(hero, item.Initial, Mathf.RoundToInt(S.heroH * 0.22f), S.sub, TextAnchor.MiddleCenter, false, FontStyle.Bold);
-            R0926ShopUI.Stretch((RectTransform)t.transform);
-            return;
-        }
-        var view = R0926ShopUI.Make("Viewport", hero);
-        R0926ShopUI.Stretch(view);
-        view.gameObject.AddComponent<RectMask2D>();
-        var content = R0926ShopUI.Make("Content", view);
-        content.anchorMin = new Vector2(0f, 0f);
-        content.anchorMax = new Vector2(n, 1f);
-        content.pivot = new Vector2(0f, 0.5f);
-        content.offsetMin = content.offsetMax = Vector2.zero;
-        var pager = view.gameObject.AddComponent<R0926ShopNestedScroll>();
-        pager.horizontal = n > 1;
-        pager.vertical = false;
-        pager.viewport = view;
-        pager.content = content;
-        pager.movementType = ScrollRect.MovementType.Elastic;
-        pager.inertia = true;
-        pager.scrollSensitivity = 0f;
-        pager.pageCount = n;
-        for (int i = 0; i < n; i++)
-        {
-            int k = i;
-            var cell = R0926ShopUI.Make("Photo" + i, content);
-            cell.anchorMin = new Vector2((float)i / n, 0f);
-            cell.anchorMax = new Vector2((float)(i + 1) / n, 1f);
-            cell.offsetMin = cell.offsetMax = Vector2.zero;
-            var raw = cell.gameObject.AddComponent<RawImage>();
-            raw.enabled = false;
-            raw.raycastTarget = false;
-            Photo(raw, item.photos[i]);
-            R0926ShopUI.Tap(cell, () => Host?.Push(new R0926ShopPhotoPage(item.name, item.photos, k)));
-        }
-        if (n > 1)
-        {
-            var count = R0926ShopUI.Make("Count", hero);
-            count.anchorMin = count.anchorMax = new Vector2(1f, 0f);
-            count.pivot = new Vector2(1f, 0f);
-            count.anchoredPosition = new Vector2(-S.side * 0.6f, S.side * 0.6f);
-            R0926ShopUI.Box(count, new Color(0f, 0f, 0f, 0.55f), S.chipH * 0.35f);
-            R0926ShopUI.Row(count, 0f, 26f, 6f, TextAnchor.MiddleCenter);
-            var fit = count.gameObject.AddComponent<ContentSizeFitter>();
-            fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var label = R0926ShopUI.Label(count, (photoAt + 1) + "/" + n, S.smallSize, Color.white, TextAnchor.MiddleCenter, false, FontStyle.Bold);
-            pager.changed = p => { photoAt = p; if (label != null) label.text = (p + 1) + "/" + n; };
-            if (photoAt > 0) pager.Go(photoAt, true);
-        }
-    }
-
-    // ── 이름 · 값 · 설명 ────────────────────────────────
-
-    private void Info(Transform col)
-    {
-        R0926ShopUI.Label(col, item.name, S.titleSize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
-        R0926ShopUI.Label(col, R0926ShopApi.Won(item.price), S.priceSize, S.ink, TextAnchor.UpperLeft, false, FontStyle.Bold);
-        if (item.Soldout) Band(col, "오늘 품절이에요 — 보기만 할 수 있어요", S.yellowBox, S.yellowInk);
-        bool more = !string.IsNullOrEmpty(item.allergy) || !string.IsNullOrEmpty(item.origin);
-        if (!string.IsNullOrEmpty(item.desc)) R0926ShopUI.Label(col, item.desc, S.subSize, S.sub, TextAnchor.UpperLeft);
-        if (!more) return;
-        var toggle = R0926ShopUI.Label(col, "알레르기 · 원산지 " + (showInfo ? "▴" : "▾"), S.subSize, S.violet, TextAnchor.UpperLeft, false, FontStyle.Bold);
-        toggle.raycastTarget = true;
-        R0926ShopUI.Tap(toggle, () => { showInfo = !showInfo; Rebuild(); });
-        if (!showInfo) return;
-        var card = R0926ShopUI.Card(col);
-        if (!string.IsNullOrEmpty(item.allergy)) R0926ShopUI.Pair(card, "알레르기", item.allergy, S.smallSize, S.mute, S.ink);
-        if (!string.IsNullOrEmpty(item.origin)) R0926ShopUI.Pair(card, "원산지", item.origin, S.smallSize, S.mute, S.ink);
-        foreach (Transform p in card)
-        {
-            var v = p.Find("Value");
-            var vt = v != null ? v.GetComponent<Text>() : null;
-            if (vt != null) { vt.horizontalOverflow = HorizontalWrapMode.Wrap; R0926ShopUI.Flex(vt).flexibleWidth = 2f; }
-        }
-    }
-
-    // ── 옵션 묶음 ───────────────────────────────────────
-
-    private void Group(Transform col, R0926ShopGroup g)
-    {
-        var card = R0926ShopUI.Card(col, S.rowGap);
-        groupCards[g.id] = card;
-        var head = R0926ShopUI.Make("Head", card);
-        R0926ShopUI.Row(head, S.rowGap, 0f, 0f, TextAnchor.MiddleLeft);
-        R0926ShopUI.Label(head, g.name, S.bodySize, S.ink, TextAnchor.MiddleLeft, false, FontStyle.Bold);
-        var sel = picked[g.id];
-        if (g.Required)
-        {
-            R0926ShopUI.Pill(head, "필수", S.chipOn, S.chipOnInk, S.chipH * 0.62f, 20f, S.smallSize - 4, null);
-            var sp = R0926ShopUI.Make("Space", head);
-            R0926ShopUI.Flex(sp);
-            bool done = sel.Count >= g.min;
-            R0926ShopUI.Label(head, done ? "✓" : "골라 주세요", S.subSize, done ? S.ok : S.pinkText, TextAnchor.MiddleRight, false, FontStyle.Bold);
-        }
-        else
-        {
-            R0926ShopUI.Label(head, "· " + g.min + "~" + g.max, S.subSize, S.mute, TextAnchor.MiddleLeft, false);
-        }
-
-        var chips = R0926ShopUI.Make("Options", card);
-        var grid = chips.gameObject.AddComponent<R0926ShopFlow>();
-        grid.spacing = S.rowGap;
-        foreach (var o in g.options)
-        {
-            var opt = o;
-            string text = o.name + (o.price != 0 ? " " + R0926ShopApi.Plus(o.price) : "");
-            bool on = sel.Contains(o.id);
-            R0926ShopUI.Chip(chips, text, on, () => Pick(g, opt), o.soldout && !on);
-        }
-    }
-
-    private void Pick(R0926ShopGroup g, R0926ShopOption o)
-    {
-        var sel = picked[g.id];
-        if (sel.Contains(o.id)) { sel.Remove(o.id); Rebuild(); return; }
-        if (o.soldout) { R0926ShopApi.Toast(o.name + " — 오늘 품절이에요"); return; }
-        if (g.Single) { sel.Clear(); sel.Add(o.id); Rebuild(); return; }
-        if (sel.Count >= g.max)
-        {
-            if (groupCards.TryGetValue(g.id, out var card)) Run(R0926ShopUI.Shake(card));
-            return;
-        }
-        sel.Add(o.id);
-        Rebuild();
-    }
-
-    // ── 아래 — 개수 · 담기 ──────────────────────────────
-
-    private void BottomBar()
-    {
-        var row = R0926ShopUI.Make("Qty", Bottom);
-        R0926ShopUI.Row(row, S.gap, 0f, 0f, TextAnchor.MiddleLeft);
-        R0926ShopUI.Stepper(row, qty, v => { qty = v; Rebuild(); }, 1, 99);
-        var sp = R0926ShopUI.Make("Space", row);
-        R0926ShopUI.Flex(sp);
-        R0926ShopUI.Label(row, R0926ShopApi.Won(Unit * qty), S.priceSize, S.ink, TextAnchor.MiddleRight, false, FontStyle.Bold);
-
-        if (item.Soldout)
-        {
-            R0926ShopUI.Cta(Bottom, "오늘 품절이에요", S.chipLine, S.mute, null);
-            return;
-        }
-        var miss = Missing();
-        if (miss != null)
-        {
-            R0926ShopUI.Cta(Bottom, miss.name + "을(를) 골라 주세요", S.chipLine, S.ink, () => ShowMissing(miss));
-            return;
-        }
-        R0926ShopUI.Cta(Bottom, "담기 · " + R0926ShopApi.Won(Unit * qty), S.pink, Color.white, TryAdd);
-    }
-
-    private void ShowMissing(R0926ShopGroup g)
-    {
-        if (!groupCards.TryGetValue(g.id, out var card)) return;
-        ScrollTo(card, S.gap);
-        Run(R0926ShopUI.Shake(card));
-    }
-
-    private void TryAdd()
-    {
-        string block = menuPage != null ? menuPage.Block : R0926ShopApi.RetryText;
-        if (block != null) { R0926ShopApi.Toast(block); return; }
-        if (Missing() != null) { ShowMissing(Missing()); return; }
-        string shop = menuPage.ShopId;
-        if (R0926ShopCart.IsOther(shop))
-        {
-            Host.Ask("장바구니에 " + (string.IsNullOrEmpty(R0926ShopCart.ShopName) ? "다른 가게" : R0926ShopCart.ShopName) + " 메뉴가 있어요. 비우고 담을까요?",
-                "한 번에 한 가게만 주문할 수 있어요", "비우고 담기", () => { R0926ShopCart.Clear(); Add(); }, "그대로 두기");
-            return;
-        }
-        Add();
-    }
-
-    private void Add()
-    {
-        var m = menuPage.Menu;
-        var line = new R0926ShopLine
-        {
-            id = item.id,
-            name = item.name,
-            photo = item.thumb,
-            basePrice = item.price,
-            unit = Unit,
-            qty = qty,
-        };
-        foreach (var g in item.groups)
-            foreach (var o in g.options)
-                if (picked[g.id].Contains(o.id)) { line.opts.Add(o.id); line.optNames.Add(o.name); }
-        R0926ShopCart.Add(menuPage.ShopId, m != null ? m.shopName : "", line);
-        Close();   // 메뉴판으로 — 아래 띠가 곧 알림 (「담았어요」 알림은 띄우지 않는다)
-    }
-}
-
-/// <summary>사진 크게 — 옆으로 넘기기 · 닫기</summary>
-public class R0926ShopPhotoPage : R0926ShopPage
-{
-    private readonly string name;
-    private readonly List<string> photos;
-    private int at;
-
-    public R0926ShopPhotoPage(string name, List<string> photos, int at)
-    {
-        this.name = name;
-        this.photos = photos ?? new List<string>();
-        this.at = Mathf.Clamp(at, 0, Mathf.Max(0, this.photos.Count - 1));
-    }
-
-    public override bool Bare => true;
-    public override bool Fades => true;
-
-    protected override void Build()
-    {
-        R0926ShopUI.Box(Body, Color.black, 0f, true);
-        int n = photos.Count;
-        var view = R0926ShopUI.Make("Viewport", Body);
-        R0926ShopUI.Stretch(view);
-        view.gameObject.AddComponent<RectMask2D>();
-        var content = R0926ShopUI.Make("Content", view);
-        content.anchorMin = new Vector2(0f, 0f);
-        content.anchorMax = new Vector2(Mathf.Max(1, n), 1f);
-        content.pivot = new Vector2(0f, 0.5f);
-        content.offsetMin = content.offsetMax = Vector2.zero;
-        var pager = view.gameObject.AddComponent<R0926ShopNestedScroll>();
-        pager.horizontal = n > 1;
-        pager.vertical = false;
-        pager.viewport = view;
-        pager.content = content;
-        pager.movementType = ScrollRect.MovementType.Elastic;
-        pager.scrollSensitivity = 0f;
-        pager.pageCount = Mathf.Max(1, n);
-        for (int i = 0; i < n; i++)
-        {
-            var cell = R0926ShopUI.Make("Photo" + i, content);
-            cell.anchorMin = new Vector2((float)i / n, 0f);
-            cell.anchorMax = new Vector2((float)(i + 1) / n, 1f);
-            cell.offsetMin = cell.offsetMax = Vector2.zero;
-            var pic = R0926ShopUI.Make("Pic", cell);
-            pic.anchorMin = pic.anchorMax = new Vector2(0.5f, 0.5f);
-            pic.sizeDelta = Vector2.zero;
-            var raw = pic.gameObject.AddComponent<RawImage>();
-            raw.enabled = false;
-            raw.raycastTarget = false;
-            Run(Fit(raw, cell, photos[i]));
-        }
-
-        R0926ShopUI.SafeInsets(Body, out float top, out float bottom);
-        var close = R0926ShopUI.Make("Close", Body);
-        close.anchorMin = close.anchorMax = new Vector2(1f, 1f);
-        close.pivot = new Vector2(1f, 1f);
-        close.sizeDelta = new Vector2(S.backSize, S.backSize);
-        close.anchoredPosition = new Vector2(-S.side * 0.4f, -top - S.side * 0.4f);
-        R0926ShopUI.Box(close, new Color(0f, 0f, 0f, 0.45f), S.backSize * 0.5f, true);
-        if (S.close != null)
-        {
-            var ic = R0926ShopUI.Make("Icon", close);
-            ic.anchorMin = ic.anchorMax = new Vector2(0.5f, 0.5f);
-            ic.sizeDelta = new Vector2(S.backSize * 0.4f, S.backSize * 0.4f);
-            var img = ic.gameObject.AddComponent<Image>();
-            img.sprite = S.close;
-            img.color = Color.white;
-            img.preserveAspect = true;
-            img.raycastTarget = false;
-        }
-        else
-        {
-            var t = R0926ShopUI.Label(close, "✕", S.headSize, Color.white, TextAnchor.MiddleCenter, false);
-            R0926ShopUI.Stretch((RectTransform)t.transform);
-        }
-        R0926ShopUI.Tap(close, Close);
-
-        var caption = R0926ShopUI.Make("Caption", Body);
-        caption.anchorMin = new Vector2(0f, 0f);
-        caption.anchorMax = new Vector2(1f, 0f);
-        caption.pivot = new Vector2(0.5f, 0f);
-        caption.sizeDelta = new Vector2(0f, S.buttonH);
-        caption.anchoredPosition = new Vector2(0f, bottom + S.side);
-        var label = R0926ShopUI.Label(caption, Caption(), S.subSize, Color.white, TextAnchor.MiddleCenter, false, FontStyle.Bold);
-        R0926ShopUI.Stretch((RectTransform)label.transform);
-        pager.changed = p => { at = p; if (label != null) label.text = Caption(); };
-        if (at > 0) pager.Go(at, true);
-    }
-
-    private string Caption() => photos.Count > 1 ? name + "  " + (at + 1) + "/" + photos.Count : name;
-
-    private System.Collections.IEnumerator Fit(RawImage raw, RectTransform cell, string url)
-    {
-        Texture2D tex = null;
-        yield return R0926ShopUI.Load(url, Textures, t => tex = t);
-        if (tex == null || raw == null) yield break;
-        yield return null;
-        if (raw == null || cell == null) yield break;
-        var box = cell.rect;
-        float k = Mathf.Min(box.width / Mathf.Max(1, tex.width), box.height / Mathf.Max(1, tex.height));
-        ((RectTransform)raw.transform).sizeDelta = new Vector2(tex.width * k, tex.height * k);
-        raw.texture = tex;
-        raw.enabled = true;
     }
 }
 
