@@ -1,9 +1,9 @@
 # WOOPANG 프로젝트 작업 가이드
 
 ## 한눈에 보기 — 자주 쓰는 명령 · 경계 (아래 규칙에서 뽑은 요약 — 상세는 괄호 안 번호)
-- **명령**: 문서 점검 `python -I docs/claude/docs_lint.py` · 효딩쓰 폰 화면 반영 `python server\launchers\deploy_hyodingsseu_web.py`(순서는 2.0.3) · PC 효딩쓰 다시 켜기 = 바탕화면 「효딩쓰 다시 켜기.bat」 · 앱 강제 업데이트 `server/release_gate.py`
+- **명령**: 문서 점검 `python -I docs/claude/docs_lint.py` · 효딩쓰 폰 화면 반영 `python server\launchers\deploy_hyodingsseu_web.py`(순서는 2.0.3) · PC 효딩쓰 다시 켜기 = 바탕화면 「효딩쓰 다시 켜기.bat」 · 앱 강제 업데이트 `server/release_gate.py` · 코드 반영용 서버 재시작 `python server\launchers\restart_server.py main|nongmin|woogy`(8080·6688·6690 만 — 묻지 않고, 끝난 뒤 한 줄 보고)
 - **항상**: 대표님께 하는 말은 한글(2.0.5) · 하던 작업을 끝낸 뒤 새 요청 처리(2.0) · 고친 뒤 화면에 뜬 것까지 확인(2.0.3) · 시크릿은 `.env` → `os.getenv()` 로만(6.1)
-- **먼저 묻기**: 기존 코드·문서 삭제(2.1) · 서버·감시기·nginx 를 껐다 켜기(`docs/claude/server-ops.md` 먼저) · 메일·게시처럼 밖으로 나가는 것 · 프로덕션 출시·앱 강제 업데이트(대표님이 올리라고 하실 때만)
+- **먼저 묻기**: 기존 코드·문서 삭제(2.1) · 감시기·nginx·AI Office·443·런처를 껐다 켜기(`docs/claude/server-ops.md` 먼저 — **8080·6688·6690(우기) 의 코드 반영용 재시작은 예외: 묻지 않고 위 스크립트로**) · 메일·게시처럼 밖으로 나가는 것 · 프로덕션 출시·앱 강제 업데이트(대표님이 올리라고 하실 때만)
 - **절대 금지**: 시크릿·키 파일 커밋(6.1) · 이미지명 단위 kill(`/IM python.exe`)·서버가 든 WT 탭 강제 종료 · `nginx.conf` 덮어쓰기 · Claude API(종량 과금) 켜기 · 효딩쓰를 Claude Code 세션 안에서 직접 켜기 · `server/voice` 를 공개 `woopang` 에 올리기 · 기획안·콘텐츠·PSST·레이아웃·앱빌드·서버 로직 문서 삭제(줄이기만)
 
 ## 1. 프로젝트 개요
