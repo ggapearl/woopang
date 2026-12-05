@@ -1,0 +1,36 @@
+fileFormatVersion: 2
+guid: 262bb0ab457d4d61861d26cfa7be815a
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Jua
+  - AppleSDGothicNeoM00
+  - WoopangEmoji
+  - Apple SD Gothic Neo
+  - PingFang SC
+  - PingFang TC
+  - Hiragino Sans
+  - Helvetica Neue
+  - Noto Sans CJK KR
+  - Noto Sans CJK SC
+  - Noto Sans CJK JP
+  - NotoSansCJK-Regular
+  - Roboto
+  - Droid Sans Fallback
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: 4849f330da2e62a4bafe9ccbe3d6553f, type: 3}
+  - {fileID: 12800000, guid: a31a7470e95114646a4bf1aa94d1bf57, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

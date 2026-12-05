@@ -381,7 +381,8 @@ namespace Redesign0926
             Img(dot, Spr("r0926_circle"), HuntTeal, Image.Type.Simple).raycastTarget = false;
             var title = FindOrCreate(row.transform, "Title");
             SetRect(RT(title), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(96, 2), new Vector2(-96 - 200, 58));
-            Txt(title, "", 42, Ink, TextAnchor.LowerLeft, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Overflow;
+            // 12-05 검토 — 제목(최대 40자)이 한 줄로 넘쳐 오른쪽 「보기」 칸 밑 · 카드 밖까지 그렸다 → 목록 줄처럼 한 줄 (글씨를 줄여 담고, 그래도 길면 칸에서 자른다)
+            OneLine(Txt(title, "", 42, Ink, TextAnchor.LowerLeft, FontStyle.Bold), 30);
             var sub = FindOrCreate(row.transform, "Sub");
             SetRect(RT(sub), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 1), new Vector2(96, -6), new Vector2(-96 - 200, 50));
             Txt(sub, "", 31, Muted, TextAnchor.UpperLeft, FontStyle.Normal).horizontalOverflow = HorizontalWrapMode.Overflow;

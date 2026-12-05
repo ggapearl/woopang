@@ -128,6 +128,11 @@ public class MessagePanelManager : MonoBehaviour
     public float chatPollInterval = 4f;
     private int chatLoadVersion;       // 불러오기가 겹치면 늦게 끝난 옛 요청은 버린다 (예전엔 말풍선이 두 번씩 붙었다)
     private bool chatLoading;
+    // 받은 말풍선을 다 그린 뒤 맨 아래로 옮기기 전 한 프레임 — 맨 위(옛 말)가 한 번 비쳤다가 아래로 뛰었다
+    // (12-05 밤 대표님 「'메세지창' 들어갔을 때 대화나눴던 사람의 '채팅창' 발생할 때 한번 뭔가 깜빡이는 듯한」). 그리는 동안 숨기고, 맨 아래에 자리 잡은 뒤 살짝 나타나게
+    private CanvasGroup chatContentGroup;
+    private Coroutine chatRevealCo;
+    private const float ChatRevealTime = 0.14f;
     private int lastChatMessageId;
     private readonly HashSet<int> renderedMessageIds = new HashSet<int>();
     private Coroutine chatPollCoroutine;
@@ -3006,6 +3011,7 @@ public class MessagePanelManager : MonoBehaviour
         pendingSends.Clear();   // 말풍선을 다 지우고 서버 것으로 다시 그린다
         lastChatMessageId = 0;
         ClearContent(chatMessageContent);
+        ChatContentAlpha(1f);      // 앞 불러오기가 숨긴 채 끊겼어도 (빈 안내 · 스켈레톤이 보이게)
         ShowChatEmptyState(false); // 기존 빈 상태 제거
         ResetDateSeparatorTracking(); // 날짜 구분선 추적 초기화
 
@@ -3118,6 +3124,7 @@ public class MessagePanelManager : MonoBehaviour
             }
 
             lines.Sort((x, y) => x.at != y.at ? x.at.CompareTo(y.at) : x.seq.CompareTo(y.seq));   // 최신이 하단
+            if (lines.Count > 0) ChatContentAlpha(0f);   // 맨 아래로 옮길 때까지 숨긴다
             foreach (var line in lines)
             {
                 if (useDateSeparator)
@@ -3133,6 +3140,7 @@ public class MessagePanelManager : MonoBehaviour
             ShowChatEmptyState(lines.Count == 0);
             yield return null;
             ScrollToBottom();
+            RevealChatContent();
             yield break;
         }
 
@@ -3172,6 +3180,7 @@ public class MessagePanelManager : MonoBehaviour
                 if (response.messages != null && response.messages.Count > 0)
                 {
                     hasMessages = true;
+                    ChatContentAlpha(0f);   // 맨 아래로 옮길 때까지 숨긴다
                     foreach (var msg in response.messages)
                     {
                         // 날짜 구분선 체크 (24시간 기준)
@@ -3188,6 +3197,7 @@ public class MessagePanelManager : MonoBehaviour
                 // 스크롤 맨 아래로
                 yield return null;
                 ScrollToBottom();
+                RevealChatContent();
             }
         }
         if (ver == chatLoadVersion) chatLoading = false;   // 실패해도 이어서 새 메시지 확인은 되게
@@ -4960,6 +4970,36 @@ public class MessagePanelManager : MonoBehaviour
                 }
             }
         }
+    }
+
+    // 말풍선 칸 보이기 (0 숨김 · 1 보임) — 나타나는 중이면 멈추고 그 값으로
+    private void ChatContentAlpha(float a)
+    {
+        if (chatMessageContent == null) return;
+        if (chatContentGroup == null && !chatMessageContent.TryGetComponent(out chatContentGroup))
+            chatContentGroup = chatMessageContent.gameObject.AddComponent<CanvasGroup>();
+        if (chatRevealCo != null) { StopCoroutine(chatRevealCo); chatRevealCo = null; }
+        chatContentGroup.alpha = a;
+    }
+
+    // 맨 아래에 자리 잡았다 — 살짝 나타난다
+    private void RevealChatContent()
+    {
+        if (chatContentGroup == null || chatContentGroup.alpha >= 1f) return;
+        if (chatRevealCo != null) StopCoroutine(chatRevealCo);
+        chatRevealCo = StartCoroutine(FadeInChatContent());
+    }
+
+    private IEnumerator FadeInChatContent()
+    {
+        float from = chatContentGroup.alpha;
+        for (float t = 0f; t < ChatRevealTime; t += Time.unscaledDeltaTime)
+        {
+            chatContentGroup.alpha = Mathf.Lerp(from, 1f, t / ChatRevealTime);
+            yield return null;
+        }
+        chatContentGroup.alpha = 1f;
+        chatRevealCo = null;
     }
 
     private void ScrollToBottom()

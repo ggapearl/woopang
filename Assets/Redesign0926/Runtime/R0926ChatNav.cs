@@ -33,6 +33,8 @@ public class R0926ChatNav : MonoBehaviour
     [Tooltip("원래 ← 버튼 — 넘긴 뒤에 대신 누른다")]
     [SerializeField] private Button backButton;
     [SerializeField] private float duration = 0.3f;
+    [Tooltip("한 프레임에 넘기는 시간의 끝 (초) — 대화방을 켠 첫 프레임이 무거우면(배치 · 사진) 그 시간만큼 한 번에 건너뛰어 대화방이 70% 들어온 자리에서 갑자기 나타났다 (12-05 밤 · 깜빡임). 느린 프레임은 이만큼만 넘긴다")]
+    [SerializeField] private float maxStep = 1f / 30f;
     [Tooltip("목록이 비켜나는 정도 (시트 폭 대비)")]
     [SerializeField] private float parallax = 0.28f;
     [Header("밀어서 목록으로 (12-05)")]
@@ -114,7 +116,7 @@ public class R0926ChatNav : MonoBehaviour
         float w = Width();
         SetChat(w); SetMsg(0f);
         ChatDim(false);
-        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        for (float t = 0f; t < duration; t += Step())
         {
             float e = Ease(t / duration);
             SetChat(w * (1f - e));
@@ -147,7 +149,7 @@ public class R0926ChatNav : MonoBehaviour
             SetMsg(-w * parallax);
         }
         float start = Mathf.Clamp01(from / w), left = duration * (1f - start);
-        for (float t = 0f; t < left; t += Time.unscaledDeltaTime)
+        for (float t = 0f; t < left; t += Step())
         {
             float e = start + (1f - start) * Ease(t / left);
             SetChat(w * e);
@@ -167,7 +169,7 @@ public class R0926ChatNav : MonoBehaviour
     private IEnumerator Stay(float from, float w)
     {
         float start = Mathf.Clamp01(from / w), left = Mathf.Max(0.08f, duration * start);
-        for (float t = 0f; t < left; t += Time.unscaledDeltaTime)
+        for (float t = 0f; t < left; t += Step())
         {
             float e = start * (1f - Ease(t / left));
             SetChat(w * e);
@@ -305,6 +307,9 @@ public class R0926ChatNav : MonoBehaviour
         messageSheet.anchoredPosition += new Vector2(x - msgApplied, 0f);
         msgApplied = x;
     }
+
+    // 넘기는 시계 — 무거운 프레임 하나가 움직임을 먹지 않게
+    private float Step() => Mathf.Min(Time.unscaledDeltaTime, maxStep);
 
     private static float Ease(float p)
     {

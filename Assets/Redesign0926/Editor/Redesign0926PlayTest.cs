@@ -233,6 +233,7 @@ namespace Redesign0926
             else if (mode == "mapspin") PlanMapSpin();     // 12-04 지도 개선 3차 7 — 「내 위치」 한 번 더 → 보는 방향이 위 · 핀 · 점선 · 바탕 같은 자리 · 따라가기 · 끌면 북쪽
             else if (mode == "mapplaces") PlanMapPlaces();   // 12-04 지도 개선 2차 — 칩 7개 · 지도 위 장소 핀 · 묶음 · 한 건물 고르는 창 · 「두 번 누른 창」 · 「더 확대하면」 (가짜 서버)
             else if (mode == "fmappick") PlanFmapPick();   // 12-04 지도 개선 1차 — 위치 안내 문구 · 묶음 핀 펼치기 · 한자리 친구 고르기 · 유효시간 · 사진 정리 (서버 없이)
+            else if (mode == "biolines") PlanBioLines();     // 12-05 프로필 소개 3줄 — 카드 칸 1~3줄 · 넘치면 … · 아이디와 안 겹침 · 입력도 3줄
             else if (mode == "shopowner") PlanShopOwner();   // 12-05 사장님이 손님 메뉴판에서 — 메뉴 꾸욱 → 편집 · 삭제 · 분류 이름 꾸욱 끌어 순서 (시험 대답)
             else if (mode == "shop") PlanShop();   // 11-29 우팡 다음 — 가게 창 알약 · 단골 선결제 D1~D6 · 쿠폰 · 돌려받기 · 주문 알약 · 진동벨 · 프로필 단골 줄 (시험 대답 · 운영 서버 0번)
             else if (mode == "storestay") PlanStoreStay();   // 11-29 「숙소」 — 상가정보 숙박업을 넓게 (가짜 가게 서버 5795)
@@ -15669,6 +15670,7 @@ namespace Redesign0926
             Sleep(1.0f);
             Do(() => { var rt = Find("MessagePanel/Clip0926/Background") as RectTransform; if (rt != null) msgPos = rt.anchoredPosition; });
             Do(() => { navFrames.Clear(); Canvas.willRenderCanvases -= NavRecord; Canvas.willRenderCanvases += NavRecord; });
+            Do(() => { chatFillFrames.Clear(); chatFillBad = 0; Canvas.willRenderCanvases -= ChatFillRecord; Canvas.willRenderCanvases += ChatFillRecord; });
             Do(() => UnityEngine.Object.FindAnyObjectByType<MessagePanelManager>(FindObjectsInactive.Include)?.OpenChatRoom("3", "WOOPANG", null, true));
             Sleep(0.12f);
             Shot("nav_push_mid");
@@ -15681,8 +15683,26 @@ namespace Redesign0926
                 "대화방이 켜지는 첫 프레임부터 오른쪽 밖 (제자리에 한 번 비치지 않는다)");
             Check(() => navFrames.Count > 3 && navFrames.TrueForAll(f => { int k = f.IndexOf('d'); return k < 0 || float.Parse(f.Substring(k + 1), System.Globalization.CultureInfo.InvariantCulture) <= 0.37f; }),
                 "넘기는 동안 그늘은 한 겹 (두 창 그늘이 겹쳐 어두워졌다 밝아지지 않는다)");
+            Check(() =>
+            {
+                // 12-05 밤 — 대화방을 켠 첫 프레임이 무거우면 그 시간만큼 건너뛰어 70% 들어온 자리에서 갑자기 나타났다 (기록 C1.03 → C0.31). 한 프레임은 1/30초까지만
+                var cs = new List<float>();
+                foreach (var f in navFrames)
+                    if (f.StartsWith("C")) cs.Add(float.Parse(f.Substring(1, f.IndexOf('/') - 1), System.Globalization.CultureInfo.InvariantCulture));
+                int k = cs.FindIndex(v => v < 0.99f);
+                log.Add("  들어오기 시작한 첫 장면: " + (k > 0 ? cs[k].ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "-"));
+                return k > 0 && cs[k] >= 0.6f;
+            }, "대화방이 들어오기 시작하는 첫 장면이 크게 건너뛰지 않음 (무거운 첫 프레임에도 30% 남짓부터 이어서)");
             Check(() => Active("ChatRoomPanel") && !Active("MessagePanel"), "넘긴 뒤: 대화방만 켜짐");
             Check(() => OnScreen("ChatRoomPanel/Clip0926/Background"), "대화방이 화면 안");
+            // 12-05 밤 대표님 「'메세지창' 들어갔을 때 대화나눴던 사람의 '채팅창' 발생할 때 한번 뭔가 깜빡이는」 — 받은 말풍선이 맨 위(옛 말)로 한 번 비쳤다가 아래로 뛰지 않는다
+            Wait(() => MpmField("chatLoading") is bool busy && !busy && Mpm()?.chatMessageContent != null && Mpm().chatMessageContent.childCount > 0, 12f, "대화 말풍선 받음");
+            Sleep(0.4f);
+            Do(() => Canvas.willRenderCanvases -= ChatFillRecord);
+            Shot("nav_chat_filled");
+            Do(() => log.Add("  말풍선 프레임 (개수:보임/세로 위치 · s 짧음 · ! 맨 위가 비침): " + string.Join(" ", chatFillFrames)));
+            Check(() => chatFillFrames.Count > 0 && chatFillBad == 0, "말풍선이 맨 아래에 자리 잡은 뒤에만 보임 (맨 위가 한 프레임 비쳤다 뛰지 않음)");
+            Check(() => { var cg = Mpm()?.chatMessageContent?.GetComponent<CanvasGroup>(); return cg == null || cg.alpha > 0.99f; }, "다 받은 뒤 말풍선 칸은 다 보임");
             Do(() => Click("ChatRoomPanel/Clip0926/Background/Header/BackButton/ClosePx0926"));
             Sleep(0.12f);
             Shot("nav_pop_mid");
@@ -15784,6 +15804,26 @@ namespace Redesign0926
                 list.Add(sb.ToString());
             }
             return list;
+        }
+        private static readonly List<string> chatFillFrames = new List<string>();
+        private static int chatFillBad;
+        // 그리기 직전 — 대화방 말풍선 칸: 말풍선이 있고 보이는데(알파) 굴릴 만큼 긴 대화가 맨 아래가 아니면 「!」 (맨 위가 비친 장면)
+        private static void ChatFillRecord()
+        {
+            var content = Mpm()?.chatMessageContent as RectTransform;
+            if (content == null || !content.gameObject.activeInHierarchy) return;
+            int n = 0;
+            foreach (Transform t in content) if (t.gameObject.activeSelf) n++;
+            if (n == 0) return;
+            var cg = content.GetComponent<CanvasGroup>();
+            float a = cg != null ? cg.alpha : 1f;
+            var sr = content.GetComponentInParent<ScrollRect>();
+            float vh = sr != null && sr.viewport != null ? sr.viewport.rect.height : 0f;
+            bool tall = content.rect.height > vh + 2f;
+            float y = sr != null ? sr.verticalNormalizedPosition : 0f;
+            bool bad = a > 0.01f && tall && y > 0.02f;
+            if (bad) chatFillBad++;
+            if (chatFillFrames.Count < 30) chatFillFrames.Add(n + ":" + a.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "/" + y.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + (tall ? "" : "s") + (bad ? "!" : ""));
         }
         private static readonly List<string> navFrames = new List<string>();
         // 그리기 직전 — 대화방이 켜져 있으면 「C오프셋/폭」, 화면을 덮는 그늘(두 창 바탕을 겹친 어둡기) 「d0.35」

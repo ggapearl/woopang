@@ -183,7 +183,7 @@ namespace Redesign0926
             var cg = Ensure<CanvasGroup>(pills);
             cg.alpha = 0f;
             cg.interactable = cg.blocksRaycasts = false;
-            ShopWindowPill(pills.transform, "MenuPill0926", "메뉴 · 주문", style.violet, Color.white, style);
+            ShopWindowPill(pills.transform, "MenuPill0926", "메뉴 · 주문", style.pink, Color.white, style);   // 앱 강조 분홍 (12-05 저녁 — 보라에서)
             ShopWindowPill(pills.transform, "PrepaidPill0926", "단골 되기", style.gold, style.goldInk, style);
             pills.SetActive(false);
             return pills;

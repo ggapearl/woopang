@@ -88,6 +88,11 @@ namespace Redesign0926
             {
                 var rso = new SerializedObject(rows);
                 rso.FindProperty("personSprite").objectReferenceValue = Spr("r0926_i_user");
+                // 애견동반 — 맨 위 보호소 줄 · 노란 이름은 귀여운 「주아」 (12-05 대표님 「봤어. '주아' 로 해」 · 시안 C:\woopang-app\mockups\애견동반_귀여운글씨_1205)
+                var jua = AssetDatabase.LoadAssetAtPath<Font>("Assets/Redesign0926/Fonts/Jua-Regular.ttf");
+                if (jua == null) log.Add("주아 글씨(Assets/Redesign0926/Fonts/Jua-Regular.ttf) 없음");
+                rso.FindProperty("petFont").objectReferenceValue = jua;
+                rso.FindProperty("petFontScale").floatValue = 1.05f;
                 // 사람 줄 오른쪽 사진 — 원 + 공개 범위 색 고리 (11-16 대표님 D2 · 도크 프로필 사진과 같은 고리)
                 rso.FindProperty("circleSprite").objectReferenceValue = Spr("r0926_circle");
                 rso.FindProperty("personRingSprite").objectReferenceValue = Spr("r0926_ring_mini");

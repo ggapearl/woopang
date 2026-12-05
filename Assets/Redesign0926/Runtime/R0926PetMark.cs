@@ -36,6 +36,8 @@ public class R0926PetMark : MonoBehaviour, IPointerClickHandler
     public bool Shown => shown;
     /// <summary>글자 끝에서 인장 끝까지 폭 — 아이디 칸을 이만큼 좁혀 「아이디 + 인장」이 가운데 오게 한다 (R0926ProfileLayout)</summary>
     public float Slot => img != null && img.enabled ? rt.rect.width * (1f + gap / Mathf.Max(0.01f, size)) : 0f;
+    /// <summary>글자 크기가 fontSize 일 때의 Slot — 아이디 글씨를 줄일 때 미리 잰다 (인장이 따라 작아지기 전에 · R0926ProfileLayout)</summary>
+    public float SlotAt(float fontSize) => img != null && img.enabled ? Mathf.Max(8f, size * fontSize) * (1f + gap / Mathf.Max(0.01f, size)) : 0f;
 
     private void Awake()
     {

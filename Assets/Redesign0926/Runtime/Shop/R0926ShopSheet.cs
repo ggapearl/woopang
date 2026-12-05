@@ -4,10 +4,12 @@ using System.Collections.Generic;
 using SimpleJSON;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// 가게 화면 쌓기 — 메뉴판(B3)부터 진동벨(B10) · 단골(D1~D6)까지 한 장씩 오른쪽에서 밀려 들어오고, ‹ · 뒤로가기 키로 한 장씩 빠진다.
+/// 가게 화면 쌓기 — 메뉴판(B3)부터 진동벨(B10) · 단골(D1~D6)까지 한 장씩 오른쪽에서 밀려 들어오고, ‹ · 뒤로가기 키 · 왼쪽→오른쪽 밀기로 한 장씩 빠진다
+/// (아래에서 올라온 메뉴판은 글이 맨 위일 때 아래로 끌어 닫는다 — 아래 「손가락」).
 /// 화면은 코드가 R0926ShopUI 부품으로 그린다 — 장면에는 Shop0926/Stack0926 자리만 있다 (Redesign0926 적용이 만든다).
 /// 아래에서 올라오는 확인 창(Ask) · 작은 시트(OpenSheet) · 로그인하고 돌아오면 하던 일 이어 하기(NeedLogin)도 여기.
 /// </summary>
@@ -69,6 +71,8 @@ public class R0926ShopSheet : MonoBehaviour
     }
 
     private void Start() => HookLogin();
+
+    private void OnDisable() => HandLost();
 
     private void OnDestroy()
     {
@@ -271,6 +275,7 @@ public class R0926ShopSheet : MonoBehaviour
 
     private void Update()
     {
+        Hands();
         if (moving.Count == 0) return;
         float dt = Time.unscaledDeltaTime;
         List<Move> ended = null;
@@ -300,6 +305,228 @@ public class R0926ShopSheet : MonoBehaviour
     {
         try { m.done?.Invoke(); }
         catch (Exception e) { Debug.LogWarning("[Shop] 화면 전환: " + e.Message); }
+    }
+
+    // ============================================================
+    // 손가락 — 옆에서 들어온 화면(장바구니 · 메뉴 상세 · 주문 …)은 왼쪽→오른쪽으로 밀면 ‹ 와 같이 뒤로 · 아래에서 올라온 메뉴판은 글이 맨 위일 때 아래로 끌면 닫힌다.
+    // 앱 전체 규칙(docs/claude/unity-app.md 「창 안의 아래 쪽(상세 페이지)은 한 가지 방식으로」 4번)인데 가게 화면은 따로 만들어져 빠져 있었다
+    // (12-05 저녁 대표님 「장바구니 … 좌측에서 우측으로 스와이프하면 이전페이지 … 메뉴 나와있는 것에 있어서 하단으로 스와이프하면 당연히 이거 창도 사라져야」).
+    // 다른 창의 손가락 일(R0926SubPages · R0926TabPager)과 같은 방식 — 누른 곳이 맨 위 화면이고 가로 사진 칸 · 입력칸 위가 아니면 14px 움직였을 때 방향을 정한다.
+    // 화면이 손가락을 따라가고, 덜 밀고 놓으면 제자리. 미는 동안 누르고 있던 단추 · 꾸욱은 손을 떼도 눌리지 않는다.
+    // ============================================================
+
+    [Header("손가락")]
+    [Tooltip("옆 화면 — 이만큼(화면 폭 비율) 오른쪽으로 밀고 놓으면 뒤로")] [Range(0.1f, 0.9f)] public float backAt = 0.3f;
+    [Tooltip("옆 화면 — 이보다 빠르게(캔버스 단위/초) 오른쪽으로 튕기면 짧게 밀어도 뒤로")] public float backFlick = 1000f;
+    [Tooltip("메뉴판 — 이만큼(시트 높이 비율) 끌어내리고 놓으면 닫는다")] [Range(0.05f, 0.9f)] public float pullAt = 0.22f;
+    [Tooltip("메뉴판 — 이보다 빠르게(캔버스 단위/초) 끌어내리면 조금만 내려도 닫는다")] public float pullFlick = 1800f;
+
+    private const float DecidePx = 14f;   // R0926SubPages · R0926TabPager 와 같은 순간에 방향을 정한다
+    private enum Hand { Idle, Pending, Ignored, Back, Pull }
+    private Hand hand;
+    private Pointer handDevice;
+    private Vector2 downScreen, fromLocal, lastLocal;
+    private float lastT, speed;
+    private bool mayBack, mayPull;
+    private R0926ShopPage handPage, handBelow;
+    private ScrollRect frozen;
+    private R0926ShopPress handPress;
+    private Button pressedButton, heldButton;
+    private int heldButtonUntil;
+    private Canvas rootCanvas;
+    private static readonly List<RaycastResult> handHits = new List<RaycastResult>();
+
+    /// <summary>손가락이 가게 화면을 옆으로 밀거나 메뉴판을 끌어내리는 중</summary>
+    public static bool Swiping => I != null && (I.hand == Hand.Back || I.hand == Hand.Pull);
+
+    private void Hands()
+    {
+        if (heldButton != null && hand != Hand.Back && hand != Hand.Pull && Time.frameCount >= heldButtonUntil) LetButtonGo();
+        if (hand == Hand.Idle)
+        {
+            var top = Top;
+            if (top == null || top.Closed || top.Root == null || modals.Count > 0 || moving.Count > 0) return;
+            handDevice = null;
+            foreach (var d in InputSystem.devices)
+                if (d is Pointer p && d.enabled && p.press.wasPressedThisFrame) { handDevice = p; break; }
+            if (handDevice != null) HandDown(top, handDevice.position.ReadValue());
+            return;
+        }
+        if (handDevice == null || !handDevice.added || !handDevice.press.isPressed)
+        {
+            if (hand == Hand.Back || hand == Hand.Pull) HandUp();
+            hand = Hand.Idle;
+            return;
+        }
+        if (hand == Hand.Ignored) return;
+        if (handPage == null || handPage.Closed || handPage.Root == null || handPage != Top)
+        {
+            if (hand == Hand.Back || hand == Hand.Pull) HandLost();
+            hand = Hand.Ignored;
+            return;
+        }
+        Vector2 screen = handDevice.position.ReadValue();
+        if (hand == Hand.Pending)
+        {
+            Vector2 d = screen - downScreen;
+            if (d.magnitude < DecidePx) return;
+            if (modals.Count > 0 || moving.Count > 0 || (handPress != null && handPress.IsHeld)) { hand = Hand.Ignored; return; }   // 확인 창 · 꾸욱(분류 끌기) 중
+            if (mayBack && d.x > 0f && d.x >= Mathf.Abs(d.y) * 1.3f) HandStart(Hand.Back, screen);
+            else if (mayPull && d.y < 0f && -d.y >= Mathf.Abs(d.x) * 1.3f && AtTop(handPage)) HandStart(Hand.Pull, screen);
+            else { hand = Hand.Ignored; return; }
+        }
+        Vector2 local = Local(screen);
+        float dt = Time.unscaledTime - lastT;
+        if (hand == Hand.Back)
+        {
+            if (dt > 0.0001f) speed = Mathf.Lerp(speed, (local.x - lastLocal.x) / dt, 0.5f);
+            handPage.Root.anchoredPosition = new Vector2(Mathf.Clamp(local.x - fromLocal.x, 0f, Width), 0f);
+        }
+        else
+        {
+            if (dt > 0.0001f) speed = Mathf.Lerp(speed, (local.y - lastLocal.y) / dt, 0.5f);
+            PutFrame(handPage, Mathf.Min(0f, local.y - fromLocal.y));
+        }
+        lastLocal = local;
+        lastT = Time.unscaledTime;
+    }
+
+    // 눌렀다 — 맨 위 화면 위이고 그쪽이 먼저 받을 끌기(가로 사진 칸 · 입력칸)가 아니면 기다린다
+    private void HandDown(R0926ShopPage top, Vector2 at)
+    {
+        hand = Hand.Ignored;
+        bool back = top.Swipes && !top.Bare && !top.Fades && !top.Rising;
+        bool pull = top.Swipes && top.Rising && top.Scroll != null;
+        if ((!back && !pull) || R0926KeyboardSwipe.Claims(at)) return;
+        var es = EventSystem.current;
+        if (es == null) return;
+        handHits.Clear();
+        es.RaycastAll(new PointerEventData(es) { position = at }, handHits);
+        if (handHits.Count == 0 || !handHits[0].gameObject.transform.IsChildOf(top.Root)) return;   // 화면 위가 아니거나 다른 창에 가려짐
+        var hit = handHits[0].gameObject;
+        if (pull && !hit.transform.IsChildOf(top.Scroll.transform)) pull = false;   // 메뉴판은 글 위에서 (머리줄은 R0926ShopRiseDrag · 아래 띠는 단추)
+        var drag = ExecuteEvents.GetEventHandler<IDragHandler>(hit);
+        if (drag != null && drag.transform.IsChildOf(top.Root) && drag.GetComponent<R0926ShopPress>() == null)
+        {
+            var sr = drag.GetComponent<ScrollRect>();
+            if (sr == null) return;             // 입력칸 · 끌어 고르기 — 그쪽 끌기
+            if (sr.horizontal) back = false;    // 가로 사진 칸 — 옆으로는 사진을 넘긴다 (세로로 끌면 바깥이 구른다)
+        }
+        if (!back && !pull) return;
+        mayBack = back;
+        mayPull = pull;
+        handPage = top;
+        handPress = hit.GetComponentInParent<R0926ShopPress>();
+        if (handPress != null && !handPress.transform.IsChildOf(top.Root)) handPress = null;
+        var click = ExecuteEvents.GetEventHandler<IPointerClickHandler>(hit);
+        pressedButton = click != null && click.transform.IsChildOf(top.Root) ? click.GetComponent<Button>() : null;
+        downScreen = at;
+        hand = Hand.Pending;
+    }
+
+    private void HandStart(Hand kind, Vector2 screen)
+    {
+        hand = kind;
+        fromLocal = lastLocal = Local(screen);
+        lastT = Time.unscaledTime;
+        speed = 0f;
+        frozen = handPage.Scroll;
+        if (frozen != null)
+        {
+            frozen.StopMovement();
+            var body = handPage.Body;
+            if (kind == Hand.Pull && body != null && body.anchoredPosition.y < 0f) body.anchoredPosition = new Vector2(body.anchoredPosition.x, 0f);   // 맨 위에서 살짝 늘어난 것 되돌림
+            frozen.enabled = false;   // 미는 동안 글이 위아래로 흔들리지 않게
+        }
+        if (handPress != null) handPress.Cancel();   // 꾸욱 · 짧은 누름은 없던 일
+        LetButtonGo();
+        if (pressedButton != null && pressedButton.enabled)
+        {
+            pressedButton.enabled = false;   // 손을 뗄 때 누르고 있던 단추가 눌리지 않게 (손 뗌을 UI 가 처리한 뒤 되살린다)
+            heldButton = pressedButton;
+            heldButtonUntil = int.MaxValue;
+        }
+        if (kind == Hand.Back)
+        {
+            handBelow = pages.Count >= 2 ? pages[pages.Count - 2] : null;
+            if (handBelow != null && !handBelow.Closed) handBelow.SetVisible(true);   // 밀려 나가는 화면 밑으로 앞 화면이 보인다
+        }
+    }
+
+    // 놓았다 — 충분히 밀었거나(빠르게 튕겼거나) 끌어내렸으면 ‹ 와 같이 뒤로, 모자라면 제자리로
+    private void HandUp()
+    {
+        var page = handPage;
+        var kind = hand;
+        var below = handBelow;
+        Unfreeze();
+        heldButtonUntil = Time.frameCount + 2;
+        if (page == null || page.Closed || page.Root == null) return;
+        if (kind == Hand.Back)
+        {
+            float gone = page.Root.anchoredPosition.x / Mathf.Max(1f, Width);
+            if (speed > -backFlick && (gone > backAt || speed > backFlick)) { page.SwipedBack(); if (page.Closed) return; }
+            StartMove(page.Root, page.Root.anchoredPosition, Vector2.zero, null, 0f, 0f, () =>
+            {
+                if (below != null && !below.Closed && Top == page) below.SetVisible(false);
+            });
+        }
+        else if (kind == Hand.Pull && page.Frame != null)
+        {
+            float down = page.FrameRest.y - page.Frame.anchoredPosition.y;
+            if (down > page.Frame.rect.height * pullAt || (speed < -pullFlick && down > 40f)) { page.SwipedBack(); if (page.Closed) return; }
+            StartMove(page.Frame, page.Frame.anchoredPosition, page.FrameRest, page.Shade, page.Shade != null ? page.Shade.alpha : 1f, 1f, null);
+        }
+    }
+
+    // 미는 중에 화면이 바뀌었다(다른 화면이 올라옴 · 닫힘) — 제자리로
+    private void HandLost()
+    {
+        var page = handPage;
+        var kind = hand;
+        var below = handBelow;
+        hand = Hand.Idle;
+        Unfreeze();
+        heldButtonUntil = Time.frameCount + 2;
+        if (page == null || page.Closed || page.Root == null) return;
+        if (kind == Hand.Back)
+        {
+            page.Root.anchoredPosition = Vector2.zero;
+            if (below != null && !below.Closed && Top != below) below.SetVisible(false);
+        }
+        else if (kind == Hand.Pull && page.Frame != null) PutFrame(page, 0f);
+    }
+
+    private void Unfreeze()
+    {
+        if (frozen != null) frozen.enabled = true;
+        frozen = null;
+    }
+
+    private void LetButtonGo()
+    {
+        if (heldButton != null) heldButton.enabled = true;
+        heldButton = null;
+    }
+
+    private static bool AtTop(R0926ShopPage p) => p.Body != null && p.Body.anchoredPosition.y <= 2f;
+
+    private static void PutFrame(R0926ShopPage p, float dy)
+    {
+        p.Frame.anchoredPosition = p.FrameRest + new Vector2(0f, dy);
+        if (p.Shade != null) p.Shade.alpha = 1f - Mathf.Clamp01(-dy / Mathf.Max(1f, p.Frame.rect.height));
+    }
+
+    private Vector2 Local(Vector2 screen)
+    {
+        if (rootCanvas == null && stack != null)
+        {
+            var c = stack.GetComponentInParent<Canvas>(true);
+            rootCanvas = c != null ? c.rootCanvas : null;
+        }
+        var cam = rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? rootCanvas.worldCamera : null;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(stack, screen, cam, out var lp);
+        return lp;
     }
 
     // ============================================================
@@ -376,6 +603,113 @@ public class R0926ShopSheet : MonoBehaviour
         }, onCancel);
     }
 
+    /// <summary>
+    /// 사진 크게 — 화면 가운데에 실제 비율로 뜬다 · 오른쪽 위 X · 바깥(어두운 곳)을 누르거나 뒤로가기면 닫힌다
+    /// (12-05 저녁 대표님 「사진을 클릭하면 확대되어서 모달이 발생, 크게 보일 수 있도록 하고 다른 데 터치하면 사라지도록 … 우측위에 x버튼 …
+    /// 목록에서는 1:1 비율로 보이는데 눌러서 크게 볼 때는 실제 비율로」). 사진은 textures(그 화면의 사진 모음)에서 꺼내거나 받아 온다.
+    /// </summary>
+    public R0926ShopModal ShowPhoto(string url, Dictionary<string, Texture2D> textures, string caption = null)
+    {
+        if (string.IsNullOrEmpty(url)) return null;
+        FinishMoves();
+        ShowStack();
+        var m = new R0926ShopModal();
+        m.Root = R0926ShopUI.Make("PhotoModal", stack);
+        R0926ShopUI.Stretch(m.Root);
+        m.Group = m.Root.gameObject.AddComponent<CanvasGroup>();
+        var top = Top;
+        if (top != null && top.OnTop)
+        {
+            var c = m.Root.gameObject.AddComponent<Canvas>();
+            c.overrideSorting = true;
+            c.sortingOrder = topSort + 1;
+            m.Root.gameObject.AddComponent<GraphicRaycaster>();
+        }
+        var dim = R0926ShopUI.Make("Dim", m.Root);   // 이름 「Dim」 — 누름 소리를 내지 않는 바깥 (UIFeedbackManager)
+        R0926ShopUI.Stretch(dim);
+        var dc = S.dim; dc.a = Mathf.Max(dc.a, 0.8f);
+        R0926ShopUI.Box(dim, dc, 0f, true);
+        m.dismiss = () => CloseModal(m, null);
+        R0926ShopUI.Tap(dim, () => m.dismiss());
+        dim.gameObject.AddComponent<ClickButtonOnBack>();
+
+        // 사진 칸 — 받기 전엔 4:3 자리 (받으면 실제 비율로 맞춘다). 사진 위를 눌러도 닫히지 않는다 (바깥만)
+        float maxW = Mathf.Max(100f, stack.rect.width - S.photoModalSide * 2f), maxH = Mathf.Max(100f, stack.rect.height * S.photoModalMaxH);
+        var holder = R0926ShopUI.Make("Photo", m.Root);
+        holder.anchorMin = holder.anchorMax = holder.pivot = new Vector2(0.5f, 0.5f);
+        holder.sizeDelta = new Vector2(maxW, Mathf.Min(maxH, maxW * 0.75f));
+        var frame = R0926ShopUI.Make("Frame", holder);
+        R0926ShopUI.Stretch(frame);
+        R0926ShopUI.Box(frame, Opaque(S.card), S.cardRadius, true);
+        frame.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+        var wait = R0926ShopUI.Label(frame, "사진을 불러오는 중…", S.subSize, S.sub, TextAnchor.MiddleCenter, false);
+        R0926ShopUI.Stretch((RectTransform)wait.transform);
+        var pic = R0926ShopUI.Make("Pic", frame);
+        R0926ShopUI.Stretch(pic);
+        var raw = pic.gameObject.AddComponent<RawImage>();
+        raw.raycastTarget = false;
+        raw.enabled = false;
+        if (!string.IsNullOrEmpty(caption))
+        {
+            var cap = R0926ShopUI.Make("Caption", holder);
+            cap.anchorMin = new Vector2(0f, 0f);
+            cap.anchorMax = new Vector2(1f, 0f);
+            cap.pivot = new Vector2(0.5f, 1f);
+            cap.sizeDelta = new Vector2(0f, S.buttonH);
+            cap.anchoredPosition = new Vector2(0f, -S.rowGap);
+            var ct = R0926ShopUI.Label(cap, caption, S.subSize, Color.white, TextAnchor.UpperCenter, true, FontStyle.Bold);
+            R0926ShopUI.Stretch((RectTransform)ct.transform);
+            ct.raycastTarget = false;
+        }
+        // 오른쪽 위 X — 사진 모서리 안쪽에 둥근 어두운 단추 (메뉴 상세 사진 크게 보기와 같은 모양)
+        float xs = S.photoCloseSize, inset = xs * 0.22f;
+        var close = R0926ShopUI.Make("Close", holder);
+        close.anchorMin = close.anchorMax = close.pivot = new Vector2(1f, 1f);
+        close.sizeDelta = new Vector2(xs, xs);
+        close.anchoredPosition = new Vector2(-inset, -inset);
+        R0926ShopUI.Box(close, new Color(0f, 0f, 0f, 0.55f), xs * 0.5f, true);
+        if (S.close != null)
+        {
+            var ic = R0926ShopUI.Make("Icon", close);
+            ic.anchorMin = ic.anchorMax = new Vector2(0.5f, 0.5f);
+            ic.sizeDelta = new Vector2(xs * 0.42f, xs * 0.42f);
+            var img = ic.gameObject.AddComponent<Image>();
+            img.sprite = S.close;
+            img.color = Color.white;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+        }
+        else
+        {
+            var t = R0926ShopUI.Label(close, "✕", S.headSize, Color.white, TextAnchor.MiddleCenter, false);
+            R0926ShopUI.Stretch((RectTransform)t.transform);
+        }
+        R0926ShopUI.Tap(close, () => m.dismiss());
+
+        m.Sheet = holder;
+        m.closeTo = new Vector2(0f, -S.side);   // 닫힐 때 살짝 내려가며 옅어진다
+        modals.Add(m);
+        StartMove(holder, new Vector2(0f, -S.side), Vector2.zero, m.Group, 0f, 1f, null);
+        StartCoroutine(PhotoFit(holder, raw, wait, url, textures, maxW, maxH));
+        return m;
+    }
+
+    private IEnumerator PhotoFit(RectTransform holder, RawImage raw, Text wait, string url, Dictionary<string, Texture2D> textures, float maxW, float maxH)
+    {
+        Texture2D tex = null;
+        yield return R0926ShopUI.Load(url, textures, t => tex = t);
+        if (holder == null || raw == null) yield break;
+        if (tex == null) { if (wait != null) wait.text = "사진을 불러오지 못했어요"; yield break; }
+        float aspect = tex.height > 0 ? tex.width / (float)tex.height : 1f;
+        float w = maxW, h = w / aspect;
+        if (h > maxH) { h = maxH; w = h * aspect; }
+        holder.sizeDelta = new Vector2(w, h);
+        raw.texture = tex;
+        raw.uvRect = new Rect(0f, 0f, 1f, 1f);
+        raw.enabled = true;
+        if (wait != null) wait.gameObject.SetActive(false);
+    }
+
     /// <summary>시트를 닫는다 — after 는 바로 (내려가는 동안 다음 화면이 들어와도 된다)</summary>
     public void CloseModal(R0926ShopModal m, Action after, bool instant = false)
     {
@@ -392,6 +726,7 @@ public class R0926ShopSheet : MonoBehaviour
             HideIfEmpty();
         }
         if (instant || m.Sheet == null) Gone();
+        else if (m.closeTo.HasValue) StartMove(m.Sheet, m.Sheet.anchoredPosition, m.closeTo.Value, m.Group, m.Group != null ? m.Group.alpha : 1f, 0f, Gone);   // 사진 크게 — 제자리에서 옅어진다
         else StartMove(m.Sheet, m.Sheet.anchoredPosition, new Vector2(0f, -m.Sheet.rect.height - m.radius), m.Dim, m.Dim != null ? m.Dim.alpha : 1f, 0f, Gone);
         try { after?.Invoke(); }
         catch (Exception e) { Debug.LogWarning("[Shop] 확인 창: " + e.Message); }
@@ -460,6 +795,7 @@ public class R0926ShopModal
     public bool Closed;
     internal Action dismiss;
     internal float radius;
+    internal Vector2? closeTo;   // 닫힐 때 가는 자리 (사진 크게 — 아래로 다 내려가지 않고 옅어진다)
 
     /// <summary>바깥을 누른 것처럼 닫는다</summary>
     public void Dismiss() => dismiss?.Invoke();
@@ -515,6 +851,8 @@ public abstract class R0926ShopPage
     protected virtual void Closing() { }
     /// <summary>‹ · 뒤로가기 — true 면 화면이 직접 처리했다 (빼지 않는다)</summary>
     public virtual bool Back() => false;
+    /// <summary>손가락으로 뒤로 — 옆 화면은 왼쪽→오른쪽 밀기 · 올라온 메뉴판은 아래로 끌기 (false 면 ‹ · 뒤로가기 키로만)</summary>
+    public virtual bool Swipes => true;
     /// <summary>앱으로 돌아왔다 · 떠났다 (맨 위 화면만)</summary>
     protected virtual void Focus(bool on) { }
 
@@ -740,6 +1078,9 @@ public abstract class R0926ShopPage
 
     /// <summary>이 화면을 닫는다</summary>
     public void Close() => Host?.Remove(this);
+
+    /// <summary>손가락으로 밀어(끌어) 뒤로 — ‹ 와 같다</summary>
+    internal void SwipedBack() => OnBackKey();
 
     // ── 일 시키기 ───────────────────────────────────────
 

@@ -108,6 +108,15 @@ public class R0926ShopStyle : MonoBehaviour
     [Tooltip("칩 좌우 여백")] public float chipPad = 40f;
     [Tooltip("메뉴 줄 사진 한 변")] public float thumb = 190f;
     [Tooltip("메뉴 줄 사진 모서리")] public float thumbRadius = 36f;
+    [Tooltip("메뉴판 줄 사진 한 변 — 왼쪽 · 줄 높이만큼 큼직하게 (12-05 대표님)")] public float menuThumb = 250f;
+    [Tooltip("메뉴판 줄 위아래 여백 — 사진이 줄을 거의 채운다")] public float menuRowPad = 10f;
+    [Tooltip("메뉴판 줄 오른쪽 「담기」 버튼 높이")] public float addH = 96f;
+    [Tooltip("「담기」 버튼 좌우 여백")] public float addPad = 40f;
+    [Tooltip("메뉴판 분류 상자 — 이름 줄 아래 여백")] public float catHeadGap = 6f;
+    [Tooltip("분류를 꾸욱 잡아 끄는 동안 그 상자 진하기")] [Range(0.2f, 1f)] public float sortAlpha = 0.6f;
+    [Tooltip("사진 크게 보기 창 — 화면 좌우 여백")] public float photoModalSide = 50f;
+    [Tooltip("사진 크게 보기 창 — 최대 높이 (화면 비율)")] [Range(0.3f, 0.95f)] public float photoModalMaxH = 0.72f;
+    [Tooltip("사진 크게 보기 창 — 오른쪽 위 X 한 변")] public float photoCloseSize = 110f;
     [Tooltip("메뉴 상세 사진 높이")] public float heroH = 900f;
     [Tooltip("메뉴판 맨 위 사진 띠 높이 (가게 사진 + 메뉴 대표 사진)")] public float menuHeroH = 720f;
     [Tooltip("아래에서 올라오는 화면(메뉴판) 위로 남기는 틈 — 위 안전영역은 따로 더한다")] public float risePageTop = 90f;

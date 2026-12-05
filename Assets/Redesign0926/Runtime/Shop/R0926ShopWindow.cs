@@ -323,7 +323,7 @@ public class R0926ShopWindow : MonoBehaviour
         if (menuPill != null)
         {
             menuPill.gameObject.SetActive(menu);
-            if (menu) Paint(menuBg, menuText, "메뉴 · 주문", S.violet, Color.white);
+            if (menu) Paint(menuBg, menuText, "메뉴 · 주문", S.pink, Color.white);   // 앱 강조 분홍 (12-05 저녁 대표님 「'메뉴 / 주문' 버튼 … 핑크색(현재 많이 사용하고 있는 하이라이트 색)」)
         }
         if (prepaidPill != null)
         {

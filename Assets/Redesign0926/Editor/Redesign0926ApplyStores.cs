@@ -58,6 +58,16 @@ namespace Redesign0926
             Wire(Find<FilterManager>());
             Wire(Find<PlaceListManager>());
             Wire(Find<ARObjectZoomController>());
+            // AR 오브젝트 핀치 확대는 5배까지 (12-05 밤 대표님 「20배까지 됐었잖아? 이거 5배까지만 확대되도록」 — 씬의 XR Origin 이 20 으로 덮어 두었다)
+            var zoom = Find<ARObjectZoomController>();
+            if (zoom != null)
+            {
+                var zso = new SerializedObject(zoom);
+                zso.FindProperty("maxZoom").floatValue = 5f;
+                zso.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(zoom);
+            }
+            else log.Add("AR 확대/축소(ARObjectZoomController) 없음");
             log.Add("가게 매니저: 본 " + (sample != null ? sample.name : "없음") + " · 화살표 " + (indicator != null ? indicator.name : "없음") + " · 연결 " + wired + "/3");
         }
     }

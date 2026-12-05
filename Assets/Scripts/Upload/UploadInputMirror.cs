@@ -448,10 +448,28 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
         var kb = mirrorInput != null ? mirrorInput.touchScreenKeyboard : null;
         if (!accessoryActive && kb != null && kb.status != TouchScreenKeyboard.Status.Visible) return;   // 이모지 창이 넣은 글은 옮긴다
         kbTyped = true;
-        lastTyped = value ?? "";
+        lastTyped = Limit(activeSource, value ?? "", true);
         syncing = true;
         activeSource.text = lastTyped;
         syncing = false;
+    }
+
+    // 줄 수 제한 칸(R0926LineLimit — 프로필 소개 3줄 · 12-05) — 넘친 끝 글자는 입력줄·키보드에서도 지운다 (InputField 가 keyboard.text 를 맞춘다)
+    private string Limit(InputField src, string t, bool typing)
+    {
+        var lim = src != null ? src.GetComponent<R0926LineLimit>() : null;
+        if (lim == null) return t;
+        string c = lim.Clamp(t);
+        if (c == t) return t;
+        if (mirrorInput != null && mirrorInput.text != c)
+        {
+            bool was = syncing;
+            syncing = true;
+            mirrorInput.text = c;
+            syncing = was;
+        }
+        if (typing) lim.SayFull();
+        return c;
     }
 
     private void OnCloseClicked() => BeginClose(true);
@@ -500,6 +518,7 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
         string t = lastTyped ?? "";
         if (kb != null && !string.IsNullOrEmpty(kb.text) && kb.status != TouchScreenKeyboard.Status.Canceled) t = kb.text;
         if (activeSource.characterLimit > 0 && t.Length > activeSource.characterLimit) t = t.Substring(0, activeSource.characterLimit);
+        t = Limit(activeSource, t, false);
         lastTyped = t;
         syncing = true;
         if (mirrorInput.text != t) mirrorInput.text = t;
@@ -613,6 +632,8 @@ public class UploadInputMirror : MonoBehaviour, IR0926KeyboardHost
         finalText = finalText ?? "";
         if (src.characterLimit > 0 && finalText.Length > src.characterLimit)
             finalText = finalText.Substring(0, src.characterLimit);
+        var lim = src.GetComponent<R0926LineLimit>();
+        if (lim != null) finalText = lim.Clamp(finalText);
         syncing = true;
         bool wasEnabled = src.enabled;
         if (!wasEnabled) src.enabled = true;

@@ -77,6 +77,7 @@ namespace Redesign0926
             TsCheck(() => TextOf(HppHead + "/Title") == "나의 보물찾기" && Find(HppHead + "/Icon0926") != null && Find(HppHead)?.GetComponent<Button>() != null,
                 () => "머리 줄 「‹ 나의 보물찾기」 (" + TextOf(HppHead + "/Title") + ")");
             Check(() => TextOf(HppSec + "/Scroll/Viewport/Content/RecordBox/Nums/N0").Contains("<b>2</b>"), "쪽 안: 주최 기록 2");
+            TsCheck(() => HppOpenRowOk(out _), () => { HppOpenRowOk(out string why); return "지금 열린 게임 — 긴 제목도 한 줄 · 「보기」 칸 · 카드 밖으로 안 나감 (" + why + ")"; });
             TsCheck(() => TopHit(HppCard + "/CloseButton").StartsWith("ClosePx0926") || TopHit(HppCard + "/CloseButton").StartsWith("CloseButton") || TopHit(HppCard + "/ShareLink0926").EndsWith("(그 칸)"),
                 () => "쪽 위에서도 오른쪽 위 X(링크공유)가 맨 위 — X " + TopHit(HppCard + "/CloseButton") + " · 링크 " + TopHit(HppCard + "/ShareLink0926"));
             TsCheck(() => HppHeadClearOfX(out _), () => { HppHeadClearOfX(out string n); return "머리 줄이 모서리 X · 공유 줄 아래 (" + n + ")"; });
@@ -158,10 +159,39 @@ namespace Redesign0926
                 string first = DateTime.UtcNow.AddDays(-40).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
                 return new KeyValuePair<long, string>(200,
                     "{\"ok\":true,\"suspended\":false,\"joined\":[],\"reviews\":[],"
-                    + "\"host\":{\"hosted\":2,\"hosted_30d\":1,\"avg_participants\":4,\"last_at\":\"" + at + "\",\"first_at\":\"" + first + "\",\"open\":[],\"rating\":3.8,\"raters\":3},"
+                    + "\"host\":{\"hosted\":2,\"hosted_30d\":1,\"avg_participants\":4,\"last_at\":\"" + at + "\",\"first_at\":\"" + first + "\",\"open\":[" + HppLongOpen + "],\"rating\":3.8,\"raters\":3},"
                     + "\"me\":{\"is_me\":true,\"can_review\":[]}}");
             }
             return null;
+        }
+
+        // 12-05 검토 — 지금 열린 게임 줄: 마흔 자 가까운 제목이 한 줄로 넘쳐 「보기」 칸 밑 · 카드 밖까지 그렸다
+        private const string HppLongTitle = "겨울방학 특집 우리 동네 한 바퀴 보물찾기 대회 시즌 두 번째 이야기";
+        private static string HppLongOpen => "{\"id\":77,\"title\":\"" + HppLongTitle + "\",\"official\":true,\"status\":\"live\",\"ends_at\":\""
+            + DateTime.UtcNow.AddHours(2).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") + "\",\"participants\":12,\"winners_max\":3,\"found\":1}";
+
+        // 그려진 제목이 한 줄 · 제목 칸 안 · 오른쪽 「보기」 칸보다 왼쪽 · 줄(카드) 안
+        private static bool HppOpenRowOk(out string why)
+        {
+            why = "-";
+            var sec = Find(HppSec);
+            var row = sec != null ? BioFind(sec, "OpenRow(Clone)") as RectTransform : null;
+            if (row == null) { why = "열린 게임 줄 없음"; return false; }
+            var t = row.Find("Title")?.GetComponent<Text>();
+            var badge = row.Find("Badge") as RectTransform;
+            if (t == null || badge == null) { why = "제목 · 「보기」 칸 없음"; return false; }
+            var gen = t.cachedTextGenerator;
+            float ppu = Mathf.Max(0.01f, t.pixelsPerUnit), right = float.MinValue;
+            var chars = gen.characters;
+            int n = Mathf.Min(gen.characterCountVisible, chars.Count);
+            for (int i = 0; i < n; i++) right = Mathf.Max(right, (chars[i].cursorPos.x + chars[i].charWidth) / ppu);
+            float textR = t.rectTransform.TransformPoint(new Vector3(right, 0f, 0f)).x;
+            var bc = new Vector3[4]; badge.GetWorldCorners(bc);
+            var rc = new Vector3[4]; row.GetWorldCorners(rc);
+            var tc = new Vector3[4]; t.rectTransform.GetWorldCorners(tc);
+            float fs = t.resizeTextForBestFit ? gen.fontSizeUsedForBestFit / ppu : t.fontSize;
+            why = $"{gen.lineCount}줄 · 글씨 {fs:0} · 글 끝 {textR:0} · 제목 칸 끝 {tc[2].x:0} · 「보기」 왼쪽 {bc[0].x:0} · 줄 끝 {rc[2].x:0}";
+            return n > 0 && gen.lineCount == 1 && textR <= tc[2].x + 1f && textR < bc[0].x && textR < rc[2].x;
         }
 
         private static float HppX(string path) { var r = Find(path) as RectTransform; return r != null ? r.anchoredPosition.x : float.NaN; }

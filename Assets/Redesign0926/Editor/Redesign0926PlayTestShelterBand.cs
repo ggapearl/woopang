@@ -35,6 +35,28 @@ namespace Redesign0926
             Func<Color, Color, float, bool> same = (a, b, tol) => Mathf.Abs(a.r - b.r) < tol && Mathf.Abs(a.g - b.g) < tol && Mathf.Abs(a.b - b.b) < tol && Mathf.Abs(a.a - b.a) < tol;
             Func<Color, string> hex = c => "#" + ColorUtility.ToHtmlStringRGBA(c);
             bool dropWas = true;
+            // 12-05 「주아」 — 보호소 줄 · 노란(애견동반) 이름만 귀여운 글씨, 크기는 템플릿 × 1.05 · 그 밖은 템플릿 글씨 그대로
+            Func<Font> juaFont = () => typeof(R0926PlaceRows).GetField("petFont", NPI)?.GetValue(UnityEngine.Object.FindAnyObjectByType<R0926PlaceRows>(FindObjectsInactive.Include)) as Font;
+            Func<Text> tplName = () => (typeof(R0926PlaceRows).GetField("rowTemplate", NPI)?.GetValue(UnityEngine.Object.FindAnyObjectByType<R0926PlaceRows>(FindObjectsInactive.Include)) as GameObject)?.transform.Find("Name")?.GetComponent<Text>();
+            Func<string, bool> juaRule = what =>
+            {
+                var jua = juaFont();
+                var tpl = tplName();
+                if (jua == null || tpl == null) { log.Add("  주아 글씨 · 템플릿 없음"); return false; }
+                int cute = 0, plain = 0, bad = 0;
+                var l = ListRows();
+                foreach (var r in l)
+                {
+                    var n = r.Find("Name")?.GetComponent<Text>();
+                    if (n == null) continue;
+                    bool want = bandOn(r) || same(n.color, R0926PlaceRows.PetName, 0.01f);
+                    bool ok = want ? n.font == jua && n.fontSize == Mathf.RoundToInt(tpl.fontSize * 1.05f) : n.font == tpl.font && n.fontSize == tpl.fontSize;
+                    if (want) cute++; else plain++;
+                    if (!ok) { bad++; log.Add($"  어긋남: {n.text} · {(n.font != null ? n.font.name : "-")} {n.fontSize} (바탕 {bandOn(r)} · 색 {hex(n.color)})"); }
+                }
+                log.Add($"  {what}: 주아 {cute}줄 · 보통 {plain}줄 · 어긋남 {bad} (템플릿 {tpl.font.name} {tpl.fontSize} → 주아 {Mathf.RoundToInt(tpl.fontSize * 1.05f)})");
+                return bad == 0 && l.Count > 0;
+            };
             // 실제로 그리는 정점 색 (창 스킨 · 메시 효과를 거친 뒤) — 다르면 처음 다른 색
             Func<Graphic, List<Color32>> drawn = gr =>
             {
@@ -138,6 +160,8 @@ namespace Redesign0926
                 log.Add($"  칩 글자 {(chipLabel != null ? hex(chipLabel.color) : "-")} · 줄 이름 {(name != null ? hex(name.color) : "-")}");
                 return chipLabel != null && name != null && same(chipLabel.color, name.color, 0.01f) && name.color.r < 0.2f;
             }, "보호소 이름 = 칩 글자색 (검정)");
+            Check(() => juaRule("애견동반 켬") && topRow()?.Find("Name")?.GetComponent<Text>()?.font == juaFont(),
+                "보호소 줄 이름 · 노란 애견동반 이름은 귀여운 「주아」 (크기 1.05배) · 그 밖은 원래 글씨 (12-05 대표님 「봤어. '주아' 로 해」)");
             Check(() =>
             {
                 var dist = topRow()?.Find("Dist")?.GetComponent<Text>();
@@ -203,6 +227,8 @@ namespace Redesign0926
                 }
                 return l.Count > 0;
             }, "애견동반을 끄면 맨 윗줄도 바탕 없이 원래 이름 · 거리 색 (줄을 다시 써도 남지 않음)");
+            Check(() => juaRule("애견동반 끔"), "애견동반을 끄면 — 노란 이름만 「주아」 · 보호소였던 줄을 다시 쓴 장소 줄은 원래 글씨로 돌아옴");
+            Shot("shelterband_off");
 
             // 되돌리기 — 애견동반 · 넣은 보호소 · 서버 주소 · 목록
             Do(() =>

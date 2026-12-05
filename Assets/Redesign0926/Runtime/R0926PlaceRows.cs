@@ -90,6 +90,11 @@ public class R0926PlaceRows : MonoBehaviour
     [SerializeField] private Material photoMaterial;
     [Tooltip("사람 사진 테두리 재질 (R0926RingUI.mat) — 고리를 그림 대신 계산으로 매끄럽게. 비어 있으면 예전 그림 고리 (15번)")]
     [SerializeField] private Material ringMaterial;
+    [Header("애견동반 귀여운 글씨 (12-05 대표님 「봤어. '주아' 로 해」 — 시안 woopang-app/mockups/애견동반_귀여운글씨_1205)")]
+    [Tooltip("맨 위 보호소 줄 · 노란 애견동반 이름에만 (Jua-Regular · SIL OFL). 비우면 다른 줄과 같은 글씨. 주아에 없는 글자(드문 글자 · … ·)는 앱 글씨로 대신 그린다(글꼴 대체 목록)")]
+    [SerializeField] private Font petFont;
+    [Tooltip("다른 이름과 같은 높이로 보이게 — 주아는 같은 크기에서 조금 작아 보인다 (시안 19px → 20px)")]
+    [SerializeField] private float petFontScale = 1.05f;
     [Tooltip("목록 칸 X '닫기' 틀 (ListPanel/DockMirror0926) — 사진으로 연 정보 창이 맨 위인 동안엔 목록을 숨겨도 이 틀은 보인다 (11-17 D3)")]
     [SerializeField] private RectTransform coverDock;
     [Tooltip("그때 X 위에 덮는 누름 칸 (XButton_List/CoverBack0926) — 정보 창만 닫고 목록으로. 원래 X 는 목록을 닫는다")]
@@ -220,6 +225,8 @@ public class R0926PlaceRows : MonoBehaviour
         public Sprite dotSprite;   // 템플릿의 색 점 — 장소로 돌아올 때
         public Vector2 dotPos, dotSize;
         public Color nameColor;    // 템플릿의 이름 색 — 애견동반이 아닌 줄
+        public Font nameFont;      // 템플릿의 이름 글씨 · 크기 — 애견동반 귀여운 글씨에서 돌아올 때
+        public int nameSize;
         public Color distColor;    // 템플릿의 거리 글자 색 — 바탕 없는 줄
         public Image band;         // 맨 위 고정 줄 바탕 (애견동반의 보호소 — 11-17 D5) · 그 줄일 때만 켠다
         public Image huntGlow;     // 보물찾기 줄 금빛 바탕 — 빛 띠를 그 안에서만 보이게 담는다
@@ -441,6 +448,7 @@ public class R0926PlaceRows : MonoBehaviour
                 string roman = korean || EnglishNamed.IsMatch(label) ? null : R0926Romanizer.Romanize(label);
                 // 로마자 읽기는 옅게 — 바탕 줄에선 그 바탕의 둘째 글자색 (노랑 위 회색 · 축제 색 위 옅은 흰색)
                 string romanHex = band == Band.Shelter ? "555555" : band == Band.Festival ? "FFFFFFD9" : "6F7880";
+                SetNameFont(r, known && (band == Band.Shelter || e.pet));
                 R0926EmojiText.Set(r.name, roman == null ? label : label + "  <color=#" + romanHex + ">" + roman + "</color>");   // 이름 속 이모지는 우팡 이모지 그림으로
                 r.name.color = known && e.pet ? PetName : r.nameColor;
                 SetBand(r, band);
@@ -517,6 +525,8 @@ public class R0926PlaceRows : MonoBehaviour
             nr.dot.rectTransform.anchoredPosition = nr.dotPos;
             nr.dotSize = nr.dot.rectTransform.sizeDelta;
             nr.nameColor = nr.name.color;
+            nr.nameFont = nr.name.font;
+            nr.nameSize = nr.name.fontSize;
             nr.distColor = nr.dist.color;
             var pb = go.transform.Find("Photo") as RectTransform;
             if (pb != null)
@@ -1499,6 +1509,16 @@ public class R0926PlaceRows : MonoBehaviour
     // 하나 발생하는 건 '애견동반' 필터링 레이아웃처럼 '노란색 배경에 검정 글자로' … 우측에 있는 방향과 거리는 적당히 보일 정도로 회색으로」),
     // 축제를 켜면 맨 위 축제 줄 (11-17 K1 「'보호소' 배경색 넣은 것처럼 해당 '축제' 색 작업한 걸로 배경이 반영되어서 (흰색글자)」).
     // 줄은 다시 쓰이므로 다른 줄이 오면 템플릿 색으로 되돌린다 (이름 색은 부르는 쪽이 먼저 정한다)
+    // 애견동반 — 보호소 줄 · 노란 이름은 귀여운 「주아」. 줄은 돌려 쓰니 그 밖의 줄은 템플릿 글씨로 되돌린다
+    private void SetNameFont(Row r, bool cute)
+    {
+        cute &= petFont != null;
+        Font f = cute ? petFont : r.nameFont;
+        int size = cute ? Mathf.RoundToInt(r.nameSize * petFontScale) : r.nameSize;
+        if (r.name.font != f) r.name.font = f;
+        if (r.name.fontSize != size) r.name.fontSize = size;
+    }
+
     private void SetBand(Row r, Band band)
     {
         bool on = band != Band.None && r.band != null;

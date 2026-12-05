@@ -28,7 +28,17 @@ public class R0926ProfileLayout : MonoBehaviour
         public RectTransform pair;
         [Tooltip("글 끝에 붙는 인장 (반려동물 인증) — 보이는 동안 그 폭만큼 칸을 좁혀 「글 + 인장」이 가운데 오게 한다 (폭을 정해 둔 항목만 · 12-03)")]
         public R0926PetMark tail;
+        [Tooltip("글 칸 — 0 이면 높이 고정. 1 이상이면 글 줄 수(이만큼까지)에 맞춰 칸을 늘리고 넘치는 끝은 … 로 줄인다 (height 는 가장 작은 높이) — 소개를 길게 써도 아이디·숫자 줄을 덮지 않게 (12-05)")]
+        public int maxLines;
+        [Tooltip("0 이면 끔 — 한 줄 글(아이디). 칸 폭에 안 들어가면 이 크기까지 글씨를 줄이고, 그래도 넘치면 끝을 … 로 — 두 줄로 꺾여 위 공개 알약 · 아래 소개와 겹치지 않게 (12-05)")]
+        public int minFont;
         [NonSerialized] public float extra;   // 실행 중 더한 높이 (SetExtra)
+        [NonSerialized] public Text text;
+        [NonSerialized] public string full, shown;   // 받은 글 · 줄여 보인 글
+        [NonSerialized] public float fitW = -1f, fitH;
+        [NonSerialized] public int fitSize;
+        [NonSerialized] public int baseFont;   // 줄이기 전 글씨 크기 (처음 잰 값)
+        [NonSerialized] public bool fitSeal;   // 맞출 때 인장이 있었는지
     }
 
     [SerializeField] private RectTransform card;
@@ -149,20 +159,25 @@ public class R0926ProfileLayout : MonoBehaviour
             if (!first) y += it.gapBefore;
             first = false;
             float ih = it.height + it.extra - (it.rt == shrinkItem ? cut : 0f);
+            float w = it.width > 0f ? it.width : it.rt.sizeDelta.x;
+            bool paired = it.pair != null && it.pair.gameObject.activeSelf;
+            float slot = !paired && it.tail != null && it.width > 0f ? Mathf.Min(it.tail.Slot, w * 0.3f) : 0f;
+            if (it.minFont > 0)
+            {
+                var seal = !paired && it.width > 0f ? it.tail : null;
+                FitLine(it, paired ? (w - pairGap) / 2f : w, seal);
+                if (seal != null && it.text != null) slot = Mathf.Min(seal.SlotAt(it.text.fontSize), w * 0.3f);   // 줄인 글씨에 맞춘 인장 폭 (인장은 다음 프레임에 작아진다)
+            }
+            else if (it.maxLines > 0 && !paired) ih = Mathf.Max(ih, FitText(it, w - slot));
             if (place)
             {
-                float w = it.width > 0f ? it.width : it.rt.sizeDelta.x;
-                if (it.pair != null && it.pair.gameObject.activeSelf)
+                if (paired)
                 {
                     float half = (w - pairGap) / 2f;
                     Place(it.rt, y, half, ih, -(half + pairGap) / 2f);
                     Place(it.pair, y, half, ih, (half + pairGap) / 2f);
                 }
-                else
-                {
-                    float slot = it.tail != null && it.width > 0f ? Mathf.Min(it.tail.Slot, w * 0.3f) : 0f;
-                    Place(it.rt, y, w - slot, ih, -slot / 2f);
-                }
+                else Place(it.rt, y, w - slot, ih, -slot / 2f);
                 if (it.companion != null)
                 {
                     // 같은 가운데에 (크기는 그대로)
@@ -176,6 +191,57 @@ public class R0926ProfileLayout : MonoBehaviour
         }
         return y - shift;
     }
+
+    // 글 칸 높이 — maxLines 줄까지는 글에 맞춰 늘리고, 넘치면 끝을 … 로 줄인다. 글 · 폭 · 크기가 그대로면 지난 값
+    private static float FitText(Item it, float width)
+    {
+        if (it.text == null) it.text = it.rt.GetComponent<Text>();
+        var tx = it.text;
+        if (tx == null) return 0f;
+        string now = tx.text ?? "";
+        if (now != it.shown) { it.full = now; it.fitW = -1f; }   // 누가 새 글을 넣었다 (ProfileManager)
+        if (Mathf.Approximately(width, it.fitW) && it.fitSize == tx.fontSize) return it.fitH;
+        string s = R0926TextFit.Fit(tx, it.full, width, it.maxLines, "…");
+        if (s != now) tx.text = s;
+        it.shown = s;
+        it.fitW = width;
+        it.fitSize = tx.fontSize;
+        R0926TextFit.Lines(tx, s, width, out it.fitH);
+        return it.fitH;
+    }
+
+    // 한 줄 글(아이디) — 칸(인장 자리 빼고)에 안 들어가면 minFont 까지 글씨를 줄이고, 그래도 넘치면 끝을 … 로. 글 · 폭 · 인장이 그대로면 그냥 둔다
+    private static void FitLine(Item it, float width, R0926PetMark seal)
+    {
+        if (it.text == null) it.text = it.rt.GetComponent<Text>();
+        var tx = it.text;
+        if (tx == null) return;
+        string now = tx.text ?? "";
+        if (now != it.shown) { it.full = now; it.fitW = -1f; }   // 새 아이디 (ProfileManager)
+        bool sealOn = seal != null && seal.SlotAt(1f) > 0f;
+        if (Mathf.Approximately(width, it.fitW) && sealOn == it.fitSeal) return;
+        if (it.baseFont <= 0) it.baseFont = tx.fontSize;
+        string full = it.full ?? "";
+        int size = it.baseFont;
+        float w0 = R0926TextFit.Width(tx, full, size);
+        if (w0 > Room(width, seal, size))
+        {
+            // 글 폭은 글씨 크기에 거의 비례 — 어림한 크기에서 실제로 재며 한 칸씩 맞춘다
+            size = Mathf.Clamp(Mathf.FloorToInt(size * Room(width, seal, size) / w0), it.minFont, it.baseFont);
+            while (size < it.baseFont && R0926TextFit.Width(tx, full, size + 1) <= Room(width, seal, size + 1)) size++;
+            while (size > it.minFont && R0926TextFit.Width(tx, full, size) > Room(width, seal, size)) size--;
+        }
+        if (tx.fontSize != size) tx.fontSize = size;
+        string s = R0926TextFit.Fit(tx, full, Room(width, seal, size), 1, "…");
+        if (s != now) tx.text = s;
+        it.shown = s;
+        it.fitW = width;
+        it.fitSeal = sealOn;
+    }
+
+    // 글이 쓸 폭 — 인장이 있으면 그 글씨 크기의 인장 자리만큼 뺀다 (배치와 같게 폭의 30% 까지)
+    private static float Room(float width, R0926PetMark seal, int fontSize) =>
+        width - (seal != null ? Mathf.Min(seal.SlotAt(fontSize), width * 0.3f) : 0f);
 
     private static bool Visible(Item it)
     {

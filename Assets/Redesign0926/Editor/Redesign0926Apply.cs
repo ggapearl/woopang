@@ -13,7 +13,7 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 159;  // v159: 12-05 저녁 대표님 — 단골 배지 속 어두운 바탕을 투명하게(테두리 고리 r0926_pill_ring · 숫자 그림자 · 모든 단계) · 상세 장소 이름 옆 배지 0.74 → 0.80 · 숫자 0.56 → 0.78 · 입력줄 글자 InputBarFont 64 · 힌트 58 · 프로필 「보물찾기」를 카드 안의 아래 쪽으로(HuntSection0926 → Content · R0926SubPages 첫 쪽 TopPanel + BottomPanel · 「‹ ㅇㅇㅇ님의 보물찾기」 · 카드 RectMask2D)
+        public const int Version = 163;  // v163: 12-05 밤 검토 — 프로필 아이디 한 줄(긴 아이디는 글씨 줄이고 그래도 넘치면 … · R0926ProfileLayout minFont) · 보물찾기 프로필 열린 게임 제목 한 줄 · v162 반려동물 카드 ‹ · 밀어서 닫기
         // v158: 12-05 대표님 — 프로필 숫자 줄 다섯 칸 「팔로잉 · 팔로워 · 등록장소 · 단골가게 · 보물찾기」 (PlacesStat0926 · RegularStat0926 — 예전 「단골가게 N곳 ›」 줄 지움 ·
         //        보물찾기 칸은 늘 보이고 주최 횟수 + 「보물찾기」만 · ApplyRegulars RegularProfileStats · ApplyHuntProfile) · 프로필 X · 공유 단추를 근처장소 창과 같은 동그라미로 (「링크공유」 글 알약 → 공유 그림 · ApplyProfileShare) ·
         //        도크 프로필 테두리 틈 -4.5 (사진과 분홍 테 사이 어두운 실선)

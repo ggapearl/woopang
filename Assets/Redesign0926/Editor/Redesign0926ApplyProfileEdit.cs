@@ -107,6 +107,15 @@ namespace Redesign0926
             var bIn = PeInput(PeGroup(content, "F_bio", new[] { "소개", "Bio", "自己紹介", "简介", "Biografía" }), "Input", 260,
                 new[] { "나를 한두 줄로 소개해 주세요", "Tell people about yourself in a line or two", "一言二言で自己紹介してください", "用一两句话介绍一下自己", "Preséntate en una o dos líneas" },
                 true, 150, InputField.ContentType.Standard, TouchScreenKeyboardType.Default);
+            // 소개는 3줄까지 — 프로필 카드 소개와 같은 글꼴·크기·폭으로 재서 넘치는 끝 글자는 받지 않는다 (키보드 위 입력줄도 · 12-05)
+            var lim = Ensure<R0926LineLimit>(bIn.gameObject);
+            var lso = new SerializedObject(lim);
+            lso.FindProperty("measure").objectReferenceValue = Find(panel.transform, "BioText")?.GetComponent<Text>();
+            lso.FindProperty("width").floatValue = ProfileTextW;
+            lso.FindProperty("maxLines").intValue = BioLines;
+            lso.FindProperty("fullText").stringValue = "소개는 " + BioLines + "줄까지 쓸 수 있어요";
+            lso.ApplyModifiedPropertiesWithoutUndo();
+            if (lso.FindProperty("measure").objectReferenceValue == null) log.Add("프로필 편집: 소개 줄 수를 잴 BioText 없음");
             // 전화번호 칸은 뺐다 (12-03 대표님 「프로필에서 전화번호 입력 필요없을 것 같은데 전화번호 그냥 삭제하자」) — 예전 적용이 만든 칸 · 국가 번호 장을 지운다.
             // 서버에 이미 저장된 번호는 건드리지 않는다
             var oldPhone = content.Find("F_phone");

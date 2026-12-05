@@ -274,9 +274,11 @@ namespace Redesign0926
             {
                 float a = win.createdByGroup != null ? win.createdByGroup.alpha : -1f;
                 log.Add($"  알약 「{PillText(win.menuPill)}」 · 「{PillText(win.prepaidPill)}」 · 줄 「{win.createdBy.text}」 (줄 투명도 {a:0.00})");
+                var mb = win.menuPill.GetComponent<Image>();
+                log.Add($"  「메뉴 · 주문」 바탕 {(mb != null ? "#" + ColorUtility.ToHtmlStringRGB(mb.color) : "-")} (분홍 #{ColorUtility.ToHtmlStringRGB(R0926ShopStyle.I.pink)})");
                 return PillsShown() && PillText(win.menuPill) == "메뉴 · 주문" && PillText(win.prepaidPill) == "단골 되기"
-                    && !win.createdBy.text.Contains("준비 약") && a >= 0f && a < 0.05f;
-            }, "가게 창: 「메뉴 · 주문」 · 「단골 되기」 알약이 만든 사람 줄 자리에 — 줄 글자는 사라지고 「준비 약 15분」 없음 (12-05)");
+                    && !win.createdBy.text.Contains("준비 약") && a >= 0f && a < 0.05f && mb != null && mb.color == R0926ShopStyle.I.pink;
+            }, "가게 창: 「메뉴 · 주문」(앱 강조 분홍) · 「단골 되기」 알약이 만든 사람 줄 자리에 — 줄 글자는 사라지고 「준비 약 15분」 없음 (12-05)");
             Check(() =>
             {
                 // 12-05 대표님 「사진을 가리니까 '메뉴 / 주문' 이 그 위치에」 — 알약은 만든 사람 줄 칸 안에 들고, 아래끝이 사진 위끝보다 위 · 위끝이 이름 글 아래끝보다 아래

@@ -285,6 +285,15 @@ namespace Redesign0926
             var my = PetStep(panel.transform, "MyPet0926", true);
             var mCard = PetFrame(my.transform);
             PetClose(mCard.transform, modal.Later);
+            // 12-05 밤 대표님 「아이디 옆 배지 버튼 눌렀을 때도 좌측상단에 뒤로가기 버튼 만들어주고 이 역시 좌측에서 우측으로 스와이프하면 이전 페이지로(프로필페이지)」 —
+            // 프로필에서 연 카드는 닫기(X)가 아니라 뒤로(‹) · 오른쪽으로 밀면 카드가 손가락을 따라 나가며 프로필로 (뒤로가기 키도 같은 버튼)
+            PetBack(mCard.transform);
+            var swipe = Ensure<R0926SwipeClose>(my);
+            var swo = new SerializedObject(swipe);
+            swo.FindProperty("page").objectReferenceValue = RT(my);
+            swo.FindProperty("dim").objectReferenceValue = my.transform.Find("Dim0926")?.GetComponent<Image>();
+            swo.FindProperty("back").objectReferenceValue = mCard.transform.Find("Close0926")?.GetComponent<Button>();
+            swo.ApplyModifiedPropertiesWithoutUndo();
             var myTitle = PetText(mCard.transform, "Title0926", "나의 반려동물", 54, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             Row(myTitle.gameObject, -64, 120);
             myTitle.resizeTextForBestFit = true; myTitle.resizeTextMinSize = 38; myTitle.resizeTextMaxSize = 54;   // 긴 아이디 — 「ㅇㅇ님의 반려동물」
@@ -451,6 +460,22 @@ namespace Redesign0926
             SetRect(RT(ic), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56, 56));
             PetWire(x, img, call);
             Ensure<ClickButtonOnBack>(x);
+        }
+
+        // 왼쪽 위 X 를 뒤로(‹)로 — 앞 화면(프로필 · 편집)으로 돌아가는 장. 동그라미 없이 다른 장의 ‹ 줄(SubHead)과 같은 그림 · 크기, 누르는 자리는 그대로
+        private static void PetBack(Transform card)
+        {
+            var x = card.Find("Close0926");
+            if (x == null) return;
+            var bg = x.GetComponent<Image>();
+            if (bg != null) { bg.color = new Color(1, 1, 1, 0f); bg.raycastTarget = true; EditorUtility.SetDirty(bg); }
+            var ic = x.Find("Icon0926");
+            var icImg = ic != null ? ic.GetComponent<Image>() : null;
+            if (icImg == null) return;
+            icImg.sprite = Spr("r0926_i_back");
+            icImg.color = Ink;
+            RT(ic.gameObject).sizeDelta = new Vector2(72, 72);
+            EditorUtility.SetDirty(icImg);
         }
 
         private static Text PetText(Transform parent, string name, string text, float size, Color c, TextAnchor a, FontStyle st)

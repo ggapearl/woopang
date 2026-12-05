@@ -323,8 +323,8 @@ namespace Redesign0926
             DfLive(() => PgStep() == "MyPet" && PgText("MyPet0926/Card0926/Title0926")?.text == "나의 반려동물" && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text == "콩이"
                          && Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926"),
                 () => $"남의 카드를 본 뒤 내 인장 — 다시 「나의 반려동물」 · 콩이 · QR 스티커 (제목 {PgText("MyPet0926/Card0926/Title0926")?.text} · 이름 {PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text})");
-            Back();
-            Wait(() => !Active(PgRoot), 2f, "뒤로가기로 닫힘");
+            // 12-05 밤 — 카드 왼쪽 위 ‹ · 오른쪽으로 밀어 프로필로 (카드는 닫히고 프로필은 열린 채로 돌아온다)
+            PlanPetSwipe();
             Back();
             Wait(() => !Active("FullProfilePanel"), 2f, "프로필 닫힘");
             Sleep(0.4f);

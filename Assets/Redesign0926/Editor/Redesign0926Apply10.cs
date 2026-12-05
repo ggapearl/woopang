@@ -652,6 +652,10 @@ namespace Redesign0926
         }
 
         // ── 프로필 카드 ─────────────────────────────────────────
+        private const float ProfileTextW = 1052f;   // 아이디 · 소개 칸 폭 — 소개 입력 줄 수 제한(ApplyProfileEdit R0926LineLimit)도 이 폭으로 잰다
+        private const int BioLines = 3;             // 소개는 3줄까지 (12-05)
+        private const int ProfileIdMinFont = 48;    // 아이디 — 88 에서 칸에 안 들어가면 여기까지 줄이고 그래도 넘치면 … (스무 자 · 「반려동물 인증」 배지와 반씩 나눠도 한 줄 · 12-05)
+
         private static void ProfileCard(Transform root, List<string> log)
         {
             var panel = Find(root, "FullProfilePanel");
@@ -733,6 +737,9 @@ namespace Redesign0926
             }
             Style(uname, 88, Ink, FontStyle.Bold);
             Style(bio, 50, Muted, FontStyle.Normal);
+            // 소개는 남이 쓴 글 — <size=…> 같은 꾸밈 글자로 카드를 키우지 못하게 글 그대로 (12-05 · 줄 수는 R0926ProfileLayout maxLines)
+            var bioTx = bio != null ? bio.GetComponent<Text>() : null;
+            if (bioTx != null) { bioTx.supportRichText = false; EditorUtility.SetDirty(bioTx); }
 
             // 팔로잉 · 팔로워 — 두 칸, 숫자 크게(런타임에 다시 칠한다)
             var countTexts = new List<Text>();
@@ -847,8 +854,8 @@ namespace Redesign0926
             {
                 (outline, null, ringSize, ringSize, 0, mask, null),
                 (vis != null ? vis.parent : null, vis != null ? vis.gameObject : null, 96, 0, 44, null, null),
-                (uname, null, 110, 1052, 34, null, null),
-                (bio, null, 66, 1052, 6, null, null),
+                (uname, null, 110, ProfileTextW, 34, null, null),
+                (bio, null, 66, ProfileTextW, 6, null, null),
                 (stats, null, 190, 900, 60, null, null),
                 (follow, null, BtnH, BtnW, 60, null, null),
                 (followed, null, BtnH, BtnW, 60, null, message),
@@ -868,6 +875,10 @@ namespace Redesign0926
                 e.FindPropertyRelative("gapBefore").floatValue = items[i].gap;
                 e.FindPropertyRelative("companion").objectReferenceValue = items[i].companion as RectTransform;
                 e.FindPropertyRelative("pair").objectReferenceValue = items[i].pair as RectTransform;
+                // 12-05 대표님 「'소개' … 3줄까지만 … 길게 치면 프로필아이디에 뭐 다 겹쳐보이고」 — 소개 칸은 1~3줄 글 높이에 맞추고 넘치면 … (입력도 3줄 — R0926LineLimit)
+                e.FindPropertyRelative("maxLines").intValue = items[i].rt != null && items[i].rt == bio ? BioLines : 0;
+                // 12-05 — 긴 아이디(스무 자 · 넓은 글자)가 두 줄로 꺾여 위 공개 알약 · 아래 소개와 겹쳤다 → 한 줄 (글씨 줄이기 → 그래도 넘치면 …)
+                e.FindPropertyRelative("minFont").intValue = items[i].rt != null && items[i].rt == uname ? ProfileIdMinFont : 0;
             }
             lso.FindProperty("padTop").floatValue = 80f;
             lso.FindProperty("padBottom").floatValue = 70f;
