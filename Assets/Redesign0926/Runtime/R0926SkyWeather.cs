@@ -118,6 +118,9 @@ public class R0926SkyWeather : MonoBehaviour
         public float tomorrow_min = -99;
         public float tomorrow_max = -99;
         public int tomorrow_code = -1;
+        public float d2_min = -99;    // 모레 (12-03 대표님 「'모레' 날씨까지 나오도록」) — 예전 서버면 -99 → '–'
+        public float d2_max = -99;
+        public int d2_code = -1;
         public float h3_temp = -99;
         public int h3_code = -1;
         public bool h3_day = true;
@@ -311,10 +314,13 @@ public class R0926SkyWeather : MonoBehaviour
 
     /// <summary>
     /// 고정 · 풀기 (판의 📌 · 판을 위아래로 밀기 — R0926SkyPages). 떠 있는 판만 고정한다.
-    /// 고정하면 지금 보이는 자리에서 화면 아래쪽(top 이면 위쪽)으로 옮겨 가고, 풀면 하늘 자리로 돌아간다 (하늘을 안 보고 있으면 민 쪽으로 날아가며 사라진다)
+    /// 고정하면 지금 보이는 자리에서 화면 위쪽으로 옮겨 가고(아래쪽 고정은 없다 — top 은 예전 호출이 넘기던 값, 늘 위쪽), 풀면 하늘 자리로 돌아간다 (하늘을 안 보고 있으면 민 쪽으로 날아가며 사라진다)
     /// </summary>
-    public void SetPinned(bool on, bool top = false)
+    public void SetPinned(bool on, bool top = true)
     {
+        // 고정은 늘 위쪽 (11-21 대표님 S3 — 📌 도 위쪽) · 12-04 대표님 「'하늘보기 고정' 모달과 '근처모달' 이 바뀌는 건 안돼. 하늘보기 고정 모달이 항상 위에 있도록」 —
+        // 아래쪽 고정이 남아 있으면 근처 카드가 그 위로 올라가 둘의 자리가 뒤바뀐다
+        top = true;
         if (frame == null || frameGroup == null || pinLayer == null || glass == null || cam == null) return;
         if (on == pinned && (!on || top == pinTop)) return;
         if (on && !pinned && !skyShow) return;
@@ -897,29 +903,52 @@ public class R0926SkyWeather : MonoBehaviour
         if (forecast != null && forecast.activeSelf != hasFc) forecast.SetActive(hasFc);
         if (hasFc)
         {
+            // 내일 · 모레 옆에 요일 (12-03 대표님 「'모레' 날씨까지 나오도록 해주고, 옆에 요일도 나오도록」) — 기기 날짜 기준
+            var today = DateTime.Now;
             string[] names =
             {
                 L(lang, "3시간 후", "In 3h", "3時間後", "3小时后", "En 3 h"),
                 L(lang, "6시간 후", "In 6h", "6時間後", "6小时后", "En 6 h"),
-                L(lang, "내일", "Tomorrow", "明日", "明天", "Mañana"),
+                L(lang, "내일", "Tomorrow", "明日", "明天", "Mañana") + " (" + Weekday(today.AddDays(1).DayOfWeek, lang) + ")",
+                L(lang, "모레", "Day after", "明後日", "后天", "Pasado") + " (" + Weekday(today.AddDays(2).DayOfWeek, lang) + ")",
             };
-            for (int i = 0; i < 3; i++) if (fcLabels != null && i < fcLabels.Length && fcLabels[i] != null) fcLabels[i].text = names[i];
+            for (int i = 0; i < names.Length; i++) if (fcLabels != null && i < fcLabels.Length && fcLabels[i] != null) fcLabels[i].text = names[i];
             fcTemps[0].text = Mathf.RoundToInt(w.h3_temp) + "°";
             fcTemps[1].text = w.h6_temp > -90f ? Mathf.RoundToInt(w.h6_temp) + "°" : "–";
-            fcTemps[2].text = w.tomorrow_max > -90f
-                ? Mathf.RoundToInt(w.tomorrow_max) + "°<size=" + Mathf.RoundToInt(fcTemps[2].fontSize * 0.8f) + "><color=#FFFFFFB3> / " + Mathf.RoundToInt(w.tomorrow_min) + "°</color></size>"
-                : "–";
+            fcTemps[2].text = HighLow(w.tomorrow_max, w.tomorrow_min, fcTemps[2].fontSize);
+            if (fcTemps.Length >= 4 && fcTemps[3] != null) fcTemps[3].text = HighLow(w.d2_max, w.d2_min, fcTemps[3].fontSize);
             if (fcIcons != null && fcIcons.Length >= 3)
             {
                 if (fcIcons[0] != null) fcIcons[0].Set(w.h3_code >= 0 ? w.h3_code : code, w.h3_day);
                 if (fcIcons[1] != null) fcIcons[1].Set(w.h6_code >= 0 ? w.h6_code : code, w.h6_day);
                 if (fcIcons[2] != null) fcIcons[2].Set(w.tomorrow_code >= 0 ? w.tomorrow_code : code, true);
+                if (fcIcons.Length >= 4 && fcIcons[3] != null) fcIcons[3].Set(w.d2_code >= 0 ? w.d2_code : code, true);
             }
         }
         ShowCredit(w.src, w.pty >= 0, lang);
         weatherChip = cond + " " + t + "°";
         notchCode = code; notchDay = w.is_day; notchTemp = t;
         lastChip = null;   // 다음 프레임에 칩 글자 갱신
+    }
+
+    // 낮 최고 · 밤 최저 — 「12° / 3°」 (최저는 조금 작고 옅게) · 모르면 '–'
+    private static string HighLow(float max, float min, int size) => max > -90f
+        ? Mathf.RoundToInt(max) + "°<size=" + Mathf.RoundToInt(size * 0.8f) + "><color=#FFFFFFB3> / " + Mathf.RoundToInt(min) + "°</color></size>"
+        : "–";
+
+    private static readonly string[][] Weekdays =
+    {
+        new[] { "일", "월", "화", "수", "목", "금", "토" },
+        new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" },
+        new[] { "日", "月", "火", "水", "木", "金", "土" },
+        new[] { "周日", "周一", "周二", "周三", "周四", "周五", "周六" },
+        new[] { "dom", "lun", "mar", "mié", "jue", "vie", "sáb" },
+    };
+
+    private static string Weekday(DayOfWeek d, string lang)
+    {
+        int k = lang == "ko" ? 0 : lang == "ja" ? 2 : lang == "zh" ? 3 : lang == "es" ? 4 : 1;
+        return Weekdays[k][(int)d];
     }
 
     // 2줄은 높이가 한 줄뿐이라 줄바꿈되면 뒷부분이 잘린다 — 길어진 줄(습도 추가 · 일본어 비 등)만 글자를 줄여 한 줄에 맞춘다

@@ -17,6 +17,8 @@ using UnityEngine.UI;
 /// 도크에서 다른 창으로 바꿀 때는 움직이지 않고 제자리에서 옅어지거나(DissolveClose) 진해진다(DissolveIn) — 11-18 H2.
 /// 위치는 증분으로만 더하고 빼서 R0926SlideIn·R0926SafeInset 과 겹쳐도 자리가 틀어지지 않는다.
 /// 방향은 14px 움직였을 때 정한다 — 옆으로 넘기기(R0926SheetModes·SwipePanelController)도 같은 순간 같은 기준이라 둘이 함께 움직이지 않는다.
+/// 하단 탭 옆으로 넘기기(R0926TabPager · 11-30)는 SlideX 로 창을 옆으로 밀고, 밀려 들어오는 창은 HideDim 으로 뒤 그늘을 걷는다.
+/// 내려가며 닫힐 때는 다 내려가 안 보이는 순간 닫기 버튼을 누른다 (12-01 — 예전엔 보이지 않는 꼬리 약 0.25초를 더 기다려 도크 X 가 늦게 바뀌었다).
 /// </summary>
 public class R0926SwipeDismiss : R0926Closer
 {
@@ -37,6 +39,7 @@ public class R0926SwipeDismiss : R0926Closer
     [SerializeField] private bool cancelClicks;
 
     private const float DecidePx = 14f;   // 이만큼 움직여야 방향을 정한다 (화면 픽셀)
+    private const float OutMargin = 60f;  // 다 내려갔다고 볼 여유 — 윗변이 보이는 아래 끝보다 이만큼 더 (그림자 · 캔버스 단위)
 
     private enum Phase { Idle, Pending, Dragging, Ignored }
 
@@ -68,6 +71,10 @@ public class R0926SwipeDismiss : R0926Closer
     private bool dissolveBlocks;        // 닫기 전 누름 받기 — 끝나면 되돌린다
     private CanvasGroup fadeGroup;
 
+    // 하단 탭 옆으로 넘기기 (R0926TabPager · 11-30) — 창이 손가락을 따라 옆으로 · 밀려 들어오는 창은 뒤 그늘을 걷는다(두 겹이 되지 않게)
+    private float appliedX;             // 지금 더해 둔 가로 이동 (양수 = 오른쪽)
+    private bool dimHidden;
+
     /// <summary>닫기 전에 물을 곳 (정보 수정 — 고친 게 있으면 '수정을 취소할까요?', 11-09). true 면 닫지 않고 제자리로 돌아오고,
     /// 물은 쪽이 ConfirmClose() 를 부르면 그때 내려가며 닫힌다. X · 뒤로가기 · 바깥 누르기(AnimateClose)와 끌어내리기(Release) 모두 여기를 지난다</summary>
     public System.Func<bool> holdClose;
@@ -75,7 +82,11 @@ public class R0926SwipeDismiss : R0926Closer
     private bool guardBlocks;           // 막기 전 blocksRaycasts
     private int guardUntil = -1;        // 이 프레임부터 되돌린다 (-1 = 막지 않음, MaxValue = 손을 뗄 때까지)
 
+    private RectMask2D clip;            // 시트를 잘라 보이는 틀 (도크 윗선) — 없으면 화면 아래 끝까지 보인다
+    private bool clipFound;
+
     private static readonly List<RaycastResult> hits = new List<RaycastResult>();
+    private static readonly Vector3[] corners = new Vector3[4];
     private static R0926SwipeDismiss dragging;
 
     /// <summary>지금 손가락을 따라 아래로 끌리는 시트가 있다 — 옆으로 넘기기는 이 손가락을 놓아준다</summary>
@@ -108,6 +119,41 @@ public class R0926SwipeDismiss : R0926Closer
 
     /// <summary>디졸브(열기 · 닫기) 중</summary>
     public bool Dissolving => dissolveAt >= 0f;
+
+    /// <summary>닫는 중 · 디졸브 · 끌어 내리는 중 · 제자리로 돌아오는 중 — 옆으로 넘기지 않는다 (R0926TabPager)</summary>
+    public bool Busy => closing || dissolveAt >= 0f || phase == Phase.Dragging || animating;
+
+    /// <summary>원래 닫기 버튼 — 옆으로 다 넘긴 뒤 옛 창을 이 버튼으로 닫는다 (R0926TabPager · 닫는 로직 그대로)</summary>
+    public Button CloseButton => closeButton;
+
+    /// <summary>창을 옆으로 x 만큼 (캔버스 단위). 증분으로만 더하고 빼서 SlideIn · SafeInset · ChatNav 와 겹쳐도 제자리로 돌아온다. 창이 꺼지면 0 으로</summary>
+    public void SlideX(float x)
+    {
+        if (rt == null) rt = (RectTransform)transform;
+        float delta = x - appliedX;
+        if (Mathf.Approximately(delta, 0f)) return;
+        rt.anchoredPosition += new Vector2(delta, 0f);
+        if (followers != null)
+            foreach (var f in followers)
+                if (f != null) f.anchoredPosition += new Vector2(delta, 0f);
+        appliedX = x;
+    }
+
+    /// <summary>옆에서 밀려 들어오는 동안 뒤 그늘을 걷는다 — 두 창 그늘이 겹쳐 화면이 더 어두워지지 않게 (다 넘어오면 되돌린다)</summary>
+    public void HideDim(bool hide)
+    {
+        dimHidden = hide;
+        ApplyDim();
+    }
+
+    /// <summary>옆으로 넘기는 동안 시트 안 버튼이 손을 뗄 때 눌리지 않게 (끌어 내릴 때와 같은 막기)</summary>
+    public void HoldClicks() => Guard();
+
+    /// <summary>손을 뗐다 — UI 가 손 뗌을 처리한 뒤(2프레임) 되돌린다</summary>
+    public void ReleaseClicks()
+    {
+        if (guardUntil == int.MaxValue) guardUntil = Time.frameCount + 2;
+    }
 
     private void BeginClose(Button then, bool dissolve, bool top, Dim dim)
     {
@@ -160,6 +206,9 @@ public class R0926SwipeDismiss : R0926Closer
         held = null;
         EndDissolve();
         Set(0f);
+        SlideX(0f);
+        dimHidden = false;
+        ApplyDim();
         Unguard();
         Unfreeze();
         phase = Phase.Idle;
@@ -189,7 +238,8 @@ public class R0926SwipeDismiss : R0926Closer
             float next = Mathf.Lerp(applied, target, 1f - Mathf.Exp(-(closing ? 22f : 16f) * Time.unscaledDeltaTime));
             if (Mathf.Abs(next - target) < 1.5f) next = target;
             Set(next);
-            if (next == target)
+            // 다 내려가 안 보이면 바로 닫는다 (12-01) — 예전엔 보이지 않는 꼬리(약 0.25초)까지 기다려 그동안 도크엔 X 가 남아 있었다
+            if (next == target || (closing && OutOfView()))
             {
                 animating = false;
                 if (closing) Close();
@@ -273,7 +323,7 @@ public class R0926SwipeDismiss : R0926Closer
         Vector2 d = pos - startPos;
         if (d.magnitude < DecidePx) return;
         bool downward = d.y < 0f && Mathf.Abs(d.y) > Mathf.Abs(d.x) * 1.2f;
-        if (!downward || R0926PhotoReorder.Holding || R0926HuntCard.Reviewing || R0926DialPicker.Showing || (scroll != null && !scrollHorizontalOnly && !AtTop(scroll)))
+        if (!downward || R0926PhotoReorder.Holding || R0926HuntCard.Reviewing || (scroll != null && !scrollHorizontalOnly && !AtTop(scroll)))
         {
             phase = Phase.Ignored;   // 이번 손가락은 목록·가로 넘기기 몫
             return;
@@ -313,6 +363,43 @@ public class R0926SwipeDismiss : R0926Closer
         pending = closeButton;
         target = closing ? CloseDistance() : 0f;
         animating = true;
+    }
+
+    // 다 내려가 보이지 않는지 — 시트(와 함께 내려가는 형제)의 윗변이 잘라 보이는 틀(도크 윗선 Clip0926) 아래 끝 · 없으면 화면 아래 끝보다 그림자 여유만큼 아래
+    private bool OutOfView()
+    {
+        if (root == null || rt == null) return false;
+        var canvasRt = (RectTransform)root.transform;
+        if (!clipFound)
+        {
+            clipFound = true;
+            clip = transform.parent != null ? transform.parent.GetComponentInParent<RectMask2D>() : null;   // 시트 자신의 틀(옆으로 나간 쪽 자르기)은 빼고
+        }
+        float floor = canvasRt.rect.yMin;
+        if (clip != null && clip.isActiveAndEnabled) floor = Mathf.Max(floor, CanvasY((RectTransform)clip.transform, canvasRt, 0));
+        if (CanvasY(rt, canvasRt, 1) > floor - OutMargin) return false;
+        if (followers != null)
+            foreach (var f in followers)
+                if (f != null && f.gameObject.activeInHierarchy && CanvasY(f, canvasRt, 1) > floor - OutMargin) return false;
+        return true;
+    }
+
+    // 캔버스 안 높이 — corner 0 = 아래 끝 · 1 = 위 끝
+    private static float CanvasY(RectTransform r, RectTransform canvasRt, int corner)
+    {
+        r.GetWorldCorners(corners);
+        return canvasRt.InverseTransformPoint(corners[corner]).y;
+    }
+
+    /// <summary>닫히는 중이면 남아 보이는 만큼 — 아래로는 내려간 만큼 · 제자리 디졸브는 위 창 곡선 (아래에 그려지는 창이어도 도크는 누른 순간부터 바뀐다 · 12-01)</summary>
+    public override float ClosingLeft(out Button then)
+    {
+        then = null;
+        if (!closing || !isActiveAndEnabled || rt == null) return -1f;
+        then = pending != null ? pending : closeButton;
+        if (dissolveAt >= 0f && dissolveOut)
+            return dissolveFrom * OutAlpha(Mathf.Clamp01((Time.unscaledTime - dissolveAt) / DissolveTime), true);
+        return 1f - Mathf.Clamp01(applied / Mathf.Max(1f, rt.rect.height));
     }
 
     // 다 내려갈 거리 — 시트는 자기 높이 + 여유, 가운데 카드는 윗변이 화면 아래 끝을 넘을 때까지
@@ -408,7 +495,7 @@ public class R0926SwipeDismiss : R0926Closer
     private void ApplyDim()
     {
         if (backdrop == null || backdropAlpha < 0f || rt == null) return;
-        float k = 1f - Mathf.Clamp01(applied / Mathf.Max(1f, rt.rect.height * 0.9f));
+        float k = dimHidden ? 0f : 1f - Mathf.Clamp01(applied / Mathf.Max(1f, rt.rect.height * 0.9f));
         if (dissolveAt >= 0f)
         {
             if (dissolveDim == Dim.Hide) k = 0f;

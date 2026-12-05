@@ -37,6 +37,9 @@ using UnityEngine.XR.ARSubsystems;
 ///      (백그라운드에서 발생하는 사이즈처럼 발생해도 돼)」 — 홈 화면 실시간 현황(Live Activity)과 같은 크기(글 13.5pt · 그림 14pt)로, 신호 쪽은 20pt 안(신호 막대까지 약 22pt).
 ///      그 줄은 손가락이 앱에 오지 않으니 누르기는 아이폰의 '상태 막대 누르기'(맨 위로)를 받아 노치를 누른 것으로 친다 (StatusBarStylePlugin.mm _WoopangStatusTap).
 ///      노치 아이폰(X ~ 14 · 16e)은 노치 양옆이 시계 · 배터리로 차 있어 그대로 아래 한 줄
+///    → 12-01 대표님 「노치 양옆 레이아웃 조금 삐져나와서 다른 기본 status bar 를 가리는데(위치사용 표시) … 소수점까지는 나오지 않도록 해서
+///      정보값을 최소한으로 (ex. 56.1km -> 56km) … 우측에 발생하는 이미지는 살짝 좀 더 키워도」 — 시계 쪽 40 → 30pt (실기기 아이폰 15: 시계 옆 위치 화살표 끝
+///      약 97pt · 시가 두 자리(12:59)면 약 103pt, 아일랜드 왼쪽 끝 약 134pt — 40pt 는 화살표 끝을 약 3.5pt 덮었다) · 노치 글은 소수점 없이(Short) · 신호 쪽 그림 14 → 17pt
 ///  · 누르는 자리는 판보다 양옆 · 아래로 조금 넓다 (위쪽은 상태 막대가 가져가므로). 하늘 장을 아래로 끌어도 편다 (11-28 「위에서 아래로 스와이프해도 날씨내용 자체가 아예 안나와」)
 /// 노치 자리: Screen.cutouts(맞아 보일 때만) → 기기 이름 · 위쪽 안전영역으로 고른 표. Unity 의 아이폰 노치 표는 새 기기에서 비어 있거나 틀린다(UUM-56430).
 /// 판은 진짜 노치보다 조금 작은 크기에서 열리고 닫힌 뒤엔 꺼 둔다 — 표가 몇 pt 틀려도 노치 밖으로 삐져나오지 않게.
@@ -75,17 +78,17 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
     [SerializeField] private GameObject[] covers;
     [SerializeField] private R0926SkyWeather sky;
 
-    [Header("다이내믹 아일랜드 양옆 (pt) — 11-30 홈 화면 실시간 현황과 같은 크기")]
-    [Tooltip("시계 쪽(왼쪽)으로 늘리는 폭 — 기온 · 거리 글이 들어간다")]
-    [SerializeField] private float sideLeftPt = 40f;
+    [Header("다이내믹 아일랜드 양옆 (pt) — 11-30 홈 화면 실시간 현황과 같은 크기 · 12-01 시계 쪽 좁힘")]
+    [Tooltip("시계 쪽(왼쪽)으로 늘리는 폭 — 기온 · 거리 글이 들어간다. 실기기(아이폰 15) 시계 옆 위치 화살표 끝이 아일랜드에서 약 31pt(시가 두 자리일 때)라 그보다 좁게")]
+    [SerializeField] private float sideLeftPt = 30f;
     [Tooltip("신호 쪽(오른쪽)으로 늘리는 폭 — 날씨 그림이 들어간다. 실기기(아이폰 15) 신호 막대까지 약 22pt 라 그보다 좁게")]
     [SerializeField] private float sideRightPt = 20f;
-    [Tooltip("글 가운데가 아일랜드 왼쪽 끝에서 떨어진 거리")]
-    [SerializeField] private float sideTextAtPt = 17.5f;
+    [Tooltip("글 가운데가 아일랜드 왼쪽 끝에서 떨어진 거리 (시계 쪽 칸 가운데)")]
+    [SerializeField] private float sideTextAtPt = 15f;
     [Tooltip("그림 가운데가 아일랜드 오른쪽 끝에서 떨어진 거리")]
     [SerializeField] private float sideIconAtPt = 9.5f;
-    [Tooltip("날씨 · 장 그림 크기 (실시간 현황 화살표 14pt)")]
-    [SerializeField] private float sideIconPt = 14f;
+    [Tooltip("날씨 · 장 그림 크기 — 신호 쪽 칸(20pt) 안 (12-01 대표님 「살짝 좀 더 키워도」 14 → 17pt)")]
+    [SerializeField] private float sideIconPt = 17f;
     [Tooltip("기온 글 크기 (실시간 현황 거리 글 13.5pt)")]
     [SerializeField] private float sideTextPt = 13.5f;
     [Tooltip("거리 · 장 글 크기")]
@@ -104,9 +107,9 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
     private const float FlingPt = 260f;      // 이보다 빨리 튕기면 조금만 밀어도 옆 장 (pt/초)
     private const float ExpandTime = 3f, NoteTime = 2.6f, FoldWait = 2f;
     private const float SoloArriveMeters = 10f, ArriveHold = 1.5f, ArriveShow = 4f, MaxGuideSeconds = 20f * 60f;
-    // 다이내믹 아일랜드 양옆 — 글 칸 폭 · 화살표 크기 (크기 · 자리는 아래 Inspector 칸)
-    private const float SideTextRoomPt = 30f, SideArrowPt = 14f;
-    private const float SideEdgePt = 2f, SideMinPt = 9f;   // 긴 말(12.3km · 3km 이내)은 왼쪽 칸 양끝 2pt 까지 · 9pt 까지 줄인다
+    // 다이내믹 아일랜드 양옆 — 화살표 크기 (크기 · 자리는 위 Inspector 칸)
+    private const float SideArrowPt = 14f;
+    private const float SideEdgePt = 2f, SideMinPt = 9f;   // 글은 왼쪽 칸 양끝 2pt 안 — 긴 말(420m · 56km)은 9pt 까지 줄인다
     // 아일랜드 양옆 배치 — 11-28 꺼 뒀다가 11-30 다시 켬 (요약 주석)
     private static readonly bool IslandSides = true;
     // 앱 화면의 노치 길안내(화살표 · 거리 · 3초 이름 판) — 11-30 꺼 둠 (요약 주석). false 면 Guide() 가 false 를 돌려줘 부른 쪽은 아래 화살표만으로 안내
@@ -455,7 +458,7 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
             angle = hasAngle ? Mathf.SmoothDampAngle(angle, rel.Value, ref angleVel, 0.18f, Mathf.Infinity, dt) : rel.Value;
             hasAngle = true;
         }
-        string d = meters >= 0f ? Dist(meters) : "…";
+        string d = meters >= 0f ? Short(meters) : "…";   // 노치 글은 소수점 없이 (12-01)
         if (d != distWord) { distWord = d; if (shown == Mode.Guide && rightText != null) { rightText.text = d; FitRight(false); } }
         if (shown == Mode.Guide && arrow != null)
         {
@@ -636,7 +639,7 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
         shapeImage.pixelsPerUnitMultiplier = island ? 126f / ch : 100f / ch;
         // 누르는 자리 — 판보다 양옆 · 아래로 조금 넓게 (음수 = 넓힘 · x 왼 y 아래 z 오른 w 위)
         shapeImage.raycastPadding = new Vector4(-HitSidePt, -HitBelowPt, -HitSidePt, 0f) * upt;
-        // 아일랜드 양옆은 오른쪽 칸이 26pt 라 그림을 조금 작게 (시안 날씨 19pt · 화살표 15pt)
+        // 아일랜드 양옆은 오른쪽 칸(20pt) 안에 들어가게 그림을 조금 작게 (Inspector sideIconPt — 12-01 17pt)
         float iconPt = Sides ? sideIconPt : IconPt, arrowPt = Sides ? SideArrowPt : ArrowPt;
         Vector2 icon = Vector2.one * iconPt * upt;
         if (weatherIcon != null) ((RectTransform)weatherIcon.transform).sizeDelta = icon;
@@ -710,14 +713,12 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
         while (size > min && t.preferredWidth > room) t.fontSize = --size;
     }
 
-    // 줄 글(기온 · 거리) 크기 — 아일랜드 왼쪽 칸은 시안대로 30pt 안에, 그래도 길면 칸 양끝(2pt)까지 쓰며 9pt 까지
+    // 줄 글(기온 · 거리) 크기 — 아일랜드 왼쪽 칸(30pt) 양끝 2pt 안에, 길면 9pt 까지 줄인다 (12-01 칸을 좁혀 시계 옆 위치 표시를 덮지 않게)
     private void FitRight(bool weatherText)
     {
         if (rightText == null || upt <= 0f) return;
         if (!Sides) { Fit(rightText, TextPt, (cutWpt - 2f * RowPad - IconPt - RowGap) * upt); return; }
-        Fit(rightText, weatherText ? sideTextPt : sideDistPt, SideTextRoomPt * upt);
-        float room = (sideLeftPt - 2f * SideEdgePt) * upt;
-        if (rightText.preferredWidth > room) Fit(rightText, rightText.fontSize / upt, room, SideMinPt);
+        Fit(rightText, weatherText ? sideTextPt : sideDistPt, (sideLeftPt - 2f * SideEdgePt) * upt, SideMinPt);
     }
 
     private void Layout()
@@ -746,7 +747,7 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
         {
             // 아일랜드 양옆 — 왼쪽(시계 쪽)에 글, 오른쪽(신호 쪽)에 그림. 자리는 아일랜드 기준(판이 치우친 만큼 되돌림) · 미는 동안은 손가락을 따라 옆으로
             float midY = -(rowTop + cutH * 0.5f), cx = slide - shift;
-            // 글 가운데는 아일랜드에서 17.5pt — 긴 말은 칸(40pt) 양끝 2pt 안으로 밀어 넣는다
+            // 글 가운데는 칸 가운데(아일랜드에서 15pt) — 긴 말은 칸(30pt) 양끝 2pt 안으로 밀어 넣는다
             float edge = SideEdgePt * upt, leftW = sideLeftPt * upt;
             float at = textW > leftW - 2f * edge ? leftW * 0.5f : Mathf.Clamp(sideTextAtPt * upt, edge + textW * 0.5f, leftW - edge - textW * 0.5f);
             if (leftSlot != null) leftSlot.anchoredPosition = new Vector2(cx + cutW * 0.5f + sideIconAtPt * upt, midY);
@@ -895,6 +896,15 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
         return Mathf.RoundToInt(m / 1000f).ToString(inv) + "km";
     }
 
+    /// <summary>노치 글 — 소수점 없이 짧게 '38m' · '420m' · '1km' · '56km' (12-01 대표님 「소수점까지는 나오지 않도록 … (ex. 56.1km -> 56km)」)</summary>
+    public static string Short(float m)
+    {
+        var inv = CultureInfo.InvariantCulture;
+        if (m < 100f) return Mathf.RoundToInt(Mathf.Max(0f, m)).ToString(inv) + "m";
+        if (m < 995f) return (Mathf.RoundToInt(m / 10f) * 10).ToString(inv) + "m";
+        return Mathf.Max(1, Mathf.RoundToInt(m / 1000f)).ToString(inv) + "km";
+    }
+
     // 목록 줄 이름 — 글자 꾸밈(<color> 등)은 빼고, 길면 18자에서 자른다
     internal static string Clean(string s)
     {
@@ -958,5 +968,18 @@ public class R0926Notch : MonoBehaviour, IPointerClickHandler, IBeginDragHandler
     public bool EditorStatusTap => statusTapOn;
     public Vector2 EditorSidePt => new Vector2(sideLeftPt, sideRightPt);
     public float EditorSideIconPt => sideIconPt;
+    /// <summary>이 글을 아일랜드 왼쪽 칸에 맞췄을 때 (폭 pt, 글 크기 pt) — 보던 글은 되돌린다</summary>
+    public Vector2 EditorFit(string s, bool weatherText)
+    {
+        if (rightText == null || upt <= 0f) return Vector2.zero;
+        string was = rightText.text;
+        int size = rightText.fontSize;
+        rightText.text = s;
+        FitRight(weatherText);
+        var r = new Vector2(rightText.preferredWidth / upt, rightText.fontSize / upt);
+        rightText.text = was;
+        rightText.fontSize = size;
+        return r;
+    }
 #endif
 }

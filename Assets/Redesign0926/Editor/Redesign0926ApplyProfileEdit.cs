@@ -11,7 +11,7 @@ namespace Redesign0926
     /// v53: 10-27 대표님 「안드로이드는 '사진설정'을 하려 해도 '사진첩'·'갤러리'가 아니라 '내 파일'로 안내」
     ///  「아예 웹으로 이동하지 않고 앱 내에서 수정할 수 있으면 더 좋을 것 같긴 해」
     ///  — 내 프로필 '편집'이 웹 대신 여는 시트(ProfileEdit0926, R0926ProfileEdit). 프로필 창 위 어두운 바탕 + 장소 수정 카드와 같은 자리의 카드:
-    ///  사진(사진첩 → 자르기) · 아이디 · 소개 · 전화번호 · 인스타그램 · 페이스북 · X · 맨 아래 '비밀번호 변경 · 계정 삭제'(웹) · 저장하기.
+    ///  사진(사진첩 → 자르기) · 아이디 · 소개 · 인스타그램 · 페이스북 · X · 맨 아래 '차단한 친구'(12-03) · '비밀번호 변경 · 계정 삭제'(웹) · 저장하기.
     ///  입력칸은 프로필 창의 키보드 위 입력줄(UploadInputMirror — 보물찾기 리뷰 칸과 같은 줄)로 쓴다. 끌어내리기·X·뒤로가기로 닫는다(바깥 누르기는 안 닫는다 — 고치던 글이 날아간다).
     /// v66: 10-25 대표님 「프로필 편집에서 glb 를 업로드하고 어떻게 보이도록 할 건지 선택」 — 사진 칸 아래 3D 모델 칸(Model0926) · 사진/3D 고르기(F_display) · 프로필 화면 둥근 사진 위 3D 칸.
     /// </summary>
@@ -26,19 +26,21 @@ namespace Redesign0926
 
             var sheet = FindOrCreate(panel.transform, "ProfileEdit0926");
             sheet.transform.SetAsLastSibling();
-            Img(sheet, null, new Color(0, 0, 0, 0.6f), Image.Type.Simple).raycastTarget = true;
+            // 12-01 대표님 「'프로필 편집' 눌렀을 때도 그러한 창 사이즈 그대로 유지하면서 해당 내용을 수정하도록」 — 프로필 카드와 같은 틀에 그대로 겹친다.
+            // 뒤를 어둡게 하지 않는다(같은 창이 내용만 바뀐 것처럼) — 바깥 누르기는 그대로 막는다
+            Img(sheet, null, new Color(0, 0, 0, 0f), Image.Type.Simple).raycastTarget = true;
             SetRect(RT(sheet), Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             var logic = Ensure<R0926ProfileEdit>(sheet);
 
-            // ── 카드 (장소 수정 카드와 같은 자리 — 도크 위) ──
+            // ── 카드 (프로필 카드 = 목록 창과 같은 틀 · 12-01) — 아래에서 올라오지 않고 제자리에서 옅게 → 진하게 ──
             var card = FindOrCreate(sheet.transform, "Card0926");
-            Img(card, Spr("r0926_pill"), new Color(Sheet.r, Sheet.g, Sheet.b, 1f), Image.Type.Sliced, 64f / CardRadius).raycastTarget = true;
+            Img(card, Spr("r0926_pill"), CardBg, Image.Type.Sliced, 64f / 104f).raycastTarget = true;
             var crt = RT(card);
             crt.anchorMin = Vector2.zero; crt.anchorMax = Vector2.one; crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.offsetMin = new Vector2(UploadMargin, 390); crt.offsetMax = new Vector2(-UploadMargin, -250);
+            crt.offsetMin = new Vector2(CardSide, DockBottom + DockHeight + 10 + SheetOverDock); crt.offsetMax = new Vector2(-CardSide, -SheetGapTall);
             EditorUtility.SetDirty(crt);
             Ensure<R0926SafeInset>(card).SetEdge(R0926SafeInset.Edge.Bottom, R0926SafeInset.Mode.Stretch);
-            Slide(card, 260f);
+            Slide(card, 0f);
 
             var title = FindOrCreate(card.transform, "Title0926");
             Txt(title, "프로필 편집", 56, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -71,7 +73,17 @@ namespace Redesign0926
             var displayGroup = PeDisplayGroup(content, logic, out var dTabs, out var dLabels, out var removeLabel);
 
             var uGroup = PeGroup(content, "F_username", new[] { "아이디", "Username", "ユーザー名", "用户名", "Nombre de usuario" });
-            var uIn = PeInput(uGroup, "Input", 140, new[] { "영문 소문자·숫자·._", "Lowercase letters, numbers, . and _", "英小文字・数字・._", "小写字母、数字、._", "Minúsculas, números, . y _" },
+            // 아이디 칸은 반 — 오른쪽 반은 「반려동물 인증」/「나의 반려동물」 (12-01 대표님 「'아이디' 우측에 여유가 있으니까 여기에 '나의 반려동물' 이라고 버튼을」)
+            var idRow = FindOrCreate(uGroup, "IdRow0926");
+            idRow.transform.SetSiblingIndex(1);
+            var oldIn = uGroup.Find("Input");
+            if (oldIn != null) oldIn.SetParent(idRow.transform, false);
+            var idHl = Ensure<HorizontalLayoutGroup>(idRow);
+            idHl.spacing = 20; idHl.padding = new RectOffset(0, 0, 0, 0);
+            idHl.childControlWidth = true; idHl.childControlHeight = true; idHl.childForceExpandWidth = true; idHl.childForceExpandHeight = true;
+            EditorUtility.SetDirty(idHl);
+            Ensure<LayoutElement>(idRow).preferredHeight = 140;
+            var uIn = PeInput(idRow.transform, "Input", 140, new[] { "영문 소문자·숫자·._", "Lowercase letters, numbers, . and _", "英小文字・数字・._", "小写字母、数字、._", "Minúsculas, números, . y _" },
                 false, 20, InputField.ContentType.Custom, TouchScreenKeyboardType.EmailAddress);
             var lockGo = FindOrCreate(uIn.transform, "Lock0926");
             lockGo.transform.SetAsLastSibling();
@@ -85,6 +97,9 @@ namespace Redesign0926
             Img(lockIc, Spr("r0926_lock"), Muted, Image.Type.Simple).raycastTarget = false;
             SetRect(RT(lockIc), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(46, 46));
             lockGo.SetActive(false);
+            var idLe = Ensure<LayoutElement>(uIn.gameObject);
+            idLe.flexibleWidth = 1; idLe.minWidth = 0; idLe.preferredWidth = 0;
+            PePetButton(idRow.transform);
             var noteGo = FindOrCreate(uGroup, "Note0926");
             var note = Txt(noteGo, "", 38, Muted, TextAnchor.UpperLeft, FontStyle.Normal);
             note.horizontalOverflow = HorizontalWrapMode.Wrap; note.verticalOverflow = VerticalWrapMode.Overflow; note.lineSpacing = 1.1f;
@@ -92,11 +107,12 @@ namespace Redesign0926
             var bIn = PeInput(PeGroup(content, "F_bio", new[] { "소개", "Bio", "自己紹介", "简介", "Biografía" }), "Input", 260,
                 new[] { "나를 한두 줄로 소개해 주세요", "Tell people about yourself in a line or two", "一言二言で自己紹介してください", "用一两句话介绍一下自己", "Preséntate en una o dos líneas" },
                 true, 150, InputField.ContentType.Standard, TouchScreenKeyboardType.Default);
-            // 전화번호 — 칸 왼쪽 「+82 (KR)」 칩 + 번호 (11-30). 번호는 15자리까지 — 앞의 0 을 떼고 「+998 」을 붙여도 서버 20자 안
-            var pIn = PeInput(PeGroup(content, "F_phone", new[] { "전화번호", "Phone", "電話番号", "电话号码", "Teléfono" }), "Input", 140,
-                new[] { "나만 볼 수 있어요", "Only you can see this", "自分だけが見られます", "仅自己可见", "Solo tú puedes verlo" },
-                false, 15, InputField.ContentType.Custom, TouchScreenKeyboardType.PhonePad);
-            var dial = PeDialChip(pIn, logic, out var dialLabel);
+            // 전화번호 칸은 뺐다 (12-03 대표님 「프로필에서 전화번호 입력 필요없을 것 같은데 전화번호 그냥 삭제하자」) — 예전 적용이 만든 칸 · 국가 번호 장을 지운다.
+            // 서버에 이미 저장된 번호는 건드리지 않는다
+            var oldPhone = content.Find("F_phone");
+            if (oldPhone != null) Object.DestroyImmediate(oldPhone.gameObject);
+            var oldDial = card.transform.Find("DialPicker0926");
+            if (oldDial != null) Object.DestroyImmediate(oldDial.gameObject);
             var iIn = PeInput(PeGroup(content, "F_instagram", new[] { "인스타그램", "Instagram", "Instagram", "Instagram", "Instagram" }), "Input", 140,
                 new[] { "인스타그램 아이디", "Instagram username", "Instagramのユーザー名", "Instagram 用户名", "Usuario de Instagram" },
                 false, 50, InputField.ContentType.Custom, TouchScreenKeyboardType.EmailAddress);
@@ -155,7 +171,7 @@ namespace Redesign0926
             mso2.ApplyModifiedPropertiesWithoutUndo();
 
             Grab(card);
-            var picker = PeDialPicker(card, view, log);
+            PeBlocked(card, view, content, web, msg, save, log);
 
             // 끌어내리기 · X · 뒤로가기 = 닫기 (바깥 누르기는 고치던 글이 날아가 넣지 않는다)
             BackCloses(x.transform, "프로필 편집 X", log);
@@ -180,7 +196,6 @@ namespace Redesign0926
             S("usernameNote", note);
             S("usernameLock", lockGo);
             S("bioInput", bIn);
-            S("phoneInput", pIn);
             S("instagramInput", iIn);
             S("facebookInput", fIn);
             S("xInput", xIn);
@@ -200,9 +215,6 @@ namespace Redesign0926
             S("removeLabel", removeLabel);
             S("editMark", mark);
             S("displaySeg", displayGroup.transform.Find("Seg0926"));
-            S("dialChip", dial);
-            S("dialLabel", dialLabel);
-            S("dialPicker", picker);
             so.ApplyModifiedPropertiesWithoutUndo();
             if (FindInScene<R0926PhotoCrop>(root.gameObject) == null) log.Add("프로필 편집: 자르기 화면 없음");
 
@@ -214,7 +226,9 @@ namespace Redesign0926
                 var src = mso.FindProperty("sourceInputs");
                 var have = new HashSet<Object>();
                 for (int i = 0; i < src.arraySize; i++) have.Add(src.GetArrayElementAtIndex(i).objectReferenceValue);
-                foreach (var f in new[] { uIn, bIn, pIn, iIn, fIn, xIn, lIn })
+                for (int i = src.arraySize - 1; i >= 0; i--)   // 지운 칸 자리 (12-03 전화번호)
+                    if (src.GetArrayElementAtIndex(i).objectReferenceValue == null) src.DeleteArrayElementAtIndex(i);
+                foreach (var f in new[] { uIn, bIn, iIn, fIn, xIn, lIn })
                 {
                     if (have.Contains(f)) continue;
                     src.arraySize++;
@@ -380,138 +394,125 @@ namespace Redesign0926
             return mask;
         }
 
-        private const float DialChipW = 300f, DialChipH = 108f, DialChipX = 16f, DialGap = 26f;
+        private const float PbRowH = 156f, PbAvatar = 112f, PbBtnW = 300f, PbBtnH = 100f;
 
-        // 전화번호 칸 왼쪽 「+82 (KR)」 칩 — 누르면 국가 번호 고르기 (칸을 누른 게 아니라 키보드는 안 뜬다). 글은 런타임이 나라마다 넣는다
-        private static Button PeDialChip(InputField input, R0926ProfileEdit logic, out Text label)
+        // 차단한 친구 (12-03 대표님 「'프로필 편집' 하단에 '차단한 친구' 버튼 하나 만들어서 차단한 리스트 쭉 보일 수 있도록 하고, 차단해제 버튼 만들어서 해제하고 추가도 할 수 있도록」)
+        //  — 칸 목록 맨 아래(비밀번호 줄 위) 「차단한 친구  ›」 → 카드 안의 아래 쪽(R0926SubPages · docs/claude/unity-app.md 「창 안의 아래 쪽」)이 오른쪽에서 들어온다.
+        //  첫 쪽은 칸 목록의 Viewport (칸 목록 자체의 CanvasGroup 은 불러오기·저장 중 잠금 몫이라 겹쳐 쓰지 않는다) · 저장하기 · 안내 줄은 첫 쪽과 같이 옅어진다.
+        //  제목 「프로필 편집」과 X 는 그대로, 그 아래 「‹ 차단한 친구」 줄 (SubHead)
+        private static R0926BlockedList PeBlocked(GameObject card, GameObject formView, Transform content, GameObject web, GameObject msg, GameObject save, List<string> log)
         {
-            var chip = FindOrCreate(input.transform, "Dial0926");
-            chip.transform.SetAsLastSibling();
-            SetRect(RT(chip), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(DialChipX, 0), new Vector2(DialChipW, DialChipH));
-            var bg = Img(chip, Spr("r0926_pill"), new Color(1, 1, 1, 0.08f), Image.Type.Sliced, 64f / (DialChipH / 2f));
-            bg.raycastTarget = true;
-            var b = Ensure<Button>(chip);
-            b.targetGraphic = bg;
-            b.transition = Selectable.Transition.None;
-            ResetListeners(b);
-            UnityEventTools.AddPersistentListener(b.onClick, logic.OpenDialPicker);
-            var lb = FindOrCreate(chip.transform, "Label0926");
-            Stretch(RT(lb)); RT(lb).offsetMin = new Vector2(30, 0); RT(lb).offsetMax = new Vector2(-70, 0);
-            label = Txt(lb, "+82 (KR)", 44, Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var ic = FindOrCreate(chip.transform, "Icon0926");
-            SetRect(RT(ic), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-26, 0), new Vector2(36, 36));
-            Img(ic, Spr("r0926_i_down"), Muted, Image.Type.Simple).raycastTarget = false;
-            // 번호 글 · 안내 글은 칩 오른쪽부터 (런타임 AlignPhone 이 칩 크기를 따라 다시 맞춘다)
-            foreach (var n in new[] { "Text", "Placeholder" })
-            {
-                var t = input.transform.Find(n) as RectTransform;
-                if (t == null) continue;
-                t.offsetMin = new Vector2(DialChipX + DialChipW + DialGap, t.offsetMin.y);
-                EditorUtility.SetDirty(t);
-            }
-            return b;
-        }
+            string[] name = { "차단한 친구", "Blocked friends", "ブロックした友だち", "已屏蔽的好友", "Amigos bloqueados" };
 
-        // 국가 번호 고르기 — 카드 안에서 오른쪽에서 밀려 들어오는 장. 바탕은 카드 것(물방울·네온 모양도 그대로) — 밑의 칸들은 밀려 나가며 사라진다
-        private static R0926DialPicker PeDialPicker(GameObject card, GameObject formView, List<string> log)
-        {
-            const float topH = 150f, jumpH = 100f;
-            var page = FindOrCreate(card.transform, "DialPicker0926");
-            page.transform.SetAsLastSibling();
-            Stretch(RT(page));
-            Img(page, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;   // 밑의 칸을 누르지 않게
-
-            // 맨 위 '‹ 국가 번호' — 줄 전체가 닫기 버튼 (안드로이드 뒤로가기도 이 버튼)
-            var top = FindOrCreate(page.transform, "Top0926");
-            SetRect(RT(top), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(0, topH));
-            Img(top, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
-            var backBtn = Ensure<Button>(top);
-            backBtn.transition = Selectable.Transition.None;
-            var icon = FindOrCreate(top.transform, "Icon0926");
-            SetRect(RT(icon), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(UP - 20, 0), new Vector2(72, 72));
-            Img(icon, Spr("r0926_i_back"), Ink, Image.Type.Simple).raycastTarget = false;
-            var title = FindOrCreate(top.transform, "Title");
-            SetRect(RT(title), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(UP + 64, 0), new Vector2(-(UP * 2 + 64), topH));
-            Txt(title, "국가 번호", 52, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Overflow;
-
-            // 첫소리 줄 — 누르면 그 묶음으로
-            var jump = FindOrCreate(page.transform, "Jump0926");
-            SetRect(RT(jump), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -20 - topH), new Vector2(-UP * 2 + 24, jumpH));
-            var hl = Ensure<HorizontalLayoutGroup>(jump);
-            hl.childControlWidth = true; hl.childControlHeight = true; hl.childForceExpandWidth = true; hl.childForceExpandHeight = true;
-            hl.spacing = 0; hl.padding = new RectOffset(0, 0, 0, 0);
-            EditorUtility.SetDirty(hl);
-            const string initials = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ";
-            var jumps = new Button[initials.Length];
-            for (int i = 0; i < initials.Length; i++)
-            {
-                var j = FindOrCreate(jump.transform, "J" + i);
-                Img(j, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
-                var jb = Ensure<Button>(j);
-                jb.transition = Selectable.Transition.None;
-                var jt = FindOrCreate(j.transform, "Text");
-                Stretch(RT(jt));
-                Txt(jt, initials[i].ToString(), 40, Soft, TextAnchor.MiddleCenter, FontStyle.Bold);
-                jumps[i] = jb;
-            }
-            var line = FindOrCreate(page.transform, "Line0926");
-            SetRect(RT(line), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -20 - topH - jumpH - 6), new Vector2(-UP * 2, 2));
-            Img(line, null, new Color(1, 1, 1, 0.07f), Image.Type.Simple).raycastTarget = false;
-
-            // 나라 목록 (세로로만) — 줄은 런타임이 처음 열 때 틀에서 만든다
-            var content = HuntScroll(page.transform, "List0926", out var lv, out var lsr);
-            var lrt = RT(lv);
-            lrt.offsetMin = new Vector2(0, 24); lrt.offsetMax = new Vector2(0, -(20 + topH + jumpH + 12));
-            EditorUtility.SetDirty(lrt);
-            var vl = content.GetComponent<VerticalLayoutGroup>();
-            vl.padding = new RectOffset((int)UP - 12, (int)UP - 12, 4, 80); vl.spacing = 0;
+            var list = HuntScroll(card.transform, "Blocked0926", out var view, out var sr);
+            view.transform.SetSiblingIndex(formView.transform.GetSiblingIndex() + 1);
+            var vrt = RT(view);
+            vrt.offsetMin = new Vector2(0, 24); vrt.offsetMax = new Vector2(0, -170);   // 칸 목록과 같은 윗줄 · 아래는 저장하기 자리까지 (이 쪽엔 저장하기가 없다)
+            EditorUtility.SetDirty(vrt);
+            var head = SubHead(view, name);
+            var vl = list.GetComponent<VerticalLayoutGroup>();
+            vl.padding = new RectOffset((int)UP, (int)UP, 12, 80); vl.spacing = 6;
             EditorUtility.SetDirty(vl);
 
-            var head = FindOrCreate(content, "HeadTpl");
-            Ensure<LayoutElement>(head).preferredHeight = 84;
-            var ht = Txt(head, "ㄱ", 38, Muted, TextAnchor.LowerLeft, FontStyle.Bold);
-            ht.horizontalOverflow = HorizontalWrapMode.Overflow;
-            head.SetActive(false);
+            var noteGo = FindOrCreate(list, "Note0926");
+            noteGo.transform.SetAsFirstSibling();
+            Ensure<LayoutElement>(noteGo).preferredHeight = 220;
+            var note = Txt(noteGo, "불러오는 중…", 42, Muted, TextAnchor.MiddleCenter, FontStyle.Normal);   // 글은 런타임이 상태마다 (번역 부품을 달지 않는다)
+            note.horizontalOverflow = HorizontalWrapMode.Wrap; note.verticalOverflow = VerticalWrapMode.Overflow; note.raycastTarget = false;
 
-            var row = FindOrCreate(content, "RowTpl");
-            Ensure<LayoutElement>(row).preferredHeight = 124;
-            var rbg = Img(row, Spr("r0926_pill"), new Color(1, 1, 1, 0), Image.Type.Sliced, 64f / 40f);
-            rbg.raycastTarget = true;
-            var rb = Ensure<Button>(row);
-            rb.targetGraphic = rbg;
-            rb.transition = Selectable.Transition.None;
-            var rn = FindOrCreate(row.transform, "Name");
-            Stretch(RT(rn)); RT(rn).offsetMin = new Vector2(28, 0); RT(rn).offsetMax = new Vector2(-200, 0);
-            Txt(rn, "대한민국", 46, Ink, TextAnchor.MiddleLeft, FontStyle.Normal).horizontalOverflow = HorizontalWrapMode.Wrap;
-            var rc = FindOrCreate(row.transform, "Code");
-            Stretch(RT(rc)); RT(rc).offsetMin = new Vector2(28, 0); RT(rc).offsetMax = new Vector2(-28, 0);
-            Txt(rc, "+82", 42, Muted, TextAnchor.MiddleRight, FontStyle.Normal).horizontalOverflow = HorizontalWrapMode.Overflow;
+            // 줄 틀 — 둥근 사진 · 아이디 · 오른쪽 버튼 (차단 해제 → 팔로우 → 팔로잉 · 글과 색은 런타임)
+            var row = FindOrCreate(list, "RowTpl");
+            row.transform.SetSiblingIndex(1);
+            Ensure<LayoutElement>(row).preferredHeight = PbRowH;
+            var av = FindOrCreate(row.transform, "Avatar");
+            SetRect(RT(av), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(PbAvatar, PbAvatar));
+            Img(av, Spr("r0926_circle"), Color.white, Image.Type.Simple).raycastTarget = false;
+            Ensure<Mask>(av).showMaskGraphic = false;
+            var ph = FindOrCreate(av.transform, "Photo");
+            Stretch(RT(ph));
+            var phi = Img(ph, null, new Color(1, 1, 1, 0.08f), Image.Type.Simple);
+            phi.raycastTarget = false; phi.preserveAspect = false;
+            var nm = FindOrCreate(row.transform, "Name");
+            Stretch(RT(nm)); RT(nm).offsetMin = new Vector2(PbAvatar + 30, 0); RT(nm).offsetMax = new Vector2(-(PbBtnW + 24), 0);
+            OneLine(Txt(nm, "username", 46, Ink, TextAnchor.MiddleLeft, FontStyle.Bold), 30).raycastTarget = false;
+            var act = FindOrCreate(row.transform, "Action");
+            SetRect(RT(act), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), Vector2.zero, new Vector2(PbBtnW, PbBtnH));
+            var ai = Img(act, Spr("r0926_pill"), new Color(1, 1, 1, 0.12f), Image.Type.Sliced, 64f / (PbBtnH / 2f));
+            ai.raycastTarget = true;
+            var ab = Ensure<Button>(act);
+            ab.targetGraphic = ai; ab.transition = Selectable.Transition.None;
+            ResetListeners(ab);
+            var al = FindOrCreate(act.transform, "Label");
+            Stretch(RT(al)); RT(al).offsetMin = new Vector2(18, 0); RT(al).offsetMax = new Vector2(-18, 0);
+            OneLine(Txt(al, "차단 해제", 40, Ink, TextAnchor.MiddleCenter, FontStyle.Bold), 28).raycastTarget = false;
             row.SetActive(false);
 
-            var dp = Ensure<R0926DialPicker>(page);
-            var so = new SerializedObject(dp);
-            so.FindProperty("scroll").objectReferenceValue = lsr;
-            so.FindProperty("content").objectReferenceValue = RT(content.gameObject);
-            so.FindProperty("rowTemplate").objectReferenceValue = rb;
-            so.FindProperty("headTemplate").objectReferenceValue = ht;
-            SetArray(so.FindProperty("jumps"), jumps);
-            // 들어오는 동안 카드의 다른 칸은 모두 왼쪽으로 같이 밀려 나가며 사라진다 — 칸 목록은 안의 Viewport 를 민다
-            // (칸 목록 자체의 CanvasGroup 은 불러오기·저장 중 잠금 몫이라 겹쳐 쓰지 않는다)
-            var under = new List<RectTransform>();
-            foreach (Transform c in card.transform)
-            {
-                if (c == page.transform) continue;
-                if (c.gameObject == formView) { var vp = c.Find("Viewport") as RectTransform; if (vp != null) under.Add(vp); continue; }
-                under.Add((RectTransform)c);
-            }
-            SetArray(so.FindProperty("under"), under.ToArray());
+            var logic = Ensure<R0926BlockedList>(view);
+            var sp = Ensure<R0926SubPages>(card);
+            var spo = new SerializedObject(sp);
+            spo.FindProperty("home").objectReferenceValue = formView.transform.Find("Viewport");
+            SetArray(spo.FindProperty("pages"), new Object[] { RT(view) });
+            SetArray(spo.FindProperty("homeOnly"), new Object[] { Ensure<CanvasGroup>(msg), Ensure<CanvasGroup>(save) });
+            spo.ApplyModifiedPropertiesWithoutUndo();
+            if (formView.transform.Find("Viewport") == null) log.Add("차단한 친구: 칸 목록 Viewport 없음");
+
+            var so = new SerializedObject(logic);
+            so.FindProperty("pages").objectReferenceValue = sp;
+            so.FindProperty("scroll").objectReferenceValue = sr;
+            so.FindProperty("content").objectReferenceValue = RT(list.gameObject);
+            so.FindProperty("rowTemplate").objectReferenceValue = row;
+            so.FindProperty("note").objectReferenceValue = note;
+            so.FindProperty("unblockWord").colorValue = Ink;
+            so.FindProperty("followFill").colorValue = Pink;
+            so.FindProperty("followWord").colorValue = Dark;
+            so.FindProperty("doneWord").colorValue = Muted;
             so.ApplyModifiedPropertiesWithoutUndo();
-            Wire(backBtn, dp.Close);
-            if (top.GetComponent<ClickButtonOnBack>() == null) top.AddComponent<ClickButtonOnBack>();
-            page.SetActive(false);
-            log.Add($"국가 번호 고르기 ok (밀려 나가는 칸 {under.Count})");
-            return dp;
+            ResetListeners(head);
+            UnityEventTools.AddPersistentListener(head.onClick, logic.Back);
+
+            // 칸 목록 맨 아래 「차단한 친구  ›」 — 비밀번호 줄 바로 위 (같은 모양)
+            var link = FindOrCreate(content, "BlockedLink0926");
+            link.transform.SetAsLastSibling();
+            web.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(link).preferredHeight = 110;
+            Img(link, null, new Color(1, 1, 1, 0), Image.Type.Simple).raycastTarget = true;
+            var lb = Ensure<Button>(link);
+            lb.transition = Selectable.Transition.None;
+            ResetListeners(lb);
+            UnityEventTools.AddPersistentListener(lb.onClick, logic.Open);
+            var ll = FindOrCreate(link.transform, "Label0926");
+            Stretch(RT(ll));
+            Txt(ll, name[0] + "  ›", 40, Muted, TextAnchor.MiddleLeft, FontStyle.Normal).horizontalOverflow = HorizontalWrapMode.Wrap;
+            Loc(ll, name[0] + "  ›", name[1] + "  ›", name[2] + "  ›", name[3] + "  ›", name[4] + "  ›");
+
+            view.SetActive(false);   // R0926SubPages 가 연다
+            log.Add("차단한 친구 ok");
+            return logic;
+        }
+
+        // 아이디 옆 반 칸 — 발바닥 + 「반려동물 인증」(인증하면 「나의 반려동물」 — 글 · 누르기는 R0926PetButton · ApplyPetGate 가 연결)
+        private static GameObject PePetButton(Transform row)
+        {
+            var b = FindOrCreate(row, "Pet0926");
+            b.transform.SetAsLastSibling();
+            var le = Ensure<LayoutElement>(b);
+            le.flexibleWidth = 1; le.minWidth = 0; le.preferredWidth = 0; le.preferredHeight = 140;
+            var img = Img(b, Spr("r0926_pill"), new Color(1f, 0.831f, 0.231f, 0.14f), Image.Type.Sliced, 64f / 48f);
+            img.raycastTarget = true;
+            var btn = Ensure<Button>(b);
+            btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
+            var ic = FindOrCreate(b.transform, "Icon0926");
+            Img(ic, Spr("r0926_c_pet"), Color.white, Image.Type.Simple).raycastTarget = false;
+            ic.GetComponent<Image>().preserveAspect = true;
+            SetRect(RT(ic), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(30, 0), new Vector2(64, 64));
+            var lb = FindOrCreate(b.transform, "Label0926");
+            var t = Txt(lb, "반려동물 인증", 42, new Color(1f, 0.831f, 0.231f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.resizeTextForBestFit = true; t.resizeTextMinSize = 30; t.resizeTextMaxSize = 42;
+            var lrt = RT(lb);
+            lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one; lrt.offsetMin = new Vector2(100, 0); lrt.offsetMax = new Vector2(-24, 0);
+            EditorUtility.SetDirty(lrt);
+            return b;
         }
 
         // 칸 묶음 — 이름 한 줄 + 칸 (+ 안내)

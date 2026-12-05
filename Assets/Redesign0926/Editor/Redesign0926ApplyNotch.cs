@@ -136,6 +136,15 @@ namespace Redesign0926
             so.FindProperty("titleText").objectReferenceValue = tt;
             so.FindProperty("hintText").objectReferenceValue = ht;
             so.FindProperty("sky").objectReferenceValue = sky;
+            // 다이내믹 아일랜드 양옆 크기 (pt) — 12-01 대표님 「노치 양옆 레이아웃 조금 삐져나와서 다른 기본 status bar 를 가리는데(위치사용 표시)」 → 시계 쪽 40 → 30 ·
+            //   「우측에 발생하는 이미지는 살짝 좀 더 키워도」 → 그림 14 → 17 (신호 쪽 칸 20pt 안 — 실기기 신호 막대까지 약 22pt)
+            so.FindProperty("sideLeftPt").floatValue = 30f;
+            so.FindProperty("sideRightPt").floatValue = 20f;
+            so.FindProperty("sideTextAtPt").floatValue = 15f;
+            so.FindProperty("sideIconAtPt").floatValue = 9.5f;
+            so.FindProperty("sideIconPt").floatValue = 17f;
+            so.FindProperty("sideTextPt").floatValue = 13.5f;
+            so.FindProperty("sideDistPt").floatValue = 13f;
             var cp = so.FindProperty("covers");
             cp.arraySize = covers.Count;
             for (int i = 0; i < covers.Count; i++) cp.GetArrayElementAtIndex(i).objectReferenceValue = covers[i];

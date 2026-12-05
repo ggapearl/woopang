@@ -8,6 +8,8 @@ namespace Redesign0926
     /// <summary>
     /// 보물찾기 — '추가' 창 세 번째 카드 (2026-10-06 대표님: 주최는 장소 추가·3D모델 추가 옆에서. 메세지 안 탭은 찾기 어렵다).
     /// 틀(처음 화면 · 숨기기 양식 · 주최 수칙 · 상세 · 본보기 · 알림)만 만들고, 움직임은 R0926HuntCard.
+    /// 12-03 — 양식 · 주최수칙 · 상세는 처음 화면 위로 밀려 들어오는 '아래 쪽'(R0926SubPages). 쪽마다 맨 위에 '‹ 쪽 이름' 줄(HuntHead),
+    /// '주최수칙 보기'는 제목 '보물찾기' 오른쪽 작은 글씨(RulesLink0926), 내 게임은 '참여한 / 주최한 보물찾기' 두 칸 고르기(MineSeg0926).
     /// </summary>
     public static partial class Redesign0926Apply
     {
@@ -29,7 +31,7 @@ namespace Redesign0926
             Img(card, Spr("r0926_pill"), new Color(Sheet.r, Sheet.g, Sheet.b, 1f), Image.Type.Sliced, 64f / CardRadius).raycastTarget = true;
             var crt = RT(card);
             crt.anchorMin = Vector2.zero; crt.anchorMax = Vector2.one; crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.anchoredPosition = Vector2.zero; crt.sizeDelta = new Vector2(-Side * 2, 0);   // 한 장으로 열린다 — 도크 알약과 같은 좌우 여백 (11-09 · 예전엔 옆 카드가 보이게 -194)
+            crt.anchoredPosition = Vector2.zero; crt.sizeDelta = new Vector2(-CardSide * 2, 0);   // 한 장으로 열린다 — 목록 창과 같은 좌우 여백 (12-01 대표님 「'목록'창과 동일하게」 · 11-09 엔 도크 알약과 같은 60 · 예전엔 옆 카드가 보이게 -194)
 
             var title = FindOrCreate(card.transform, "TITLE");
             Txt(title, "보물찾기", 56, Ink, TextAnchor.MiddleLeft, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -39,6 +41,22 @@ namespace Redesign0926
             var oldSeg = card.transform.Find("Seg0926");
             if (oldSeg != null) Object.DestroyImmediate(oldSeg.gameObject);
             Grab(card);
+            // 12-03 대표님 「'주최수칙 보기' 의 경우 … 상단 '보물찾기' 제목 우측에 조금 작은 글씨로」 — 처음 화면에서만 보인다(아래 쪽이 들어오면 같이 옅어짐)
+            var link = FindOrCreate(card.transform, "RulesLink0926");
+            SetRect(RT(link), new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-UP, -44), new Vector2(HuntLinkW, 84));
+            var linkHit = Img(link, null, new Color(0, 0, 0, 0), Image.Type.Simple);
+            linkHit.raycastTarget = true;
+            var linkLabel = FindOrCreate(link.transform, "Label");
+            Stretch(RT(linkLabel));
+            // 38 = 앱 최소 글자(ApplyReadable) — 맞춤(best fit)을 켜 두면 최소 · 최대가 둘 다 38 로 올라가 '가장 작은 글자에 걸림'으로만 보인다 → 맞춤 없이 한 줄 (12-04)
+            var linkText = Txt(linkLabel, "주최수칙 보기  ›", 38, Soft, TextAnchor.MiddleRight, FontStyle.Bold);
+            linkText.resizeTextForBestFit = false;
+            linkText.horizontalOverflow = HorizontalWrapMode.Overflow; linkText.verticalOverflow = VerticalWrapMode.Overflow;
+            linkText.raycastTarget = false;
+            HLoc(linkLabel, "주최수칙 보기  ›", "Host rules  ›");
+            var linkB = Ensure<Button>(link);
+            linkB.transition = Selectable.Transition.ColorTint; linkB.targetGraphic = linkText;
+            var linkGroup = Ensure<CanvasGroup>(link);
             if (swipe != null)
             {
                 var sso = new SerializedObject(swipe);
@@ -50,6 +68,7 @@ namespace Redesign0926
             var body = FindOrCreate(card.transform, "Body0926");
             Stretch(RT(body));
             RT(body).offsetMin = new Vector2(0, 24); RT(body).offsetMax = new Vector2(0, -160);   // 탭 줄이 빠진 만큼 위로 (예전 -264)
+            Ensure<RectMask2D>(body).softness = new Vector2Int(40, 0);   // 옆으로 밀려 들고 나는 쪽이 카드 밖(화면 가장자리)으로 비치지 않게 · 가장자리는 부드럽게
 
             var hc = Ensure<R0926HuntCard>(card);
             var so = new SerializedObject(hc);
@@ -69,10 +88,12 @@ namespace Redesign0926
             var hub = HuntScroll(body.transform, "Hub", out var hubView, out var hubSr);
             S("hub", hubView); S("hubScroll", hubSr);
             // 글자는 장소·3D모델 카드와 같은 크기로 · 카드 위아래 여백은 줄인다 (10-17 대표님)
-            var hero = HButton(hub, "Hero", 206, HuntGold, "지금 이 자리에 보물 숨기기\n<size=40>보물은 지금 서 있는 자리에 · 처음엔 주최 수칙부터</size>",
+            var hero = HButton(hub, "Hero", 206, HuntGold, "지금 이 자리에 보물 숨기기\n<size=40>보물은 지금 서 있는 자리에 · 처음엔 주최수칙부터</size>",
                 "Hide a treasure right here\n<size=40>Placed where you stand · host rules first</size>", 56, HuntDark, FontStyle.Bold, out _);
             S("heroButton", hero);
-            S("rulesLink", HButton(hub, "RulesLink", 112, new Color(1, 1, 1, 0.07f), "주최 수칙 보기  ›", "Host rules  ›", 44, Soft, FontStyle.Bold, out _));
+            var oldLink = hub.Find("RulesLink");   // 예전 처음 화면 가운데 줄 — 제목 줄 오른쪽(RulesLink0926)으로 옮겼다
+            if (oldLink != null) Object.DestroyImmediate(oldLink.gameObject);
+            S("rulesLink", linkB);
             var jr = HRow(hub, "JoinCodeRow", 132);
             var jci = HInput(jr, "JoinCodeInput", 132, "참가 코드 6자리로 참가", "Join with a 6-character code", false, 6);
             Ensure<LayoutElement>(jci.gameObject).flexibleWidth = 1;
@@ -83,8 +104,23 @@ namespace Redesign0926
             S("nearHead", HLabel(hub, "NearHead", 80, "근처 보물찾기", null, 44, Muted, FontStyle.Bold));
             S("nearList", HList(hub, "NearList"));
             S("nearEmpty", HLabel(hub, "NearEmpty", 0, "근처에 열린 보물찾기가 없어요 — 첫 보물을 숨겨 보세요", null, 40, Muted, FontStyle.Normal));
-            S("mineHead", HLabel(hub, "MineHead", 80, "내 게임", "My games", 44, Muted, FontStyle.Bold).gameObject);
-            S("mineList", HList(hub, "MineList"));
+            // 12-03 대표님 「내가 참가했던 보물찾기와 주최했던 보물찾기 … '참여한 보물찾기  / 주최한 보물찾기' 로 선택해서」 — 장소 추가 카드의 '장소 / 3D모델' 고르기 줄과 같은 모양
+            var oldMineHead = hub.Find("MineHead");
+            if (oldMineHead != null) Object.DestroyImmediate(oldMineHead.gameObject);
+            var mseg = HuntMineSeg(hub, out var mTabs, out var mPills, out var mLabels);
+            S("mineHead", mseg);
+            S("mineJoinedTab", mTabs[0]); S("mineHostedTab", mTabs[1]);
+            S("mineJoinedPill", mPills[0]); S("mineHostedPill", mPills[1]);
+            S("mineJoinedLabel", mLabels[0]); S("mineHostedLabel", mLabels[1]);
+            var mineList = HList(hub, "MineList");
+            S("mineList", mineList);
+            var mineEmpty = HLabel(hub, "MineEmpty", 0, "아직 참여한 보물찾기가 없어요", null, 40, Muted, FontStyle.Normal);
+            mineEmpty.gameObject.SetActive(false);
+            S("mineEmpty", mineEmpty);
+            int mi = hub.Find("NearEmpty").GetSiblingIndex() + 1;   // 근처 보물찾기 다음 — 고르기 줄 · 목록 · 빈 안내
+            mseg.transform.SetSiblingIndex(mi);
+            mineList.SetSiblingIndex(mi + 1);
+            mineEmpty.transform.SetSiblingIndex(mi + 2);
             var login = HList(hub, "LoginBox");
             HLabel(login, "Text", 0, "로그인하면 보물을 숨기고 찾을 수 있어요", "Log in to hide and find treasures", 42, Soft, FontStyle.Normal);
             S("loginButton", HButton(login, "LoginButton", 132, Pink, "로그인", "Log in", 46, Ink, FontStyle.Bold, out _));
@@ -95,7 +131,7 @@ namespace Redesign0926
             // ── 숨기기 양식 ──
             var form = HuntScroll(body.transform, "Form", out var formView, out var formSr);
             S("form", formView); S("formScroll", formSr);
-            S("formBack", HBack(form, "‹  돌아가기", "‹  Back"));
+            S("formBack", HuntHead(formView, "이 위치에 보물 숨기기", "Hide a treasure here"));   // 12-03 대표님 「'보물찾기' 아래 '<이 위치에 보물 숨기기'」
             S("gpsText", HLabel(form, "Gps", 0, "", null, 40, Muted, FontStyle.Bold));
             HLabel(form, "LTitle", 72, "제목", "Title", 44, Muted, FontStyle.Bold);
             var tIn = HInput(form, "TitleInput", 132, "예: 시청 앞 가을 보물", "e.g. Autumn treasure at City Hall", false, 40); S("titleInput", tIn);
@@ -208,7 +244,7 @@ namespace Redesign0926
             // ── 주최 수칙 ──
             var rules = HuntScroll(body.transform, "Rules", out var rulesView, out var rulesSr);
             S("rules", rulesView); S("rulesScroll", rulesSr);
-            S("rulesBack", HBack(rules, "‹  돌아가기", "‹  Back"));
+            S("rulesBack", HuntHead(rulesView, "주최수칙", "Host rules"));   // 12-03 대표님 「' 주최수칙' 의 경우에도 '보물찾기' 바로 아래 '< 주최수칙'」
             S("rulesTitle", HLabel(rules, "Title", 0, "보물을 숨기기 전에 꼭 읽어 주세요", null, 52, Ink, FontStyle.Bold));
             S("rulesList", HList(rules, "List"));
             var agree = FindOrCreate(rules, "Agree");
@@ -234,9 +270,8 @@ namespace Redesign0926
             // ── 상세 ──
             var det = HuntScroll(body.transform, "Detail", out var detView, out var detSr);
             S("detail", detView); S("detailScroll", detSr);
-            // 10-29 대표님: 상세에서 돌아가는 버튼은 '‹ 보물찾기' 가 아니라 주최 수칙과 같은 '‹ 돌아가기' — 위쪽 가운데에
-            var detBack = HBack(det, "‹  돌아가기", "‹  Back");
-            S("detailBack", detBack);
+            // 12-03 — 양식 · 주최수칙과 같은 '‹ 쪽 이름' 줄 (10-29 의 가운데 '‹ 돌아가기' 알약을 바꿈)
+            S("detailBack", HuntHead(detView, "보물 정보", "Hunt details"));
             S("dTitle", HLabel(det, "Title", 0, "", null, 58, Ink, FontStyle.Bold));
             S("dStatus", HLabel(det, "Status", 0, "", null, 44, Muted, FontStyle.Bold));
             S("dHost", HButton(det, "Host", 116, new Color(1, 1, 1, 0.06f), "", null, 42, Soft, FontStyle.Normal, out var hostText));
@@ -337,6 +372,25 @@ namespace Redesign0926
             so.ApplyModifiedPropertiesWithoutUndo();
 
             hubView.SetActive(true); formView.SetActive(false); rulesView.SetActive(false); detView.SetActive(false);
+            foreach (var pageView in new[] { hubView, formView, rulesView, detView })
+            {
+                var vrt = RT(pageView);
+                vrt.anchoredPosition = Vector2.zero;
+                var vg = pageView.GetComponent<CanvasGroup>();
+                if (vg != null) { vg.alpha = 1f; vg.blocksRaycasts = true; }
+            }
+            linkGroup.alpha = 1f; linkGroup.blocksRaycasts = true;
+
+            // 창 안의 아래 쪽 (12-03 — docs/claude/unity-app.md 「창 안의 아래 쪽」)
+            var sp = Ensure<R0926SubPages>(body);
+            var spo = new SerializedObject(sp);
+            spo.FindProperty("home").objectReferenceValue = RT(hubView);
+            SetArray(spo.FindProperty("pages"), new Object[] { RT(formView), RT(rulesView), RT(detView) });
+            SetArray(spo.FindProperty("homeOnly"), new Object[] { linkGroup });
+            spo.ApplyModifiedPropertiesWithoutUndo();
+            var hso2 = new SerializedObject(hc);
+            hso2.FindProperty("pages").objectReferenceValue = sp;
+            hso2.ApplyModifiedPropertiesWithoutUndo();
 
             // 키보드 위 입력줄 — 이 카드의 입력칸도 같은 줄로 (입력줄은 칸 목록이 비었을 때만 스스로 모은다)
             if (mirror != null)
@@ -418,6 +472,10 @@ namespace Redesign0926
         {
             ["Hide a treasure right here\n<size=40>Placed where you stand · host rules first</size>"] = new[] { "ここに宝を隠す\n<size=40>今立っている場所に · はじめに主催ルールを確認</size>", "在这里藏宝\n<size=40>就藏在你站的位置 · 先看主办规则</size>", "Esconde un tesoro aquí\n<size=40>Donde estás ahora · primero, las normas</size>" },
             ["Host rules  ›"] = new[] { "主催ルールを見る  ›", "查看主办规则  ›", "Normas para organizar  ›" },
+            // 창 안의 아래 쪽 머리 줄 (12-03)
+            ["Hide a treasure here"] = new[] { "この場所に宝を隠す", "在此处藏宝", "Esconder un tesoro aquí" },
+            ["Host rules"] = new[] { "主催ルール", "主办规则", "Normas para organizar" },
+            ["Hunt details"] = new[] { "宝探しの詳細", "寻宝详情", "Detalles de la búsqueda" },
             ["Join with a 6-character code"] = new[] { "6桁の参加コードで参加", "用 6 位参加代码参加", "Únete con un código de 6 caracteres" },
             ["Join"] = new[] { "参加", "参加", "Unirse" },
             ["My games"] = new[] { "自分のゲーム", "我的游戏", "Mis juegos" },
@@ -545,17 +603,80 @@ namespace Redesign0926
             return t;
         }
 
-        // 돌아가기 — 위쪽 가운데 알약 (10-14 대표님: '‹ 보물찾기' 접기 버튼이 작아 누르기 어렵다). 예전 'Back'(꽉 찬 투명 줄)은 이 줄 안으로 옮긴다.
-        // 11-08 대표님 「'상단 중앙' 으로 통일」 — 양식 · 주최 수칙 · 상세 모두 가운데 (주최 수칙·양식만 왼쪽에 있었다)
-        private static Button HBack(Transform parent, string ko, string en)
+        private const float HuntHeadH = 112f;   // 아래 쪽 머리 줄 높이 — 설정 › 개인정보처리방침의 머리 줄(PrivacyTopH)과 같은 모양
+        private const float HuntLinkW = 560f;   // 제목 줄 오른쪽 '주최수칙 보기' 칸 폭
+
+        /// <summary>
+        /// 아래 쪽 맨 위 '‹ 쪽 이름' 줄 (12-03) — 누르면(또는 안드로이드 뒤로) 처음 화면으로. 글은 위로 굴러가도 이 줄은 남는다(Viewport 를 줄 높이만큼 내림).
+        /// 예전 가운데 '‹ 돌아가기' 알약 줄(BackRow)은 지운다.
+        /// </summary>
+        private static Button HuntHead(GameObject view, string ko, string en)
         {
-            var row = HRow(parent, "BackRow", 112);
-            row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            var old = parent.Find("Back");
-            if (old != null) { row.SetSiblingIndex(old.GetSiblingIndex()); old.SetParent(row, false); }
-            var b = HButton(row, "Back", 112, new Color(1, 1, 1, 0.08f), ko, en, 44, Ink, FontStyle.Bold, out _);
-            var le = Ensure<LayoutElement>(b.gameObject); le.preferredWidth = 420; le.flexibleWidth = 0;
+            if (!HuntJaZhEs.TryGetValue(en, out var t)) { Debug.LogWarning("[Redesign0926] 보물찾기 번역 없음: " + en); t = new[] { en, en, en }; }
+            return SubHead(view, new[] { ko, en, t[0], t[1], t[2] });
+        }
+
+        /// <summary>창 안의 아래 쪽 머리 줄 '‹ 쪽 이름' — 보물찾기 밖의 창도 같은 모양 (프로필 편집 › 차단한 친구 · 12-03). words: ko · en · ja · zh · es</summary>
+        private static Button SubHead(GameObject view, string[] words)
+        {
+            var vp = view.transform.Find("Viewport");
+            if (vp != null) RT(vp.gameObject).offsetMax = new Vector2(0, -HuntHeadH);
+            var content = vp != null ? vp.Find("Content") : null;
+            var oldBack = content != null ? content.Find("BackRow") : null;
+            if (oldBack != null) Object.DestroyImmediate(oldBack.gameObject);
+            var head = FindOrCreate(view.transform, "Head0926");
+            head.transform.SetAsLastSibling();
+            SetRect(RT(head), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, HuntHeadH));
+            Img(head, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
+            var b = Ensure<Button>(head);
+            b.transition = Selectable.Transition.None;
+            Ensure<ClickButtonOnBack>(head);
+            var icon = FindOrCreate(head.transform, "Icon0926");
+            SetRect(RT(icon), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(UP - 20, 0), new Vector2(72, 72));
+            Img(icon, Spr("r0926_i_back"), Ink, Image.Type.Simple).raycastTarget = false;
+            var title = FindOrCreate(head.transform, "Title");
+            SetRect(RT(title), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), new Vector2(UP + 64, 0), new Vector2(-(UP * 2 + 64), HuntHeadH));
+            OneLine(Txt(title, words[0], 44, Ink, TextAnchor.MiddleLeft, FontStyle.Bold), 32).raycastTarget = false;
+            Loc(title, words[0], words[1], words[2], words[3], words[4]);
+            var line = FindOrCreate(head.transform, "Line");
+            SetRect(RT(line), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(-UP * 2, 2));
+            Img(line, null, new Color(1, 1, 1, 0.07f), Image.Type.Simple).raycastTarget = false;
+            EditorUtility.SetDirty(head);
             return b;
+        }
+
+        /// <summary>'참여한 보물찾기 / 주최한 보물찾기' 두 칸 고르기 줄 — 장소 추가 카드의 '장소 / 3D모델' 줄(UploadSeg)과 같은 모양. 칠하기는 R0926HuntCard.PaintMine</summary>
+        private static GameObject HuntMineSeg(Transform hub, out Button[] tabs, out Image[] pills, out Text[] labels)
+        {
+            var seg = FindOrCreate(hub, "MineSeg0926");
+            Ensure<LayoutElement>(seg).preferredHeight = 96;
+            Img(seg, Spr("r0926_pill"), new Color(1, 1, 1, 0.06f), Image.Type.Sliced, 64f / 48f).raycastTarget = false;
+            tabs = new Button[2]; pills = new Image[2]; labels = new Text[2];
+            var words = new[]
+            {
+                new[] { "참여한 보물찾기", "Joined hunts", "参加した宝探し", "参加过的寻宝", "Participé" },
+                new[] { "주최한 보물찾기", "Hosted hunts", "主催した宝探し", "主办过的寻宝", "Organicé" },
+            };
+            for (int i = 0; i < 2; i++)
+            {
+                var tab = FindOrCreate(seg.transform, "Tab" + i);
+                var trt = RT(tab);
+                trt.anchorMin = new Vector2(i / 2f, 0); trt.anchorMax = new Vector2((i + 1) / 2f, 1); trt.pivot = new Vector2(0.5f, 0.5f);
+                trt.offsetMin = new Vector2(6, 6); trt.offsetMax = new Vector2(-6, -6);
+                var img = Img(tab, Spr("r0926_pill"), new Color(1, 1, 1, i == 0 ? 0.14f : 0f), Image.Type.Sliced, 64f / 42f);
+                img.raycastTarget = true;
+                var l = FindOrCreate(tab.transform, "Label0926");
+                Stretch(RT(l));
+                var t = OneLine(Txt(l, words[i][0], 44, i == 0 ? Ink : Muted, TextAnchor.MiddleCenter, FontStyle.Bold), 30);
+                t.raycastTarget = false;
+                Loc(l, words[i][0], words[i][1], words[i][2], words[i][3], words[i][4]);
+                var b = Ensure<Button>(tab);
+                b.transition = Selectable.Transition.None; b.targetGraphic = img;
+                Ensure<UITouchForwarder>(tab);
+                tabs[i] = b; pills[i] = img; labels[i] = t;
+            }
+            seg.SetActive(false);   // 로그인해 목록을 받은 뒤 R0926HuntCard 가 켠다
+            return seg;
         }
 
         private static RectTransform HList(Transform parent, string name)

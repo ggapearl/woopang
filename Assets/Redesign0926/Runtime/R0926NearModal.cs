@@ -13,6 +13,7 @@ using UnityEngine.UI;
 /// 근처 카드 — 같은 카드 · 같은 디자인으로 두 가지 (11-15 대표님 (C) · 11-18 J/M1):
 ///  ① 「발견한 장소」 — 걸어서 4m 안에 들어온 오브젝트 하나만. AR 화면이 뜨고 10초 뒤부터 · 설정 없음(늘 켜짐).
 ///     닫으면(× · 아래로 밀기) 앱을 끌 때까지 그 장소는 다시 안 뜬다. 한 번 뜨면 5초는 4m 밖이어도 머물고, 그 뒤엔 4.6m 안에 있는 동안.
+///     다 보인 채 5초가 지나면 아래로 스르륵 사라진다(12-03 FoundClock). 모양은 B안 — 빛살 · 별빛 · 금빛 꼬리표 · 남은 시간 막대 (12-05 · R0926FoundGlow).
 ///  ② 「근처 장소」 — 목록(필터 · 분류 반영) 가까운 순 10곳(카드 위 거리 — AR 자리 · 지금 위치로 잰 순서 · 11-29), 한 번 뜨면 그 10곳 고정. 앱을 껐다 켤 때 2초 뒤 한 번
 ///     (설정 「앱 시작 시 근처 장소 보기」 · 백그라운드에서 돌아올 땐 안 뜸 · 첫 설치는 사용가이드가 끝나고 1초 뒤 — 11-26 26번 ShowAfterGuide), 그리고 AR 화면을 아래→위로 밀면 언제든
 ///     (하늘 오브젝트가 떠 있을 때 · 오브젝트를 만지며 민 손가락 · 창 위에서 민 것은 빼고).
@@ -24,12 +25,16 @@ using UnityEngine.UI;
 /// AR 에 없는 곳(아직 안 떴거나 · 꺼졌거나 · 앵커 전)만 대표 사진(R0926NearPhoto). 멀리 흐리게(R0926DistanceFade)로 옅어진 것도 찍는 순간엔 가까이에서 보는 모습으로.
 /// 여러 개면 옆으로 넘긴다 (아래 점 · ‹ ›). 두 번 톡톡 = AR 에서 두 번 누른 것과 같다 (장소 정보 · 프로필 · 보물 열기) · 사진 칸은 목록 사진을 누른 것과 같다.
 /// 바탕은 물방울메뉴면 물방울 유리(R0926Glass), 기본메뉴면 진한 반투명. 창이 열리면 숨는다.
+/// 왼쪽 위 × · 오른쪽 위 「공유」 — 12-01 대표님 「해당 모달에서 좌측상단에 x표시, 우측상단에 공유 버튼 만들어서 해당 오브젝트를 공유해서 링크로 보내줄 수 있도록」.
+/// 공유는 가운데 칸의 장소 링크(woopang.com/p/…)를 시스템 공유 창으로 (R0926PlaceLink) — 장소일 때만 보인다 (사람 · 보물상자는 숨김).
 /// </summary>
-public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     [SerializeField] private RectTransform card;
     [SerializeField] private CanvasGroup cardGroup;
     [SerializeField] private Button close;
+    [SerializeField] private Button share;              // 오른쪽 위 「공유」 — 가운데 칸 장소의 링크 (12-04)
+    [SerializeField] private string shareTitle = "장소 링크 공유";
     [SerializeField] private CanvasGroup head;          // 거리 · 제목 — 보는 오브젝트가 바뀌면 살짝 바꿔 끼운다
     [SerializeField] private RectTransform distTag;
     [SerializeField] private Text distText;
@@ -49,6 +54,10 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
     [SerializeField] private RectTransform skyCard;     // 고정한 하늘 카드의 유리 — 그 자리를 비켜 선다
     [SerializeField] private RectTransform[] floor;     // 주소줄 · 도크 — 이 위에
     [SerializeField] private PlaceListManager places;   // 「근처 장소」 — 목록 그대로 (필터 · 분류 · 숨긴 장소 반영)
+    [Tooltip("「발견한 장소」는 다 보인 채 이만큼(초) 지나면 아래로 스르륵 사라진다 — 만지는 동안 · 다른 창에 가려진 동안은 멈춘다 · 0 = 안 사라짐 (12-03 대표님 「5초 후 사라지도록」)")]
+    [SerializeField] private float foundLife = 5f;
+    [Tooltip("「발견한 장소」 B안 — 빛살 · 별빛 · 금빛 꼬리표 · 남은 시간 막대 · 올라오며 나타나기 (12-05 대표님 「발견한 장소는 B안으로」)")]
+    [SerializeField] private R0926FoundGlow foundGlow;
 
     private const float Enter = 4f, Leave = 4.6f, Teleport = 10f, MaxRise = 15f, HoldFor = 5f, RearmAfter = 1f, TickEvery = 0.25f;
     private const float FoundAfter = 10f, ResumeGrace = 10f, StartAfter = 2f, StartGiveUp = 20f, RemapEvery = 1f;
@@ -127,6 +136,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
         startShown = false;
 #if UNITY_EDITOR
         EditorQuiet = false;
+        EditorFoundLife = -1f;
 #endif
     }
 
@@ -199,9 +209,12 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
     private float vis;
     private Vector2 cardPos;
     private float cardScale = 1f;
+    private float cardW = CardW;   // 바탕 폭 — 고정한 하늘 카드와 같이 떠 있으면 그 폭에 맞춰 넓힌다 (12-03)
     private bool multiLayout;
 
     private Item tapItem;
+    private float foundSeen;   // 「발견한 장소」가 다 보인 채 지난 시간 (만지는 동안 · 가려진 동안은 안 셈)
+    private bool pressed;      // 카드 위에 손가락이 닿아 있다
     private float tapAt = -10f;
     private float multiSince = -10f;
     private int lastCount;
@@ -244,6 +257,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
     {
         instance = this;
         if (close != null) close.onClick.AddListener(() => Close(false));
+        if (share != null) share.onClick.AddListener(ShareCurrent);
         if (prevButton != null) prevButton.onClick.AddListener(() => Go(target - 1));
         if (nextButton != null) nextButton.onClick.AddListener(() => Go(target + 1));
         if (card != null) card.gameObject.SetActive(false);
@@ -304,6 +318,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
             return;
         }
         vis = Mathf.MoveTowards(vis, want ? 1f : 0f, dt / FadeTime);
+        FoundClock(want, dt);
         if (!want && vis <= 0f)
         {
             bool end = closing || items.Count == 0;
@@ -325,9 +340,27 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
 
 #if UNITY_EDITOR
     private static bool Quiet => EditorQuiet;
+    private float FoundLife => EditorFoundLife >= 0f ? EditorFoundLife : foundLife;
 #else
     private static bool Quiet => false;
+    private float FoundLife => foundLife;
 #endif
+
+    // 「발견한 장소」는 다 보인 채 FoundLife 초가 지나면 아래로 스르륵 (12-03 대표님 「5초 후 사라지도록」 — 예전엔 4.6m 안에 있는 동안 계속 떠 있었다).
+    // 만지는 동안(누르기 · 두 번 톡톡 사이 · 옆으로 넘기기 · 끌어내리기) · 다른 창에 가려진 동안은 멈춘다.
+    // 이렇게 사라진 곳은 4m 밖으로 나갔다 오면 다시 뜬다 (× · 밀어 닫기는 지금처럼 앱을 끌 때까지 안 뜬다)
+    private void FoundClock(bool want, float dt)
+    {
+        if (mode != Mode.Found || closing || !want || items.Count == 0 || FoundLife <= 0f) return;
+        if (vis < 1f || pressed || dragging || pulling || (tapItem != null && Time.unscaledTime - tapAt <= DoubleTap)) return;
+        foundSeen += dt;
+        if (foundSeen < FoundLife) return;
+        foreach (var it in items) if (it.obj != null) dismissed[it.obj] = -1f;
+        closing = true;
+        sliding = true;   // 밀어 닫을 때처럼 아래로 내려가며 옅어진다
+        pulling = false;
+        tapItem = null;
+    }
 
     // ── 「근처 장소」 — 시작 2초 뒤 · 위로 밀기 ──
 
@@ -563,6 +596,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
             if (n.dist > Enter) break;
             if (dismissed.ContainsKey(n.obj) || closedFound.Contains(n.key) || !Visible(n.obj) || !Anchored(n.obj)) continue;
             items.Add(Make(n, now));
+            foundSeen = 0f;
             mode = Mode.Found;
             target = 0; pos = 0f; vel = 0f;
             break;
@@ -1165,12 +1199,13 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
     private void Shut()
     {
         if (shots != null) foreach (var sh in shots) Free(sh);
+        if (foundGlow != null) foundGlow.Stop();   // 다음에 켜지면 처음부터 (올라오기 · 빛살 · 별빛)
         if (card != null && card.gameObject.activeSelf) card.gameObject.SetActive(false);
         cardOn = false;
         current = null;
         headItem = null;
         frontView = null;
-        dragging = pulling = false;
+        dragging = pulling = pressed = false;
         vis = 0f;
     }
 
@@ -1180,7 +1215,8 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
         FreePhotos();
         items.Clear();
         mode = Mode.None;
-        closing = sliding = pulling = false;
+        closing = sliding = pulling = pressed = false;
+        foundSeen = 0f;
         pull = pullV = 0f;
         target = 0; pos = 0f; vel = 0f;
         tapItem = null;
@@ -1589,7 +1625,14 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
             if (Mathf.Abs(pull) < 0.5f) pull = 0f;
         }
 
+        // 「발견한 장소」 B안 — 빛살 · 별빛 · 금빛 꼬리표 · 남은 시간 막대(FoundClock 과 같은 시계) · 아래에서 살짝 올라오기 (R0926FoundGlow)
+        if (foundGlow != null) foundGlow.Tick(mode == Mode.Found && count > 0, FoundLife > 0f ? Mathf.Clamp01(1f - foundSeen / FoundLife) : -1f);
         Place(dt);
+        if (foundGlow != null)
+        {
+            float rise = foundGlow.Rise;
+            if (rise > 0f) card.anchoredPosition -= new Vector2(0f, rise * cardScale);
+        }
         float e = vis * vis * (3f - 2f * vis);
         float drop = pull < 0f ? Mathf.Clamp01(1f + pull / (PullClose * 2.5f)) : 1f;
         if (cardGroup != null)
@@ -1617,7 +1660,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
         if (multi) y += DotsH;
         if (hintGroup != null) ((RectTransform)hintGroup.transform).anchoredPosition = new Vector2(0f, -(y + HintH * 0.5f));
         y += HintH + PadBottom;
-        card.sizeDelta = new Vector2(CardW, y);
+        card.sizeDelta = new Vector2(cardW, y);
         if (dots != null) Show(dots.gameObject, multi);
     }
 
@@ -1660,10 +1703,12 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
                 f.GetWorldCorners(corners);
                 bottom = Mathf.Max(bottom, host.InverseTransformPoint(corners[1]).y);
             }
+        float skyW = 0f;
         if (sky != null && sky.Pinned && skyCard != null && skyCard.gameObject.activeInHierarchy)
         {
             skyCard.GetWorldCorners(corners);
             float lo = host.InverseTransformPoint(corners[0]).y, hi = host.InverseTransformPoint(corners[1]).y;
+            skyW = host.InverseTransformPoint(corners[2]).x - host.InverseTransformPoint(corners[0]).x;
             if (sky.PinnedTop) top = Mathf.Min(top, lo);
             else bottom = Mathf.Max(bottom, hi);
         }
@@ -1672,14 +1717,20 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
         float h = card.sizeDelta.y;
         float avail = Mathf.Max(h * 0.4f, top - bottom);
         float scale = Mathf.Min(1f, avail / h, (area.width - Side * 2f) / CardW);
+        // 고정한 하늘 카드와 같이 떠 있으면 화면에서 같은 폭으로 (12-03 대표님 「근처장소 모달이랑 하늘고정 동시에 모달 발생했을 때 사이즈 동일하게 …
+        // '근처장소' 모달 탭 가로 길이를 '하늘고정' 탭처럼 좀 늘리면」) — 높이가 모자라 작게 줄어든 만큼 바탕만 옆으로 넓힌다 (거리 · 제목 · 무대는 그대로 가운데 · 화면 옆 여백은 지킨다)
+        float wantW = CardW;
+        if (skyW > 1f) wantW = Mathf.Max(CardW, Mathf.Min(skyW, area.width - Side * 2f) / Mathf.Max(0.05f, scale));
         var goal = new Vector2(0f, (top + bottom) * 0.5f - area.center.y);
-        if (!placed) { cardPos = goal; cardScale = scale; placed = true; }
+        if (!placed) { cardPos = goal; cardScale = scale; cardW = wantW; placed = true; }
         else
         {
             float f = 1f - Mathf.Exp(-10f * dt);
             cardPos = Vector2.Lerp(cardPos, goal, f);
             cardScale = Mathf.Lerp(cardScale, scale, f);
+            cardW = Mathf.Lerp(cardW, wantW, f);
         }
+        if (Mathf.Abs(card.sizeDelta.x - cardW) > 0.01f) card.sizeDelta = new Vector2(cardW, card.sizeDelta.y);
         card.anchoredPosition = cardPos + new Vector2(0f, pull);
     }
 
@@ -1689,6 +1740,11 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
     {
         var it = headItem ?? current;
         if (it == null) return;
+        if (share != null)
+        {
+            bool can = ShareRef(it, out _);
+            if (share.gameObject.activeSelf != can) share.gameObject.SetActive(can);
+        }
         string t = TitleFor(it);
         if (t != titleShown && title != null)
         {
@@ -1706,6 +1762,24 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
             distText.text = d;
             if (distTag != null) distTag.sizeDelta = new Vector2(TagPadL + TagPin + TagGap + distText.preferredWidth + TagPadR, TagH);
         }
+    }
+
+    // ── 공유 (12-04) ──
+
+    private void ShareCurrent()
+    {
+        var it = headItem ?? current;
+        if (!ShareRef(it, out var r) || R0926PlaceLink.Sharing) return;
+        StartCoroutine(R0926PlaceLink.Share(r, shareTitle));
+    }
+
+    // 무엇을 공유하나 — 「근처 장소」는 목록 줄의 원본 자료, 「발견한 장소」는 AR 물체의 열쇠 · Target. 사람 · 보물상자는 공유하지 않는다
+    private static bool ShareRef(Item it, out R0926PlaceLink.Ref r)
+    {
+        r = default;
+        if (it == null || it.kind != Kind.Place) return false;
+        if (it.listed) return R0926PlaceLink.FromData(it.entry.data, out r);
+        return R0926PlaceLink.FromKey(it.key, it.target, out r);
     }
 
     private static string Meters(float m)
@@ -1789,7 +1863,9 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
 
     // ── 손가락 ──
 
-    public void OnPointerDown(PointerEventData e) => dragMoved = false;
+    public void OnPointerDown(PointerEventData e) { dragMoved = false; pressed = true; }
+
+    public void OnPointerUp(PointerEventData e) => pressed = false;
 
     public void OnPointerClick(PointerEventData e)
     {
@@ -1995,6 +2071,11 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
 #if UNITY_EDITOR
     /// <summary>플레이 시험 — 켜 두면 저절로 뜨지 않는다 (시작 「근처 장소」 · 위로 밀기 · 「발견한 장소」). 근처 · 길안내 시험만 끈다 (Redesign0926PlayTest)</summary>
     public static bool EditorQuiet;
+    /// <summary>플레이 시험 — 「발견한 장소」가 저절로 사라지는 초 (-1 = Inspector 값 · 0 = 안 사라짐). 예전 근처 시험은 0 (카드를 오래 두고 잰다)</summary>
+    public static float EditorFoundLife = -1f;
+    public float EditorFoundSeen => foundSeen;
+    public R0926FoundGlow EditorFoundGlow => foundGlow;
+    public void EditorPress(bool on) => pressed = on;
     public int EditorCount => items.Count;
     public bool EditorShowing => cardOn && vis >= 0.99f;
     public bool EditorCardOn => cardOn;
@@ -2011,6 +2092,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
     public GameObject EditorSlotObject(int slot) => shots != null && slot >= 0 && slot < shots.Length && shots[slot].item != null ? shots[slot].item.obj : null;
     public RectTransform EditorCard => card;
     public float EditorCardScale => cardScale;
+    public float EditorCardWidth => card != null ? card.rect.width * card.localScale.x : 0f;
     public void EditorTick() => Tick(Time.unscaledTime);
     public void EditorGo(int k) => Go(k);
     public void EditorTap() => TapCurrent();
@@ -2040,6 +2122,10 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerClickH
     public void EditorForget() { closedFound.Clear(); dismissed.Clear(); }
     public int EditorRank(int k) => k >= 0 && k < items.Count ? items[k].rank : 0;
     public float EditorDist(int k) => k >= 0 && k < items.Count ? items[k].dist : -1f;
+    public bool EditorShareShown => share != null && share.gameObject.activeInHierarchy;
+    public Button EditorShareButton => share;
+    public Button EditorCloseButton => close;
+    public string EditorShareRef { get { var it = headItem ?? current; return ShareRef(it, out var r) ? r.kind + "|" + r.id : null; } }
     public string EditorEntryId(int k) => k >= 0 && k < items.Count && items[k].listed ? items[k].entry.id : null;
     public object EditorEntryData(int k) => k >= 0 && k < items.Count && items[k].listed ? items[k].entry.data : null;
     public bool EditorPhoto(int k) => k >= 0 && k < items.Count && items[k].listed && items[k].mix > 0.5f;

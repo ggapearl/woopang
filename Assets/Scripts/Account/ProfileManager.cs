@@ -19,6 +19,8 @@ public class ProfileManager : MonoBehaviour
     [Tooltip("화면 상단에 표시되는 미니 프로필")]
     public GameObject miniProfilePanel;
     public Image miniAvatarImage;
+    [Tooltip("3D 모델로 보이게 한 사람 — 하단 탭 프로필 칸의 모델 모습 (정지 사진 · 12-03 · Redesign0926Apply 도크가 연결)")]
+    public R0926AvatarStill miniAvatarModel;
     public Text miniUsernameText;
     public Button miniProfileButton;  // 클릭 시 전체 프로필 열기
 
@@ -42,6 +44,11 @@ public class ProfileManager : MonoBehaviour
     public Text editProfileButtonText;  // 버튼 텍스트 (동적 변경용)
     public Button messageButton;  // 팔로우 중인 사람: '팔로우 중' 옆 '메세지 보내기'
     public Button closeButton;
+    public R0926ProfileShare shareLink;   // 내 프로필: X 자리에 「링크공유」 (11-30 대표님 — X 는 안 보이게만, 닫기 길은 그대로)
+    [Tooltip("아이디 오른쪽 노란 인장 — 반려동물 인증한 사람 · 누르면 그 사람의 반려동물 카드 (12-03 · Redesign0926ApplyPetGate 가 연결)")]
+    public R0926PetMark petNameMark;
+    [Tooltip("내 프로필 · 인증 전 — 아이디 옆 「반려동물 인증」 (아이디 칸을 반으로 · 12-01)")]
+    public GameObject petBadge;
 
     [Header("목록 시트 (도크 '목록' 칸) — 프로필보다 위 층이라 프로필을 띄우면 닫았다가 프로필을 닫으면 다시 연다")]
     public Button listSheetClose;   // XButton_List
@@ -374,6 +381,7 @@ public class ProfileManager : MonoBehaviour
 
     void Start()
     {
+        R0926PetGate.Changed += RefreshPet;
         // 로그인 상태 변경 이벤트 구독
         if (LoginManager.Instance != null)
         {
@@ -390,6 +398,8 @@ public class ProfileManager : MonoBehaviour
             }
         }
 
+        HookClosers();
+
         // 앱 시작 시 미니 프로필 아웃라인 색상 초기화
         StartCoroutine(InitializeMiniProfileOutlineDelayed());
 
@@ -399,6 +409,15 @@ public class ProfileManager : MonoBehaviour
         // SwipeViewport 투명화 수정 (잘못된 이미지가 설정되어 있을 수 있음)
         FixSwipeViewportTransparency();
 
+    }
+
+    // 팔로우 목록에서 연 프로필은 닫으면 팔로우 목록(같은 도크 칸)으로 돌아간다 — 닫히는 동안 도크 칸은 X 그대로 (R0926DockSlotSwap · 12-01)
+    private bool closersHooked;
+    private void HookClosers()
+    {
+        if (closersHooked || fullProfilePanel == null) return;
+        closersHooked = true;
+        foreach (var c in fullProfilePanel.GetComponentsInChildren<R0926Closer>(true)) c.backInSlot = () => openedFromFollowPanel;
     }
 
     /// <summary>
@@ -509,10 +528,25 @@ public class ProfileManager : MonoBehaviour
 
     void OnDestroy()
     {
+        R0926PetGate.Changed -= RefreshPet;
         if (LoginManager.Instance != null)
         {
             LoginManager.Instance.OnLoginStateChanged -= OnLoginStateChanged;
         }
+    }
+
+    // 반려동물 인증 — 인증한 사람은 아이디 오른쪽 노란 인장(누르면 반려동물 카드 · 12-03 대표님), 내 프로필이 인증 전이면 아이디 옆 「반려동물 인증」 (12-01 대표님)
+    private void RefreshPet()
+    {
+        bool on = isMyProfile ? R0926PetGate.Verified : (currentProfile != null && currentProfile.pet_verified);
+        if (petNameMark != null)
+        {
+            // 누구의 카드를 열지 — 내 프로필이면 비워 둔다 (「나의 반려동물」)
+            if (isMyProfile || currentProfile == null) petNameMark.SetOwner(null, null);
+            else petNameMark.SetOwner(currentProfile.id, currentProfile.username);
+            petNameMark.SetShown(on);
+        }
+        if (petBadge != null) petBadge.SetActive(isMyProfile && !R0926PetGate.Allowed);
     }
 
     // 프로필 편집 페이지를 열었는지 추적
@@ -573,6 +607,7 @@ public class ProfileManager : MonoBehaviour
                 {
                     return;
                 }
+                mineCache = profile;
                 UpdateMiniProfile(profile);
             }
         }));
@@ -603,6 +638,10 @@ public class ProfileManager : MonoBehaviour
 
         if (miniUsernameText != null)
             miniUsernameText.text = profile.username;
+
+        // 3D 모델로 보이게 했으면 하단 칸에도 모델 모습 (12-03 대표님 「3D모델일 경우 모델이 있고」) — 아니면 치워 사진이 보인다
+        if (miniAvatarModel != null)
+            miniAvatarModel.Show(profile.avatar_display == "glb" ? profile.avatar_glb_url : "");
 
         if (miniAvatarImage != null)
         {
@@ -643,9 +682,11 @@ public class ProfileManager : MonoBehaviour
     private void ClearMiniProfile()
     {
         miniProfileUserId = null;
+        mineCache = null;
 
         if (miniUsernameText != null)
             miniUsernameText.text = "Login";  // 로그인 전 기본 텍스트 (번역 안 함)
+        if (miniAvatarModel != null) miniAvatarModel.Show("");
 
         if (miniAvatarImage != null)
         {
@@ -760,8 +801,20 @@ public class ProfileManager : MonoBehaviour
             return;
         }
 
+        OpenMine(null, null);
+    }
+
+    /// <summary>
+    /// 내 프로필을 받아 연다 — 로그인 안내 없이 (로그인 전이면 false). 미니 프로필 · 하단 탭 옆으로 넘기기(R0926TabPager)가 쓴다.
+    /// wanted 가 false 를 돌려주면 받아 와도 열지 않는다 (넘기다 되돌린 경우) · onShown 은 열었는지
+    /// </summary>
+    public bool OpenMine(Func<bool> wanted, Action<bool> onShown)
+    {
+        var lm = LoginManager.Instance;
+        if (lm == null || !lm.IsLoggedIn || lm.CurrentUser == null) return false;
+
         // 항상 LoginManager의 CurrentUser.id 사용 (절대 다른 ID가 열리지 않도록)
-        string myId = LoginManager.Instance.CurrentUser.id;
+        string myId = lm.CurrentUser.id;
 
         // MiniProfile에 로드된 ID와 불일치 감지 시 아바타 재로드
         if (!string.IsNullOrEmpty(miniProfileUserId) && miniProfileUserId != myId)
@@ -771,8 +824,76 @@ public class ProfileManager : MonoBehaviour
             LoadMyProfile();
         }
 
-        ShowProfile(myId);
+        // 받아 둔 내 프로필이 있으면 서버 답을 기다리지 않고 바로 연다 — 12-01 대표님 「하단탭 각 버튼 눌렀을 때 살짝 딜레이 있고나서 바뀌거든?」
+        // (예전엔 누를 때마다 새로 받아(0.2~1초) 그동안 도크 칸이 멈춘 듯 보였다). 연 뒤 새로 받아 바뀐 게 있으면(팔로워 수 등) 떠 있는 창을 고쳐 그린다
+        if (mineCache != null && mineCache.id == myId)
+        {
+            bool show = wanted == null || wanted();
+            if (show) ShowProfilePanel(mineCache);
+            onShown?.Invoke(show);
+            if (!show) return true;
+            Action<ProfileData> fresh = p => MineFetched(myId, p);
+#if UNITY_EDITOR
+            if (EditorMine != null) { StartCoroutine(EditorFetchMine(fresh)); return true; }
+#endif
+            StartCoroutine(FetchProfile(myId, fresh));
+            return true;
+        }
+
+#if UNITY_EDITOR
+        if (EditorMine != null) { StartCoroutine(EditorOpenMine(wanted, onShown)); return true; }
+#endif
+        StartCoroutine(FetchProfile(myId, (profile) =>
+        {
+            bool show = profile != null && (wanted == null || wanted());
+            if (show) ShowProfilePanel(profile);
+            onShown?.Invoke(show);
+        }));
+        return true;
     }
+
+    // 내 프로필 — 도크 '프로필' 칸 · 옆으로 넘기기 · 미니 프로필이 바로 연다 (로그인 때 · 내 프로필을 열 때마다 새로 적는다 · 로그아웃 · 계정을 바꾸면 비운다)
+    private ProfileData mineCache;
+
+    // 바로 연 뒤 새로 받은 내 프로필 — 아직 내 프로필이 떠 있고 바뀐 게 있을 때만 다시 그린다 (같으면 사진 · 3D 모델을 다시 부르지 않게)
+    private void MineFetched(string myId, ProfileData p)
+    {
+        if (p == null || p.id != myId || LoginManager.Instance?.CurrentUser?.id != myId) return;
+        mineCache = p;
+        bool showing = fullProfilePanel != null && fullProfilePanel.activeInHierarchy && currentProfile != null && currentProfile.id == myId;
+        if (showing && JsonUtility.ToJson(currentProfile) != JsonUtility.ToJson(p)) ShowProfilePanel(p);
+    }
+
+    /// <summary>도크 '프로필' 칸으로 연 내 프로필이 떠 있다 — 팔로우 목록 · 대화방 · 다른 프로필에서 연 것은 아니다 (하단 탭 옆으로 넘기기 R0926TabPager 가 이 창만 넘긴다)</summary>
+    public bool ShowingMineTab => isMyProfile && fullProfilePanel != null && fullProfilePanel.activeInHierarchy
+                                  && !openedFromFollowPanel && onCloseCallback == null && profileToReturnTo == null;
+
+#if UNITY_EDITOR
+    // 플레이 시험 — 서버 없이 내 프로필 (받는 데 걸리는 시간 EditorMineDelay 초)
+    public static Func<ProfileData> EditorMine;
+    public static float EditorMineDelay;
+
+    private IEnumerator EditorOpenMine(Func<bool> wanted, Action<bool> onShown)
+    {
+        if (EditorMineDelay > 0f) yield return new WaitForSecondsRealtime(EditorMineDelay);
+        var p = EditorMine?.Invoke();
+        bool show = p != null && (wanted == null || wanted());
+        if (show) ShowProfilePanel(p);
+        onShown?.Invoke(show);
+    }
+
+    private IEnumerator EditorFetchMine(Action<ProfileData> done)
+    {
+        if (EditorMineDelay > 0f) yield return new WaitForSecondsRealtime(EditorMineDelay);
+        done(EditorMine?.Invoke());
+    }
+
+    /// <summary>플레이 시험 — 받아 둔 내 프로필을 잊는다 (늦게 받거나 못 받을 때를 볼 때)</summary>
+    public void EditorForgetMine() => mineCache = null;
+
+    /// <summary>플레이 시험 — 지금 떠 있는 프로필</summary>
+    public ProfileData EditorShowing => currentProfile;
+#endif
 
     private void ShowProfilePanel(ProfileData profile)
     {
@@ -788,6 +909,7 @@ public class ProfileManager : MonoBehaviour
         isMyProfile = LoginManager.Instance != null &&
                       LoginManager.Instance.CurrentUser != null &&
                       LoginManager.Instance.CurrentUser.id == profile.id;
+        if (isMyProfile) mineCache = profile;
 
         // UI 업데이트
         if (usernameText != null) usernameText.text = profile.username;
@@ -856,6 +978,7 @@ public class ProfileManager : MonoBehaviour
                 parent = parent.parent;
             }
 
+            HookClosers();
             fullProfilePanel.SetActive(true);
 
             // 목록 시트(지도·친구 목록·근처 사람)는 프로필보다 위 층 — 열린 채 띄우면 카드가 시트 뒤에 겹쳐 반쯤 가려졌다.
@@ -878,13 +1001,25 @@ public class ProfileManager : MonoBehaviour
     /// </summary>
     public void CloseAway()
     {
+        ForgetReturn();
+        if (fullProfilePanel != null && fullProfilePanel.activeSelf) CloseFullProfile();
+    }
+
+    /// <summary>
+    /// 닫을 때 되돌아갈 곳(팔로우 목록 · 대화창 · 앞 프로필 · 목록 시트)을 잊는다 — 닫지는 않는다.
+    /// 다른 탭 창으로 넘어가 프로필이 도크의 디졸브로 닫힐 때 (R0926Regulars — 「ㅇㅇㅇ님의 단골가게」 · 12-04)
+    /// </summary>
+    public void ForgetReturn()
+    {
         openedFromFollowPanel = false;
         FollowManager.returnToFollowPanel = false;
         onCloseCallback = null;
         profileToReturnTo = null;
         reopenListSheet = false;
-        if (fullProfilePanel != null && fullProfilePanel.activeSelf) CloseFullProfile();
     }
+
+    /// <summary>프로필 창이 떠 있다 (내 것 · 남의 것)</summary>
+    public bool Showing => fullProfilePanel != null && fullProfilePanel.activeInHierarchy;
 
     public void CloseFullProfile()
     {
@@ -896,11 +1031,12 @@ public class ProfileManager : MonoBehaviour
         // MiniProfile 아바타 복원 (다른 프로필 열람 후 변경되었을 수 있음)
         RestoreMiniProfileAvatar();
 
-        // 프로필을 띄우며 닫은 목록 시트(지도)를 다시 연다 — 도크 '목록'과 같은 길
+        // 프로필을 띄우며 닫은 목록 시트(지도)를 다시 연다 — 도크 '목록'과 같은 길.
+        // 다른 탭 창(메세지 등)이 이미 열려 있으면 그 탭으로 옮겨 간 것 — 열지 않는다 (도크 칸 바꾸기 · 옆으로 넘기기 R0926TabPager. 예전엔 목록이 다시 열려 새 탭을 닫았다)
         if (reopenListSheet)
         {
             reopenListSheet = false;
-            if (listSheetOpen != null && listSheetOpen.gameObject.activeInHierarchy) listSheetOpen.onClick.Invoke();
+            if (listSheetOpen != null && listSheetOpen.gameObject.activeInHierarchy && !R0926DockSlotSwap.AnyOpen) listSheetOpen.onClick.Invoke();
         }
 
         // FollowPanel에서 열렸으면 돌아가기
@@ -1665,6 +1801,7 @@ public class ProfileManager : MonoBehaviour
 
                 msgBtn.onClick.AddListener(() =>
                 {
+                    if (oderId != "3" && !R0926PetGate.Check()) return;   // 반려동물 인증 전 — 메세지는 막고 안내 (우팡 고객센터는 그대로)
                     CloseFollowList();
                     CloseFullProfile();
                     OpenChatRoomWithUser(oderId, otherUsername, otherAvatarUrl);
@@ -1849,8 +1986,16 @@ public class ProfileManager : MonoBehaviour
 
     #region API Calls
 
+#if UNITY_EDITOR
+    /// <summary>플레이 시험 — 서버 없이 남의 프로필 (아이디 → 프로필, null 이면 받기 실패)</summary>
+    public static Func<string, ProfileData> EditorProfile;
+#endif
+
     private IEnumerator FetchProfile(string userId, Action<ProfileData> callback)
     {
+#if UNITY_EDITOR
+        if (EditorProfile != null) { yield return null; callback(EditorProfile(userId)); yield break; }
+#endif
         // 캐시 방지를 위해 타임스탬프 추가
         string timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
         string url = $"{BASE_URL}/api/user/profile?user_id={userId}&_t={timestamp}";
@@ -2320,6 +2465,8 @@ public class ProfileManager : MonoBehaviour
     private void SetupConditionalUI()
     {
         bool isGuest = LoginManager.Instance?.IsGuest ?? true;
+        if (shareLink != null) shareLink.Refresh(isMyProfile);
+        RefreshPet();
 
         if (isMyProfile)
         {
@@ -2919,6 +3066,7 @@ public class ProfileManager : MonoBehaviour
             LoginManager.Instance.ShowLoginRequirementPopup();
             return;
         }
+        if (currentProfile.id != "3" && !R0926PetGate.Check()) return;   // 반려동물 인증 전 — 프로필은 그대로 두고 안내만 (12-01)
 
         var mpm = MessagePanelManager.Instance;
         if (mpm == null) return;
@@ -3291,6 +3439,7 @@ public class ProfileData
 {
     public string id;
     public string username;
+    public bool pet_verified;   // 반려동물 인증한 사람 — 아이디 오른쪽 노란 인장 (서버 /api/user/profile · 12-01 · 인장 12-03)
     public string email;
     public string avatar_url;
     public string avatar_glb_url;   // 올린 3D 모델 (없으면 빈 값)

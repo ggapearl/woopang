@@ -76,6 +76,16 @@ public class R0926GuideArrow : MonoBehaviour
         return on;
     }
 
+    /// <summary>지금 안내하는 곳 — 지도 위 점선(R0926FriendsMap · 12-04 지도 개선 5)이 쓴다. 안내 중이 아니면 false</summary>
+    public static bool Current(out float lat, out float lon)
+    {
+        var g = Instance;
+        bool on = g != null && g.isActiveAndEnabled && g.guiding;
+        lat = on ? g.gLat : 0f;
+        lon = on ? g.gLon : 0f;
+        return on;
+    }
+
     private bool guiding;
     private float gLat, gLon;
     private Target gTarget;

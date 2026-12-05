@@ -23,6 +23,7 @@ public class R0926HuntDock : MonoBehaviour
     public static R0926HuntDock Instance { get; private set; }
 
     private bool opening;
+    private bool wasHunt;
 
     private void Awake()
     {
@@ -41,6 +42,7 @@ public class R0926HuntDock : MonoBehaviour
     /// 바꿀 때 틀은 그대로, 카드만 제자리에서 디졸브 (SwipePanelController — 11-18 대표님 H2 「슬라이드 없이」, 예전엔 틀이 56 아래에서 올라왔다)</summary>
     public void Open()
     {
+        if (!R0926PetGate.Check()) return;   // 반려동물 인증 전 — 「인증 / 나중에」 (12-01 · 도크 덮개 R0926PetLock 이 먼저 받지만 알림 · 링크로 와도)
         if (swipe == null || uploadPage == null || plusButton == null) return;
         if (uploadPage.activeInHierarchy)
         {
@@ -71,6 +73,9 @@ public class R0926HuntDock : MonoBehaviour
         bool hunt = open && swipe.AloneShowing;
         // 보물찾기로 열려 있는 동안 '추가' 칸은 보인다 (+ 는 창을 열 때 스스로 꺼진다)
         if (hunt && plusButton != null && !plusButton.gameObject.activeSelf) plusButton.gameObject.SetActive(true);
+        // 보물찾기에서 옆으로 밀어 3D모델로 넘어옴 (+ 를 누르지 않고) — + 를 눌러 연 것처럼 다시 끈다
+        if (open && wasHunt && !hunt && plusButton != null && plusButton.gameObject.activeSelf) plusButton.gameObject.SetActive(false);
+        wasHunt = hunt;
         if (closeX != null && open)
         {
             // 가로 화면이면 도크가 오른쪽 세로 막대 — 칸은 위에서부터 (R0926Orientation 이 거울 칸을 옮긴 뒤에도 이 칸 자리로)

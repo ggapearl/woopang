@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// 「아예 웹으로 이동하지 않고 앱 내에서 수정할 수 있으면 더 좋을 것 같긴 해」.
 /// 예전엔 내 프로필의 '편집'이 웹(/profile/edit)을 열었고, 웹의 파일 고르기는 안드로이드에서 '내 파일'로 열렸다.
 /// 이제 이 시트에서 바로 고친다 — 사진은 사진첩(NativeGallery, 안드로이드 ACTION_PICK)에서 골라 장소 사진과 같은 자르기 화면으로 정사각형,
-/// 아이디·소개·전화번호·SNS 는 키보드 위 입력줄(UploadInputMirror)로. 비밀번호·계정 삭제만 웹으로(맨 아래 줄).
+/// 아이디·소개·SNS 는 키보드 위 입력줄(UploadInputMirror)로 (전화번호 칸은 12-03 대표님 「전화번호 그냥 삭제하자」로 뺐다). 비밀번호·계정 삭제만 웹으로(맨 아래 줄).
 /// 서버: GET /api/user/profile (본인이면 연락처·아이디를 다시 바꿀 수 있을 때까지 남은 날) · POST /api/user/profile (바꾼 칸만) · POST /api/user/avatar.
 /// 3D 모델 (10-25 대표님 「프로필 편집에서 glb 를 업로드하고 어떻게 보이도록 할 건지 선택」) — 올리기·지우기는 바로 서버에(POST·DELETE /api/user/avatar-model,
 /// 서버가 앱에서 바로 보일 만큼 줄인다), 사진/3D 고르기는 다른 칸처럼 '저장하기'로.
@@ -28,7 +28,6 @@ public class R0926ProfileEdit : MonoBehaviour
     [SerializeField] private Text usernameNote;
     [SerializeField] private GameObject usernameLock;   // 아이디를 아직 못 바꿀 때 칸 위 덮개 — 누르면 남은 날
     [SerializeField] private InputField bioInput;
-    [SerializeField] private InputField phoneInput;
     [SerializeField] private InputField instagramInput;
     [SerializeField] private InputField facebookInput;
     [SerializeField] private InputField xInput;
@@ -48,20 +47,13 @@ public class R0926ProfileEdit : MonoBehaviour
     [SerializeField] private Text removeLabel;
     [SerializeField] private R0926EditMark editMark;    // 「수정 → 저장」 — 고친 칸 테두리 · 저장 버튼 핑크 (11-17 대표님 규칙)
     [SerializeField] private RectTransform displaySeg;  // 사진/3D 고르기 칸 — 고르면 이 칸이 핑크
-    [Header("전화번호 국가 번호 (11-30)")]
-    [SerializeField] private Button dialChip;           // 전화번호 칸 왼쪽 「+82 (KR)」 — 누르면 국가 번호 고르기
-    [SerializeField] private Text dialLabel;
-    [SerializeField] private R0926DialPicker dialPicker;
-    [Tooltip("국가 번호 칩 오른쪽 끝에서 번호 글까지")]
-    [SerializeField] private float dialGap = 26f;
 
     private enum State { Loading, Failed, Ready, Saving }
 
     private static readonly string[] CropTitle = { "프로필 사진", "Profile photo", "プロフィール写真", "头像", "Foto de perfil" };
-    private static readonly string[] Keys = { "username", "bio", "phone", "instagram_id", "facebook_id", "x_id", "linkedin_id" };
+    private static readonly string[] Keys = { "username", "bio", "instagram_id", "facebook_id", "x_id", "linkedin_id" };
     private static readonly Regex UserRe = new Regex(@"^[a-z0-9._]{1,20}$");
     private static readonly Regex DigitsDots = new Regex(@"^[0-9]+(\.[0-9]+)+$");   // 서버가 기관(공공데이터) 아이디 모양으로 막는다
-    private static readonly Regex PhoneRe = new Regex(@"^[0-9+\-() ]*$");
     private const int AvatarMax = 512;   // 서버가 512 정사각형으로 다시 저장한다
     private const long ModelMax = 10L * 1024 * 1024;   // 서버 AVATAR_MODEL_MAX_BYTES 와 같게 — 11-30 대표님 「60mb 까지 된다고 있는데 10mb 까지 가능하도록」
     private const float RemoveArmSeconds = 4f;
@@ -78,12 +70,10 @@ public class R0926ProfileEdit : MonoBehaviour
     private string modelUrl = "";
     private string display = ShowPhoto, shownDisplay = ShowPhoto;   // 고른 것 · 서버에 있는 것 — 다르면 '저장하기'로 보낸다
     private Coroutine removeArm;
-    private readonly string[] shown = new string[7];   // 불러와 칸에 넣은 글 — 손대지 않은 칸은 보내지 않는다 (전화번호는 「+82 10…」 합친 값)
-    private string phoneIso = "KR";
-    private string phoneSrc, phoneSrcIso, phoneJoined;
+    private readonly string[] shown = new string[6];   // 불러와 칸에 넣은 글 — 손대지 않은 칸은 보내지 않는다
     private readonly R0926PickerWait pick = new R0926PickerWait();
 
-    private InputField[] Fields => new[] { usernameInput, bioInput, phoneInput, instagramInput, facebookInput, xInput, linkedinInput };
+    private InputField[] Fields => new[] { usernameInput, bioInput, instagramInput, facebookInput, xInput, linkedinInput };
     private InputField[] fieldCache;
     private MonoBehaviour Host => ProfileManager.Instance != null ? ProfileManager.Instance : (MonoBehaviour)this;
 
@@ -98,7 +88,7 @@ public class R0926ProfileEdit : MonoBehaviour
         }
     }
 
-    /// <summary>내 프로필 '편집' (ProfileManager) — 보이던 공개 정보를 먼저 넣고 서버에서 내 정보(전화번호 포함)를 받는다</summary>
+    /// <summary>내 프로필 '편집' (ProfileManager) — 보이던 공개 정보를 먼저 넣고 서버에서 내 정보를 받는다</summary>
     public void Open(ProfileData profile)
     {
         var user = LoginManager.Instance != null ? LoginManager.Instance.CurrentUser : null;
@@ -107,18 +97,16 @@ public class R0926ProfileEdit : MonoBehaviour
         session++;
         transform.SetAsLastSibling();
         gameObject.SetActive(true);
-        if (dialPicker != null) dialPicker.Hide();
-        AlignPhone();
         if (scroll != null) scroll.verticalNormalizedPosition = 1f;
         if (profile != null && profile.id == me)
         {
-            Fill(profile.username, profile.bio, "", profile.instagram_id, profile.facebook_id, profile.x_id, profile.linkedin_id);
+            Fill(profile.username, profile.bio, profile.instagram_id, profile.facebook_id, profile.x_id, profile.linkedin_id);
             ProfileManager.LoadAvatarAsync(me, profile.avatar_url, avatar, profile.username);
             SetModel(profile.avatar_glb_url, profile.avatar_display);
         }
         else
         {
-            Fill(user.username, "", "", "", "", "", "");
+            Fill(user.username, "", "", "", "", "");
             ProfileManager.LoadAvatarAsync(me, null, avatar, user.username);
             SetModel("", ShowPhoto);
         }
@@ -138,7 +126,7 @@ public class R0926ProfileEdit : MonoBehaviour
         bool live = state == State.Ready || state == State.Saving;
         var fs = fieldCache ??= Fields;
         for (int i = 0; i < fs.Length; i++)
-            if (fs[i] != null) editMark.Set((RectTransform)fs[i].transform, live && Value(i, fs[i]) != shown[i]);
+            if (fs[i] != null) editMark.Set((RectTransform)fs[i].transform, live && fs[i].text != shown[i]);
         editMark.Set(displaySeg, live && display != shownDisplay);
     }
 
@@ -146,7 +134,7 @@ public class R0926ProfileEdit : MonoBehaviour
     private void CommitShown()
     {
         var fs = Fields;
-        for (int i = 0; i < fs.Length; i++) shown[i] = fs[i] != null ? Value(i, fs[i]) : "";
+        for (int i = 0; i < fs.Length; i++) shown[i] = fs[i] != null ? fs[i].text : "";
         shownDisplay = display;
         if (editMark != null) editMark.Clear();
     }
@@ -176,7 +164,7 @@ public class R0926ProfileEdit : MonoBehaviour
         // 본인으로 알아봤을 때만 남은 날이 온다 — 없으면 토큰이 죽었거나 다른 사람 것
         if (code == 200 && j["id"].Value == me && j.HasKey("username_wait_days"))
         {
-            Fill(j["username"].Value, j["bio"].Value, j["phone"].Value, j["instagram_id"].Value, j["facebook_id"].Value, j["x_id"].Value, j["linkedin_id"].Value);
+            Fill(j["username"].Value, j["bio"].Value, j["instagram_id"].Value, j["facebook_id"].Value, j["x_id"].Value, j["linkedin_id"].Value);
             waitDays = j["username_wait_days"].AsInt;
             ApplyLock();
             ProfileManager.LoadAvatarAsync(me, j["avatar_url"].Value, avatar, j["username"].Value);
@@ -193,79 +181,8 @@ public class R0926ProfileEdit : MonoBehaviour
         var fs = Fields;
         for (int i = 0; i < fs.Length; i++)
         {
-            string v = values[i];
-            if (i == 2)
-            {
-                // 「+82 1012345678」 → 칩 「+82 (KR)」 + 칸 「1012345678」 · 예전 「010-…」은 나라를 짐작해 앞의 0 을 뗀다
-                R0926DialCodes.Parse(v, me, out phoneIso, out v);
-                ShowDial();
-            }
-            Put(fs[i], v);
-            shown[i] = fs[i] != null ? Value(i, fs[i]) : "";   // 칸이 줄인 글(글자 수·한 줄) 그대로 — 손대지 않으면 같다
-        }
-    }
-
-    // 전화번호는 칩의 나라 + 칸의 번호를 합친 값으로 견준다·보낸다 (번호가 없으면 빈 글 — 나라만 바꾼 건 고친 게 아니다)
-    private string Value(int i, InputField f) => i == 2 ? PhoneValue() : f.text;
-
-    private string PhoneValue()
-    {
-        string t = phoneInput != null ? phoneInput.text : "";
-        if (!ReferenceEquals(t, phoneSrc) || phoneSrcIso != phoneIso)
-        {
-            phoneSrc = t;
-            phoneSrcIso = phoneIso;
-            phoneJoined = R0926DialCodes.Compose(phoneIso, t);
-        }
-        return phoneJoined;
-    }
-
-    // ── 국가 번호 ─────────────────────────────────────────
-    private void Awake()
-    {
-        if (phoneInput != null) phoneInput.onEndEdit.AddListener(OnPhoneEnd);
-    }
-
-    /// <summary>전화번호 칸 왼쪽 「+82 (KR)」 — 국가 번호 고르기를 연다</summary>
-    public void OpenDialPicker()
-    {
-        if (state != State.Ready || dialPicker == null) return;
-        Say("");
-        dialPicker.Open(phoneIso, OnDialPicked);
-    }
-
-    private void OnDialPicked(string iso)
-    {
-        phoneIso = iso;
-        ShowDial();
-        if (phoneInput != null) Put(phoneInput, R0926DialCodes.National(iso, phoneInput.text));
-    }
-
-    // 키보드를 내렸다 — 숫자만 남기고 앞의 0 을 뗀다. 「+81 90…」처럼 국가 번호째 쓰거나 붙여 넣었으면 칩도 그 나라로
-    private void OnPhoneEnd(string text)
-    {
-        if (phoneInput == null) return;
-        if (R0926DialCodes.TryInternational(text, me, out var iso, out var national)) { phoneIso = iso; ShowDial(); }
-        else national = R0926DialCodes.National(phoneIso, text);
-        if (national != phoneInput.text) Put(phoneInput, national);
-    }
-
-    private void ShowDial()
-    {
-        if (dialLabel != null) dialLabel.text = R0926DialCodes.Label(phoneIso);
-    }
-
-    // 번호 글은 칩 오른쪽에서 시작한다 — 칩 크기를 Inspector 에서 바꿔도 따라간다
-    private void AlignPhone()
-    {
-        if (phoneInput == null || dialChip == null) return;
-        var c = (RectTransform)dialChip.transform;
-        float left = c.anchoredPosition.x + c.rect.width * (1f - c.pivot.x) + dialGap;
-        foreach (var g in new Graphic[] { phoneInput.textComponent, phoneInput.placeholder })
-        {
-            if (g == null) continue;
-            var r = g.rectTransform;
-            r.offsetMin = new Vector2(left, r.offsetMin.y);
+            Put(fs[i], values[i]);
+            shown[i] = fs[i] != null ? fs[i].text : "";   // 칸이 줄인 글(글자 수·한 줄) 그대로 — 손대지 않으면 같다
         }
     }
 
@@ -333,8 +250,8 @@ public class R0926ProfileEdit : MonoBehaviour
         string newName = null;
         for (int i = 0; i < fs.Length; i++)
         {
-            if (fs[i] == null || Value(i, fs[i]) == shown[i]) continue;
-            string v = Value(i, fs[i]).Trim();
+            if (fs[i] == null || fs[i].text == shown[i]) continue;
+            string v = fs[i].text.Trim();
             if (i == 0)
             {
                 v = v.ToLowerInvariant();
@@ -342,7 +259,6 @@ public class R0926ProfileEdit : MonoBehaviour
                 if (DigitsDots.IsMatch(v)) { Say(T("숫자와 마침표만으로 된 아이디는 쓸 수 없어요", "Usernames can't be only numbers and dots", "数字とピリオドだけのユーザー名は使えません", "用户名不能只由数字和句点组成", "El nombre de usuario no puede tener solo números y puntos")); return; }
                 newName = v;
             }
-            else if (i == 2 && !PhoneRe.IsMatch(v)) { Say(PhoneText); return; }
             else if (Keys[i] == "linkedin_id") v = ProfileManager.LinkedInHandle(v);   // 주소를 붙여 넣어도 아이디만
             body[Keys[i]] = v;
         }
@@ -354,10 +270,10 @@ public class R0926ProfileEdit : MonoBehaviour
 #endif
         Say("");
         SetState(State.Saving);
-        Host.StartCoroutine(Save(session, me, body, newName, body.HasKey("phone") ? phoneIso : null));
+        Host.StartCoroutine(Save(session, me, body, newName));
     }
 
-    private IEnumerator Save(int s, string uid, JSONObject body, string newName, string dialIso)
+    private IEnumerator Save(int s, string uid, JSONObject body, string newName)
     {
         saving = true;
         long code;
@@ -381,7 +297,6 @@ public class R0926ProfileEdit : MonoBehaviour
         {
             var user = LoginManager.Instance != null ? LoginManager.Instance.CurrentUser : null;
             if (newName != null && user != null && user.id == uid) LoginManager.Instance.SetUsername(newName);
-            if (dialIso != null) R0926DialCodes.Remember(uid, dialIso);   // +1 미국·캐나다처럼 같은 번호를 쓰는 나라 — 다음에 열 때 고른 나라로
             if (ProfileManager.Instance != null)
             {
                 ProfileManager.Instance.LoadMyProfile();
@@ -408,7 +323,6 @@ public class R0926ProfileEdit : MonoBehaviour
             text = LockedText(j["days"].AsInt);
             if (here) { waitDays = j["days"].AsInt; ApplyLock(); }
         }
-        else if (err == "invalid_phone") text = PhoneText;
         else if (err == "no_model") text = T("3D 모델이 없어요. 먼저 올려 주세요", "There's no 3D model yet. Please upload one first", "3Dモデルがありません。先にアップロードしてください", "还没有3D模型，请先上传", "Aún no hay modelo 3D. Súbelo primero");
         else if (err == "too_long") text = string.Format(T("글자가 너무 길어요 ({0}자까지)", "Too long (up to {0} characters)", "文字数が多すぎます（{0}文字まで）", "内容太长（最多{0}个字）", "Demasiado largo (hasta {0} caracteres)"), j["max"].AsInt);
         else text = GenericText;
@@ -659,12 +573,9 @@ public class R0926ProfileEdit : MonoBehaviour
     /// <summary>플레이 시험 — 파일 고르기 대신 이 파일을 고른 것처럼</summary>
     public void EditorPickModel(byte[] bytes) => SendModel(bytes);
     public string EditorLastBody;
-    public string EditorPhoneIso => phoneIso;
-    public string EditorPhoneValue => PhoneValue();
     public bool EditorReady => state == State.Ready;
     public bool EditorFailed => state == State.Failed;
-    public void EditorFill(string phone) { Fill("tester", "", phone, "", "", "", ""); SetState(State.Ready); }
-    public void EditorPhoneEnd(string text) { Put(phoneInput, text); OnPhoneEnd(text); }
+    public void EditorFill() { Fill("tester", "", "", "", "", ""); SetState(State.Ready); }
 #endif
 
     private void SendModel(byte[] raw)
@@ -857,6 +768,5 @@ public class R0926ProfileEdit : MonoBehaviour
     private static string NotFoundText => T("회원 정보를 찾을 수 없어요", "We couldn't find your account", "アカウント情報が見つかりません", "找不到你的账户信息", "No encontramos tu cuenta");
     private static string GenericText => T("잠시 뒤 다시 해 주세요", "Please try again in a moment", "しばらくしてからもう一度お試しください", "请稍后再试", "Inténtalo de nuevo en un momento");
     private static string InvalidNameText => T("아이디는 영문 소문자·숫자·마침표(.)·밑줄(_)로 20자까지 쓸 수 있어요", "Usernames can use lowercase letters, numbers, . and _ (up to 20)", "ユーザー名は英小文字・数字・ピリオド(.)・アンダーバー(_)で20文字までです", "用户名只能使用小写英文字母、数字、句点(.)和下划线(_)，最多20个字符", "El nombre de usuario admite minúsculas, números, . y _ (hasta 20)");
-    private static string PhoneText => T("전화번호는 숫자와 + - ( ) 만 쓸 수 있어요", "Phone numbers can only use digits and + - ( )", "電話番号は数字と + - ( ) のみ使えます", "电话号码只能使用数字和 + - ( )", "El teléfono solo admite números y + - ( )");
     private static string PhotoFailText => T("사진을 열지 못했어요. 다른 사진을 골라 주세요", "Couldn't open that photo. Please pick another one", "写真を開けませんでした。別の写真を選んでください", "无法打开这张照片，请换一张", "No se pudo abrir la foto. Elige otra");
 }

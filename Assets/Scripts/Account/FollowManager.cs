@@ -1104,6 +1104,8 @@ public class FollowManager : MonoBehaviour
     /// </summary>
     private void OnMessageButtonClicked(string userId, string username)
     {
+        if (userId != "3" && !R0926PetGate.Check()) return;   // 반려동물 인증 전 — 목록 · 프로필은 그대로 두고 안내만 (12-01)
+
         // 뒤에 있는 FullProfilePanel 닫기
         if (ProfileManager.Instance != null && ProfileManager.Instance.fullProfilePanel != null)
         {

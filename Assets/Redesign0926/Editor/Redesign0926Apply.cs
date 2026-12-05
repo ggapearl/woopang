@@ -13,7 +13,19 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 133;  // v133: 11-30 대표님 「전화번호 기입하는 바에 있어서도 각 나라 번호(국가코드 ex. '+82 (KR)') 이 있고 그 다음에 번호가 위치하도록」 — 프로필 편집 전화번호 칸 왼쪽 「+82 (KR)」 칩(Dial0926) · 카드 안 국가 번호 고르기(DialPicker0926 — 밑의 칸은 밀려 나가며 사라진다) · 번호 15자리 · v132: 11-30 대표님 「glb 파일 프로필로 만들려고 할 때 60mb 까지 된다고 있는데 10mb 까지 가능하도록 해줘」 — 프로필 편집 3D 모델 칸 글 「GLB 파일 10MB까지」 (앱 R0926ProfileEdit.ModelMax · 서버 AVATAR_MODEL_MAX_BYTES 도 10MB) · v131: 11-30 대표님 「설정탭에서 '오픈소스 라이선스' 버튼 눌럿을 때 우측에서 슬라이드로 발생하는 내역들이 기존 설정탭에 있는 것들 위에 중복으로 발생하는데 기존 것들이 함께 슬라이드 이동하면서 안보이고 해당 관련 내용만 보이도록 … '오픈소스 라이센스' … '관광정보 출처' 도 그 안에서 … '개인정보처리방침' 의 경우에도 겹쳐서 … 사용자가이드 눌럿을 때 이걸 끄면 다시 원래대로 '설정탭' 이 있어야 하는데」 — 개인정보처리방침 · 오픈소스 라이센스 장이 들어오면 밑의 설정 목록(Viewport)이 장 왼쪽 끝에 붙어 같이 밀려 나가며 옅어진다(R0926PrivacyPage.under) · 설정 탭이 두 장 모두 닫음 · 「오픈소스 라이센스」 · 「관광 정보 출처」 줄을 라이센스 장 안(licenses_*.txt 맨 위)으로 · 사용가이드를 끄면 목록 시트를 설정 탭으로 다시 연다(FirstTimeGuide.Replay done · R0926AppInfo.listOpen — 안내 중 하단 버튼으로 다른 창을 열었으면 그대로) · v130: 11-30 대표님 「메인사진 촬영할 때 '하단탭' 'x닫기' 버튼이 아예 사라지거든? … 다른 창 발생했을 때 하단 탭버튼 사라지는 이슈 … 터치는 안되더라도 잘 위치하도록」 — 사진 자르기 · 사진 크게 보기 동안 도크와 창의 도크 X 를 그 위로(누름 없음 · R0926DockKeep) · 추가 창이 자르기 · AR 미리보기에 가 있는 동안 추가 칸에 X '닫기'(HeldX0926) · 그동안 도크 칸 잠금 · 자르기 카드 · 사진 보기 알약 · 공유 시트는 도크 위로 · 아래 시트(⋯ · 신고 · AI에게 묻기 · 사진 고르기 · 계속 촬영 · 댓글 신고)를 도크 위(278)로 · v129: 11-30 대표님 「'가게등록' 을 4가지 버튼을 '정보수정' 좌측에 … '정보 수정' 도 '정보수정' … 해당 레이아웃 높이 좀 낮게」 — ⋯ 시트 칸 300 → 250 · 그림 96 · 「정보수정」 · 가게 창 「가게등록」을 노란 줄에서 같은 모양의 맨 왼쪽 칸(OwnerTile0926)으로 · v128: 11-29 대표님 「이어서 바로 쭉 실제 앱에서도 사용할 수 있도록 잘 정리해서」 — 가게(우팡 다음) 장면 쪽: Shop0926(모양 · 화면 쌓기 · 주문 지켜보기 · 들어오는 길 · 가게 창 버튼) · 노치 아래 주문 알약 · 가게 창 「메뉴 · 주문」 「단골 되기」 알약 · ⋯ 시트 사장님 줄 · 내 프로필 단골 줄 (ApplyShop · 서비스 준비중) · v127: 11-29 대표님 「(애견동반 보호소 줄처럼) 축제도」 — 축제 칩을 켜면 맨 위 축제 줄과 같은 꽉 찬 FF6B57 + 흰 글자(solidOn) · 물방울 창 스킨에서 뺌(R0926SkinIgnore — 애견동반 칩과 같다) · v126: 11-26 대표님 37번 「'전체' 로 있는 버전 내에는 적당히 해당버튼 외곽에서 어울릴만한 색으로 적당히 천천히 펄스효과를 외곽선이 있도록 … '전체버튼' 을 눌렀을 때는 적당히 모달 발생해서 좀 큼직하게 버튼 … 아래나 위로 스와이프 하거나 모달 밖을 터치했을 때는 해당 모달이 닫히면 돼」 — 분류 고르기를 화면 맨 위 층(CategoryMenu0926 · 목록 바로 위)의 가운데 카드(CategoryCard0926 · 불투명 · 물방울/네온에선 남색 창)로 · 3×3 큰 칸(그림 120 · 이름 50) · 바깥 누르기 · 위아래로 밀기(R0926CategorySwipe) · 뒤로가기로 닫힘 · 분류 칩과 고른 칸에 천천히 숨 쉬는 테(R0926ChipPulse — R0926PulseRing · 네온이면 네온 줄) · v125: 11-26 대표님 31번 「그리고 '로그아웃' 할 경우에 발생하는 모달도 우리 레이아웃이랑 안어울리는데 확인하고 수정해줘」 — 로그아웃 확인(LogoutConfirmDialog)을 프로필 안에서 캔버스 밑(로그인 안내 위)으로 옮겨 화면 전체를 어둡게 · 어두운 카드 + 취소/로그아웃 글자 알약(StyleDialog) · 뒤로가기 = 취소 · v124: 11-26 대표님 26번 「사용가이드를 설정탭 '앱정보' 맨 위에 (문의 위쪽) 버튼을 하나 만들어서 누르면 사용가이드 나오도록」 — 설정 › 앱 정보 맨 위 「사용가이드」 줄(RowGuide · R0926AppInfo.OpenGuide → 목록 시트를 내린 뒤 FirstTimeGuide.Replay) · v123: 11-26 대표님 16번 「하늘보기 … (화면고정) 해당 배경탭 내부에 발생한 내용이 좌우스와이프했을 때 해당 네온배경 내에서 … 지금은 이를 벗어나서」 — 하늘 판 틀에 R0926PageClip(유리 좌우로 자름 · 고정했을 때만)
+        public const int Version = 151;  // v151: 12-05 「발견한 장소」 B안 — 오브젝트 뒤 천천히 도는 빛살 + 조명 · 둘레 별빛 넷 · 금빛 꼬리표(✦) · 남은 시간 막대 · 아래에서 살짝 올라오기 (ApplyFoundGlow · R0926FoundGlow)
+        // v150:12-04 지도 개선 3차 5 — 지도 위 길안내: 내 위치 → 목적지(길안내 중인 곳 · 꽂은 핀) 분홍 점선 + 「320m · 걸어서 5분」 알약 · 안내 중인 곳 과녁 점 (ApplyMapRoute) · 7 「내 위치」 한 번 더 → 보는 방향이 위 (ApplyMapSpin — 버튼 그림 연결)
+        // v149: 12-04 지도 개선 2차 — 우팡 장소 · 가게 · 공공데이터 · 공공기관 · 교통을 지도에 (/api/map/places) + 위에 칩 7개(친구 · 보물찾기 포함) · 핀을 누르면 「두 번 누른 창」 · 한 건물에 겹친 곳은 고르는 창 (ApplyMapPlaces)
+        // v148: 12-04 대표님 지도 개선 1차 「어 좋은데? 다 해」 — 위치 안내 문구를 실제(마지막으로 앱을 쓴 자리)와 맞춤 · 묶음 핀(+N) 누르면 펼치기 · 한자리면 고르는 창(ClusterPick0926) · 설정의 사용자 오브젝트 유효시간을 지도에도 · 사진 한 장마다 목록 통째로 다시 그리던 것 정리
+        // v147: 12-04 대화방 ⋯ 메뉴 600 → 640 (스페인어 'Toca otra vez para bloquear' 가 가장 작은 글자에야 들어가던 것) · 보물찾기 '주최수칙 보기' 맞춤 끄고 38 한 줄 · 대표님 「하단메뉴버튼 … 살짝 눌러짐이 있는 느낌으로 이모지(살짝의 확대) 및 배경 레이아웃 창(하단 메뉴 외곽선 > 쪼금 확대 및 꿀렁거림)」 — R0926DockFocus 톡 · 꿀렁 (실행 값만) · 「핑크색 번지는 범위를 지금이 100이라면 90%로」 — r0926_dock_lit_glow 번짐 폭 0.8 → 0.72 · v146: 12-03 대표님 「'주최수칙 보기' 의 경우 … 상단 '보물찾기' 제목 우측에 조금 작은 글씨로」 · 「'보물찾기' 아래 '<이 위치에 보물 숨기기'」 · 「'참여한 보물찾기  / 주최한 보물찾기' 로 선택해서」 — 보물찾기 양식·주최수칙·상세를 창 안의 아래 쪽(R0926SubPages)으로: 맨 위 '‹ 쪽 이름' 줄(Head0926) · 제목 줄 오른쪽 RulesLink0926 · 내 게임 두 칸 고르기(MineSeg0926) · Body0926 RectMask2D · v145: 12-04 대표님 「하단버튼 하이라이트 주는 것에 있어서는 테두리불빛이랑 네온 불켜짐(2번) 둘다 적용해서 디자인해줘. 그런데 이때 네온불켜짐에 있어서 깜빡임 없이 그냥 바로 해당 색이 발생하도록」 — 열린 칸의 옅은 회색 알약(12-03 · 「좀 너무 뻔한느낌」)을 없애고 ① 테두리 불빛(도크 테두리가 열린 칸 쪽에서 분홍으로 · 칸 안으로 번짐 — Focus0926 가림막 + Rim0926 · Spill0926) ② 네온(열린 칸의 아이콘 · 이름이 바로 그 색 · 뒤에 번짐 Glow0926) · 단골가게 보기일 때 창 제목 「단골가게 N」(R0926RegularView.title) · 같은 날 「강조하는 테두리 범위가 지금보다 조금 좁아도 좋을 것 같아」 → 불빛 길이 520 → 400
+        // v144: 12-03 대표님 「같은 위치에 '단골등록' 버튼을 만들어서 단골등록이 되도록 하고 등록을 하면 지도에서 이 가게가 보이도록 … '등록해제' … 'ㅇㅇㅇ님의 단골가게' 라고 리스트가 쭉 나오고 지도에서도 그 때는 그 리스트만 … '돌아가기' 버튼을 적절히 하나 이모지로」 — ⋯ 시트 「단골등록」 칸(분홍 하트) · 지도 핀 틀(분홍 테 + 대표 사진) · 지도 목록 줄 그림 · 목록 시트 돌아가기 줄(「‹ ㅇㅇㅇ님의 단골가게」 + 내 목록의 「팔로워에게 공개」 스위치) · 프로필 「단골가게 N곳 ›」 줄 (ApplyRegulars)
+        // v143: 12-04 대표님 「사용자 아이디 … 테두리에 네온 … 위쪽보다 왼쪽, 오른쪽 테두리가 좀 더 얇거든? … 잘못된거면 위쪽테두리와 동일하게」 — 목록 강조 줄 네온의 좌우 바깥 빛이 가리개 끝에서 잘리던 것: 가리개(Viewport)만 좌우 22 넓히고 줄 여백을 그만큼 (ListGlowRoom · 줄 자리 그대로) · 「목록 … 눌렀다는 것을 인지할 수 있도록 … 살짝 불이 들어왓다가 사라지는 식 … 바로 팝업 발생」 — 길안내 줄을 누르면 그 줄 분홍 불빛(R0926PlaceRows.askFlashDuration) · 묻는 창 어두운 바탕은 옅게 → 진하게(R0926GuideAsk.dimFade)
+        // v142: 12-03 대표님 「더블탭 눌러서 하단에 발생하는 x버튼은 삭제 … 아래로 스와이프해서 꺼지는 로직은 그대로」 · 「'...' 버튼 … 왜 기존 투명, 네온사인 레이아웃이 적용이 안되었지? … '삭제요청'」 · 「'가게등록' 버튼 이모지 깔끔하고 간단한 걸로」 · 12-01 「서브사진 넘길 때 보이는 화살표 … '근처장소' 모달 … 화살표 이모지」 · 「가로화면 … '지역명' 의 경우 우측하단 탭버튼 위치한 아래에」 — 상세 X 는 그림 · 누름만 끔(뒤로가기는 그대로) · 「···」 시트도 창 모양(WindowReject 높이 기준 0.1 → 0.08) · 가게등록 칸 선 그림(r0926_i_store) · 상세 화살표 = 유리 원 + 가는 꺾쇠 · 가로 위치 칩은 도크 막대 밑
+        // v141: 12-03 대표님 「하단탭에서 열려있는 탭이 있는 경우 하단탭에 '닫기' 버튼 말고 해당 창이 열려있는 다는 느낌이 들도록 적당히 포커싱된 느낌 … 터치했을 때 하단탭 바 전체가 살짝 반응해서 애니메이션 (살짝 움찔하는) … 열려있는 부분에 적당히 하이라이트 … 이 하단버튼들 내에서도 스와이프를 통해서 해당 탭으로 이동」 — 창이 열려도 도크 칸은 그대로 보이고(X '닫기' 없음 · 창 쪽 버튼은 보이지 않는 누름 자리) 열린 칸 뒤에 옅은 알약(Focus0926) · 누르면 도크 전체가 움찔 · 탭 줄을 밀어 놓은 자리의 탭 열기 (R0926DockFocus · ApplyDockFocus) · 목록 · 추가 칸이 스스로 꺼져도 도크 대역(ListStand0926 · AddStand0926)이 같은 모습 — 11-30 의 추가 칸 X(HeldX0926)는 걷음
+        // v140: 12-03 대표님 「하단탭 프로필에 있는 아이디는 보이지 않도록 … 그냥 사진만 있고(3D모델일 경우 모델이 있고) … 프로필이 크게」 — 도크 프로필 칸 이름표 숨김 · 사진 144(칸 가운데) · 3D 모델이면 모델 정지 사진(AvatarMask/Model0926 · R0926AvatarStill) · 「아이디에 노란색 하이라이트 하는 것말고, 노란색 별표 느낌이 아이디 우측에 … 누르면 해당 '반려동물 카드'」 — 형광펜 줄 → 아이디 오른쪽 노란 인장(r0926_petseal · R0926PetMark · 누르면 반려동물 카드 — 남의 것은 서버 /api/pet/card) · 인증 완료 창 큰 인장. v139: 12-01 대표님 반려동물 인증 — 「인증 / 나중에」 창 · QR 스캐너 같은 카메라 화면 · 이름/나이/성별/에피소드(10자 이상) · 완료 · 나의 반려동물(내 아이디 QR 스티커) (ApplyPetModal · PetAuth0926 캔버스 9400) · 인증 전 하단 탭 「추가 · 보물찾기 · 메세지」 덮개 · 프로필 아이디 옆 「반려동물 인증」 배지 · 아이디 노란 형광펜 (ApplyPetGate) · 프로필 · 프로필 편집 창 = 목록 창과 같은 틀 (편집은 제자리 페이드 · 아이디 칸 반 + 「나의 반려동물」). v138: 12-01 (11-30 대표님 「'프로필' 탭 우측상단 x버튼 없애고 '링크공유' 버튼으로 바꾸자」) — 프로필 X 자리 알약 ShareLink0926 (R0926ProfileShare · 링크 그림 r0926_i_link) · X 에 CanvasGroup (내 프로필에서만 투명 · 닫기 길은 그대로). v137: 12-01 대표님 「하단탭 각 버튼 눌렀을 때 살짝 딜레이 있고나서 바뀌거든?(창이 사라지고 나서 조금 후에 X표시가 사라진다거나)」 — 창이 칸을 떠나며 닫히는 동안 도크 X ↔ 칸 버튼 맞바꿈 (R0926DockSlotSwap.marks · Apply10) · 시트는 다 내려가 안 보이면 바로 닫힘 · 내 프로필은 받아 둔 것으로 바로 열기
+        // v136: 12-01 대표님 「지금 노치 양옆 레이아웃 조금 삐져나와서 다른 기본 status bar 를 가리는데(위치사용 표시) … 우측에 발생하는 이미지는 살짝 좀 더 키워도」 — 노치(다이내믹 아일랜드) 시계 쪽 40 → 30pt · 글 가운데 17.5 → 15pt · 신호 쪽 그림 14 → 17pt (ApplyNotch)
+        // v135: 12-01 대표님 「'보물찾기 / 메세지' 탭의 배경 전체 창이 다른 창들보다 좀 양옆으로 좁고 위에도 작은데 '목록'창과 동일하게 … '추가탭' 의 경우 … 그냥 두고」 — 보물찾기 카드 좌우 여백 60 → 24 (목록 시트와 같다) · 메세지 · 대화방 · 팔로우 창 위 여백 437 → 250 (목록 · 추가와 같은 높이)
+        // v134: 11-30 대표님 「하단각 탭에 있어서 발생한 후에 좌우측으로 스와이프하면 해당 하단탭이 이어서 슬라이드로 발생할 수 있도록 … 프로필창이 열린후에 좌측으로 스와이프하면 '메세지' 탭이 열리도록」 — 도크에 하단 탭 넘기기(R0926TabPager · 목록 · 추가 · 보물찾기 · 메세지 · 프로필 한 줄) · v133: 11-30 대표님 「전화번호 기입하는 바에 있어서도 각 나라 번호(국가코드 ex. '+82 (KR)') 이 있고 그 다음에 번호가 위치하도록」 — 프로필 편집 전화번호 칸 왼쪽 「+82 (KR)」 칩(Dial0926) · 카드 안 국가 번호 고르기(DialPicker0926 — 밑의 칸은 밀려 나가며 사라진다) · 번호 15자리 · v132: 11-30 대표님 「glb 파일 프로필로 만들려고 할 때 60mb 까지 된다고 있는데 10mb 까지 가능하도록 해줘」 — 프로필 편집 3D 모델 칸 글 「GLB 파일 10MB까지」 (앱 R0926ProfileEdit.ModelMax · 서버 AVATAR_MODEL_MAX_BYTES 도 10MB) · v131: 11-30 대표님 「설정탭에서 '오픈소스 라이선스' 버튼 눌럿을 때 우측에서 슬라이드로 발생하는 내역들이 기존 설정탭에 있는 것들 위에 중복으로 발생하는데 기존 것들이 함께 슬라이드 이동하면서 안보이고 해당 관련 내용만 보이도록 … '오픈소스 라이센스' … '관광정보 출처' 도 그 안에서 … '개인정보처리방침' 의 경우에도 겹쳐서 … 사용자가이드 눌럿을 때 이걸 끄면 다시 원래대로 '설정탭' 이 있어야 하는데」 — 개인정보처리방침 · 오픈소스 라이센스 장이 들어오면 밑의 설정 목록(Viewport)이 장 왼쪽 끝에 붙어 같이 밀려 나가며 옅어진다(R0926PrivacyPage.under) · 설정 탭이 두 장 모두 닫음 · 「오픈소스 라이센스」 · 「관광 정보 출처」 줄을 라이센스 장 안(licenses_*.txt 맨 위)으로 · 사용가이드를 끄면 목록 시트를 설정 탭으로 다시 연다(FirstTimeGuide.Replay done · R0926AppInfo.listOpen — 안내 중 하단 버튼으로 다른 창을 열었으면 그대로) · v130: 11-30 대표님 「메인사진 촬영할 때 '하단탭' 'x닫기' 버튼이 아예 사라지거든? … 다른 창 발생했을 때 하단 탭버튼 사라지는 이슈 … 터치는 안되더라도 잘 위치하도록」 — 사진 자르기 · 사진 크게 보기 동안 도크와 창의 도크 X 를 그 위로(누름 없음 · R0926DockKeep) · 추가 창이 자르기 · AR 미리보기에 가 있는 동안 추가 칸에 X '닫기'(HeldX0926) · 그동안 도크 칸 잠금 · 자르기 카드 · 사진 보기 알약 · 공유 시트는 도크 위로 · 아래 시트(⋯ · 신고 · AI에게 묻기 · 사진 고르기 · 계속 촬영 · 댓글 신고)를 도크 위(278)로 · v129: 11-30 대표님 「'가게등록' 을 4가지 버튼을 '정보수정' 좌측에 … '정보 수정' 도 '정보수정' … 해당 레이아웃 높이 좀 낮게」 — ⋯ 시트 칸 300 → 250 · 그림 96 · 「정보수정」 · 가게 창 「가게등록」을 노란 줄에서 같은 모양의 맨 왼쪽 칸(OwnerTile0926)으로 · v128: 11-29 대표님 「이어서 바로 쭉 실제 앱에서도 사용할 수 있도록 잘 정리해서」 — 가게(우팡 다음) 장면 쪽: Shop0926(모양 · 화면 쌓기 · 주문 지켜보기 · 들어오는 길 · 가게 창 버튼) · 노치 아래 주문 알약 · 가게 창 「메뉴 · 주문」 「단골 되기」 알약 · ⋯ 시트 사장님 줄 · 내 프로필 단골 줄 (ApplyShop · 서비스 준비중) · v127: 11-29 대표님 「(애견동반 보호소 줄처럼) 축제도」 — 축제 칩을 켜면 맨 위 축제 줄과 같은 꽉 찬 FF6B57 + 흰 글자(solidOn) · 물방울 창 스킨에서 뺌(R0926SkinIgnore — 애견동반 칩과 같다) · v126: 11-26 대표님 37번 「'전체' 로 있는 버전 내에는 적당히 해당버튼 외곽에서 어울릴만한 색으로 적당히 천천히 펄스효과를 외곽선이 있도록 … '전체버튼' 을 눌렀을 때는 적당히 모달 발생해서 좀 큼직하게 버튼 … 아래나 위로 스와이프 하거나 모달 밖을 터치했을 때는 해당 모달이 닫히면 돼」 — 분류 고르기를 화면 맨 위 층(CategoryMenu0926 · 목록 바로 위)의 가운데 카드(CategoryCard0926 · 불투명 · 물방울/네온에선 남색 창)로 · 3×3 큰 칸(그림 120 · 이름 50) · 바깥 누르기 · 위아래로 밀기(R0926CategorySwipe) · 뒤로가기로 닫힘 · 분류 칩과 고른 칸에 천천히 숨 쉬는 테(R0926ChipPulse — R0926PulseRing · 네온이면 네온 줄) · v125: 11-26 대표님 31번 「그리고 '로그아웃' 할 경우에 발생하는 모달도 우리 레이아웃이랑 안어울리는데 확인하고 수정해줘」 — 로그아웃 확인(LogoutConfirmDialog)을 프로필 안에서 캔버스 밑(로그인 안내 위)으로 옮겨 화면 전체를 어둡게 · 어두운 카드 + 취소/로그아웃 글자 알약(StyleDialog) · 뒤로가기 = 취소 · v124: 11-26 대표님 26번 「사용가이드를 설정탭 '앱정보' 맨 위에 (문의 위쪽) 버튼을 하나 만들어서 누르면 사용가이드 나오도록」 — 설정 › 앱 정보 맨 위 「사용가이드」 줄(RowGuide · R0926AppInfo.OpenGuide → 목록 시트를 내린 뒤 FirstTimeGuide.Replay) · v123: 11-26 대표님 16번 「하늘보기 … (화면고정) 해당 배경탭 내부에 발생한 내용이 좌우스와이프했을 때 해당 네온배경 내에서 … 지금은 이를 벗어나서」 — 하늘 판 틀에 R0926PageClip(유리 좌우로 자름 · 고정했을 때만)
         // v122: 11-26 대표님 15번 「'근처장소' 탭에서 발생하는 '사용자' 프로필의 경우 사진이 명확하게 발생하지 않고 테두리 질감이 지저분하게 … 더블터치해서 프로필 봤을 때도 사진이 흐리게」 — 목록 사람 줄 사진 재질(R0926SharpPhotoUI) · 계산 고리(R0926RingUI) · 프로필 창 사진 재질(R0926SharpAvatarUI)
         // v121: 11-24 대표님 「상단에서 아래로 스와이프하면 바로 하늘보기 … 처음 설명가이드 발생할 때 둘다 해당 내용이 설명으로」 — 첫 안내 카드 10장 (3번째 「위로 밀면 근처 장소 · 아래로 밀면 하늘 화면」 · 그림 gc_swipe)
         // v120: 11-24 정보 수정 AI 화면(FixAi0926)에 제 창 모양 — 물방울 · 네온 모드에서 바탕이 안 그려져 뒤 수정 칸들이 비쳤다 (밑 창 모양을 이어 그린다 · 바깥 빛은 밑 창 것만)
@@ -130,17 +142,28 @@ namespace Redesign0926
             ApplyAiWork(root, log);             // 미리보기 카드 'AI 작업' — 카드 모양(ApplyStatusScreens)이 정해진 뒤 · 입력줄 모으기(ApplyReadable)보다 먼저
             ApplyFixAi(root, log);              // 수정 카드 로고 칸 'AI 작업' — 수정 카드(Apply10)가 자리잡은 뒤 · 입력줄 모으기보다 먼저
             ApplyEmoji(root, log);              // 이모지 창 · 입력칸 이모지 단추 — 입력칸 글 자리(Apply10 · CommentBar)가 정해진 뒤에
+            ApplyChatReport(root, log);         // 대화방 '···' 신고 사유 시트 (12-03) — 대화방 메뉴(ApplyMessages) 뒤 · 입력줄 모으기 · 글자 크기(ApplyReadable)보다 먼저
+            ApplyPetModal(root, log);           // 반려동물 인증 창 (v139) — 입력줄 모으기 · 글자 크기(ApplyReadable) · 유리 · 덮는 창 목록보다 먼저
             ApplyReadable(root, log);           // 토스트 · 앱 전체 최소 글자 · 입력칸 커서 — 다른 단계가 글자 크기를 다 정한 뒤에
             ApplySkyPages(root, log);           // 하늘 날씨판 옆 장 — 날씨판이 다 자리잡은 뒤에
             ApplyGlass(root, log);              // 물방울메뉴 — 알약들의 색 · 모양이 다 정해진 뒤에
             ApplyNearModal(root, log);          // 가까이 모달 — 하늘 카드(유리) · 덮는 창 목록이 다 있은 뒤에, 카드와 고정한 하늘 카드에 물방울 유리
+            ApplyFoundGlow(root, log);          // 「발견한 장소」 B안 — 빛살 · 별빛 · 금빛 꼬리표 · 남은 시간 막대 (v151) — 가까이 모달 부품이 다 있은 뒤에
             ApplyGuideArrow(root, log);         // 아래 길안내 화살표 — 가까이 모달 바로 앞 (그 카드 · 덮는 창 목록을 쓴다)
             ApplyToastRims(root, log);          // 작은 안내 알약(토스트 · 업로드 안내 · 보물 알림) 밝은 테두리 · 훑는 빛 — 알약 모양이 다 정해진 뒤에
             ApplyNotch(root, log);              // 노치 날씨 · 안내 (노치가 있는 아이폰만) — 하늘 판 · 덮는 창 목록이 다 있은 뒤에
             ApplyGuideCards(root, log);         // 첫 사용 안내 카드뉴스 — 예전 안내 막(GuideOverlay)과 도크가 다 있은 뒤에
             ApplyWindowSkin(root, log);         // 디스플레이 선택 (S8) — 창 · 하단 탭 · 알림 알약 모양이 다 정해진 뒤에 (유리 · 알약 테두리 · 가까이 모달 포함)
             ApplyShop(root, log);               // 가게 — 메뉴 · 주문 · 진동벨 · 단골 (프로필 카드 배치 · 하늘 칩 자리 · 가게 창 ⋯ 시트가 다 정해진 뒤에)
+            ApplyRegulars(root, log);           // 단골가게 — 「단골등록」 칸 · 지도 핀 틀 · 돌아가기 줄 · 프로필 줄 (가게의 ⋯ 시트 칸 · 프로필 「단골 가게」 줄이 있은 뒤에)
+            ApplyMapPlaces(root, log);          // 지도 위 장소 · 칩 (v149) — 고르는 창(ApplyMapCoord) · 목록 줄 그림(ApplyRegulars)이 있은 뒤에
+            ApplyMapRoute(root, log);           // 지도 위 길안내 점선 · 거리 알약 (v150) — 장소 핀 층(ApplyMapPlaces) 아래에
+            ApplyMapSpin(root, log);            // 「내 위치」 한 번 더 → 내가 보는 방향이 위 — 버튼 그림 연결 (v150)
+            ApplyProfileShare(root, log);       // 내 프로필 오른쪽 위 「링크공유」 — 프로필 카드 배치(ApplyProfile · Apply10) · 창 모양이 다 정해진 뒤에
             ApplyDockKeep(root, log);           // 하단 탭을 덮는 화면 위로 (자르기 · 사진 보기가 다 만들어진 뒤 · 도크 칸이 다 자리잡은 뒤에)
+            ApplyTabPager(root, log);           // 하단 탭 옆으로 넘기기 — 도크 칸 · 창 · 끌어 닫기 시트가 다 있은 뒤에
+            ApplyDockFocus(root, log);          // 하단 탭 열린 칸 강조 · 움찔 · 밀어 고르기 · 꺼진 칸 대역 (v141) — 도크 칸 모습 · 도크 거울이 다 정해진 뒤에
+            ApplyPetGate(root, log);            // 반려동물 인증 잇기 — 도크 덮개 · 프로필 배지 · 아이디 옆 인장 (프로필 배치 · 도크 · 프로필 편집이 다 정해진 뒤에)
             CloseStartPanels(root, log);
 
             var marker = root.GetComponentInChildren<R0926Marker>(true);
@@ -216,7 +239,9 @@ namespace Redesign0926
         private const float SlotList = 0.1f, SlotAdd = 0.3f, SlotHunt = 0.5f, SlotMsg = 0.7f, SlotProfile = 0.9f;
         private const float DockSlotW = 250f;   // 칸 누름 영역 폭 — 다섯 칸이 서로 겹치지 않게 (좁은 기기의 칸 간격 약 250 · 예전 300)
         private const float AddTile = 106f;
-        private const float MiniAvatar = 100f;   // 도크 프로필 사진 — 테두리까지 다른 아이콘과 비슷한 크기 (아이콘을 키우며 92→100)
+        // 도크 프로필 사진 — 12-03 대표님 「아이디는 보이지 않도록 … 해당 구간에 글자 있는 부분까지 해서 그냥 프로필이 크게」: 이름표 자리까지 쓰는 큰 사진, 칸 가운데.
+        // (예전 100 — 테두리까지 다른 아이콘과 비슷한 크기 · 밑에 이름표) 144 면 테두리 바깥 지름이 약 175 = 다른 칸의 아이콘 + 글자 높이
+        private const float MiniAvatar = 144f, MiniAvatarY = 0f;
 
         private static void ApplyDock(Transform root, List<string> log)
         {
@@ -302,13 +327,42 @@ namespace Redesign0926
                 var mImg = mini.GetComponent<Image>();
                 if (mImg != null) { mImg.color = new Color(0, 0, 0, 0); mImg.raycastTarget = true; }
                 var mask = Find(mini.transform, "AvatarMask");
-                if (mask != null) SetRect(RT(mask), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, DockIconY), new Vector2(MiniAvatar, MiniAvatar));
+                if (mask != null)
+                {
+                    SetRect(RT(mask), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, MiniAvatarY), new Vector2(MiniAvatar, MiniAvatar));
+                    // 3D 모델로 보이게 한 사람 — 사진 위에 모델 모습 (정지 사진 · R0926AvatarStill). 자르는 원 안이라 둥글게 잘린다 · 꺼져 있으면 밑의 사진이 보인다
+                    var model = FindOrCreate(mask.transform, "Model0926");
+                    model.transform.SetAsLastSibling();
+                    model.transform.localScale = Vector3.one;
+                    Stretch(RT(model));
+                    var back = Img(model, null, new Color(0.055f, 0.063f, 0.075f, 1f), Image.Type.Simple);
+                    back.raycastTarget = false; back.enabled = false;
+                    var still = FindOrCreate(model.transform, "Still0926");
+                    still.transform.localScale = Vector3.one;
+                    var srt = RT(still);
+                    srt.anchorMin = new Vector2(0.05f, 0.05f); srt.anchorMax = new Vector2(0.95f, 0.95f); srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
+                    var raw = Ensure<RawImage>(still);
+                    raw.raycastTarget = false; raw.enabled = false; raw.color = Color.white;
+                    EditorUtility.SetDirty(raw);
+                    var st = Ensure<R0926AvatarStill>(model);
+                    var sso = new SerializedObject(st);
+                    sso.FindProperty("view").objectReferenceValue = raw;
+                    sso.FindProperty("backdrop").objectReferenceValue = back;
+                    sso.ApplyModifiedPropertiesWithoutUndo();
+                    var pmDock = Object.FindAnyObjectByType<ProfileManager>(FindObjectsInactive.Include);
+                    if (pmDock != null)
+                    {
+                        var dso = new SerializedObject(pmDock);
+                        dso.FindProperty("miniAvatarModel").objectReferenceValue = st;
+                        dso.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                }
                 // 테두리는 사진 위에 — 안쪽 가장자리가 사진 가장자리를 살짝 덮어 계단을 가린다 (r0926_ring_mini: 안 0.68 · 진함 ~0.86 · 바깥으로 옅게)
                 var ring = Find(mini.transform, "AvatarOutline");
                 if (ring != null)
                 {
                     float rs = (MiniAvatar / 2f - 3f) / 0.68f * 2f;
-                    SetRect(RT(ring), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, DockIconY), new Vector2(rs, rs));
+                    SetRect(RT(ring), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, MiniAvatarY), new Vector2(rs, rs));
                     var ri = ring.GetComponent<Image>();
                     ri.sprite = Spr("r0926_ring_mini"); ri.type = Image.Type.Simple; ri.raycastTarget = false; ri.preserveAspect = true;
                     EditorUtility.SetDirty(ri);
@@ -316,7 +370,7 @@ namespace Redesign0926
                     // 전체공개면 은은하게 숨쉬고 4초마다 물결 한 번
                     var rip = FindOrCreate(mini.transform, "Ripple0926");
                     rip.transform.SetSiblingIndex(ring.transform.GetSiblingIndex());
-                    SetRect(RT(rip), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, DockIconY), new Vector2(rs * 0.86f, rs * 0.86f));
+                    SetRect(RT(rip), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, MiniAvatarY), new Vector2(rs * 0.86f, rs * 0.86f));
                     var ripImg = Img(rip, Spr("r0926_ring_big"), new Color(Pink.r, Pink.g, Pink.b, 0f), Image.Type.Simple);
                     ripImg.raycastTarget = false;
                     ripImg.enabled = false;
@@ -335,7 +389,7 @@ namespace Redesign0926
                 var old = lb.GetComponent<R0926LocalizedText>();
                 if (old != null) Object.DestroyImmediate(old);
                 Ensure<R0926ProfileLabel>(lb);
-                lb.SetActive(DockLabels);
+                lb.SetActive(false);   // 12-03 대표님 「하단탭 프로필에 있는 아이디는 보이지 않도록」 — 사진만 (되살리려면 DockLabels 로 · 사진은 MiniAvatar 100 · DockIconY)
             }
             log.Add("dock ok");
         }
@@ -481,6 +535,10 @@ namespace Redesign0926
         // 목록·필터 — 아래에서 올라오는 시트, 위아래 여백 최소
         // ============================================================
         private const float SheetPad = 48f;
+        // 12-04 대표님 「사용자 아이디 현재 디자인한 것에 있어서 테두리에 네온이 있잖아? 근데 이거 위쪽보다 왼쪽, 오른쪽 테두리가 좀 더 얇거든? … 잘못된거면 위쪽테두리와 동일하게」 —
+        // 목록 강조 줄(서로 아는 사람 · 보물찾기 · 축제 · 대피소)의 네온 바깥 빛(≈ 24)이 위 · 아래는 이웃 줄 위로 번지는데, 좌우는 가리개(Viewport) 끝이
+        // 네온 선에서 2 떨어져 있어 선만 남고 빛이 잘렸다. 가리개만 좌우로 이만큼 넓히고 줄 여백(Content)을 그만큼 늘린다 — 줄 · 스크롤 막대 자리는 그대로
+        private const float ListGlowRoom = 22f;
         private const float HeaderY = -40f;
         private const float HeaderH = 124f;       // 제목줄 — 10-18 대표님 '목록 / 지도 / 설정' 을 필터 칩만큼(칸 112 = 칩 높이) · 10-05 84 · 예전 72
         private const float SliderBlock = HeaderH + 56f + 12f;   // 제목줄 + 슬라이더(56) + 틈
@@ -633,7 +691,7 @@ namespace Redesign0926
                     if (vImg != null) vImg.color = new Color(0, 0, 0, 1);   // Mask 용 — showMaskGraphic false 로 안 보임
                     var mask = vp.GetComponent<Mask>();
                     if (mask != null) mask.showMaskGraphic = false;
-                    var vrt = RT(vp); vrt.offsetMin = Vector2.zero; vrt.offsetMax = Vector2.zero;
+                    var vrt = RT(vp); vrt.offsetMin = new Vector2(-ListGlowRoom, 0f); vrt.offsetMax = new Vector2(ListGlowRoom, 0f);   // 좌우만 넓게 (ListGlowRoom)
                     vrt.anchorMin = Vector2.zero; vrt.anchorMax = Vector2.one;
                     // 처음 장면에 남아 있던 0.95 배 — 오른쪽(피벗 1)으로 줄어 줄이 왼쪽만 비었다 (11-14 v90). 칩 줄과 같은 좌우 끝으로
                     vrt.pivot = new Vector2(0.5f, 0.5f);
@@ -659,7 +717,7 @@ namespace Redesign0926
                     crt.anchoredPosition = Vector2.zero;
                     crt.sizeDelta = new Vector2(0, crt.sizeDelta.y);
                     var vlg = content.GetComponent<VerticalLayoutGroup>() ?? content.AddComponent<VerticalLayoutGroup>();
-                    vlg.padding = new RectOffset(8, 8, 0, 0);
+                    vlg.padding = new RectOffset(8 + (int)ListGlowRoom, 8 + (int)ListGlowRoom, 0, 0);   // 줄은 예전 자리 (가리개가 넓어진 만큼 안으로)
                     vlg.spacing = 0;
                     vlg.childControlWidth = true; vlg.childControlHeight = true;
                     vlg.childForceExpandWidth = true; vlg.childForceExpandHeight = false;
@@ -900,9 +958,10 @@ namespace Redesign0926
                 var ti = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (ti == null) continue;
                 string file = System.IO.Path.GetFileNameWithoutExtension(path);
-                Vector4 border = file == "r0926_pill" || file == "r0926_pill_ring" ? new Vector4(63, 63, 63, 63)
+                Vector4 border = file == "r0926_pill" || file == "r0926_pill_ring" || file == "r0926_scan_hole" ? new Vector4(63, 63, 63, 63)
                                : file == "r0926_sheet" ? new Vector4(63, 1, 63, 63)
                                : file == "r0926_card" ? new Vector4(150, 150, 150, 150)
+                               : file == "r0926_dock_lit_line" || file == "r0926_dock_lit_glow" ? new Vector4(176, 176, 176, 176)   // 하단탭 테두리 불빛 — 반지름 112 + 번짐 여백 64 (가운데 2px 만 늘어난다)
                                : file == "r0926_notch" ? new Vector4(64, 40, 64, 24)   // 노치 — 어깨 24 + 아래 모서리 40
                                : Vector4.zero;
                 bool dirty = ti.textureType != TextureImporterType.Sprite || ti.mipmapEnabled

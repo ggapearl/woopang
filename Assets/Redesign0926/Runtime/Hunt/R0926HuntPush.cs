@@ -17,6 +17,9 @@ using UnityEngine.UI;
 /// 새 팔로워 알림(notification_type=follow)도 같은 길로 — 덮인 창을 추가 창까지 닫고 내 팔로워 탭을 연다. 그 사람은 맨 위에 두고 잠깐 밝힌다 (B8, 10-18).
 /// 공유 링크(woopang://hunt?id=…&amp;c=… — woopang.com/hunt/&lt;번호&gt; 의 '우팡 앱에서 열기')로 열려도 같은 길로 — 코드가 있으면 바로 참가 (10-26).
 /// 메시지·공지 알림(type=dm · admin_broadcast)도 같은 길로 — 덮인 창을 추가 창까지 닫고 그 대화방을 연다 (L12).
+/// 프로필 공유 링크(woopang://profile?t=&lt;토큰&gt; — woopang.com/u/&lt;토큰&gt; 의 '우팡 앱에서 열기')는 토큰으로 그 사람을 찾아 덮인 창을 다 닫고 그 프로필을 연다.
+/// 로그인 전이면 로그인 안내를 띄우고 로그인하면 이어서 연다 · 없는 링크면 안내만 (12-01, 11-30 대표님 「링크공유」).
+/// 장소 공유 링크(woopang://place?t=&lt;토큰&gt; — woopang.com/p/&lt;토큰&gt;)는 덮인 창을 다 닫고 그 장소를 두 번 누른 것과 같은 창으로 — 거리와 상관없이 · 로그인 없이 (12-04 · R0926PlaceLink).
 /// </summary>
 public class R0926HuntPush : MonoBehaviour
 {
@@ -36,6 +39,17 @@ public class R0926HuntPush : MonoBehaviour
     private static string pendingLinkCode;
     private static bool pendingChat;        // 보물찾기 대신 그 사람과의 대화방으로
     private static string pendingChatUser, pendingChatName;
+    private static bool pendingShare;       // 보물찾기 대신 프로필 공유 링크의 그 사람 프로필로
+    private static string pendingShareToken;
+    private static string waitShareToken;   // 로그인 전에 들어온 프로필 링크 — 로그인하면 이어서 연다 (10분 지나면 잊는다)
+    private static float waitShareAt;
+    private static bool pendingPlace;       // 보물찾기 대신 장소 공유 링크의 그 장소 창으로 (12-04)
+    private static string pendingPlaceToken;
+
+#if UNITY_EDITOR
+    /// <summary>플레이 시험 — 서버 대신 토큰 → (응답 코드 · 본문 JSON 글 — 에디터 쪽은 SimpleJSON 이름이 다른 꾸러미와 겹쳐 글로 넘긴다)</summary>
+    public static Func<string, (long, string)> EditorResolve;
+#endif
 
     private bool running;
     private float readySince = -1f;
@@ -69,6 +83,7 @@ public class R0926HuntPush : MonoBehaviour
         pendingFollow = false;
         pendingLink = false;
         pendingChat = false;
+        ForgetShare();
         pending = true;
     }
 
@@ -88,6 +103,7 @@ public class R0926HuntPush : MonoBehaviour
         pendingLink = true;
         pendingLinkCode = code;
         pendingChat = false;
+        ForgetShare();
         pending = true;
         return true;
     }
@@ -108,6 +124,70 @@ public class R0926HuntPush : MonoBehaviour
             if (sb.Length < 12 && ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9'))) sb.Append(char.ToUpperInvariant(ch));
         code = sb.Length > 0 ? sb.ToString() : null;
         return true;
+    }
+
+    /// <summary>프로필 공유 링크로 앱이 열렸다 (woopang://profile?t=&lt;토큰&gt; · https://woopang.com/u/&lt;토큰&gt;) — 그 사람 프로필로.
+    /// 프로필 링크가 아니면 false. 같은 링크가 두 길로 와도 한 번만</summary>
+    public static bool OpenProfileLink(string url)
+    {
+        if (!TryParseProfileLink(url, out string token)) return false;
+        string key = "profile|" + token;
+        if (key == lastKey && Time.realtimeSinceStartup - lastAt < 10f) return true;
+        lastKey = key;
+        lastAt = Time.realtimeSinceStartup;
+        pendingFollow = false;
+        pendingLink = false;
+        pendingChat = false;
+        pendingPlace = false;
+        pendingPlaceToken = null;
+        waitShareToken = null;
+        pendingShareToken = token;
+        pendingShare = true;
+        pending = true;
+        return true;
+    }
+
+    /// <summary>장소 공유 링크로 앱이 열렸다 (woopang://place?t=&lt;토큰&gt; · https://woopang.com/p/&lt;토큰&gt;) — 그 장소 창으로.
+    /// 장소 링크가 아니면 false. 같은 링크가 두 길로 와도 한 번만</summary>
+    public static bool OpenPlaceLink(string url)
+    {
+        if (!R0926PlaceLink.TryParse(url, out string token)) return false;
+        string key = "place|" + token;
+        if (key == lastKey && Time.realtimeSinceStartup - lastAt < 10f) return true;
+        lastKey = key;
+        lastAt = Time.realtimeSinceStartup;
+        pendingFollow = false;
+        pendingLink = false;
+        pendingChat = false;
+        ForgetShare();
+        pendingPlaceToken = token;
+        pendingPlace = true;
+        pending = true;
+        return true;
+    }
+
+    /// <summary>프로필 공유 링크에서 토큰(영문 · 숫자 · - _ 12~32자 — 서버 profile_share._TOKEN 과 같다)을 꺼낸다</summary>
+    public static bool TryParseProfileLink(string url, out string token)
+    {
+        token = null;
+        if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)) return false;
+        string scheme = uri.Scheme.ToLowerInvariant(), host = uri.Host.ToLowerInvariant(), t;
+        if (scheme == "woopang" && host == "profile") t = Query(uri.Query, "t");
+        else if ((scheme == "https" || scheme == "http") && (host == "woopang.com" || host == "www.woopang.com") && uri.AbsolutePath.StartsWith("/u/"))
+            t = uri.AbsolutePath.Substring("/u/".Length).TrimEnd('/');
+        else return false;
+        if (string.IsNullOrEmpty(t) || t.Length < 12 || t.Length > 32) return false;
+        foreach (char ch in t)
+            if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_')) return false;
+        token = t;
+        return true;
+    }
+
+    // 다른 알림 · 링크가 새로 오면 기다리던 프로필 · 장소 링크는 잊는다 (새것이 이긴다)
+    private static void ForgetShare()
+    {
+        pendingShare = pendingPlace = false;
+        pendingShareToken = waitShareToken = pendingPlaceToken = null;
     }
 
     private static string Query(string query, string key)
@@ -140,6 +220,7 @@ public class R0926HuntPush : MonoBehaviour
         pendingFollow = true;
         pendingLink = false;
         pendingChat = false;
+        ForgetShare();
         pending = true;
     }
 
@@ -173,6 +254,7 @@ public class R0926HuntPush : MonoBehaviour
         pendingChat = true;
         pendingFollow = false;
         pendingLink = false;
+        ForgetShare();
         pending = true;
     }
 
@@ -185,6 +267,7 @@ public class R0926HuntPush : MonoBehaviour
         pendingFollow = false;
         pendingLink = false;
         pendingChat = false;
+        ForgetShare();
         pending = true;
     }
 
@@ -200,8 +283,9 @@ public class R0926HuntPush : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnLaunch()
     {
-        pending = pendingProfile = pendingFollow = pendingLink = pendingChat = false;
+        pending = pendingProfile = pendingFollow = pendingLink = pendingChat = pendingShare = pendingPlace = false;
         pendingHunt = pendingHost = pendingFollower = pendingLinkCode = pendingChatUser = pendingChatName = lastKey = null;
+        pendingShareToken = waitShareToken = pendingPlaceToken = null;
         lastAt = -99f;
     }
 
@@ -209,15 +293,30 @@ public class R0926HuntPush : MonoBehaviour
     private void OnEnable() => Application.deepLinkActivated += OnDeepLink;
     private void OnDisable() => Application.deepLinkActivated -= OnDeepLink;
     private void Start() => OnDeepLink(Application.absoluteURL);
-    private static void OnDeepLink(string url) => OpenLink(url);
+    private static void OnDeepLink(string url)
+    {
+        if (!OpenLink(url) && !OpenProfileLink(url)) OpenPlaceLink(url);
+    }
 
     private void Update()
     {
+        // 로그인 전에 들어온 프로필 링크 — 로그인하면 이어서 연다
+        if (waitShareToken != null && !pending && !running)
+        {
+            if (Time.realtimeSinceStartup - waitShareAt > 600f) waitShareToken = null;
+            else if (R0926HuntApi.CanCall)
+            {
+                pendingShareToken = waitShareToken;
+                waitShareToken = null;
+                pendingShare = true;
+                pending = true;
+            }
+        }
         if (!pending || running) return;
         if (!Ready()) { readySince = -1f; return; }
         if (readySince < 0f) readySince = Time.unscaledTime;
         if (Time.unscaledTime - readySince < 0.5f) return;                                // 시작화면이 걷히는 중
-        if (!R0926HuntApi.CanCall && Time.unscaledTime - readySince < 8f) return;        // 자동 로그인이 돌아오는 중 — 끝내 안 되면 카드가 로그인 안내를 띄운다
+        if (!R0926HuntApi.CanCall && !pendingPlace && Time.unscaledTime - readySince < 8f) return;   // 자동 로그인이 돌아오는 중 — 끝내 안 되면 카드가 로그인 안내를 띄운다 (장소 링크는 로그인 없이)
         StartCoroutine(Route());
     }
 
@@ -263,8 +362,22 @@ public class R0926HuntPush : MonoBehaviour
         bool toProfile = pendingProfile, toFollowers = pendingFollow, link = pendingLink;
         string linkCode = pendingLinkCode, chatUser = pendingChatUser, chatName = pendingChatName;
         bool toChat = pendingChat;
-        pendingFollow = pendingLink = pendingChat = false;
-        pendingLinkCode = pendingChatUser = pendingChatName = null;
+        bool toShare = pendingShare, toPlace = pendingPlace;
+        string shareToken = pendingShareToken, placeToken = pendingPlaceToken;
+        pendingFollow = pendingLink = pendingChat = pendingShare = pendingPlace = false;
+        pendingLinkCode = pendingChatUser = pendingChatName = pendingShareToken = pendingPlaceToken = null;
+        if (toPlace)
+        {
+            yield return OpenPlace(placeToken);
+            running = false;
+            yield break;
+        }
+        if (toShare)
+        {
+            yield return OpenShared(shareToken);
+            running = false;
+            yield break;
+        }
         var messages = MessagePanelManager.Instance;
         if (toChat && messages != null && messages.IsChatRoomOpenForUser(chatUser)) { running = false; yield break; }   // 이미 그 대화방을 보고 있다
         if (toChat && chatUser != MessagePanelManager.WoopangId && !R0926HuntApi.CanCall)   // 로그인이 끝내 안 돌아왔다 — 빈 대화방 대신 로그인 안내 (공지 방은 로그인 없이도 읽는다)
@@ -273,6 +386,9 @@ public class R0926HuntPush : MonoBehaviour
             running = false;
             yield break;
         }
+        // 반려동물 인증 전 — 대화방(우팡 고객센터 말고) · 보물찾기는 보던 화면을 그대로 두고 「인증 / 나중에」만 (12-01)
+        bool toHunt = !toChat && !toFollowers && !toProfile && card != null && int.TryParse(hunt, out _);
+        if (((toChat && chatUser != MessagePanelManager.WoopangId) || toHunt) && !R0926PetGate.Check()) { running = false; yield break; }
         // 프로필·팔로우 목록·대화방은 열어 준 곳으로 돌아가지 않고 바로 닫는다 — 팔로우 목록 → 프로필, 대화방 → 메시지 목록이
         // 닫히며 앞 창을 되살려 상세 위에 겹쳤다 (10-13 대표님). 나머지 창은 뒤로가기 순서대로
         if (FollowManager.Instance != null) FollowManager.Instance.CloseAway();
@@ -309,6 +425,89 @@ public class R0926HuntPush : MonoBehaviour
             if (card.isActiveAndEnabled) card.StartCoroutine(link ? card.OpenLink(id, linkCode) : card.OpenDetail(id));
         }
         running = false;
+    }
+
+    // 프로필 공유 링크 — 토큰으로 그 사람을 찾는다(로그인 필요 · 서로 차단했으면 없다고 온다). 찾으면 덮인 창을 다 닫고(닫으면 메인으로) 연다 · 내 링크면 내 프로필.
+    // 못 찾으면 보던 화면은 그대로 두고 안내만
+    private IEnumerator OpenShared(string token)
+    {
+        if (string.IsNullOrEmpty(token)) yield break;
+        if (!R0926HuntApi.CanCall) { WaitLogin(token); yield break; }
+        long code = 0;
+        SimpleJSON.JSONNode j = null;
+        bool stub = false;
+#if UNITY_EDITOR
+        if (EditorResolve != null)
+        {
+            stub = true;
+            var r = EditorResolve(token);
+            code = r.Item1;
+            j = SimpleJSON.JSON.Parse(r.Item2 ?? "{}");
+        }
+#endif
+        if (!stub) yield return R0926HuntApi.Get("/api/profile/share/resolve?t=" + Uri.EscapeDataString(token), (c, n) => { code = c; j = n; });
+        if (code == 401)
+        {
+            // 로그인이 끊겼다 — 다시 로그인하라는 안내는 R0926HuntApi(CheckUnauthorized)가 띄운다.
+            // 로그인 전처럼 기다리게 두면 앱은 아직 로그인된 줄 알아 Update 가 곧바로 다시 불러 돈다
+            if (ToastManager.Instance != null) ToastManager.Instance.ShowError("로그인이 끊겼어요 — 다시 로그인한 뒤 링크를 눌러 주세요");
+            yield break;
+        }
+        string uid = j != null ? (string)j["user_id"] : null;
+        if (code != 200 || string.IsNullOrEmpty(uid))
+        {
+            if (ToastManager.Instance != null)
+                ToastManager.Instance.ShowError(code == 404 ? "링크를 찾을 수 없어요 — 지워졌거나 열 수 없는 프로필이에요" : "프로필을 열지 못했어요 — 잠시 뒤 다시 해 주세요");
+            yield break;
+        }
+        if (FollowManager.Instance != null) FollowManager.Instance.CloseAway();
+        if (ProfileManager.Instance != null) ProfileManager.Instance.CloseAway();
+        if (MessagePanelManager.Instance != null) MessagePanelManager.Instance.CloseAway();
+        yield return CloseCovering(false);
+        var pm = ProfileManager.Instance;
+        if (pm == null) yield break;
+        var me = LoginManager.Instance != null ? LoginManager.Instance.CurrentUser : null;
+        if (me != null && me.id == uid && pm.OpenMine(null, null)) yield break;
+        pm.ShowProfile(uid);
+    }
+
+    // 장소 공유 링크 — 토큰을 풀고 그 장소 자료를 받은 뒤에 덮인 창을 닫고(닫으면 메인으로) 두 번 누른 것과 같은 창을 연다.
+    // 못 찾으면 보던 화면은 그대로 두고 안내만 (12-04 · R0926PlaceLink)
+    private IEnumerator OpenPlace(string token)
+    {
+        if (string.IsNullOrEmpty(token)) yield break;
+        long code = 0;
+        R0926PlaceLink.Place place = null;
+        yield return R0926PlaceLink.Resolve(token, (c, p) => { code = c; place = p; });
+        if (place == null)
+        {
+            if (ToastManager.Instance != null)
+                ToastManager.Instance.ShowError(code == 404 ? "링크를 찾을 수 없어요 — 지워졌거나 열 수 없는 장소예요" : "장소를 열지 못했어요 — 잠시 뒤 다시 해 주세요");
+            yield break;
+        }
+        object data = null;
+        bool inAR = R0926PlaceLink.InAR(place);   // AR 에 떠 있으면 그 오브젝트의 창 — 자료를 다시 받지 않는다
+        if (!inAR) yield return R0926PlaceLink.Fetch(place, d => data = d);
+        if (data == null && !inAR)
+        {
+            if (ToastManager.Instance != null) ToastManager.Instance.ShowError(code == 200 ? "장소를 열지 못했어요 — 지워졌거나 잠시 열 수 없는 장소예요" : "장소를 열지 못했어요 — 잠시 뒤 다시 해 주세요");
+            yield break;
+        }
+        if (FollowManager.Instance != null) FollowManager.Instance.CloseAway();
+        if (ProfileManager.Instance != null) ProfileManager.Instance.CloseAway();
+        if (MessagePanelManager.Instance != null) MessagePanelManager.Instance.CloseAway();
+        yield return CloseCovering(false);
+        bool ok = false;
+        yield return R0926PlaceLink.Show(place, data, r => ok = r);
+        if (!ok && ToastManager.Instance != null) ToastManager.Instance.ShowError("장소를 열지 못했어요 — 잠시 뒤 다시 해 주세요");
+    }
+
+    // 로그인 전(또는 로그인이 끊김) — 로그인 안내를 띄우고 토큰을 들고 기다린다 (Update 가 로그인되면 이어서 연다)
+    private static void WaitLogin(string token)
+    {
+        waitShareToken = token;
+        waitShareAt = Time.realtimeSinceStartup;
+        if (LoginManager.Instance != null) LoginManager.Instance.ShowLoginRequirementPopup();
     }
 
     // 위에 덮인 창을 한 장씩 닫는다 — 닫히는 움직임이 끝날 때까지 기다리고, 추가 창(stopAtUpload)이나 안 닫히는 창에서 멈춘다

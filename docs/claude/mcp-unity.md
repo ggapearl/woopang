@@ -1,6 +1,6 @@
 # MCP Unity 연결 (Claude ↔ Unity Editor)
 
-> 최종 갱신: 2026-06-13
+> 최종 갱신: 2026-12-05 (플레이 모드면 끄고 이어서)
 > Unity Editor와 Claude를 연결해 씬/프리팹/컴포넌트를 직접 조작할 때 참조
 
 ---
@@ -32,6 +32,10 @@ claude mcp add-json --scope user "mcp-unity" \
 ## 사용 전 체크 (매번 Unity 열 때)
 - [ ] Tools → MCP Unity → Server Window → "Start Server" Running
 - [ ] `claude mcp list` → "mcp-unity: ✓ Connected"
+
+## Unity 가 플레이 모드면 — 끄고 이어서 한다 (2026-12-05 대표님)
+- 「실행중인 유니티는 얼마든지 끄고 이어서 작업해도 돼」 — 대표님이 Play 를 눌러 둔 채여도 **묻지 않고 플레이를 끄고** 컴파일·적용·시험을 이어 간다. 기다리지 말 것.
+- 플레이 중엔 MCP 서버가 멈춰 명령이 「expired in queue」 로 쌓이기만 한다. 상태 확인: `curl -X POST localhost:3000 -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"unity_get_editor_state","arguments":{}}}'` → `isPlaying`. 끄기는 같은 곳의 `unity_exit_play_mode`.
 
 ---
 

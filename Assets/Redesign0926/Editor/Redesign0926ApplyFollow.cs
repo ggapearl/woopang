@@ -16,6 +16,7 @@ namespace Redesign0926
     {
         private const string FollowItemPrefab = "Assets/Prefabs/FollowListItem.prefab";
         private const string ConvItemPrefab = "Assets/Prefabs/DM/ConversationItem.prefab";
+        private const float RowBadge = 44f;   // 대화 · 검색 줄 이름 옆 공식 배지 (대화방 제목은 46)
         private const float FollowRowH = 168f, FollowAvatar = 128f, FollowBtnW = 212f, FollowBtnH = 92f;
         private const float FollowTabY = 212f, FollowTabH = 112f, FollowSearchY = 348f, FollowSearchH = 116f, FollowListTop = 484f;
         private static readonly Color FollowSecondary = new Color(1f, 1f, 1f, 0.12f);
@@ -347,6 +348,19 @@ namespace Redesign0926
                 Txt(FindOrCreate(pill.transform, "Text"), "팔로우", 40, Dark, TextAnchor.MiddleCenter, FontStyle.Bold);
                 FollowButton(pill.transform, -24f, Ink, Dark);
                 pill.SetActive(false);
+                // 이름 옆 우팡 공식 체크 배지 — 대화방 제목(ChatTitle/Badge0926)과 같은 모양 · 공식 줄에서만 켠다 (R0926ChatTitle.Row · 12-03)
+                var uname = content.Find("UsernameText");
+                if (uname != null)
+                {
+                    var badge = FindOrCreate(uname, "Badge0926");
+                    Img(badge, Spr("r0926_circle"), Pink, Image.Type.Simple).raycastTarget = false;
+                    SetRect(RT(badge), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(300, 0), new Vector2(RowBadge, RowBadge));
+                    var chk = FindOrCreate(badge.transform, "Check");
+                    Img(chk, Spr("r0926_i_check"), Color.white, Image.Type.Simple).raycastTarget = false;
+                    SetRect(RT(chk), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(RowBadge * 0.65f, RowBadge * 0.65f));
+                    badge.SetActive(false);
+                }
+                else log.Add("메세지 줄: UsernameText 없음 (공식 배지)");
                 PrefabUtility.SaveAsPrefabAsset(go, ConvItemPrefab);
             }
             finally { PrefabUtility.UnloadPrefabContents(go); }

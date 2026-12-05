@@ -1,0 +1,553 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UI;
+
+namespace Redesign0926
+{
+    /// <summary>
+    /// 12-01 반려동물 인증 시험 (petgate) — 대표님 「앱이 켜지고 10초 후 … 인증 / 나중에 … '추가 / 보물찾기 / 메세지' 기능을 안되도록 막는거야 …
+    /// QR스캐너처럼 반려동물을 인식하는 듯한 카메라 애니메이션 … '이름 / 나이 / 성별 / 반려동물과의 에피소드' … 에피소드는 10자 이상 …
+    /// 인증되면 프로필 아이디에 노란색으로 하이라이트 줄 … '프로필 편집' … '나의 반려동물' … QR스티커」.
+    /// 12-03 대표님 「아이디에 노란색 하이라이트 하는 것말고, 노란색 별표 느낌이 아이디 우측에 … 누르면 해당 '반려동물 카드'」 · 「하단탭 프로필에 있는 아이디는 보이지 않도록 … 사진만 … 크게」
+    /// — 형광펜 줄 대신 아이디 오른쪽 인장(내 것 → 나의 반려동물 · 남의 것 → 그 사람 카드) · 도크 프로필 칸은 사진만.
+    /// 서버는 모두 에디터 가짜 (상태 · 알아보기 · 인증 · QR · 사진) — 운영 서버에 쓰지 않는다. 카메라는 가짜 그림.
+    /// </summary>
+    public static partial class Redesign0926PlayTest
+    {
+        private const string PgUid = "424242", PgName = "pet_tester";
+        private const string PgOther = "424243", PgOtherName = "bori_mom", PgPlain = "424244";
+        private const string PgRoot = "PetAuth0926/Panel0926";
+        private static bool pgVerified, pgLogin;
+        private static Dictionary<string, string> pgSent;
+        private static string pgScanPet = "dog";
+        private static byte[] pgJpg;
+
+        private static R0926PetModal PgModal() => UnityEngine.Object.FindAnyObjectByType<R0926PetModal>(FindObjectsInactive.Include);
+        private static string PgStep() { var m = PgModal(); return m != null ? m.EditorStep : "-"; }
+        private static Text PgText(string path) => Find(PgRoot + "/" + path)?.GetComponent<Text>();
+
+        private static void PlanPetGate()
+        {
+            Wait(() => !BootOverlay.Showing, 25f, "시작화면 끝");
+            Do(() => { if (Active("LoginPromptPanel")) BackNow(); });
+            Do(() => InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()));
+            Do(() =>
+            {
+                var g = UnityEngine.Object.FindAnyObjectByType<FirstTimeGuide>(FindObjectsInactive.Include);
+                if (g != null && g.Showing) UnityEngine.Object.FindAnyObjectByType<R0926GuideOverlay>(FindObjectsInactive.Include)?.Skip();
+            });
+            Sleep(1.0f);
+            Do(() =>
+            {
+                SessionState.SetBool(LoginReadyKey, true);
+                MessagePanelManager.EditorBase = NmDeadStub;
+                ProfileManager.EditorBase = NmDeadStub;
+                FollowManager.EditorBase = NmDeadStub;
+                P2PManager.EditorBase = NmDeadStub;
+                FirebaseNotification.EditorBase = NmDeadStub;
+                R0926HuntApi.EditorBase = NmDeadStub;
+                R0926Nearby.EditorBase = NmDeadStub;
+                R0926FriendsMap.EditorBase = NmDeadStub;
+                CommentManager.EditorBase = NmDeadStub;
+                PlayerPrefs.DeleteKey("r0926_pet_" + PgUid);
+                PlayerPrefs.DeleteKey("r0926_pet_" + PgUid + "_j");
+                var tex = new Texture2D(96, 96, TextureFormat.RGB24, false);
+                for (int y = 0; y < 96; y++) for (int x = 0; x < 96; x++) tex.SetPixel(x, y, new Color(0.85f, 0.6f + x / 400f, 0.35f + y / 300f));
+                tex.Apply();
+                pgJpg = tex.EncodeToJPG(85);
+                UnityEngine.Object.DestroyImmediate(tex);
+                pgVerified = false;
+                pgSent = null;
+                pgScanPet = "";
+                R0926PetGate.EditorOn = true;
+                R0926PetGate.EditorStatus = () => (200, pgVerified
+                    ? "{\"ok\":true,\"required\":true,\"verified\":true,\"pet\":{\"species\":\"dog\",\"name\":\"콩이\",\"age\":3,\"gender\":\"male\",\"episode\":\"산책 나가면 꼭 같은 나무에 인사해요\",\"photo\":\"/api/pet/photo?v=1\"}}"
+                    : "{\"ok\":true,\"required\":true,\"verified\":false}");
+                R0926PetModal.EditorFrame = () => pgJpg;
+                R0926PetModal.EditorScan = () => (200, pgScanPet.Length > 0 ? "{\"ok\":true,\"pet\":\"" + pgScanPet + "\",\"score\":0.93}" : "{\"ok\":true,\"pet\":null,\"score\":0.1}");
+                R0926PetModal.EditorVerify = f =>
+                {
+                    pgSent = new Dictionary<string, string>(f);
+                    return (200, "{\"ok\":true,\"verified\":true,\"pet\":{\"species\":\"dog\",\"name\":\"" + f["name"] + "\",\"age\":" + f["age"] + ",\"gender\":\"" + f["gender"] + "\",\"episode\":\"" + f["episode"] + "\",\"photo\":\"/api/pet/photo?v=2\"}}");
+                };
+                R0926PetModal.EditorShare = () => (200, "{\"ok\":true,\"qr\":\"/api/profile/qr.png\",\"url\":\"https://woopang.com/u/PetTok123456\"}");
+                R0926PetModal.EditorQr = PgQrPng;
+                R0926PetModal.EditorPhoto = () => pgJpg;
+                SfLogin(true, PgUid);
+                LoginManager.Instance.CurrentUser.username = PgName;
+                pgLogin = true;
+                ProfileManager.EditorMine = () => new ProfileData { id = PgUid, username = PgName };
+                ProfileManager.EditorMineDelay = 0f;
+                ProfileManager.Instance?.EditorForgetMine();
+                R0926PetGate.Refresh();
+            });
+            Wait(() => R0926PetGate.Known && R0926PetGate.LoggedIn, 4f, "인증 상태 받음");
+            Check(() => R0926PetGate.LoggedIn && R0926PetGate.Known && !R0926PetGate.Verified && !R0926PetGate.Allowed,
+                "준비: 시험 아이디 로그인 · 인증 전 — 추가 · 보물찾기 · 메세지 막힘");
+            Check(() => PgModal() != null && Find(PgRoot) != null && !Active(PgRoot), "준비: 인증 창(PetAuth0926) 있고 닫혀 있다");
+
+            // 1) 자동 권유 — 열린 목록은 닫히고 권유 창만 (근처장소 · 하늘보기 등 다 사라지고)
+            Do(() => Click("Dock0926/List_Button"));
+            Wait(() => Active("ListPanel"), 3f, "목록 열림");
+            Sleep(0.6f);
+            Do(() => R0926PetGate.EditorAutoNow(0.2f));
+            Wait(() => PgStep() == "Intro", 6f, "자동 권유 창");
+            Sleep(0.6f);
+            DfLive(() => PgStep() == "Intro" && !Active("ListPanel"), () => $"자동 권유 — 목록을 닫고 「인증 / 나중에」 창 (단계 {PgStep()} · 열린 창 {OpenPanels()})");
+            Check(() => PgText("Intro0926/Card0926/Title0926")?.text == "반려동물 인증" && PgText("Intro0926/Card0926/Go0926/Label0926")?.text == "인증하기",
+                "  └ 제목 「반려동물 인증」 · 버튼 「인증하기」");
+            Shot("pet_intro_auto");
+
+            // 2) 나중에 — 닫히고 막힌 것을 알려 준다
+            Do(() => Click(PgRoot + "/Intro0926/Card0926/Later0926"));
+            Sleep(0.3f);
+            DfLive(() => !Active(PgRoot) && PsToast("반려동물 인증 후에"), () => $"「나중에」 — 창이 닫히고 「… 반려동물 인증 후에 쓸 수 있어요」 안내 (단계 {PgStep()})");
+            Sleep(2.5f);
+
+            // 3) 막힌 하단 탭 — 손가락으로 누르면(실제 맞히기) 탭 대신 「반려동물 인증해야 사용 가능해요」
+            foreach (var slot in new[] { "PlusButton", "Hunt_Button0926", "Message_Button" })
+            {
+                string s = slot;
+                DfLive(() => PgTopHit("Dock0926/" + s) == "PetLock0926", () => $"{s}: 맨 위에 덮개가 맞는다 (맞은 것 {PgTopHit("Dock0926/" + s)})");
+                Do(() => PgTap("Dock0926/" + s));
+                Wait(() => PgStep() == "Intro", 3f, s + " 막힘 창");
+                Sleep(0.4f);
+                DfLive(() => PgStep() == "Intro" && !Active("UploadPage") && !Active("MessagePanel")
+                             && PgText("Intro0926/Card0926/Title0926")?.text == "반려동물 인증해야 사용 가능해요",
+                    () => $"{s} 누름 — 탭은 열리지 않고 「반려동물 인증해야 사용 가능해요」 (열린 창 {OpenPanels()} · 추가 {Active("UploadPage")})");
+                if (s == "PlusButton") Shot("pet_blocked");
+                Back();
+                Wait(() => !Active(PgRoot), 2f, "뒤로가기로 닫힘");
+                Check(() => !Active(PgRoot), "  └ 뒤로가기 = 나중에 (창 닫힘)");
+                Sleep(0.4f);
+            }
+
+            // 4) 코드로 여는 길도 막힌다 — 메세지 창 · 대화방 (WOOPANG 고객센터는 열린다)
+            Do(() => UnityEngine.Object.FindAnyObjectByType<MessagePanelManager>(FindObjectsInactive.Include)?.OpenMessagePanel());
+            Sleep(0.5f);
+            DfLive(() => PgStep() == "Intro" && !Active("MessagePanel"), () => $"메세지 창 열기 — 막힘 창 (단계 {PgStep()} · 열린 창 {OpenPanels()})");
+            Do(() => PgModal()?.Close());
+            Sleep(0.3f);
+
+            // 5) 내 프로필 — 아이디 옆 「반려동물 인증」 배지 (아이디 칸 반)
+            Do(() => Click("Dock0926/MiniProfile"));
+            Wait(() => Active("FullProfilePanel") && ProfileManager.Instance.EditorShowing != null, 4f, "내 프로필 열림");
+            Sleep(0.8f);
+            DfLive(() => PgBadgeOk(out _), () => { PgBadgeOk(out string why); return "내 프로필 — 아이디 오른쪽에 「반려동물 인증」 배지 · 아이디 칸은 반 (" + why + ")"; });
+            Check(() => !PgMarkOn(ProfileManager.Instance.petNameMark), "  └ 인증 전 — 아이디 옆 인장 없음");
+            Shot("pet_profile_badge");
+            Do(() => ProfileManager.Instance.petBadge.GetComponent<Button>().onClick.Invoke());
+            Wait(() => PgStep() == "Intro", 3f, "배지 → 인증 창");
+            Sleep(0.4f);
+            DfLive(() => PgStep() == "Intro" && Active("FullProfilePanel") && PgText("Intro0926/Card0926/Title0926")?.text == "반려동물 인증",
+                () => $"배지 누름 — 프로필 위에 「인증 / 나중에」 창 (단계 {PgStep()})");
+
+            // 6) 인증하기 — 스캐너 (메인 화면은 감추고 카메라 그림만)
+            Do(() => Click(PgRoot + "/Intro0926/Card0926/Go0926"));
+            Wait(() => PgStep() == "Scan", 3f, "스캐너");
+            Sleep(1.2f);
+            DfLive(() => PgStep() == "Scan" && PgModal().EditorWorldHidden && PgMainAlpha() == 0f,
+                () => $"인증하기 — 스캐너 · 메인 화면 감춤 (단계 {PgStep()} · 메인 투명도 {PgMainAlpha():0.00})");
+            DfLive(() => PgScanFrameOk(out _), () => { PgScanFrameOk(out string why); return "스캐너 — 네모 · 네 모서리 · 어둡게 덮은 네 장이 네모를 빈틈없이 둘러싼다 (" + why + ")"; });
+            Check(() => PgModal().EditorStatusText.Length > 0, "  └ 안내 줄이 있다");
+            Shot("pet_scan");
+            // 알아보면 — 두 번 연달아 같은 동물이면 찍고 소개 쓰기로
+            Do(() => pgScanPet = "dog");
+            Wait(() => PgStep() == "Form", 8f, "알아봄 → 소개 쓰기");
+            Sleep(0.6f);
+            DfLive(() => PgStep() == "Form" && PgText("Form0926/Card0926/View0926/Viewport/Content/PhotoRow0926/Species0926/Text0926")?.text == "강아지"
+                         && Find(PgRoot + "/Form0926/Card0926/View0926/Viewport/Content/PhotoRow0926/Photo0926/Pic0926")?.GetComponent<RawImage>()?.texture != null,
+                () => $"강아지를 알아봄 — 소개 쓰기 · 찍은 사진 · 「강아지」 (단계 {PgStep()})");
+            DfLive(() => PgSameFrame(PgRoot + "/Form0926/Card0926", "FullProfilePanel/Content", out _),
+                () => { PgSameFrame(PgRoot + "/Form0926/Card0926", "FullProfilePanel/Content", out string why); return "소개 쓰기 창 = 프로필 · 목록 창과 같은 틀 (" + why + ")"; });
+            Shot("pet_form");
+
+            // 7) 칸 확인 — 이름 · 나이 · 성별 · 에피소드 10자
+            Do(() => Click(PgRoot + "/Form0926/Card0926/Save0926"));
+            Sleep(0.2f);
+            Check(() => PgModal().EditorMessage == "이름을 써 주세요" && pgSent == null, "빈 칸 저장 — 「이름을 써 주세요」 · 보내지 않음");
+            Do(() =>
+            {
+                var m = PgModal();
+                PgInput("Form0926/Card0926/View0926/Viewport/Content/F_name/Input").text = "콩이";
+                PgInput("Form0926/Card0926/View0926/Viewport/Content/F_age/AgeRow0926/Input").text = "3";
+                Click(PgRoot + "/Form0926/Card0926/Save0926");
+            });
+            Sleep(0.2f);
+            Check(() => PgModal().EditorMessage == "성별을 골라 주세요", "성별 안 고름 — 「성별을 골라 주세요」");
+            Do(() =>
+            {
+                Click(PgRoot + "/Form0926/Card0926/View0926/Viewport/Content/F_gender/GenderRow0926/Male0926");
+                PgInput("Form0926/Card0926/View0926/Viewport/Content/F_episode/Input").text = "귀여워요 정말";
+            });
+            Sleep(0.2f);
+            Check(() => PgModal().EditorGender == 0, "「남아」 고름");
+            DfLive(() => (PgText("Form0926/Card0926/View0926/Viewport/Content/F_episode/Count0926")?.text ?? "").StartsWith("6자"),
+                () => $"에피소드 글자 수 — 빈칸 빼고 셈 ({PgText("Form0926/Card0926/View0926/Viewport/Content/F_episode/Count0926")?.text})");
+            Do(() => Click(PgRoot + "/Form0926/Card0926/Save0926"));
+            Sleep(0.2f);
+            Check(() => PgModal().EditorMessage == "에피소드를 10자 이상 써 주세요" && pgSent == null, "에피소드 6자 — 「에피소드를 10자 이상 써 주세요」 · 보내지 않음");
+            Shot("pet_form_short");
+            Do(() =>
+            {
+                PgInput("Form0926/Card0926/View0926/Viewport/Content/F_episode/Input").text = "산책 나가면 꼭 같은 나무에 인사해요";
+                Click(PgRoot + "/Form0926/Card0926/Save0926");
+            });
+            Wait(() => PgStep() == "Done", 4f, "인증 완료");
+            Sleep(0.6f);
+            DfLive(() => pgSent != null && pgSent["name"] == "콩이" && pgSent["age"] == "3" && pgSent["gender"] == "male" && pgSent["episode"] == "산책 나가면 꼭 같은 나무에 인사해요",
+                () => "보낸 칸 — 이름 · 나이 · 성별 · 에피소드 (" + (pgSent == null ? "-" : string.Join(" · ", pgSent.Values)) + ")");
+            DfLive(() => PgStep() == "Done" && R0926PetGate.Verified && R0926PetGate.Allowed && PgText("Done0926/Card0926/Name0926")?.text == "콩이"
+                         && Find(PgRoot + "/Done0926/Card0926/Check0926")?.GetComponent<Image>()?.sprite?.name == "r0926_petseal_l"
+                         && Find(PgRoot + "/Done0926/Card0926/PetMark0926") == null,
+                () => $"인증 완료 — 완료 창 · 큰 노란 인장 · 이제 다 열림 (단계 {PgStep()} · 인증 {R0926PetGate.Verified} · 그림 {Find(PgRoot + "/Done0926/Card0926/Check0926")?.GetComponent<Image>()?.sprite?.name})");
+            Shot("pet_done");
+            Do(() => pgVerified = true);
+            Do(() => Click(PgRoot + "/Done0926/Card0926/Ok0926"));
+            Sleep(0.4f);
+            DfLive(() => !Active(PgRoot) && !PgModal().EditorWorldHidden && PgMainAlpha() == 1f, () => $"확인 — 창 닫힘 · 메인 화면 다시 보임 (메인 투명도 {PgMainAlpha():0.00})");
+
+            // 8) 인증 뒤 — 프로필 아이디 오른쪽 노란 인장 · 배지 사라짐 · 도크 프로필 칸은 사진만
+            Sleep(0.4f);
+            DfLive(() => Active("FullProfilePanel") && !ProfileManager.Instance.petBadge.activeSelf && PgMarkOn(ProfileManager.Instance.petNameMark),
+                () => $"인증 뒤 내 프로필 — 배지 사라지고 아이디 옆에 노란 인장 (배지 {ProfileManager.Instance?.petBadge?.activeSelf} · 인장 {PgMarkOn(ProfileManager.Instance?.petNameMark)})");
+            DfLive(() => PgSealRight(out _), () => { PgSealRight(out string why); return "  └ 인장이 아이디 글자 바로 오른쪽 · 글줄 가운데 · 「아이디 + 인장」이 창 가운데 (" + why + ")"; });
+            Shot("pet_profile_verified");
+            DfLive(() => PgDockPhotoOnly(out _), () => { PgDockPhotoOnly(out string why); return "도크 프로필 칸 — 이름표 없이 사진만 크게 (" + why + ")"; });
+            // 인장을 누르면(실제 맞히기) 「나의 반려동물」
+            DfLive(() => PgHitAt(PgSeal(), out _)?.name == "PetMark0926", () => $"인장 자리를 누르면 인장이 맞는다 (맞은 것 {PgHitAt(PgSeal(), out _)?.name})");
+            Do(() => PgTapAt(PgSeal()));
+            Wait(() => PgStep() == "MyPet", 3f, "인장 → 나의 반려동물");
+            Sleep(0.6f);
+            DfLive(() => PgStep() == "MyPet" && PgText("MyPet0926/Card0926/Title0926")?.text == "나의 반려동물"
+                         && Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926") && Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Redo0926"),
+                () => $"내 인장 누름 — 「나의 반려동물」 (QR 스티커 · 다시 인증하기 있음 · 단계 {PgStep()} · 제목 {PgText("MyPet0926/Card0926/Title0926")?.text})");
+            Back();
+            Wait(() => !Active(PgRoot), 2f, "뒤로가기로 닫힘");
+            Sleep(0.3f);
+
+            // 9) 프로필 편집 — 같은 틀 · 아이디 칸 반 + 「나의 반려동물」
+            Do(() => ProfileManager.Instance?.editProfileButton?.onClick.Invoke());
+            Wait(() => Active("FullProfilePanel/ProfileEdit0926"), 3f, "프로필 편집 열림");
+            Sleep(0.8f);
+            DfLive(() => PgSameFrame("FullProfilePanel/ProfileEdit0926/Card0926", "FullProfilePanel/Content", out _),
+                () => { PgSameFrame("FullProfilePanel/ProfileEdit0926/Card0926", "FullProfilePanel/Content", out string why); return "프로필 편집 = 프로필 창과 같은 크기 · 같은 자리 (" + why + ")"; });
+            DfLive(() => PgIdRowOk(out _), () => { PgIdRowOk(out string why); return "아이디 칸 반 · 오른쪽 「나의 반려동물」 (" + why + ")"; });
+            Check(() => Find("FullProfilePanel/ProfileEdit0926/Card0926/Form0926/Viewport/Content/F_username/IdRow0926/Input/PetMark0926") == null,
+                "  └ 편집 아이디 칸 — 예전 형광펜 줄 없음");
+            Shot("pet_edit");
+            Do(() => Click("FullProfilePanel/ProfileEdit0926/Card0926/Form0926/Viewport/Content/F_username/IdRow0926/Pet0926"));
+            Wait(() => PgStep() == "MyPet", 3f, "나의 반려동물");
+            Sleep(1.0f);
+            DfLive(() => PgStep() == "MyPet" && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text == "콩이"
+                         && (PgText("MyPet0926/Card0926/View0926/Viewport/Content/Facts0926")?.text ?? "") == "강아지 · 3살 · 남아"
+                         && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926/Paper0926/Id0926")?.text == "@" + PgName,
+                () => $"「나의 반려동물」 — 이름 · 강아지 · 3살 · 남아 · @아이디 (단계 {PgStep()} · {PgText("MyPet0926/Card0926/View0926/Viewport/Content/Facts0926")?.text})");
+            DfLive(() => Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926/Paper0926/Qr0926")?.GetComponent<RawImage>()?.texture != null
+                         && Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/PhotoWrap0926/Photo0926/Pic0926")?.GetComponent<RawImage>()?.texture != null,
+                () => "  └ QR 스티커 · 사진이 들어왔다");
+            Shot("pet_mypet");
+            Do(() => PgScrollEnd(PgRoot + "/MyPet0926/Card0926/View0926"));
+            Sleep(0.3f);
+            Shot("pet_mypet_end");
+            Back();
+            Wait(() => !Active(PgRoot), 2f, "뒤로가기로 닫힘");
+            DfLive(() => !Active(PgRoot) && Active("FullProfilePanel/ProfileEdit0926"), () => "뒤로가기 — 나의 반려동물만 닫히고 편집은 그대로");
+            Back();
+            Wait(() => !Active("FullProfilePanel/ProfileEdit0926"), 2f, "편집 닫힘");
+            Back();
+            Wait(() => !Active("FullProfilePanel"), 2f, "프로필 닫힘");
+            Sleep(0.4f);
+
+            // 10) 인증 뒤 — 하단 탭 덮개는 맞지 않고 추가 창이 열린다
+            DfLive(() => PgTopHit("Dock0926/PlusButton") != "PetLock0926", () => $"인증 뒤 — 「추가」 칸에 덮개가 맞지 않는다 (맞은 것 {PgTopHit("Dock0926/PlusButton")})");
+            Do(() => PgTap("Dock0926/PlusButton"));
+            Wait(() => Active("UploadPage"), 3f, "추가 열림");
+            DfLive(() => Active("UploadPage") && !Active(PgRoot), () => $"인증 뒤 「추가」 — 그대로 열린다 (열린 창 {OpenPanels()} · 추가 {Active("UploadPage")})");
+            Back();
+            Wait(() => !Active("UploadPage"), 2f, "추가 닫힘");
+            Sleep(0.4f);
+
+            // 10-1) 다른 사람 프로필 — 인증한 사람이면 아이디 옆 인장 · 누르면 그 사람의 반려동물 카드 (QR 스티커 · 다시 인증하기는 없다)
+            Do(() =>
+            {
+                ProfileManager.EditorProfile = id => id == PgOther ? new ProfileData { id = PgOther, username = PgOtherName, pet_verified = true }
+                    : id == PgPlain ? new ProfileData { id = PgPlain, username = "no_pet_yet" }
+                    : id == PgUid ? new ProfileData { id = PgUid, username = PgName, pet_verified = true } : null;
+                R0926PetModal.EditorCard = id => id == PgOther
+                    ? (200, "{\"ok\":true,\"pet\":{\"species\":\"cat\",\"name\":\"보리\",\"age\":5,\"gender\":\"female\",\"episode\":\"창가에서 하루 종일 새를 구경해요\",\"photo\":\"/api/pet/photo?user_id=" + PgOther + "&v=3\"}}")
+                    : (404, "{\"ok\":false,\"error\":\"not_found\"}");
+                ProfileManager.Instance.ShowProfile(PgOther);
+            });
+            Wait(() => Active("FullProfilePanel") && ProfileManager.Instance.EditorShowing?.id == PgOther, 4f, "다른 사람 프로필 열림");
+            Sleep(0.8f);
+            DfLive(() => PgMarkOn(ProfileManager.Instance.petNameMark) && !ProfileManager.Instance.petBadge.activeSelf,
+                () => $"인증한 다른 사람 프로필 — 아이디 옆 인장 · 「반려동물 인증」 배지는 없음 (인장 {PgMarkOn(ProfileManager.Instance?.petNameMark)} · 배지 {ProfileManager.Instance?.petBadge?.activeSelf})");
+            DfLive(() => PgSealRight(out _), () => { PgSealRight(out string why); return "  └ 인장이 아이디 글자 바로 오른쪽 · 「아이디 + 인장」이 창 가운데 (" + why + ")"; });
+            Shot("pet_other_profile");
+            Do(() => PgTapAt(PgSeal()));
+            Wait(() => PgStep() == "MyPet", 3f, "인장 → 그 사람의 반려동물 카드");
+            Sleep(0.8f);
+            DfLive(() => PgStep() == "MyPet" && PgText("MyPet0926/Card0926/Title0926")?.text == PgOtherName + "님의 반려동물"
+                         && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text == "보리"
+                         && (PgText("MyPet0926/Card0926/View0926/Viewport/Content/Facts0926")?.text ?? "") == "고양이 · 5살 · 여아"
+                         && (PgText("MyPet0926/Card0926/View0926/Viewport/Content/EpisodeBox0926/Text0926")?.text ?? "") == "창가에서 하루 종일 새를 구경해요",
+                () => $"다른 사람 인장 누름 — 「{PgOtherName}님의 반려동물」 · 보리 · 고양이 · 5살 · 여아 (단계 {PgStep()} · 제목 {PgText("MyPet0926/Card0926/Title0926")?.text} · {PgText("MyPet0926/Card0926/View0926/Viewport/Content/Facts0926")?.text})");
+            DfLive(() => !Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926") && !Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Redo0926")
+                         && Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/PhotoWrap0926/Photo0926/Pic0926")?.GetComponent<RawImage>()?.texture != null,
+                () => "  └ 남의 카드 — QR 스티커 · 「다시 인증하기」 없음 · 사진은 들어옴");
+            Shot("pet_other_card");
+            Back();
+            Wait(() => !Active(PgRoot), 2f, "뒤로가기로 닫힘");
+            DfLive(() => !Active(PgRoot) && Active("FullProfilePanel") && ProfileManager.Instance.EditorShowing?.id == PgOther, () => "뒤로가기 — 카드만 닫히고 그 사람 프로필은 그대로");
+            // 인증 안 한 사람 — 인장 없음
+            Do(() => ProfileManager.Instance.ShowProfile(PgPlain));
+            Wait(() => ProfileManager.Instance.EditorShowing?.id == PgPlain, 4f, "인증 안 한 사람 프로필");
+            Sleep(0.6f);
+            DfLive(() => !PgMarkOn(ProfileManager.Instance.petNameMark) && !ProfileManager.Instance.petBadge.activeSelf,
+                () => $"인증 안 한 다른 사람 — 인장 · 배지 없음 (인장 {PgMarkOn(ProfileManager.Instance?.petNameMark)} · 배지 {ProfileManager.Instance?.petBadge?.activeSelf})");
+            Back();
+            Wait(() => !Active("FullProfilePanel"), 2f, "프로필 닫힘");
+            Sleep(0.4f);
+            // 내 프로필로 돌아오면 다시 내 인장 (남의 아이디가 남아 남의 카드가 열리지 않는다)
+            Do(() => Click("Dock0926/MiniProfile"));
+            Wait(() => Active("FullProfilePanel") && ProfileManager.Instance.EditorShowing?.id == PgUid, 4f, "내 프로필 다시");
+            Sleep(0.6f);
+            Do(() => PgTapAt(PgSeal()));
+            Wait(() => PgStep() == "MyPet", 3f, "내 인장 → 나의 반려동물");
+            Sleep(0.4f);
+            DfLive(() => PgStep() == "MyPet" && PgText("MyPet0926/Card0926/Title0926")?.text == "나의 반려동물" && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text == "콩이"
+                         && Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926"),
+                () => $"남의 카드를 본 뒤 내 인장 — 다시 「나의 반려동물」 · 콩이 · QR 스티커 (제목 {PgText("MyPet0926/Card0926/Title0926")?.text} · 이름 {PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text})");
+            Back();
+            Wait(() => !Active(PgRoot), 2f, "뒤로가기로 닫힘");
+            Back();
+            Wait(() => !Active("FullProfilePanel"), 2f, "프로필 닫힘");
+            Sleep(0.4f);
+
+            // 11) 로그아웃 — 다시 막히고 「로그인하고 인증하기」
+            Do(() => { SfLogin(false); pgLogin = false; });
+            Sleep(0.3f);
+            DfLive(() => !R0926PetGate.LoggedIn && !R0926PetGate.Allowed, () => $"로그아웃 — 다시 막힘 (로그인 {R0926PetGate.LoggedIn} · 허용 {R0926PetGate.Allowed})");
+            Do(() => PgTap("Dock0926/Hunt_Button0926"));
+            Wait(() => PgStep() == "Intro", 3f, "로그아웃 막힘 창");
+            Sleep(0.3f);
+            Check(() => PgText("Intro0926/Card0926/Go0926/Label0926")?.text == "로그인하고 인증하기", "  └ 버튼 「로그인하고 인증하기」");
+            Shot("pet_logout");
+            Back();
+            Sleep(0.4f);
+
+            // 끝 — 가짜를 떼고 원래대로
+            Do(() =>
+            {
+                PgModal()?.Close();
+                R0926PetGate.EditorOn = false;
+                R0926PetGate.EditorStatus = null;
+                R0926PetModal.EditorFrame = null; R0926PetModal.EditorScan = null; R0926PetModal.EditorVerify = null;
+                R0926PetModal.EditorShare = null; R0926PetModal.EditorQr = null; R0926PetModal.EditorPhoto = null; R0926PetModal.EditorCard = null;
+                ProfileManager.EditorMine = null;
+                ProfileManager.EditorProfile = null;
+                ProfileManager.EditorMineDelay = 0f;
+                if (pgLogin) { SfLogin(false); pgLogin = false; }
+                PlayerPrefs.DeleteKey("r0926_pet_" + PgUid);
+                PlayerPrefs.DeleteKey("r0926_pet_" + PgUid + "_j");
+                log.Add("  끝: 열린 창 " + OpenPanels());
+            });
+        }
+
+        // ── 도움 ──
+
+        private static InputField PgInput(string path) => Find(PgRoot + "/" + path)?.GetComponent<InputField>();
+
+        private static float PgMainAlpha()
+        {
+            var g = CanvasRoot()?.GetComponent<CanvasGroup>();
+            return g != null ? g.alpha : -1f;
+        }
+
+        private static bool PgMarkOn(R0926PetMark m)
+        {
+            if (m == null || !m.isActiveAndEnabled) return false;
+            var img = m.GetComponent<Image>();
+            return img != null && img.enabled && ((RectTransform)m.transform).rect.width > 4f;
+        }
+
+        // 그 자리를 손가락으로 누르면 맨 위에 맞는 것
+        private static string PgTopHit(string path)
+        {
+            var go = PgHit(path, out _);
+            return go != null ? go.name : "-";
+        }
+
+        private static GameObject PgHit(string path, out Vector2 at) => PgHitAt(Find(path) as RectTransform, out at);
+
+        private static RectTransform PgSeal()
+        {
+            var m = ProfileManager.Instance != null ? ProfileManager.Instance.petNameMark : null;
+            return m != null ? (RectTransform)m.transform : null;
+        }
+
+        private static void PgTapAt(RectTransform rt)
+        {
+            var go = PgHitAt(rt, out var at);
+            if (go == null) { log.Add("  누를 것 없음 " + (rt != null ? rt.name : "-")); return; }
+            var h = ExecuteEvents.GetEventHandler<IPointerClickHandler>(go);
+            if (h == null) { log.Add("  누름 받는 것 없음 " + go.name); return; }
+            ExecuteEvents.Execute(h, new PointerEventData(EventSystem.current) { position = at, button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
+        }
+
+        private static GameObject PgHitAt(RectTransform rt, out Vector2 at)
+        {
+            at = Vector2.zero;
+            var es = EventSystem.current;
+            if (rt == null || es == null) return null;
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            at = (c[0] + c[2]) / 2f;
+            var hits = new List<RaycastResult>();
+            es.RaycastAll(new PointerEventData(es) { position = at }, hits);
+            return hits.Count > 0 ? hits[0].gameObject : null;
+        }
+
+        private static void PgTap(string path)
+        {
+            var go = PgHit(path, out var at);
+            if (go == null) { log.Add("  누를 것 없음 " + path); return; }
+            var h = ExecuteEvents.GetEventHandler<IPointerClickHandler>(go);
+            if (h == null) { log.Add("  누름 받는 것 없음 " + go.name); return; }
+            ExecuteEvents.Execute(h, new PointerEventData(EventSystem.current) { position = at, button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
+        }
+
+        private static bool PgBadgeOk(out string why)
+        {
+            why = "-";
+            var pm = ProfileManager.Instance;
+            if (pm == null || pm.petBadge == null || pm.usernameText == null) return false;
+            if (!pm.petBadge.activeInHierarchy) { why = "배지 꺼짐"; return false; }
+            var a = PsRect(pm.usernameText.rectTransform);
+            var b = PsRect((RectTransform)pm.petBadge.transform);
+            bool right = b.xMin > a.xMax - 1f, sameY = Mathf.Abs(a.center.y - b.center.y) < 2f, half = Mathf.Abs(a.width - b.width) < 2f;
+            why = $"아이디 {a.width:0} · 배지 {b.width:0} · 배지가 오른쪽 {right} · 같은 높이 {sameY}";
+            return right && sameY && half;
+        }
+
+        // 인장 — 아이디 글자 바로 오른쪽 · 글줄 가운데 · 네모 · 글자 크기쯤 · 「아이디 + 인장」 묶음이 창 가운데
+        private static bool PgSealRight(out string why)
+        {
+            why = "-";
+            var seal = PgSeal();
+            var t = ProfileManager.Instance?.usernameText;
+            var card = Find("FullProfilePanel/Content") as RectTransform;
+            if (seal == null || t == null || card == null) return false;
+            const float k = 1f;   // PsRect 는 캔버스 단위 (화면 배율을 이미 나눴다)
+            var a = PsRect(t.rectTransform);
+            var s = PsRect(seal);
+            var c = PsRect(card);
+            float textW = Mathf.Min(t.preferredWidth, t.rectTransform.rect.width) * k;
+            float textRight = a.center.x + textW / 2f, textLeft = a.center.x - textW / 2f;
+            float gap = s.xMin - textRight;
+            float fs = t.cachedTextGenerator.fontSizeUsedForBestFit > 0 && t.resizeTextForBestFit ? t.cachedTextGenerator.fontSizeUsedForBestFit / t.pixelsPerUnit : t.fontSize;
+            bool right = gap > -2f * k && gap < fs * 0.5f * k;
+            bool mid = Mathf.Abs(s.center.y - a.center.y) < fs * 0.3f * k;
+            bool square = Mathf.Abs(s.width - s.height) < 1.5f && s.width > fs * 0.6f * k && s.width < fs * 1.4f * k;
+            float groupMid = (textLeft + s.xMax) / 2f;
+            bool centered = Mathf.Abs(groupMid - c.center.x) < 8f * k;
+            why = $"글자 끝~인장 {gap / k:0} · 높이 차 {(s.center.y - a.center.y) / k:0} · 인장 {s.width / k:0}×{s.height / k:0} (글자 {fs:0}) · 묶음 가운데 − 창 가운데 {(groupMid - c.center.x) / k:0}";
+            return right && mid && square && centered;
+        }
+
+        // 도크 프로필 칸 — 이름표가 안 보이고 사진이 예전(100)보다 크다 · 예전 형광펜 줄도 없다
+        private static bool PgDockPhotoOnly(out string why)
+        {
+            why = "-";
+            var mini = Find("Dock0926/MiniProfile");
+            if (mini == null) return false;
+            var label = mini.Find("Label0926");
+            var mask = mini.Find("AvatarMask") as RectTransform;
+            if (mask == null) { why = "사진 칸 없음"; return false; }
+            bool noLabel = label == null || !label.gameObject.activeInHierarchy;
+            bool noOld = mini.Find("PetMark0926") == null;
+            float side = mask.rect.width;
+            float off = Mathf.Abs(mask.anchoredPosition.y);
+            why = $"이름표 {(noLabel ? "안 보임" : "보임")} · 사진 {side:0} · 가운데에서 {off:0} · 예전 줄 {(noOld ? "없음" : "있음")}";
+            return noLabel && noOld && side >= 130f && off < 2f && mask.rect.height == side;
+        }
+
+        private static bool PgSameFrame(string a, string b, out string why)
+        {
+            why = "-";
+            var ra = Find(a) as RectTransform;
+            var rb = Find(b) as RectTransform;
+            if (ra == null || rb == null) { why = "없음"; return false; }
+            var x = PsRect(ra); var y = PsRect(rb);
+            float d = Mathf.Max(Mathf.Abs(x.xMin - y.xMin), Mathf.Abs(x.xMax - y.xMax), Mathf.Abs(x.yMin - y.yMin), Mathf.Abs(x.yMax - y.yMax));
+            why = $"{x.width:0}×{x.height:0} / {y.width:0}×{y.height:0} · 가장자리 차이 {d:0.0}";
+            return d < 2f;
+        }
+
+        private static bool PgIdRowOk(out string why)
+        {
+            why = "-";
+            var row = Find("FullProfilePanel/ProfileEdit0926/Card0926/Form0926/Viewport/Content/F_username/IdRow0926");
+            var input = row != null ? row.Find("Input") as RectTransform : null;
+            var pet = row != null ? row.Find("Pet0926") as RectTransform : null;
+            if (input == null || pet == null) { why = "줄 없음"; return false; }
+            var a = PsRect(input); var b = PsRect(pet); var r = PsRect((RectTransform)row);
+            string label = pet.Find("Label0926")?.GetComponent<Text>()?.text;
+            bool half = Mathf.Abs(a.width - b.width) < 2f && a.width < r.width * 0.55f;
+            why = $"아이디 칸 {a.width:0} · 옆 칸 {b.width:0} · 줄 {r.width:0} · 글 「{label}」";
+            return half && b.xMin > a.xMax && label == "나의 반려동물";
+        }
+
+        // 스캐너 — 네 장이 네모 둘레를 빈틈없이
+        private static bool PgScanFrameOk(out string why)
+        {
+            why = "-";
+            var w = Find(PgRoot + "/Scan0926/Window0926") as RectTransform;
+            if (w == null) return false;
+            var r = PsRect(w);
+            var names = new[] { "ShadeT0926", "ShadeB0926", "ShadeL0926", "ShadeR0926" };
+            var sh = new Rect[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var t = Find(PgRoot + "/Scan0926/" + names[i]) as RectTransform;
+                if (t == null) { why = names[i] + " 없음"; return false; }
+                sh[i] = PsRect(t);
+            }
+            bool ok = Mathf.Abs(sh[0].yMin - r.yMax) < 1.5f && Mathf.Abs(sh[1].yMax - r.yMin) < 1.5f
+                      && Mathf.Abs(sh[2].xMax - r.xMin) < 1.5f && Mathf.Abs(sh[3].xMin - r.xMax) < 1.5f
+                      && Mathf.Abs(sh[2].yMin - r.yMin) < 1.5f && Mathf.Abs(sh[2].yMax - r.yMax) < 1.5f;
+            int corners = 0;
+            foreach (var n in new[] { "CornerTL0926", "CornerTR0926", "CornerBR0926", "CornerBL0926" })
+                if (Active(PgRoot + "/Scan0926/Window0926/Deco0926/" + n)) corners++;
+            why = $"네모 {r.width:0}×{r.height:0} · 모서리 {corners}/4";
+            return ok && corners == 4 && Mathf.Abs(r.width - r.height) < 1f;
+        }
+
+        private static void PgScrollEnd(string path)
+        {
+            var sr = Find(path)?.GetComponent<ScrollRect>();
+            if (sr != null) sr.verticalNormalizedPosition = 0f;
+        }
+
+        // 가짜 QR 그림 (검정 · 흰 칸 격자)
+        private static byte[] PgQrPng()
+        {
+            var t = new Texture2D(29, 29, TextureFormat.RGB24, false);
+            for (int y = 0; y < 29; y++) for (int x = 0; x < 29; x++)
+            {
+                bool finder = (x < 7 && y < 7) || (x > 21 && y < 7) || (x < 7 && y > 21);
+                bool on = finder ? (x % 6 == 0 || y % 6 == 0 || (x % 22 > 1 && x % 22 < 5 && y % 22 > 1 && y % 22 < 5)) : ((x * 7 + y * 13) % 5 < 2);
+                t.SetPixel(x, y, on ? Color.black : Color.white);
+            }
+            t.Apply();
+            var b = t.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(t);
+            return b;
+        }
+    }
+}

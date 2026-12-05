@@ -730,6 +730,7 @@ public class MessagePanelManager : MonoBehaviour
             }
             return;
         }
+        if (!R0926PetGate.Check()) return;   // 반려동물 인증 전 — 메세지는 막고 「인증 / 나중에」 (12-01)
 
         HideAllPanels();
         if (messagePanel != null)
@@ -1120,6 +1121,7 @@ public class MessagePanelManager : MonoBehaviour
     /// </summary>
     public void OpenChatRoom(string userId, string username, string avatarUrl = null, bool isAdmin = false)
     {
+        if (!isAdmin && userId != WoopangId && !R0926PetGate.Check()) return;   // 반려동물 인증 전 — 우팡 고객센터 말고는 막는다 (12-01 · 여는 쪽들도 창을 닫기 전에 먼저 본다)
         currentChatUserId = userId;
         currentChatUsername = username;
         currentChatAvatarUrl = avatarUrl;
@@ -1140,7 +1142,7 @@ public class MessagePanelManager : MonoBehaviour
         if (chatRoomTitle != null)
         {
             chatRoomTitle.text = username;
-            R0926ChatTitle.Paint(chatRoomTitle, isAdmin);   // 흰 글 + 공식 방은 체크 배지 (예전 금색 제목)
+            R0926ChatTitle.Paint(chatRoomTitle, isAdmin || R0926ChatTitle.Official(userId));   // 흰 글 + 공식 방은 체크 배지 — 프로필 · 검색 · 알림으로 연 woopang 방도 (12-03)
             Canvas.ForceUpdateCanvases();
         }
 
@@ -1323,6 +1325,7 @@ public class MessagePanelManager : MonoBehaviour
     public void CloseChatRoom()
     {
         LeaveChatRoom();
+        if (!R0926PetGate.Allowed) return;   // 인증 전 — 우팡 고객센터 대화에서 나오면 메세지 목록 대신 화면으로
 
         // Message_Button 클릭 트리거 (모든 관련 로직 실행)
         if (navigationMessageButton != null)
@@ -2431,6 +2434,7 @@ public class MessagePanelManager : MonoBehaviour
         if (usernameText != null)
         {
             usernameText.text = conv.username ?? "Unknown";
+            R0926ChatTitle.Row(usernameText, conv.isAdminBroadcast || R0926ChatTitle.Official(conv.userId));   // 대화방 제목과 같은 공식 배지 (12-03)
         }
 
         // 미리보기 - 영역 크기에 맞게 자동 ellipsis 처리 (Content 아래에 있음)
@@ -4390,7 +4394,10 @@ public class MessagePanelManager : MonoBehaviour
         // 사용자명
         Text usernameText = item.transform.Find("Content/UsernameText")?.GetComponent<Text>();
         if (usernameText != null)
+        {
             usernameText.text = user.username;
+            R0926ChatTitle.Row(usernameText, R0926ChatTitle.Official(user.id));
+        }
 
         // 미리보기 — 팔로잉 상태 표시
         Text previewText = item.transform.Find("Content/PreviewText")?.GetComponent<Text>();

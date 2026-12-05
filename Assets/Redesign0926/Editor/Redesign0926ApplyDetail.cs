@@ -54,10 +54,21 @@ namespace Redesign0926
             Mid("PlaceInfoTextPanel", 0.5f);
             Mid("Button_Previous", 0f);
             Mid("Button_Next", 1f);
+            // 12-01 대표님 「좌우 서브사진 넘길 때 보이는 화살표의 경우 '근처장소' 모달 발생할 때 사용하는 좌우 화살표 이모지를 사용하도록」 —
+            // 흰 원 + 겹꺾쇠(씬 그림) → 유리 원 + 가는 꺾쇠 (근처 장소 창의 Prev · Next 와 같은 그림 · 크기)
+            DetailArrow(Find(ft, "Button_Previous"), 0f);
+            DetailArrow(Find(ft, "Button_Next"), 180f);
 
             var close = Find(ft, "Button_Close");
             if (close != null)   // 사진 가운데에서 -200(사진 자리) - 900(사진 높이 절반) = 사진 아래끝
+            {
                 SetRect(RT(close), new Vector2(0.5f, ay), new Vector2(0.5f, ay), new Vector2(0.5f, 0.5f), new Vector2(0, -1100), new Vector2(150, 150));
+                // 12-03 대표님 「더블탭 눌러서 하단에 발생하는 x버튼은 삭제해줘. 더블탭했을 때 발생하는 메뉴랑 겹쳐서 보기싫어. 아래로 스와이프해서 해당 창이 꺼지는 로직은 그대로」
+                // 오브젝트는 켜 둔 채 그림 · 누름만 끈다 — 안드로이드 뒤로가기(ClickButtonOnBack 은 켜진 버튼만 누른다)와
+                // 목록 사진으로 연 창 닫기(R0926PlaceRows)가 이 버튼의 onClick 을 부른다. 아래로 밀어 닫기는 DoubleTap3D 가 스스로 한다
+                var closeImg = close.GetComponent<Image>();
+                if (closeImg != null) { closeImg.enabled = false; closeImg.raycastTarget = false; EditorUtility.SetDirty(closeImg); }
+            }
 
             var preview = Find(ft, "CommentPreviewPanel");
             if (preview != null)
@@ -69,6 +80,36 @@ namespace Redesign0926
                 if (img != null) { img.raycastPadding = new Vector4(0, 0, 0, PreviewTapTrim); EditorUtility.SetDirty(img); }
             }
             log.Add("detail lift ok");
+        }
+
+        private const float DetailArrowDisc = 114f, DetailArrowIcon = 54f;   // 근처 장소 창 화살표와 같은 크기 (ApplyNearModal)
+        // 사진 위에 얹힌다 — 밝은 사진에서도 꺾쇠가 보이게 원은 어두운 유리 (근처 장소 창은 어두운 판 위라 흰 0.18)
+        private static readonly Color DetailArrowGlass = new Color(0f, 0f, 0f, 0.42f);
+        private const float DetailArrowRing = 0.45f;
+
+        private static void DetailArrow(GameObject go, float angle)
+        {
+            if (go == null) return;
+            var c = new Vector2(0.5f, 0.5f);
+            var hit = Img(go, null, new Color(1, 1, 1, 0), Image.Type.Simple);
+            hit.raycastTarget = true;
+            hit.canvasRenderer.cullTransparentMesh = false;   // 투명해도 눌리게
+            var b = go.GetComponent<Button>();
+            if (b != null)
+            {
+                b.transition = Selectable.Transition.None;
+                b.targetGraphic = hit;
+                EditorUtility.SetDirty(b);
+            }
+            var d = FindOrCreate(go.transform, "Disc");
+            SetRect(RT(d), c, c, c, Vector2.zero, new Vector2(DetailArrowDisc, DetailArrowDisc));
+            Img(d, Spr("r0926_circle"), DetailArrowGlass, Image.Type.Simple).raycastTarget = false;
+            NearRing(d.transform, DetailArrowRing, DetailArrowDisc / 2f);
+            var ic = FindOrCreate(d.transform, "Icon");
+            SetRect(RT(ic), c, c, c, Vector2.zero, new Vector2(DetailArrowIcon, DetailArrowIcon));
+            RT(ic).localEulerAngles = new Vector3(0, 0, angle);
+            var ii = Img(ic, Spr("r0926_i_back"), Color.white, Image.Type.Simple);
+            ii.raycastTarget = false; ii.preserveAspect = true;
         }
     }
 }

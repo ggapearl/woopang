@@ -8,8 +8,9 @@ namespace Redesign0926
     public static partial class Redesign0926PlayTest
     {
         // 11-30 대표님 「메인사진 촬영할 때 '하단탭' 'x닫기' 버튼이 아예 사라지거든? … 다른 창 발생했을 때 하단 탭버튼 사라지는 이슈 … 터치는 안되더라도 잘 위치하도록」
-        //  · 사진 자르기: 도크가 자르기 화면 위에 그대로 보임(누름 없음) · 추가 칸에 X '닫기' · 아래 세 칸은 도크 위
-        //  · AR 미리보기: 추가 칸에 X '닫기' · 도크 칸은 안 눌림 → 닫으면 원래대로
+        //  · 사진 자르기: 도크가 자르기 화면 위에 그대로 보임(누름 없음) · 추가 칸은 그대로(아이콘 · 이름) + 강조 · 아래 세 칸은 도크 위
+        //  · AR 미리보기: 추가 칸 그대로 + 강조 · 도크 칸은 안 눌림 → 닫으면 원래대로
+        //    (12-03 부터 닫기 X 가 없다 — 꺼진 추가 칸은 도크 안 대역 AddStand0926 이 같은 아이콘 · 이름을 그리고, 열린 칸 강조가 추가 칸에 남는다. 11-30 엔 X '닫기'(HeldX0926))
         //  · 사진 고르기 · 계속 촬영 시트는 도크 위 · 「계속 촬영」은 오른쪽
         //  · 사진 크게 보기: 도크가 그 위에 그대로 · 아래 알약은 도크 위 → 닫으면 도크를 다시 누를 수 있음
         private static void PlanDockKeep()
@@ -41,7 +42,7 @@ namespace Redesign0926
                 return hits.Count > 0 ? hits[0].gameObject : null;
             };
             Func<RectTransform> dock = () => Find("Dock0926") as RectTransform;
-            Func<RectTransform> held = () => Find("Dock0926/HeldX0926") as RectTransform;
+            Func<RectTransform> held = () => Find("Dock0926/AddStand0926") as RectTransform;   // 꺼진 추가 칸 대역 (예전 HeldX0926)
             Func<Canvas> dockCanvas = () => dock() != null ? dock().GetComponent<Canvas>() : null;
             Func<string, bool> slotHit = n =>
             {
@@ -59,19 +60,15 @@ namespace Redesign0926
             Func<string> heldDesc = () =>
             {
                 var h = held();
-                var plus = Find("Dock0926/PlusButton") as RectTransform;
-                if (h == null || plus == null) return "X 없음";
-                var icon = h.Find("Icon0926")?.GetComponent<Image>();
-                return $"X {(h.gameObject.activeInHierarchy ? "보임" : "숨음")} · 자리 {(h.anchoredPosition - plus.anchoredPosition).magnitude:0.#} 차 · 그림 {(icon != null && icon.sprite != null ? icon.sprite.name : "-")}";
+                if (h == null) return "추가 칸 대역 없음";
+                FcStandSame(1, out string same);
+                return $"추가 칸 대역 {(h.gameObject.activeInHierarchy ? "보임" : "숨음")} ({same}) · 도크 {FcDock()}";
             };
+            // 추가 칸이 그대로 그려지고(대역 = 칸과 같은 자리 · 아이콘 · 이름) 강조가 추가 칸에 서 있다
             Func<bool> heldAtPlus = () =>
             {
                 var h = held();
-                var plus = Find("Dock0926/PlusButton") as RectTransform;
-                var icon = h != null ? h.Find("Icon0926")?.GetComponent<Image>() : null;
-                var look = Find("UploadPage/DockMirror0926/XButton_Upload/Icon0926")?.GetComponent<Image>();
-                return h != null && plus != null && h.gameObject.activeInHierarchy && (h.anchoredPosition - plus.anchoredPosition).magnitude < 1f
-                    && h.anchorMin == plus.anchorMin && h.sizeDelta == plus.sizeDelta && icon != null && look != null && icon.sprite == look.sprite;
+                return h != null && h.gameObject.activeInHierarchy && FcStandSame(1, out _) && FcDockIs(1);
             };
             Func<float> dockTop = () => ScreenRect(dock()).yMax;
 
@@ -98,11 +95,11 @@ namespace Redesign0926
                 var takers = keep != null ? (GameObject[])kf("takers") : null;
                 var mirrors = keep != null ? (RectTransform[])kf("mirrors") : null;
                 string tk = takers == null ? "-" : string.Join(",", Array.ConvertAll(takers, t => t != null ? t.name : "null"));
-                log.Add($"  연결: 도크 {(keep != null && keep.transform == dock() ? "O" : "X")} · X {(held() != null ? held().name : "없음")}({(held() != null && held().gameObject.activeSelf ? "켜짐" : "꺼짐")}) · 가져가는 화면 [{tk}] · X 틀 {(mirrors != null ? mirrors.Length : 0)} · 사진 보기 {(view != null ? "O" : "X")}");
+                log.Add($"  연결: 도크 {(keep != null && keep.transform == dock() ? "O" : "X")} · 추가 칸 대역 {(held() != null ? held().name : "없음")}({(held() != null && held().gameObject.activeSelf ? "켜짐" : "꺼짐")}) · 가져가는 화면 [{tk}] · 도크 거울 {(mirrors != null ? mirrors.Length : 0)} · 사진 보기 {(view != null ? "O" : "X")}");
                 return keep != null && keep.transform == dock() && held() != null && !held().gameObject.activeSelf && kf("plusSlot") != null && kf("page") != null
-                    && kf("lookIcon") != null && takers != null && takers.Length == 2 && Array.IndexOf(takers, crop.gameObject) >= 0
-                    && mirrors != null && mirrors.Length == 6 && Array.IndexOf(mirrors, null) < 0 && view != null;
-            }, "연결: 도크에 R0926DockKeep · 추가 칸 X(꺼짐) · 자르기 · AR 미리보기 · X 틀 6");
+                    && takers != null && takers.Length == 2 && Array.IndexOf(takers, crop.gameObject) >= 0
+                    && mirrors != null && mirrors.Length == 6 && Array.IndexOf(mirrors, null) < 0 && view != null && FcDockIs(-1);
+            }, "연결: 도크에 R0926DockKeep · 추가 칸 대역(꺼짐) · 자르기 · AR 미리보기 · 도크 거울 6 · 강조 없음");
             Check(() => dockCanvas() == null && slotHit("List_Button") && slotHit("PlusButton"), "처음: 도크는 원래 캔버스 그대로 · 칸이 눌림");
 
             // 1) 장소 추가 → 대표 사진 → 자르기 화면
@@ -119,7 +116,7 @@ namespace Redesign0926
                 log.Add($"  자르기: 열림 {crop.IsOpen} · 추가 창 {(Active("UploadPage") ? "보임" : "숨음")} · 도크 순서 {(dc != null ? (dc.overrideSorting ? dc.sortingOrder.ToString() : "덮지 않음") : "없음")} / 자르기 {(cc != null ? cc.sortingOrder : -1)} · 누름 받개 {(ray ? "있음" : "없음")} · {heldDesc()}");
                 return crop.IsOpen && !Active("UploadPage") && dc != null && dc.overrideSorting && cc != null && dc.sortingOrder > cc.sortingOrder && !ray && R0926DockKeep.Lifted;
             }, "자르기: 도크가 자르기 화면 위로 (누름 받개 없음)");
-            Check(() => heldAtPlus(), "자르기: 추가 칸 자리에 X '닫기' (추가 창 X 와 같은 그림)");
+            Check(() => heldAtPlus(), "자르기: 추가 칸은 그대로 (같은 자리 · 아이콘 · 이름) · 강조도 추가 칸에");
             Check(() =>
             {
                 string a = pressAt("List_Button"), b = pressAt("Message_Button"), c = pressAt("Hunt_Button0926");
@@ -143,10 +140,10 @@ namespace Redesign0926
             Check(() =>
             {
                 log.Add($"  취소 뒤: 추가 창 {(Active("UploadPage") ? "보임" : "숨음")} · 도크 캔버스 {(dockCanvas() != null ? "남음" : "걷힘")} · {heldDesc()}");
-                return Active("UploadPage") && dockCanvas() == null && !held().gameObject.activeSelf && !R0926DockKeep.Lifted && !R0926DockKeep.Away;
-            }, "취소: 추가 창으로 · 도크 캔버스 걷힘 · X 는 추가 창 것만");
+                return Active("UploadPage") && dockCanvas() == null && FcDockIs(1) && !R0926DockKeep.Lifted && !R0926DockKeep.Away;
+            }, "취소: 추가 창으로 · 도크 캔버스 걷힘 · 추가 칸 강조 그대로");
 
-            // 3) 다시 자르기 → 완료 → AR 미리보기 — 추가 칸 X 를 지키고 도크 칸은 잠금
+            // 3) 다시 자르기 → 완료 → AR 미리보기 — 추가 칸 · 강조를 지키고 도크 칸은 잠금
             Do(() => { completed = false; typeof(CubeUploadManager).GetMethod("ProcessCropAndDisplay", F).Invoke(cum, new object[] { quad(), (Action)(() => completed = true) }); });
             Sleep(0.8f);
             Do(() => crop.Done());
@@ -158,7 +155,7 @@ namespace Redesign0926
                 bool preview = Active("ARPreviewPanel");
                 log.Add($"  AR 미리보기: {(preview ? "보임" : "없음")} · 추가 창 {(Active("UploadPage") ? "보임" : "숨음")} · {heldDesc()} · 도크 캔버스 {(dockCanvas() != null ? "있음" : "없음")} · 잠금 {R0926DockKeep.Away}");
                 return preview && !Active("UploadPage") && heldAtPlus() && dockCanvas() == null && R0926DockKeep.Away;
-            }, "AR 미리보기: 추가 칸에 X '닫기' 그대로 (예전엔 빈칸)");
+            }, "AR 미리보기: 추가 칸 그대로 · 강조도 추가 칸에 (예전엔 빈칸)");
             Check(() =>
             {
                 string a = pressAt("List_Button"), b = pressAt("Message_Button"), c = pressAt("Hunt_Button0926");
@@ -170,8 +167,8 @@ namespace Redesign0926
             Check(() =>
             {
                 log.Add($"  미리보기 닫은 뒤: 추가 창 {(Active("UploadPage") ? "보임" : "숨음")} · {heldDesc()} · 잠금 {R0926DockKeep.Away} · 목록 칸 눌림 {slotHit("List_Button")}");
-                return Active("UploadPage") && !held().gameObject.activeSelf && !R0926DockKeep.Away && slotHit("List_Button");
-            }, "미리보기를 닫으면: 추가 창 · X 는 추가 창 것 · 도크 칸 다시 눌림");
+                return Active("UploadPage") && FcDockIs(1) && !R0926DockKeep.Away && slotHit("List_Button");
+            }, "미리보기를 닫으면: 추가 창 · 추가 칸 강조 그대로 · 도크 칸 다시 눌림");
 
             // 4) 사진 고르기 시트 · 계속 촬영 시트 — 도크 위
             Do(() => UnityEngine.Object.FindAnyObjectByType<PhotoSourceDialog>(FindObjectsInactive.Include).Show("대표 사진", () => { }, () => { }));
@@ -210,7 +207,7 @@ namespace Redesign0926
             Sleep(0.6f);
             Do(() => Click("UploadPage/DockMirror0926/XButton_Upload"));
             Sleep(1.0f);
-            Check(() => !Active("UploadPage") && Active("Dock0926/PlusButton") && slotHit("PlusButton"), "추가 창 닫힘 · + 칸 다시");
+            Check(() => !Active("UploadPage") && Active("Dock0926/PlusButton") && slotHit("PlusButton") && !Active("Dock0926/AddStand0926") && FcDockIs(-1), "추가 창 닫힘 · + 칸 다시 (대역은 꺼지고 강조 없음)");
 
             // 5) 사진 크게 보기 — 도크가 그 위에 그대로 · 아래 알약은 도크 위 (받을 곳이 없는 주소 — 운영 서버에 묻지 않는다)
             Do(() =>

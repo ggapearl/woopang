@@ -10,7 +10,10 @@ using UnityEngine.UI;
 
 /// <summary>
 /// '추가' 창 세 번째 카드 — 보물찾기 (2026-10-06 대표님: 주최는 장소 추가·3D모델 추가 옆에서. 따로 탭은 찾기 어렵다).
-///  · 처음: 맨 위 '지금 이 자리에 보물 숨기기' · 코드로 참가 · 근처 보물찾기(참가) · 내 게임
+///  · 처음: 맨 위 '지금 이 자리에 보물 숨기기' · 코드로 참가 · 근처 보물찾기(참가) · 참여한 / 주최한 보물찾기 (12-03 — 끝난 것까지 · /api/hunts/mine)
+///  · 주최수칙 · 숨기기 양식 · 보물 정보는 처음 화면 위로 오른쪽에서 밀려 들어오는 장 (R0926SubPages · 12-03) — 카드 제목 '보물찾기' 아래 머리 줄
+///    '‹ 이 위치에 보물 숨기기' · 오른쪽으로 밀면 뒤로, 왼쪽으로 밀면 '메세지' 탭. '주최수칙 보기'는 카드 제목 줄 오른쪽 끝.
+///    쓰던 숨기기는 창을 닫았다 열어도 그 양식 그대로고, 앱을 껐다 켜도 글 · 칩이 남는다 (12-03 대표님)
 ///  · 숨기기: 처음엔 주최 수칙 동의 → 양식(현장 GPS · 제목 · 상품 · 상품 사진 · 힌트 · 모양 · 방식 · 인원 · 보이는 거리 · 범위 · 대상 · 시작 · 진행 시간)
 ///    상품 사진(11-06 — 할인쿠폰·QR 코드 캡처)은 주최자와 찾은 사람만 본다 — 상세에서 눌러 크게 보고 저장(R0926PhotoView), 찾기 전엔 자물쇠
 ///    → 확인 카드(고치기 · 숨기기) → 숨기면 같은 카드에 참가 코드 · 공유하기 (10-26) · 공유 링크로 열면 OpenLink(코드가 있으면 바로 참가)
@@ -41,6 +44,15 @@ public class R0926HuntCard : MonoBehaviour
     [SerializeField] private GameObject loginBox;
     [SerializeField] private Button loginButton;
     [SerializeField] private GameObject offBox;          // 설정에서 보물찾기를 꺼 둔 사람
+
+    [Header("창 안의 장 (12-03 — 주최수칙 · 숨기기 · 보물 정보가 오른쪽에서 들어오고, 오른쪽으로 밀면 뒤로)")]
+    [SerializeField] private R0926SubPages pages;
+
+    [Header("참여한 / 주최한 보물찾기 (12-03 — mineHead 가 두 칸 고르기 줄)")]
+    [SerializeField] private Button mineJoinedTab, mineHostedTab;
+    [SerializeField] private Image mineJoinedPill, mineHostedPill;
+    [SerializeField] private Text mineJoinedLabel, mineHostedLabel;
+    [SerializeField] private Text mineEmpty;
 
     [Header("본보기 (꺼 둔 채)")]
     [SerializeField] private GameObject rowTemplate;
@@ -160,6 +172,19 @@ public class R0926HuntCard : MonoBehaviour
     private bool findersAll;
     private readonly Dictionary<string, Texture2D> faces = new Dictionary<string, Texture2D>();   // 찾은 사람 사진 (받는 중이면 null)
 
+    // 참여한 / 주최한 보물찾기 — 고른 칸은 다음에도 (0 참여한 · 1 주최한)
+    private const string MineTabKey = "r0926_hunt_mine_tab";
+    private static readonly Color TabOn = new Color(1f, 1f, 1f, 0.14f);   // 장소 추가 '장소 / 3D모델' 구분 버튼과 같은 색 (R0926SegmentState)
+    private int mineTab;
+    private JSONNode mineJoined, mineHosted;
+    private int hubGen;                       // 처음 화면을 새로 받을 때마다 — 그 전에 떠난 받기는 버린다
+
+    // 쓰던 숨기기 (12-03) — 창을 닫아도 칸은 그대로고, 앱을 껐다 켜도 이어 쓰게 글 · 칩을 PlayerPrefs 에 둔다
+    private const string DraftKey = "r0926_hunt_draft";
+    private readonly Dictionary<string, string> chipInit = new Dictionary<string, string>();
+    private readonly Dictionary<string, RectTransform> chipBoxes = new Dictionary<string, RectTransform>();
+    private readonly Dictionary<string, HashSet<string>> chipValues = new Dictionary<string, HashSet<string>>();
+
     // 확인 카드 — 숨긴 뒤(postedId > 0)엔 그 게임의 참가 코드 · 공유하기
     private int postedId;
     private string postedCode, postedTitle, postedPrize, postedAudience;
@@ -250,6 +275,10 @@ public class R0926HuntCard : MonoBehaviour
         Wire(revealButton, () => StartCoroutine(Act("reveal")));
         Wire(msgSend, () => StartCoroutine(SendMessage()));
         Wire(findersMore, () => { findersAll = !findersAll; if (current != null) PaintFinders(current); });
+        Wire(mineJoinedTab, () => PickMineTab(0));
+        Wire(mineHostedTab, () => PickMineTab(1));
+        mineTab = PlayerPrefs.GetInt(MineTabKey, 0) == 1 ? 1 : 0;
+        if (pages != null) pages.SwipedBack += OnSwipedBack;
         if (inputMirror != null)
         {
             // 입력줄의 보내기(또는 키패드 엔터)를 누르면 글이 칸에 들어간 뒤 바로 보낸다 — 대화창과 같이 (10-14 대표님)
@@ -272,13 +301,24 @@ public class R0926HuntCard : MonoBehaviour
 
     private void OnEnable()
     {
-        if (!built) { BuildChips(); built = true; }
+        if (!built) { BuildChips(); LoadDraft(); built = true; }
         if (LoginManager.Instance != null) LoginManager.Instance.OnLoginStateChanged += OnLoginChanged;
-        ShowHub();
+        // 보던 장(주최수칙 · 숨기기 양식 · 보물 정보)은 창을 닫았다 열어도 그대로 — 뒤로 가야 처음 화면 (설정 › 개인정보처리방침과 같다 · 12-03).
+        // 숨기기는 쓰던 그대로 (12-03 대표님 「다시 닫았다가 열었을 때도 해당 기입하던 것이 다시 그대로 보이도록」)
+        if (pages != null && pages.Current != null && R0926HuntApi.CanCall)
+        {
+            if (FormShowing) PaintForm();
+            else if (current != null && detail != null && pages.IsShowing((RectTransform)detail.transform)) nextReload = 0f;   // 보물 정보는 상태 · 소식을 바로 다시 받는다
+            RefreshHub();   // 밑의 처음 화면은 새로 받아 둔다 (뒤로 가면 바로 보이게)
+            return;
+        }
+        if (hubScroll != null) hubScroll.verticalNormalizedPosition = 1f;
+        ShowHub(true);
     }
 
     private void OnDisable()
     {
+        SaveDraft();
         if (LoginManager.Instance != null) LoginManager.Instance.OnLoginStateChanged -= OnLoginChanged;
         NearHuntId = 0;
         busy = false;   // 보내는 중에 창이 닫히면 코루틴이 멈춘 채 남아 — 다시 열었을 때 버튼이 다 먹통이었다
@@ -290,6 +330,14 @@ public class R0926HuntCard : MonoBehaviour
 
     private void OnApplicationFocus(bool hasFocus) => R0926PickerWait.NoteFocus(hasFocus);
 
+    // 앱이 뒤로 간다 — 그대로 꺼질 수 있으니 쓰던 숨기기를 바로 적어 둔다
+    private void OnApplicationPause(bool paused)
+    {
+        if (!paused) return;
+        SaveDraft();
+        PlayerPrefs.Save();
+    }
+
     /// <summary>상세가 근접 확인 중인 게임 (없으면 0) — R0926HuntTreasure 가 같은 게임을 따로 묻지 않는다</summary>
     public static int NearHuntId { get; private set; }
 
@@ -297,7 +345,7 @@ public class R0926HuntCard : MonoBehaviour
     private void OnLoginChanged(bool loggedIn)
     {
         if (loggedIn && linkId > 0 && R0926HuntApi.CanCall) { StartCoroutine(OpenLink(linkId, linkCode)); return; }   // 공유 링크로 왔다가 로그인했다 — 이어서
-        if (hub != null && hub.activeInHierarchy) ShowHub();
+        if (HubShowing) EnterHub();   // 장(양식 · 상세)을 보는 중이면 그대로 — 뒤로 오면 새로 받는다
     }
 
     private void Update()
@@ -357,22 +405,63 @@ public class R0926HuntCard : MonoBehaviour
     private static string Q(double v) => v.ToString("F6", CultureInfo.InvariantCulture);
 
     // ── 처음 화면 ─────────────────────────────────────────
-    private void Show(GameObject view)
+    // 처음 화면은 늘 밑에 깔려 있고, 주최수칙 · 숨기기 양식 · 보물 정보는 그 위로 오른쪽에서 밀려 들어오는 장 (R0926SubPages · 12-03).
+    // 장 부품이 없는 옛 장면이면 예전처럼 하나만 켠다. 장은 열 때 맨 위부터 · 처음 화면은 돌아와도 보던 자리 그대로
+    private void Show(GameObject view, bool instant = false)
     {
-        foreach (var v in new[] { hub, form, rules, detail }) if (v != null) v.SetActive(v == view);
-        var sr = view == hub ? hubScroll : view == form ? formScroll : view == rules ? rulesScroll : detailScroll;
+        if (pages != null)
+        {
+            if (hub != null && !hub.activeSelf) hub.SetActive(true);
+            if (view == hub) pages.Back(instant);
+            else if (view != null) pages.Open((RectTransform)view.transform, instant);
+        }
+        else foreach (var v in new[] { hub, form, rules, detail }) if (v != null) v.SetActive(v == view);
+        if (view == hub)
+        {
+            if (pages == null && hubScroll != null) hubScroll.verticalNormalizedPosition = 1f;
+            return;
+        }
+        var sr = view == form ? formScroll : view == rules ? rulesScroll : detailScroll;
         if (sr != null) sr.verticalNormalizedPosition = 1f;
     }
 
-    public void ShowHub()
+    /// <summary>처음 화면이 보인다 (장이 떠 있지 않다)</summary>
+    private bool HubShowing => pages != null ? isActiveAndEnabled && pages.Current == null : hub != null && hub.activeInHierarchy;
+
+    /// <summary>숨기기 양식 장이 떠 있다 (나가는 중은 빼고) — 창이 꺼져 있어도 다시 열면 이 장이다</summary>
+    private bool FormShowing => form != null && (pages != null ? pages.IsShowing((RectTransform)form.transform) : form.activeSelf);
+
+    public void ShowHub() => ShowHub(false);
+
+    private void ShowHub(bool instant)
+    {
+        if (FormShowing) SaveDraft();   // 쓰던 숨기기 — 다음에 열면 그대로
+        Show(hub, instant);
+        EnterHub();
+    }
+
+    // 처음 화면으로 왔다 (‹ · 밀어서 뒤로 · 창을 다시 열 때) — 근처 · 참여한 / 주최한 보물찾기를 다시 받는다
+    private void EnterHub()
     {
         current = null;
-        Show(hub);
+        RefreshHub();
+    }
+
+    // 처음 화면 목록만 다시 받는다 — 떠 있는 장(보물 정보 등)은 그대로
+    private void RefreshHub()
+    {
         if (offBox != null) offBox.SetActive(false);
         if (!R0926HuntApi.CanCall) { ShowLoggedOut(); return; }
         if (loginBox != null) loginBox.SetActive(false);
         if (nearHead != null) nearHead.gameObject.SetActive(true);
-        StartCoroutine(LoadHub());
+        if (isActiveAndEnabled) StartCoroutine(LoadHub());
+    }
+
+    // 장 위를 오른쪽으로 밀어 닫았다 — ‹ 와 같다 (숨기기 양식이면 쓰던 것을 남긴다)
+    private void OnSwipedBack(RectTransform page)
+    {
+        if (form != null && page == form.transform) SaveDraft();
+        EnterHub();
     }
 
     // 로그인 전(또는 토큰 만료) — 목록을 못 불러오니 '근처에 없어요'·'내 게임' 대신 로그인 안내만 (없는 것처럼 보였다)
@@ -383,13 +472,17 @@ public class R0926HuntCard : MonoBehaviour
         if (nearHead != null) nearHead.gameObject.SetActive(false);
         if (nearEmpty != null) nearEmpty.gameObject.SetActive(false);
         if (mineHead != null) mineHead.SetActive(false);
+        if (mineEmpty != null) mineEmpty.gameObject.SetActive(false);
+        mineJoined = mineHosted = null;
     }
 
     private IEnumerator LoadHub()
     {
+        int gen = ++hubGen;
         string q = TryLocation(out double lat, out double lon, out _) ? "?lat=" + Q(lat) + "&lon=" + Q(lon) : "";
         long code = 0; JSONNode j = null;
         yield return R0926HuntApi.Get("/api/hunts/nearby" + q, (c, r) => { code = c; j = r; });
+        if (gen != hubGen) yield break;   // 그사이 다시 받기 시작했다
         if (code == 401) { ShowLoggedOut(); yield break; }
         if (code != 200) { if (nearEmpty != null) { nearEmpty.gameObject.SetActive(true); nearEmpty.text = T("보물찾기를 불러오지 못했어요", "Couldn't load treasure hunts", "宝探しを読み込めませんでした", "无法加载寻宝活动", "No se pudieron cargar las búsquedas del tesoro"); } yield break; }
         rulesAccepted = j["host_rules"]["accepted"].AsBool;
@@ -399,7 +492,7 @@ public class R0926HuntCard : MonoBehaviour
         R0926HuntList.Take(j);   // 장소 목록의 보물찾기 줄도 같은 응답으로
         if (offBox != null) offBox.SetActive(!enabled);
 
-        ClearRows(nearList, mineList);
+        ClearRows(nearList);
         var near = j["hunts"].AsArray;
         foreach (JSONNode h in near) AddRow(nearList, h);
         if (nearHead != null) nearHead.text = T("근처 보물찾기", "Nearby hunts", "近くの宝探し", "附近的寻宝", "Búsquedas cercanas") + (near.Count > 0 ? "  " + near.Count : "");
@@ -408,15 +501,49 @@ public class R0926HuntCard : MonoBehaviour
             nearEmpty.gameObject.SetActive(near.Count == 0 && enabled);   // 꺼 두었으면 offBox 가 이미 말한다 (같은 말이 두 줄 나왔다)
             nearEmpty.text = T("근처에 열린 보물찾기가 없어요 — 첫 보물을 숨겨 보세요", "No hunts nearby yet — hide the first treasure", "近くで開催中の宝探しはありません — 最初の宝を隠してみましょう", "附近还没有寻宝活动 — 来藏第一个宝藏吧", "Aún no hay búsquedas cerca — esconde el primer tesoro");
         }
-        var seen = new HashSet<int>();
-        int mine = 0;
-        foreach (var key in new[] { "hosted", "joined" })
-            foreach (JSONNode h in j[key].AsArray)
-                if (seen.Add(h["id"].AsInt)) { AddRow(mineList, h); mine++; }
-        if (mineHead != null) mineHead.SetActive(mine > 0);
         // 참가 중인 게임 · 내가 연 게임 — 보물 근처에 가면 AR 로 띄운다 (주최자는 보이기만)
         foreach (var key in new[] { "hosted", "joined" })
             foreach (JSONNode h in j[key].AsArray) R0926HuntTreasure.Track(h);
+        // 참여한 / 주최한 보물찾기 — 끝난 것까지 따로 받는다 (못 받으면 위 응답의 진행 중 · 끝난 지 7일 안 것으로)
+        JSONNode joined = j["joined"], hosted = j["hosted"];
+        long mc = 0; JSONNode mj = null;
+        yield return R0926HuntApi.Get("/api/hunts/mine" + q, (c, r) => { mc = c; mj = r; });
+        if (gen != hubGen) yield break;
+        if (mc == 200 && mj["ok"].AsBool) { joined = mj["joined"]; hosted = mj["hosted"]; }
+        mineJoined = joined; mineHosted = hosted;
+        PaintMine();
+    }
+
+    // ── 참여한 / 주최한 보물찾기 (12-03 대표님 「'참여한 보물찾기 / 주최한 보물찾기' 로 선택해서 볼 수 있도록」) ──
+    private void PickMineTab(int t)
+    {
+        if (mineTab == t) return;
+        mineTab = t;
+        PlayerPrefs.SetInt(MineTabKey, t);
+        PaintMine();
+    }
+
+    private void PaintMine()
+    {
+        bool hostedTab = mineTab == 1;
+        if (mineHead != null) mineHead.SetActive(true);
+        Tab(mineJoinedPill, mineJoinedLabel, !hostedTab, T("참여한 보물찾기", "Joined hunts", "参加した宝探し", "参加过的寻宝", "Participé"));
+        Tab(mineHostedPill, mineHostedLabel, hostedTab, T("주최한 보물찾기", "Hosted hunts", "主催した宝探し", "主办过的寻宝", "Organicé"));
+        ClearRows(mineList);
+        int n = 0;
+        var list = hostedTab ? mineHosted : mineJoined;
+        if (list != null) foreach (JSONNode h in list.AsArray) { AddRow(mineList, h, hostedTab); n++; }
+        if (mineEmpty == null) return;
+        mineEmpty.gameObject.SetActive(n == 0);
+        mineEmpty.text = hostedTab
+            ? T("아직 주최한 보물찾기가 없어요 — 위에서 첫 보물을 숨겨 보세요", "You haven't hosted a hunt yet — hide your first treasure above", "まだ主催した宝探しはありません — 上から最初の宝を隠してみましょう", "还没有主办过寻宝 — 在上方藏下第一个宝藏吧", "Aún no has organizado ninguna búsqueda: esconde tu primer tesoro arriba")
+            : T("아직 참여한 보물찾기가 없어요", "You haven't joined any hunts yet", "まだ参加した宝探しはありません", "还没有参加过寻宝", "Aún no has participado en ninguna búsqueda");
+    }
+
+    private static void Tab(Image pill, Text label, bool on, string text)
+    {
+        if (pill != null) pill.color = on ? TabOn : Color.clear;
+        if (label != null) { label.text = text; label.color = on ? Color.white : Muted; }
     }
 
     private void ClearRows(params RectTransform[] lists)
@@ -430,7 +557,8 @@ public class R0926HuntCard : MonoBehaviour
         }
     }
 
-    private void AddRow(RectTransform list, JSONNode h)
+    // hostedTab — '주최한 보물찾기' 칸: 배지가 게임 상태 (진행 중 · 예정 · 끝 · 취소됨)
+    private void AddRow(RectTransform list, JSONNode h, bool hostedTab = false)
     {
         if (list == null || rowTemplate == null) return;
         var row = Instantiate(rowTemplate, list);
@@ -447,7 +575,11 @@ public class R0926HuntCard : MonoBehaviour
         }
         SetText(row, "Sub", Summary(h));
         var me = h["me"];
-        string badge = h["is_host"].AsBool ? T("주최", "Host", "主催", "主办", "Tu juego")
+        string badge = hostedTab ? (status == "live" ? T("진행 중", "Live", "開催中", "进行中", "En curso")
+                                  : status == "scheduled" ? T("예정", "Soon", "開始前", "未开始", "Pronto")
+                                  : status == "cancelled" ? T("취소됨", "Cancelled", "中止", "已取消", "Cancelado")
+                                  : T("끝", "Ended", "終了", "已结束", "Terminado"))
+                     : h["is_host"].AsBool ? T("주최", "Host", "主催", "主办", "Tu juego")
                      : me["rank"].AsInt > 0 ? T("찾음", "Found", "発見", "已找到", "Encontrado")
                      : status == "ended" || status == "cancelled" ? T("끝", "Ended", "終了", "已结束", "Terminado")
                      : me["joined"].AsBool ? T("참가 중", "Joined", "参加中", "参加中", "Participando")
@@ -508,6 +640,13 @@ public class R0926HuntCard : MonoBehaviour
         string status = h["status"];
         if (status == "scheduled") { var s = When(h["starts_at"]); return s.HasValue ? T(Span(s.Value - now) + " 뒤 시작", "Starts in " + Span(s.Value - now), Span(s.Value - now) + "後に開始", Span(s.Value - now) + "后开始", "Empieza en " + Span(s.Value - now)) : T("곧 시작", "Soon", "まもなく開始", "即将开始", "Pronto"); }
         if (status == "live") { var e = When(h["ends_at"]); return e.HasValue ? T(Span(e.Value - now) + " 남음", Span(e.Value - now) + " left", "残り" + Span(e.Value - now), "剩余 " + Span(e.Value - now), "Quedan " + Span(e.Value - now)) : T("진행 중", "Live", "開催中", "进行中", "En curso"); }
+        var end = When(h["ended_at"]) ?? When(h["ends_at"]);
+        if (end.HasValue)
+        {
+            var d = end.Value.ToLocalTime();
+            string md = T(d.Month + "월 " + d.Day + "일", d.ToString("MMM d", CultureInfo.InvariantCulture), d.Month + "月" + d.Day + "日", d.Month + "月" + d.Day + "日", d.Day + "/" + d.Month);
+            return status == "cancelled" ? T(md + " 취소됨", "Cancelled " + md, md + " 中止", md + " 已取消", "Cancelado el " + md) : T(md + " 끝남", "Ended " + md, md + "終了", md + "结束", "Terminó el " + md);
+        }
         return status == "cancelled" ? T("취소됨", "Cancelled", "中止", "已取消", "Cancelado") : T("끝남", "Ended", "終了", "已结束", "Terminado");
     }
 
@@ -524,12 +663,66 @@ public class R0926HuntCard : MonoBehaviour
         Show(form);
         if (formMsg != null) formMsg.text = "";
         pickNote = null;
+        PaintForm();
+    }
+
+    // 양식을 지금 값대로 — 열 때 · 쓰던 양식으로 다시 열릴 때
+    private void PaintForm()
+    {
+        foreach (var kv in chipBoxes) PaintChips(kv.Value, kv.Key);
         PaintCodeBox();
         PaintShape();
         PaintPrize();
         PaintAudience();
         PaintSubmit();
     }
+
+    // ── 쓰던 숨기기 (12-03 대표님 「보물찾기 숨기기 기입하던 중 탭 꺼지면 해당 내용 모두 삭제되던데 모두 유지할 수 있도록」) ──
+    // 글(제목 · 상품 · 힌트 · 비밀번호 · 비밀번호 힌트 · 3D 캐릭터 요청)과 고른 칩. 고른 사진 · 3D 모델 · 상품 사진은 앱이 켜져 있는 동안만 남는다.
+    // 다 처음 그대로면 지운다 · 숨기면(Post) 지운다
+    private (string key, InputField field)[] DraftFields => new[] { ("title", titleInput), ("prize", prizeInput), ("hint", hintInput), ("code", codeInput), ("question", questionInput), ("char", charRequest) };
+
+    private void SaveDraft()
+    {
+        if (!built) return;
+        var d = new JSONObject();
+        bool any = withCode;
+        foreach (var (key, field) in DraftFields)
+        {
+            string s = field != null ? field.text : "";
+            if (s.Length == 0) continue;
+            d[key] = s;
+            any = true;
+        }
+        var p = new JSONObject();
+        foreach (var kv in picked)
+        {
+            p[kv.Key] = kv.Value;
+            if (!chipInit.TryGetValue(kv.Key, out var first) || first != kv.Value) any = true;
+        }
+        d["picked"] = p;
+        if (withCode) d["with_code"] = true;
+        if (any) PlayerPrefs.SetString(DraftKey, d.ToString());
+        else PlayerPrefs.DeleteKey(DraftKey);
+    }
+
+    private void LoadDraft()
+    {
+        string s = PlayerPrefs.GetString(DraftKey, "");
+        if (string.IsNullOrEmpty(s)) return;
+        JSONNode d = null;
+        try { d = JSON.Parse(s); } catch (Exception) { d = null; }
+        if (d == null || !d.IsObject) { PlayerPrefs.DeleteKey(DraftKey); return; }
+        foreach (var (key, field) in DraftFields) if (field != null && d.HasKey(key)) field.text = d[key];
+        var p = d["picked"];
+        foreach (string key in p.Keys)
+            if (chipValues.TryGetValue(key, out var ok) && ok.Contains(p[key].Value)) picked[key] = p[key].Value;   // 칩이 바뀌었으면(없는 값) 처음 값 그대로
+        string audience = picked.TryGetValue("audience", out var a) ? a : "all";
+        withCode = audience == "code" || d["with_code"].AsBool;   // 코드만 고른 게임은 늘 코드 (PickAudience 와 같은 규칙)
+        foreach (var kv in chipBoxes) PaintChips(kv.Value, kv.Key);
+    }
+
+    private void ClearDraft() => PlayerPrefs.DeleteKey(DraftKey);
 
     // 기본값 (10-26 대표님) — 보물상자 · 먼저 터치 · 당첨 1명 · 참가 100명 · 보이는 거리 10m · 참가 범위 10km · 모두 · 바로 · 일주일
     private void BuildChips()
@@ -549,6 +742,11 @@ public class R0926HuntCard : MonoBehaviour
     {
         if (box == null || chipTemplate == null) return;
         picked[key] = initial;
+        chipInit[key] = initial;
+        chipBoxes[key] = box;
+        var values = new HashSet<string>();
+        foreach (var d in defs) values.Add(d.v);
+        chipValues[key] = values;
         foreach (var d in defs)
         {
             var c = Instantiate(chipTemplate, box);
@@ -1311,6 +1509,7 @@ public class R0926HuntCard : MonoBehaviour
         if (code == 200 && j["ok"].AsBool)
         {
             foreach (var f in new[] { titleInput, hintInput, codeInput, questionInput, prizeInput }) if (f != null) f.text = "";
+            ClearDraft();   // 쓰던 숨기기는 이 보물로 끝
             ClearPrize(); PaintPrize();   // 상품 사진도 이 보물 것
             if (file)
             {
@@ -1398,7 +1597,7 @@ public class R0926HuntCard : MonoBehaviour
         if (formMsg != null) { formMsg.text = s; formMsg.color = Amber; }
     }
 
-    // ── 주최 수칙 ─────────────────────────────────────────
+    // ── 주최수칙 ──────────────────────────────────────────
     private IEnumerator OpenRules(bool thenForm)
     {
         Show(rules);

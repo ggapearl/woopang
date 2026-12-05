@@ -37,6 +37,9 @@ public class SwipeToDeleteHandler : MonoBehaviour, IBeginDragHandler, IDragHandl
     // 한 번에 하나만 — 다른 줄을 밀면 열려 있던 '삭제'는 닫힌다
     private static SwipeToDeleteHandler openRow;
 
+    /// <summary>삭제 버튼이 열린 줄이 있다 — 하단 탭 옆으로 넘기기(R0926TabPager)는 이때 넘기지 않는다</summary>
+    public static bool AnyOpen => openRow != null;
+
     // 루트 Button 캐싱 (스와이프 시 비활성화하여 클릭 충돌 방지)
     private Button rootButton;
 

@@ -32,6 +32,26 @@ namespace Redesign0926
         private static string TriggerPath => Path.Combine(Root, ".redesign0926_trigger");
         private static string ResultPath => Path.Combine(Root, ".redesign0926_result");
         private static bool waitLogged;
+        private static int portraitTries;
+
+        /// <summary>
+        /// UI 바탕(캔버스)이 적용해도 되는 상태인지 — 문제가 있으면 그 이유, 괜찮으면 null.
+        /// 세로여야 하고, 크기가 화면 맞춤(CanvasScaler) 계산과 맞아야 한다 (바탕 = 화면 / 2^lerp(log2(w/기준w), log2(h/기준h), 맞춤)).
+        /// </summary>
+        internal static string CanvasTrouble(Canvas cv, Vector2 size)
+        {
+            if (size.x >= size.y) return "세로가 아님";
+            var sc = cv.GetComponent<CanvasScaler>();
+            if (sc == null || sc.uiScaleMode != CanvasScaler.ScaleMode.ScaleWithScreenSize
+                || sc.screenMatchMode != CanvasScaler.ScreenMatchMode.MatchWidthOrHeight) return null;
+            Vector2 px = cv.pixelRect.size;
+            if (px.x < 1f || px.y < 1f) return "화면 크기 0";
+            float lw = Mathf.Log(px.x / sc.referenceResolution.x, 2f), lh = Mathf.Log(px.y / sc.referenceResolution.y, 2f);
+            Vector2 want = px / Mathf.Pow(2f, Mathf.Lerp(lw, lh, sc.matchWidthOrHeight));
+            if (Mathf.Abs(size.x - want.x) > 0.02f * want.x || Mathf.Abs(size.y - want.y) > 0.02f * want.y)
+                return $"화면 {px.x:0}x{px.y:0} 과 배율이 안 맞음 (맞으면 {want.x:0}x{want.y:0})";
+            return null;
+        }
 
         static Redesign0926Tool()
         {
@@ -208,8 +228,10 @@ namespace Redesign0926
                     openedHere = true;
                 }
 
+                int ci = -1;
                 foreach (var raw in cmds)
                 {
+                    ci++;
                     string cmd = raw.Trim();
                     if (cmd.Length == 0) continue;
                     if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -222,6 +244,28 @@ namespace Redesign0926
                     }
                     if (cmd == "apply")
                     {
+                        // 창 모양은 UI 바탕(캔버스) 크기를 보고 고른다 — Unity 를 새로 켠 직후엔 숨은 Game 탭이 주 화면이라 바탕이 가로(2479x1859)였고,
+                        // 그대로 적용해 창 12곳의 모양이 떼였다 (12-03). 세로가 아니면 시뮬레이터를 주 화면으로 맞추고 남은 명령을 다음 번(3초 뒤)으로 미룬다.
+                        // 세 번 해도 가로면 그대로 적용한다 — 창 모양 단계만 스스로 건너뛴다 (ApplyWindowSkin)
+                        var mainCv = Redesign0926Capture.FindMainCanvas(scene);
+                        Vector2 cvs = mainCv != null ? ((RectTransform)mainCv.transform).rect.size : Vector2.zero;
+                        // 12-04: 세로이긴 한데 배율이 어긋난 경우도 같다 — 가로 시험 뒤 화면은 1080x2338 인데 배율이 시뮬레이터 '창' 크기로 남아
+                        // 바탕이 3811x8250 으로 잡혔고, 그대로 적용해 창 26곳의 모양이 떼였다 (CanvasTrouble)
+                        string cvBad = mainCv != null ? CanvasTrouble(mainCv, cvs) : null;
+                        if (cvBad != null && portraitTries < 3)
+                        {
+                            portraitTries++;
+                            string how = Redesign0926PlayTest.SimulatorAsMainView();
+                            Canvas.ForceUpdateCanvases();
+                            EditorApplication.QueuePlayerLoopUpdate();
+                            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+                            var rest = new string[cmds.Length - ci];
+                            Array.Copy(cmds, ci, rest, 0, rest.Length);
+                            File.WriteAllLines(TriggerPath, rest);
+                            log.Add($"UI 바탕 {cvs.x:0}x{cvs.y:0} — {cvBad} · {how} · 다시 {portraitTries}/3");
+                            break;
+                        }
+                        portraitTries = 0;
                         Redesign0926Apply.Apply(scene, log);
                         EditorSceneManager.MarkSceneDirty(scene);
                         EditorSceneManager.SaveScene(scene);
@@ -281,6 +325,30 @@ namespace Redesign0926
                         var go = AssetDatabase.LoadAssetAtPath<GameObject>(cmd.Substring(6));
                         if (go == null) log.Add("pdump: 없음 " + cmd.Substring(6));
                         else DumpDeep(go.transform, 0, 8, log);
+                    }
+                    else if (cmd == "views")
+                    {
+                        // 플레이 화면 창들(Game · 시뮬레이터) — 어느 것이 주 화면인지 · 크기 · 탭이 보이는지 (시험 중 화면 크기가 바뀌는 까닭을 찾을 때 · 12-03)
+                        const System.Reflection.BindingFlags VF = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                        var pmv = typeof(EditorWindow).Assembly.GetType("UnityEditor.PlayModeView");
+                        PlayModeWindow.GetRenderingResolution(out uint rw, out uint rh);
+                        log.Add($"보기 {PlayModeWindow.GetViewType()} · 렌더 {rw}x{rh} · Screen {Screen.width}x{Screen.height}");
+                        object mainView = null;
+                        try { mainView = pmv?.GetMethod("GetMainPlayModeView", VF)?.Invoke(null, null); } catch (Exception e) { log.Add("주 화면 읽기 실패 " + (e.InnerException ?? e).Message); }
+                        if (pmv != null)
+                            foreach (var v in Resources.FindObjectsOfTypeAll(pmv))
+                            {
+                                var w = (EditorWindow)v;
+                                object ts = null, parent = null, shown = null;
+                                try { ts = pmv.GetProperty("targetSize", VF)?.GetValue(v); } catch { }
+                                try { parent = typeof(EditorWindow).GetField("m_Parent", VF)?.GetValue(w); } catch { }
+                                try { shown = parent?.GetType().GetProperty("actualView", VF)?.GetValue(parent); } catch { }
+                                log.Add($"{v.GetType().Name} '{w.titleContent.text}' 자리 {w.position.x:0},{w.position.y:0} {w.position.width:0}x{w.position.height:0} · 크기 {ts}"
+                                        + (ReferenceEquals(mainView, v) ? " · 주 화면" : "") + (w.hasFocus ? " · 손이 간 창" : "") + (w.docked ? " · 붙음" : " · 따로 뜸")
+                                        + (parent == null ? " · 창 없음" : ReferenceEquals(shown, v) ? " · 탭 보임" : " · 탭 뒤에 숨음 (" + (shown as EditorWindow)?.titleContent.text + ")"));
+                            }
+                        var mw = EditorGUIUtility.GetMainWindowPosition();
+                        log.Add($"에디터 창 {mw.x:0},{mw.y:0} {mw.width:0}x{mw.height:0}");
                     }
                     else if (cmd == "order")
                     {

@@ -37,7 +37,11 @@ namespace Redesign0926
             Img(card, Spr("r0926_pill"), NearCardColor, Image.Type.Sliced, 63f / 100f).raycastTarget = true;
             var cardGroup = Ensure<CanvasGroup>(card);
 
-            var close = NearButton(card.transform, "Close", new Vector2(1, 1), new Vector2(-97, -97), 100f, 0.22f, 0.4f, "r0926_i_close", 52f, 0f);
+            // 12-01 대표님 「해당 모달에서 좌측상단에 x표시, 우측상단에 공유 버튼」 — × 는 왼쪽 위로, 오른쪽 위엔 같은 모양의 「공유」 (장소일 때만 — R0926NearModal)
+            var close = NearButton(card.transform, "Close", new Vector2(0, 1), new Vector2(97, -97), 100f, 0.22f, 0.4f, "r0926_i_close", 52f, 0f);
+            var share = NearButton(card.transform, "Share", new Vector2(1, 1), new Vector2(-97, -97), 100f, 0.22f, 0.4f, "r0926_i_share", 50f, 0f);
+            share.transform.SetSiblingIndex(close.transform.GetSiblingIndex() + 1);
+            share.gameObject.SetActive(false);
 
             // 머리 — 거리 알약 · 제목 (보는 오브젝트가 바뀌면 살짝 바꿔 끼운다)
             var head = FindOrCreate(card.transform, "Head");
@@ -168,6 +172,7 @@ namespace Redesign0926
             so.FindProperty("card").objectReferenceValue = RT(card);
             so.FindProperty("cardGroup").objectReferenceValue = cardGroup;
             so.FindProperty("close").objectReferenceValue = close;
+            so.FindProperty("share").objectReferenceValue = share;
             so.FindProperty("head").objectReferenceValue = headGroup;
             so.FindProperty("distTag").objectReferenceValue = RT(tag);
             so.FindProperty("distText").objectReferenceValue = distText;

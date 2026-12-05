@@ -22,6 +22,7 @@ namespace Redesign0926
         {
             "FullScreenPanel", "ListPanel", "MessagePanel", "ChatRoomPanel", "FullProfilePanel", "FollowPanel", "UploadPage", "Fixpage", "FirstTimeGuidePanel",
             "PhotoCrop0926", "AskAISheet0926", "HuntReview0926", "HuntCelebrate0926/Panel", "ChatPhotoView0926", "Splash0926",
+            "PetAuth0926/Panel0926",
         };
 
         // 하단 탭(도크)으로 여는 창 — 도크 위에서 끝나 도크 뒤는 그대로 AR 화면이다

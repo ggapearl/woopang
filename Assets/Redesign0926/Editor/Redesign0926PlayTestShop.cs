@@ -356,8 +356,8 @@ namespace Redesign0926
             Check(() =>
             {
                 log.Add($"  ⋯ 시트 「{(win.ownerText != null ? win.ownerText.text : "-")}」");
-                return win.ownerTile != null && win.ownerTile.gameObject.activeInHierarchy && win.ownerText != null && win.ownerText.text == "가게등록" && MoreTilesOk(win, true);
-            }, "⋯ 시트 — 「가게등록」 칸이 「정보수정」 왼쪽 (같은 모양 다섯 칸 · 한 줄 같은 폭 · 시트 낮게)");
+                return win.ownerTile != null && win.ownerTile.gameObject.activeInHierarchy && win.ownerText != null && win.ownerText.text == "가게등록" && MoreTilesOk(win, true, true);
+            }, "⋯ 시트 — 「가게등록」 · 「단골등록」 칸이 「정보수정」 왼쪽 (같은 모양 여섯 칸 · 한 줄 같은 폭 · 시트 낮게)");
             Do(() => { if (win.moreCancel != null) win.moreCancel.onClick.Invoke(); });
             Sleep(0.6f);
 
@@ -593,8 +593,8 @@ namespace Redesign0926
                 {
                     bool shown = win.ownerTile != null && win.ownerTile.gameObject.activeInHierarchy;
                     log.Add($"  {pl.name}: 알약 {(PillsShown() ? "보임" : "없음")} · ⋯ 시트 {(shown ? "「" + win.ownerText.text + "」 칸" : "「가게등록」 없음")}");
-                    return !PillsShown() && (mineRow ? shown && win.ownerText.text == "가게등록" : !shown) && MoreTilesOk(win, mineRow);
-                }, mineRow ? "내가 올린 장소 — ⋯ 시트 「정보수정」 왼쪽 「가게등록」 칸 (알약은 등록 전이라 없음)" : "남이 올린 장소 — ⋯ 시트에 「가게등록」 없음 · 원래 네 칸");
+                    return !PillsShown() && (mineRow ? shown && win.ownerText.text == "가게등록" : !shown) && MoreTilesOk(win, mineRow, !mineRow);
+                }, mineRow ? "내가 올린 장소 — ⋯ 시트 「정보수정」 왼쪽 「가게등록」 칸 · 「단골등록」 없음 (알약은 등록 전이라 없음)" : "남이 올린 장소 — ⋯ 시트에 「가게등록」 없음 · 그 자리에 「단골등록」 (다섯 칸)");
                 Do(() => { if (win.moreCancel != null) win.moreCancel.onClick.Invoke(); });
                 Sleep(0.5f);
                 Do(() => DoubleTap3D.CloseShown());
@@ -605,8 +605,9 @@ namespace Redesign0926
             Do(ShFinish);
         }
 
-        // ⋯ 시트 칸 — 「가게등록」이 뜨면 다섯 칸(맨 왼쪽) · 아니면 원래 네 칸 · 한 줄 같은 폭 · 「정보수정」 · 시트 높이 낮게 (11-30: 칸 250 + 안쪽 여백)
-        private static bool MoreTilesOk(R0926ShopWindow win, bool five)
+        // ⋯ 시트 칸 — 「가게등록」(owner) · 「단골등록」(regular · 12-03)이 뜨면 그만큼 앞에 더해진다 (가게등록 → 단골등록 → 정보수정 …) · 아니면 원래 네 칸 ·
+        // 한 줄 같은 폭 · 「정보수정」 · 시트 높이 낮게 (11-30: 칸 250 + 안쪽 여백)
+        private static bool MoreTilesOk(R0926ShopWindow win, bool owner, bool regular = false)
         {
             var tiles = win.moreTiles;
             if (tiles == null || win.moreSheet == null) return false;
@@ -617,9 +618,11 @@ namespace Redesign0926
             var fixLabel = fix != null ? fix.Find("Label0926") : null;
             string fixText = fixLabel != null ? fixLabel.GetComponent<Text>().text : null;
             log.Add($"  ⋯ 칸 {on.Count}: {string.Join(" ", on.ConvertAll(r => r.name + "(" + r.rect.width.ToString("0") + ")"))} · 칸 높이 {(on.Count > 0 ? on[0].rect.height : 0):0} · 시트 높이 {win.moreSheet.rect.height:0} · 「{fixText}」");
-            if (on.Count != (five ? 5 : 4)) return false;
-            if (five && on[0] != win.ownerTile) return false;
-            if (on[five ? 1 : 0] != fix) return false;
+            int lead = (owner ? 1 : 0) + (regular ? 1 : 0);
+            if (on.Count != 4 + lead) return false;
+            if (owner && on[0] != win.ownerTile) return false;
+            if (regular && on[owner ? 1 : 0] != win.regularTile) return false;
+            if (on[lead] != fix) return false;
             float w = on[0].rect.width;
             for (int i = 0; i < on.Count; i++)
             {

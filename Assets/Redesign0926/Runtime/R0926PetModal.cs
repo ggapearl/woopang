@@ -1,0 +1,920 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using SimpleJSON;
+using UnityEngine;
+using UnityEngine.Networking;
+using UnityEngine.UI;
+
+/// <summary>
+/// 반려동물 인증 창 (12-01 대표님) — 한 창 안에서 차례로:
+///   소개(「인증 / 나중에」) → 스캐너(QR 스캐너처럼 네모 안에 우리 아이를 비추면 알아본다) → 소개 쓰기(이름 · 나이 · 성별 · 에피소드 10자 이상) → 완료.
+/// 프로필 편집의 「나의 반려동물」은 인증한 내용 카드 + 내 아이디 QR 스티커 (MyPet).
+/// 서버: /api/pet/scan (알아보기만 · 저장 안 함) · /api/pet/verify (사진 + 칸 → 인증) · /api/pet/photo · /api/profile/share (QR) — server/pet_verify.py.
+/// 스캔하는 동안은 메인 화면(도크 · 칩 · AR 물체)을 감추고 카메라 그림만 — 네모 안 그림을 그대로 잘라 보낸다.
+/// 오브젝트 · 연결은 Redesign0926ApplyPetModal 이 만든다.
+/// </summary>
+public class R0926PetModal : MonoBehaviour
+{
+    private enum Step { None, Intro, Scan, Form, Done, MyPet }
+
+    [Header("창")]
+    [SerializeField] private GameObject panel;
+    [SerializeField] private CanvasGroup panelGroup;
+    [Tooltip("메인 캔버스의 CanvasGroup — 스캔 · 소개 쓰기 동안 감춘다 (이 창은 ignoreParentGroups)")]
+    [SerializeField] private CanvasGroup mainGroup;
+    [SerializeField] private R0926PetGate gate;
+    [Tooltip("소개 쓰기 · 나의 반려동물 카드의 가장 큰 폭 — 가로 화면에서 가운데로 모은다")]
+    [SerializeField] private float cardMaxWidth = 1400f;
+    [SerializeField] private RectTransform[] wideCards;
+    [Tooltip("가운데 대화상자 카드 (소개 · 완료) — 화면이 낮으면(가로) 줄여 담는다")]
+    [SerializeField] private RectTransform[] fitCards;
+    [SerializeField] private float fitMargin = 60f;
+
+    [Header("소개 (인증 / 나중에)")]
+    [SerializeField] private GameObject intro;
+    [SerializeField] private Text introTitle;
+    [SerializeField] private Text introBody;
+    [SerializeField] private Text goLabel;
+    [SerializeField] private RectTransform paw;
+
+    [Header("스캐너")]
+    [SerializeField] private GameObject scan;
+    [SerializeField] private RectTransform scanRoot;
+    [SerializeField] private RectTransform window;
+    [Tooltip("네모 밖 어둡게 — 위 · 아래 · 왼쪽 · 오른쪽")]
+    [SerializeField] private RectTransform[] shades;
+    [SerializeField] private RectTransform sweep;
+    [Tooltip("모서리 · 훑는 빛 — 사진을 찍는 한 프레임은 감춘다")]
+    [SerializeField] private CanvasGroup deco;
+    [SerializeField] private RectTransform[] corners;
+    [SerializeField] private Image[] cornerImages;
+    [SerializeField] private RawImage freeze;
+    [SerializeField] private Image flash;
+    [SerializeField] private Text scanStatus;
+    [Tooltip("네모 한 변의 가장 큰 길이")]
+    [SerializeField] private float windowMax = 1000f;
+    [Tooltip("네모 위아래로 남길 자리 (제목 · 안내 · 나중에)")]
+    [SerializeField] private float windowReserve = 620f;
+    [SerializeField] private float windowSideMargin = 120f;
+    [SerializeField] private float sweepSeconds = 1.8f;
+    [SerializeField] private Color cornerIdle = new Color(1f, 0.831f, 0.231f, 1f);    // #FFD43B
+    [SerializeField] private Color cornerHit = new Color(0.914f, 0.118f, 0.388f, 1f); // #E91E63
+
+    [Header("스캔 설정")]
+    [Tooltip("알아보기용으로 보내는 사진 한 변 (px)")]
+    [SerializeField] private int scanSize = 360;
+    [Tooltip("인증에 쓰는 사진 한 변 (px)")]
+    [SerializeField] private int finalSize = 720;
+    [Tooltip("알아보기 사이 쉬는 시간 (초)")]
+    [SerializeField] private float scanGap = 0.6f;
+    [Tooltip("연달아 몇 번 알아보면 찍나")]
+    [SerializeField] private int needHits = 2;
+    [Tooltip("이만큼 못 알아보면 비추는 요령을 알려 준다 (초)")]
+    [SerializeField] private float hintAfter = 20f;
+
+    [Header("소개 쓰기")]
+    [SerializeField] private GameObject form;
+    [SerializeField] private CanvasGroup formGroup;
+    [SerializeField] private ScrollRect formScroll;
+    [SerializeField] private RawImage formPhoto;
+    [SerializeField] private Text speciesLabel;
+    [SerializeField] private InputField nameInput;
+    [SerializeField] private InputField ageInput;
+    [SerializeField] private InputField episodeInput;
+    [SerializeField] private RectTransform genderArea;
+    [SerializeField] private Image[] genderChips;     // 0 남아 · 1 여아
+    [SerializeField] private Text[] genderLabels;
+    [SerializeField] private Text episodeCount;
+    [SerializeField] private Text formMessage;
+    [SerializeField] private Image saveImage;
+    [SerializeField] private Text saveLabel;
+    [SerializeField] private R0926EditMark editMark;
+
+    [Header("완료")]
+    [SerializeField] private GameObject done;
+    [SerializeField] private RectTransform doneCheck;
+    [SerializeField] private Text doneName;
+    [Tooltip("완료 창이 스스로 닫히기까지 (초) — 0 이면 「확인」을 눌러야")]
+    [SerializeField] private float doneAutoClose = 6f;
+
+    [Header("나의 반려동물")]
+    [SerializeField] private GameObject myPet;
+    [SerializeField] private Text myTitle;
+    [Tooltip("내 카드에만 보이는 것 — 내 아이디 QR 스티커 · 다시 인증하기 (남의 카드에서는 끈다)")]
+    [SerializeField] private GameObject[] mineOnly;
+    [SerializeField] private ScrollRect myScroll;
+    [SerializeField] private RawImage myPhoto;
+    [SerializeField] private Text myName;
+    [SerializeField] private Text myFacts;
+    [SerializeField] private Text myEpisode;
+    [SerializeField] private Text myId;
+    [SerializeField] private R0926PetMark myIdMark;
+    [SerializeField] private RawImage myQr;
+    [SerializeField] private Text myQrNote;
+
+    public const int NameMax = 20, EpisodeMin = 10, EpisodeMax = 300, AgeMax = 40;   // 서버 pet_verify.py 와 같게
+    private const string ScanPath = "/api/pet/scan", VerifyPath = "/api/pet/verify";
+
+    private static readonly Color ChipOn = new Color(0.914f, 0.118f, 0.388f, 1f);
+    private static readonly Color ChipOff = new Color(1f, 1f, 1f, 0.08f);
+    private static readonly Color InkOn = Color.white;
+    private static readonly Color InkOff = new Color(0.549f, 0.584f, 0.616f, 1f);
+    private static readonly Color Warn = new Color(1f, 0.55f, 0.66f, 1f);
+
+    private Step step;
+    private R0926PetGate.Reason reason;
+    private int session;
+    private bool worldHidden;
+    private Camera hiddenCam;
+    private int savedMask;
+    private bool pendingLogin;
+    private float pendingAt;
+    private string species = "";
+    private int gender = -1;
+    private byte[] photoJpg;
+    private Texture2D photoTex, myPhotoTex, qrTex;
+    private int qrFor;
+    private string photoFor = "";   // myPhotoTex 가 누구 아이 사진인지 (내 것이면 "")
+    private bool cardBusy;
+    private bool saving;
+    private float sweepT0, flashT0 = -9f, popT0 = -9f;
+    private bool hitLook;
+    private Coroutine doneClose;
+
+    public bool Showing => panel != null && panel.activeSelf;
+    /// <summary>인증 창에서 「로그인하고 인증하기」를 눌러 로그인을 기다린다 — 로그인되면 바로 스캐너 (R0926PetGate 가 권유 창을 따로 띄우지 않게)</summary>
+    public bool PendingAfterLogin => pendingLogin && Time.unscaledTime - pendingAt < 600f;
+
+    // ── 열기 · 닫기 ──
+
+    public void Open(R0926PetGate.Reason why)
+    {
+        if (why == R0926PetGate.Reason.Profile && R0926PetGate.Verified) { OpenMyPet(); return; }
+        reason = why;
+        bool loggedIn = R0926PetGate.LoggedIn;
+        if (introTitle != null) introTitle.text = why == R0926PetGate.Reason.Blocked ? "반려동물 인증해야 사용 가능해요" : "반려동물 인증";
+        if (introBody != null)
+            introBody.text = why == R0926PetGate.Reason.Blocked
+                ? "추가 · 보물찾기 · 메세지는\n반려동물 인증 후에 쓸 수 있어요.\n카메라로 우리 아이를 비추면 바로 인증돼요."
+                : "우팡은 반려인과 반려동물이 함께하는 공간이에요.\n카메라로 우리 아이를 비추면 바로 인증되고\n추가 · 보물찾기 · 메세지가 열려요.";
+        if (goLabel != null) goLabel.text = loggedIn ? "인증하기" : "로그인하고 인증하기";
+        ClearForm();
+        Show(Step.Intro);
+    }
+
+    // 새로 여는 인증 — 쓰던 칸 · 찍은 사진을 비운다 (다시 찍기 · 다시 인증은 그대로 둔다)
+    private void ClearForm()
+    {
+        if (nameInput != null) nameInput.text = "";
+        if (ageInput != null) ageInput.text = "";
+        if (episodeInput != null) episodeInput.text = "";
+        gender = -1;
+        photoJpg = null;
+        species = "";
+    }
+
+    /// <summary>프로필 편집 「나의 반려동물」 — 인증했으면 카드, 아니면 인증 창</summary>
+    public void OpenMyPet()
+    {
+        if (!R0926PetGate.Verified || R0926PetGate.Pet == null) { Open(R0926PetGate.Reason.Profile); return; }
+        reason = R0926PetGate.Reason.Profile;
+        Show(Step.MyPet);
+        FillMyPet();
+    }
+
+    /// <summary>
+    /// 아이디 옆 노란 인장 — 그 사람의 반려동물 카드 (12-03 대표님 「그거 누르면 해당 '반려동물 카드' 를 볼 수 있도록」).
+    /// 내 것이면 「나의 반려동물」(QR 스티커 · 다시 인증). 남의 것은 서버 /api/pet/card (로그인한 사람만).
+    /// </summary>
+    public void OpenCard(string userId, string username)
+    {
+        var lm = LoginManager.Instance;
+        bool mine = string.IsNullOrEmpty(userId) || (lm != null && lm.IsLoggedIn && lm.CurrentUserId.ToString() == userId);
+        if (mine) { OpenMyPet(); return; }
+        if (!R0926PetGate.LoggedIn) { if (lm != null) lm.ShowLoginRequirementPopup(); return; }
+        if (cardBusy) return;
+        StartCoroutine(CardJob(userId, username ?? ""));
+    }
+
+    private IEnumerator CardJob(string userId, string username)
+    {
+        cardBusy = true;
+        long code = 0; JSONNode j = null;
+#if UNITY_EDITOR
+        if (EditorCard != null) { yield return null; var r = EditorCard(userId); code = r.Item1; try { j = JSON.Parse(r.Item2); } catch (Exception) { j = null; } }
+        else
+#endif
+            yield return R0926HuntApi.Get("/api/pet/card?user_id=" + UnityWebRequest.EscapeURL(userId), (c, n) => { code = c; j = n; });
+        cardBusy = false;
+        var pet = code == 200 && j != null ? j["pet"] : null;
+        if (pet == null || pet.IsNull || Str(pet["name"]).Length == 0)
+        {
+            Toast(code == 404 ? "반려동물 카드가 아직 없어요" : "반려동물 카드를 불러오지 못했어요");
+            yield break;
+        }
+        if (Showing && step != Step.MyPet) yield break;   // 그사이 인증 창이 떴다 — 덮지 않는다
+        reason = R0926PetGate.Reason.Profile;
+        Show(Step.MyPet);
+        FillCard(pet, username, userId);
+    }
+
+    /// <summary>「나중에」 · 뒤로가기</summary>
+    public void Later()
+    {
+        Feedback();
+        bool hint = step == Step.Intro && reason == R0926PetGate.Reason.Auto;
+        Close();
+        if (hint) Toast("추가 · 보물찾기 · 메세지는 반려동물 인증 후에 쓸 수 있어요");
+    }
+
+    public void Close()
+    {
+        session++;
+        saving = false;
+        if (doneClose != null) { StopCoroutine(doneClose); doneClose = null; }
+        HideWorld(false);
+        step = Step.None;
+        if (panel != null) panel.SetActive(false);
+        if (editMark != null) editMark.Clear();
+    }
+
+    private void OnDisable()
+    {
+        HideWorld(false);
+    }
+
+    private void Show(Step s)
+    {
+        session++;
+        step = s;
+        if (panel != null && !panel.activeSelf)
+        {
+            panel.SetActive(true);
+            if (panelGroup != null) panelGroup.alpha = 0f;
+        }
+        if (intro != null) intro.SetActive(s == Step.Intro);
+        if (scan != null) scan.SetActive(s == Step.Scan);
+        if (form != null) form.SetActive(s == Step.Form);
+        if (done != null) done.SetActive(s == Step.Done);
+        if (myPet != null) myPet.SetActive(s == Step.MyPet);
+        HideWorld(s == Step.Scan || s == Step.Form);
+        popT0 = Time.unscaledTime;
+    }
+
+    // ── 인증하기 ──
+
+    /// <summary>「인증하기」 — 로그인 전이면 로그인부터 (로그인되면 R0926PetGate 가 AfterStatus 로 이어 준다)</summary>
+    public void Go()
+    {
+        Feedback();
+        if (!R0926PetGate.LoggedIn)
+        {
+            pendingLogin = true;
+            pendingAt = Time.unscaledTime;
+            Close();
+            var lm = LoginManager.Instance;
+            if (lm != null) lm.ShowLoginRequirementPopup();
+            return;
+        }
+        StartScan();
+    }
+
+    /// <summary>로그인 · 상태 받기가 끝났다 (R0926PetGate) — 「로그인하고 인증하기」로 왔으면 이어서</summary>
+    public void AfterStatus()
+    {
+        if (!PendingAfterLogin) { pendingLogin = false; return; }
+        pendingLogin = false;
+        if (R0926PetGate.Verified) { Toast("이미 반려동물 인증을 마친 계정이에요"); return; }
+        StartScan();
+    }
+
+    public void StartScan()
+    {
+        if (!R0926PetGate.LoggedIn) { Go(); return; }
+        Show(Step.Scan);
+        ResetScan();
+        StartCoroutine(ScanJob(session));
+    }
+
+    private void ResetScan()
+    {
+        hitLook = false;
+        sweepT0 = Time.unscaledTime;
+        if (freeze != null) { freeze.texture = null; freeze.gameObject.SetActive(false); }
+        if (flash != null) { var c = flash.color; c.a = 0f; flash.color = c; }
+        if (deco != null) deco.alpha = 1f;
+        Status("네모 안에 우리 아이가 보이게 비춰 주세요");
+    }
+
+    private IEnumerator ScanJob(int s)
+    {
+        int hits = 0;
+        string last = "";
+        float began = Time.unscaledTime;
+        yield return new WaitForSecondsRealtime(0.5f);   // 메인 화면이 감춰진 뒤의 카메라 그림부터
+        while (s == session && step == Step.Scan)
+        {
+            byte[] jpg = null;
+            yield return Grab(scanSize, false, (b, t) => jpg = b);
+            if (s != session || step != Step.Scan) yield break;
+            if (jpg == null) { yield return new WaitForSecondsRealtime(scanGap); continue; }
+
+            long code = 0; JSONNode j = null; bool back = false;
+            float sent = Time.unscaledTime;
+            StartCoroutine(Ask(ScanPath, jpg, null, 15, (c, n) => { code = c; j = n; back = true; }));
+            while (!back)
+            {
+                if (s != session) yield break;
+                if (Time.unscaledTime - sent > 3f && hits == 0) Status("알아보는 준비를 하고 있어요 …");
+                yield return null;
+            }
+            if (s != session || step != Step.Scan) yield break;
+            if (code == 401) { NeedLogin(); yield break; }
+
+            string pet = code == 200 && j["ok"].AsBool ? Str(j["pet"]) : "";
+            if (pet == "dog" || pet == "cat")
+            {
+                hits = pet == last ? hits + 1 : 1;
+                last = pet;
+                hitLook = true;
+                if (hits >= needHits) { yield return Capture(s, pet); yield break; }
+                Status((pet == "dog" ? "강아지" : "고양이") + " 같아요 — 그대로 잠깐만요");
+            }
+            else
+            {
+                hits = 0;
+                hitLook = false;
+                if (code == 503) Status("잠시 뒤 다시 비춰 주세요");
+                else if (code == 0) Status("인터넷 연결을 확인해 주세요");
+                else if (Time.unscaledTime - began > hintAfter) Status("밝은 곳에서 얼굴과 몸이 네모 안에 다 들어오게 비춰 주세요");
+                else Status("네모 안에 우리 아이가 보이게 비춰 주세요");
+            }
+            yield return new WaitForSecondsRealtime(scanGap);
+        }
+    }
+
+    // 알아봤다 — 모서리 · 빛을 감춘 깨끗한 한 장을 크게 찍고, 번쩍 · 멈춘 뒤 한 번 더 확인해서 소개 쓰기로
+    private IEnumerator Capture(int s, string pet)
+    {
+        if (deco != null) deco.alpha = 0f;
+        byte[] big = null; Texture2D tex = null;
+        yield return Grab(finalSize, true, (b, t) => { big = b; tex = t; });
+        if (deco != null) deco.alpha = 1f;
+        if (s != session) { if (tex != null) Destroy(tex); yield break; }
+        if (big == null) { StartCoroutine(ScanJob(s)); yield break; }
+        flashT0 = Time.unscaledTime;
+        if (freeze != null && tex != null) { freeze.texture = tex; freeze.gameObject.SetActive(true); }
+        Status("확인하고 있어요 …");
+
+        long code = 0; JSONNode j = null;
+        yield return Ask(ScanPath, big, null, 15, (c, n) => { code = c; j = n; });
+        if (s != session) { if (tex != null) Destroy(tex); yield break; }
+        if (code == 401) { if (tex != null) Destroy(tex); NeedLogin(); yield break; }
+        string sure = code == 200 && j["ok"].AsBool ? Str(j["pet"]) : "";
+        if (sure != "dog" && sure != "cat")
+        {
+            if (tex != null) Destroy(tex);
+            ResetScan();
+            Status("다시 비춰 주세요 — 우리 아이가 네모 안에 잘 보이게");
+            StartCoroutine(ScanJob(s));
+            yield break;
+        }
+        species = sure;
+        photoJpg = big;
+        if (photoTex != null && photoTex != tex) Destroy(photoTex);
+        photoTex = tex;
+        Status((sure == "dog" ? "강아지" : "고양이") + "를 찾았어요!");
+        yield return new WaitForSecondsRealtime(0.7f);
+        if (s != session) yield break;
+        ShowForm();
+    }
+
+    // 네모 안 화면을 그대로 잘라 size 정사각으로 (화면 맨 위 그림 — 메인 화면은 감춰져 카메라 그림 + 이 창의 장식만)
+    private IEnumerator Grab(int size, bool keep, Action<byte[], Texture2D> got)
+    {
+#if UNITY_EDITOR
+        if (EditorFrame != null)
+        {
+            yield return null;
+            var eb = EditorFrame();
+            Texture2D et = null;
+            if (keep && eb != null) { et = new Texture2D(2, 2); et.LoadImage(eb); }
+            got(eb, et);
+            yield break;
+        }
+#endif
+        yield return new WaitForEndOfFrame();
+        var r = ScreenRect(window);
+        if (r.width < 16f || r.height < 16f) { got(null, null); yield break; }
+        Texture2D full = null, small = null;
+        byte[] jpg = null;
+        try
+        {
+            full = new Texture2D((int)r.width, (int)r.height, TextureFormat.RGB24, false);
+            full.ReadPixels(r, 0, 0, false);
+            full.Apply(false);
+            var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(full, rt);
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            small = new Texture2D(size, size, TextureFormat.RGB24, false);
+            small.ReadPixels(new Rect(0, 0, size, size), 0, 0, false);
+            small.Apply(false);
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            jpg = small.EncodeToJPG(85);
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[R0926PetModal] 화면 잘라 찍기 실패: " + e.Message);
+            jpg = null;
+        }
+        if (full != null) Destroy(full);
+        if ((!keep || jpg == null) && small != null) { Destroy(small); small = null; }
+        got(jpg, small);
+    }
+
+    private static Rect ScreenRect(RectTransform rt)
+    {
+        if (rt == null) return Rect.zero;
+        var c = new Vector3[4];
+        rt.GetWorldCorners(c);   // 화면 덮개 캔버스 — 월드 좌표가 곧 화면 픽셀
+        float x0 = Mathf.Clamp(c[0].x, 0, Screen.width), y0 = Mathf.Clamp(c[0].y, 0, Screen.height);
+        float x1 = Mathf.Clamp(c[2].x, 0, Screen.width), y1 = Mathf.Clamp(c[2].y, 0, Screen.height);
+        return new Rect(Mathf.Round(x0), Mathf.Round(y0), Mathf.Floor(x1 - x0), Mathf.Floor(y1 - y0));
+    }
+
+    private IEnumerator Ask(string path, byte[] jpg, Dictionary<string, string> fields, int timeout, Action<long, JSONNode> got)
+    {
+#if UNITY_EDITOR
+        Func<(long, string)> stub = path == ScanPath ? EditorScan : (EditorVerify != null ? () => EditorVerify(fields) : (Func<(long, string)>)null);
+        if (stub != null)
+        {
+            yield return new WaitForSecondsRealtime(0.15f);
+            var r = stub();
+            JSONNode n = null;
+            try { n = JSON.Parse(r.Item2); } catch (Exception) { n = null; }
+            got(r.Item1, n ?? new JSONObject());
+            yield break;
+        }
+#endif
+        yield return R0926HuntApi.Upload(path, jpg, "pet.jpg", "image/jpeg", fields, got, "image", timeout);
+    }
+
+    private void NeedLogin()
+    {
+        Close();
+        var lm = LoginManager.Instance;
+        if (lm != null) lm.ShowLoginRequirementPopup();
+    }
+
+    // ── 소개 쓰기 ──
+
+    private void ShowForm()
+    {
+        Show(Step.Form);
+        saving = false;
+        if (formPhoto != null) formPhoto.texture = photoTex;
+        if (speciesLabel != null) speciesLabel.text = species == "cat" ? "고양이" : "강아지";
+        // 다시 찍어 온 거면 쓰던 칸은 그대로 — 처음이면 비운 채로
+        if (formGroup != null) { formGroup.interactable = true; formGroup.alpha = 1f; }
+        Say("");
+        if (formScroll != null) formScroll.verticalNormalizedPosition = 1f;
+        PaintGender();
+    }
+
+    /// <summary>「다시 찍기」</summary>
+    public void Retake()
+    {
+        Feedback();
+        if (saving) return;
+        StartScan();
+    }
+
+    public void PickMale() { Feedback(); gender = 0; PaintGender(); }
+    public void PickFemale() { Feedback(); gender = 1; PaintGender(); }
+
+    private void PaintGender()
+    {
+        if (genderChips == null) return;
+        for (int i = 0; i < genderChips.Length; i++)
+        {
+            if (genderChips[i] != null) genderChips[i].color = gender == i ? ChipOn : ChipOff;
+            if (genderLabels != null && i < genderLabels.Length && genderLabels[i] != null)
+            {
+                genderLabels[i].color = gender == i ? InkOn : InkOff;
+                genderLabels[i].fontStyle = gender == i ? FontStyle.Bold : FontStyle.Normal;
+            }
+        }
+    }
+
+    private static int Letters(string s)
+    {
+        int n = 0;
+        if (s != null) foreach (char ch in s) if (!char.IsWhiteSpace(ch)) n++;
+        return n;
+    }
+
+    // 「수정 → 저장」 — 채운 칸 테두리 · 저장 버튼 핑크 (11-17 규칙) · 에피소드 글자 수
+    private void LateUpdate()
+    {
+        if (step == Step.Form)
+        {
+            if (editMark != null)
+            {
+                bool live = !saving;
+                if (nameInput != null) editMark.Set((RectTransform)nameInput.transform, live && nameInput.text.Trim().Length > 0);
+                if (ageInput != null) editMark.Set((RectTransform)ageInput.transform, live && ageInput.text.Trim().Length > 0);
+                if (episodeInput != null) editMark.Set((RectTransform)episodeInput.transform, live && Letters(episodeInput.text) > 0);
+                editMark.Set(genderArea, live && gender >= 0);
+            }
+            if (episodeCount != null && episodeInput != null)
+            {
+                int n = Letters(episodeInput.text);
+                episodeCount.text = n < EpisodeMin ? $"{n}자 · {EpisodeMin}자 이상 써 주세요" : $"{n} / {EpisodeMax}";
+                episodeCount.color = n < EpisodeMin && n > 0 ? Warn : InkOff;
+            }
+        }
+        if (step == Step.Scan) Animate();
+        if (step != Step.None) FitCards();
+        Pop();
+    }
+
+    /// <summary>「인증 완료」 — 칸을 확인하고 사진과 함께 보낸다</summary>
+    public void Save()
+    {
+        Feedback();
+        if (saving) return;
+        string name = nameInput != null ? nameInput.text.Trim() : "";
+        string ageText = ageInput != null ? ageInput.text.Trim() : "";
+        string episode = episodeInput != null ? episodeInput.text.Trim() : "";
+        if (name.Length == 0) { Say("이름을 써 주세요", nameInput); return; }
+        if (name.Length > NameMax) { Say($"이름은 {NameMax}자까지 쓸 수 있어요", nameInput); return; }
+        if (!int.TryParse(ageText, out int age) || age < 0 || age > AgeMax) { Say($"나이를 숫자로 써 주세요 (0~{AgeMax}살)", ageInput); return; }
+        if (gender < 0) { Say("성별을 골라 주세요"); return; }
+        if (Letters(episode) < EpisodeMin) { Say($"에피소드를 {EpisodeMin}자 이상 써 주세요", episodeInput); return; }
+        if (episode.Length > EpisodeMax) { Say($"에피소드는 {EpisodeMax}자까지 쓸 수 있어요", episodeInput); return; }
+        if (photoJpg == null) { StartScan(); return; }
+        var fields = new Dictionary<string, string>
+        {
+            { "name", name }, { "age", age.ToString() }, { "gender", gender == 0 ? "male" : "female" }, { "episode", episode },
+        };
+        StartCoroutine(SaveJob(session, fields));
+    }
+
+    private IEnumerator SaveJob(int s, Dictionary<string, string> fields)
+    {
+        saving = true;
+        if (formGroup != null) formGroup.interactable = false;
+        if (saveLabel != null) saveLabel.text = "인증하는 중 …";
+        Say("");
+        long code = 0; JSONNode j = null;
+        yield return Ask(VerifyPath, photoJpg, fields, 60, (c, n) => { code = c; j = n; });
+        if (s != session) yield break;
+        saving = false;
+        if (formGroup != null) formGroup.interactable = true;
+        if (saveLabel != null) saveLabel.text = "인증 완료";
+        if (code == 401) { NeedLogin(); yield break; }
+        if (code == 200 && j["ok"].AsBool && j["verified"].AsBool)
+        {
+            R0926PetGate.MarkVerified(j["pet"]);
+            if (editMark != null) editMark.Clear();
+            ShowDone(fields["name"]);
+            yield break;
+        }
+        string err = Str(j["error"]), msg = Str(j["message"]);
+        if (err == "not_pet" || err == "reused" || err == "image")
+        {
+            // 사진이 문제 — 스캐너로 돌아가 다시 (쓴 칸은 그대로 둔다)
+            StartScan();
+            Status(msg.Length > 0 ? msg : "다시 비춰 주세요");
+            yield break;
+        }
+        InputField at = err == "name" ? nameInput : err == "age" ? ageInput : err == "episode" ? episodeInput : null;
+        if (code == 0) msg = "인터넷 연결을 확인해 주세요";
+        else if (code == 503 && msg.Length == 0) msg = "잠시 뒤 다시 해 주세요";
+        else if (msg.Length == 0) msg = "잠시 뒤 다시 해 주세요";
+        Say(msg, at);
+    }
+
+    private void Say(string text, InputField at = null)
+    {
+        if (formMessage != null) { formMessage.text = text; formMessage.color = Warn; }
+        if (at != null && formScroll != null && formScroll.content != null)
+        {
+            // 그 칸이 보이게 — 칸의 위치로 스크롤
+            var content = formScroll.content;
+            var vp = formScroll.viewport != null ? formScroll.viewport : (RectTransform)formScroll.transform;
+            float overflow = content.rect.height - vp.rect.height;
+            if (overflow > 1f)
+            {
+                float fromTop = content.rect.yMax - content.InverseTransformPoint(at.transform.position).y - 200f;
+                formScroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(fromTop / overflow);
+            }
+        }
+    }
+
+    // ── 완료 ──
+
+    private void ShowDone(string name)
+    {
+        Show(Step.Done);
+        if (doneName != null) doneName.text = name;
+        if (doneAutoClose > 0f) doneClose = StartCoroutine(DoneClose(session));
+    }
+
+    private IEnumerator DoneClose(int s)
+    {
+        yield return new WaitForSecondsRealtime(doneAutoClose);
+        if (s == session && step == Step.Done) Close();
+        doneClose = null;
+    }
+
+    /// <summary>완료 창 「확인」</summary>
+    public void DoneOk()
+    {
+        Feedback();
+        Close();
+    }
+
+    // ── 나의 반려동물 ──
+
+    private void FillMyPet()
+    {
+        var lm = LoginManager.Instance;
+        FillCard(R0926PetGate.Pet, lm != null ? lm.CurrentUsername ?? "" : "", "");
+    }
+
+    // owner 가 비면 내 카드 — QR 스티커 · 다시 인증하기까지. 남의 카드는 아이 소개만
+    private void FillCard(JSONNode p, string username, string owner)
+    {
+        if (p == null) return;
+        bool mine = string.IsNullOrEmpty(owner);
+        string sp = Str(p["species"]) == "cat" ? "고양이" : "강아지";
+        string gd = Str(p["gender"]) == "female" ? "여아" : "남아";
+        if (myTitle != null) myTitle.text = mine ? "나의 반려동물" : username.Length > 0 ? username + "님의 반려동물" : "반려동물 카드";
+        if (mineOnly != null) foreach (var g in mineOnly) if (g != null && g.activeSelf != mine) g.SetActive(mine);
+        if (myName != null) myName.text = Str(p["name"]);
+        if (myFacts != null) myFacts.text = $"{sp} · {p["age"].AsInt}살 · {gd}";
+        if (myEpisode != null) myEpisode.text = Str(p["episode"]);
+        if (myScroll != null) myScroll.verticalNormalizedPosition = 1f;
+        if (photoFor != owner && myPhotoTex != null) { Destroy(myPhotoTex); myPhotoTex = null; }   // 다른 사람 아이 사진이 잠깐 비치지 않게
+        photoFor = owner;
+        if (myPhoto != null) { myPhoto.texture = myPhotoTex; myPhoto.color = myPhotoTex != null ? Color.white : new Color(1, 1, 1, 0.06f); }
+        string photo = Str(p["photo"]);
+        if (photo.Length > 0) StartCoroutine(LoadMyPhoto(session, photo));
+        if (!mine) return;
+
+        var lm = LoginManager.Instance;
+        if (myId != null) myId.text = username.Length > 0 ? "@" + username : "";
+        if (myIdMark != null) myIdMark.SetShown(username.Length > 0);
+        int uid = lm != null ? lm.CurrentUserId : 0;
+        if (myQr != null)
+        {
+            bool have = qrTex != null && qrFor == uid;
+            myQr.texture = have ? qrTex : null;
+            myQr.color = have ? Color.white : new Color(0, 0, 0, 0.06f);
+        }
+        if (myQrNote != null) myQrNote.text = "QR 을 찍으면 내 프로필로 와요";
+        if (qrTex == null || qrFor != uid) StartCoroutine(LoadQr(session, uid));
+    }
+
+    private IEnumerator LoadMyPhoto(int s, string path)
+    {
+        long code = 0; byte[] bytes = null;
+#if UNITY_EDITOR
+        if (EditorPhoto != null) { yield return null; bytes = EditorPhoto(); code = bytes != null ? 200 : 404; }
+        else
+#endif
+            yield return R0926HuntApi.GetBytes(path, (c, b) => { code = c; bytes = b; });
+        if (s != session || bytes == null) yield break;
+        var t = new Texture2D(2, 2);
+        if (!t.LoadImage(bytes)) { Destroy(t); yield break; }
+        if (myPhotoTex != null) Destroy(myPhotoTex);
+        myPhotoTex = t;
+        if (myPhoto != null) { myPhoto.texture = t; myPhoto.color = Color.white; }
+    }
+
+    // 내 아이디 QR — 프로필 공유와 같은 주소 (/api/profile/share 가 돌려주는 qr 그림)
+    private IEnumerator LoadQr(int s, int uid)
+    {
+        long code = 0; JSONNode j = null;
+#if UNITY_EDITOR
+        if (EditorShare != null) { yield return null; var r = EditorShare(); code = r.Item1; try { j = JSON.Parse(r.Item2); } catch (Exception) { j = null; } }
+        else
+#endif
+            yield return R0926HuntApi.Post("/api/profile/share", new JSONObject(), (c, n) => { code = c; j = n; });
+        if (s != session) yield break;
+        string url = code == 200 && j != null ? Str(j["qr"]) : "";
+        if (url.Length == 0) { if (myQrNote != null) myQrNote.text = "QR 을 아직 못 만들었어요 — 잠시 뒤 다시 열어 주세요"; yield break; }
+        Texture2D t = null;
+#if UNITY_EDITOR
+        if (EditorQr != null) { t = new Texture2D(2, 2); t.LoadImage(EditorQr()); }
+        else
+#endif
+        {
+            using (var req = UnityWebRequestTexture.GetTexture(R0926HuntApi.Url(url)))
+            {
+                req.timeout = 20;
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success) t = DownloadHandlerTexture.GetContent(req);
+            }
+        }
+        if (t == null) yield break;
+        t.filterMode = FilterMode.Point;   // QR 칸이 흐려지지 않게
+        if (qrTex != null) Destroy(qrTex);
+        qrTex = t;
+        qrFor = uid;
+        if (s == session && myQr != null) { myQr.texture = t; myQr.color = Color.white; }
+    }
+
+    /// <summary>나의 반려동물 「다시 인증」 — 사진 · 소개를 새로</summary>
+    public void Redo()
+    {
+        Feedback();
+        var p = R0926PetGate.Pet;
+        if (p != null)
+        {
+            if (nameInput != null) nameInput.text = Str(p["name"]);
+            if (ageInput != null) ageInput.text = p["age"].AsInt.ToString();
+            if (episodeInput != null) episodeInput.text = Str(p["episode"]);
+            gender = Str(p["gender"]) == "female" ? 1 : 0;
+        }
+        StartScan();
+    }
+
+    // ── 스캐너 그림 ──
+
+    private void Animate()
+    {
+        if (window == null || scanRoot == null) return;
+        var r = scanRoot.rect;
+        float side = Mathf.Max(200f, Mathf.Min(windowMax, r.width - 2f * windowSideMargin, r.height - windowReserve));
+        if (Mathf.Abs(window.sizeDelta.x - side) > 0.5f) window.sizeDelta = new Vector2(side, side);
+
+        // 네모 밖 어둡게 — 네 장
+        if (shades != null && shades.Length == 4)
+        {
+            var c = new Vector3[4];
+            window.GetWorldCorners(c);
+            Vector2 a = scanRoot.InverseTransformPoint(c[0]), b = scanRoot.InverseTransformPoint(c[2]);
+            Place(shades[0], r.xMin, b.y, r.xMax, r.yMax);
+            Place(shades[1], r.xMin, r.yMin, r.xMax, a.y);
+            Place(shades[2], r.xMin, a.y, a.x, b.y);
+            Place(shades[3], b.x, a.y, r.xMax, b.y);
+        }
+
+        float now = Time.unscaledTime;
+        // 훑는 빛 — 위에서 아래로, 끝에서 뒤집어 올라온다 (꼬리가 지나온 쪽에)
+        if (sweep != null)
+        {
+            float u = Mathf.Repeat((now - sweepT0) / Mathf.Max(0.3f, sweepSeconds), 2f);
+            bool down = u < 1f;
+            float k = down ? u : 2f - u;
+            k = k * k * (3f - 2f * k);
+            float h = window.rect.height;
+            sweep.anchoredPosition = new Vector2(0f, -k * h);
+            sweep.localScale = new Vector3(1f, down ? 1f : -1f, 1f);
+        }
+        // 모서리 — 천천히 숨 쉬고, 알아보면 핑크로
+        if (corners != null)
+        {
+            float s = 1f + 0.025f * (0.5f - 0.5f * Mathf.Cos(now * Mathf.PI * 2f / 1.6f));
+            foreach (var cr in corners) if (cr != null) cr.localScale = new Vector3(s, s, 1f);
+        }
+        if (cornerImages != null)
+        {
+            var want = hitLook ? cornerHit : cornerIdle;
+            foreach (var ci in cornerImages) if (ci != null) ci.color = Color.Lerp(ci.color, want, Time.unscaledDeltaTime * 8f);
+        }
+        if (flash != null)
+        {
+            float f = Mathf.Clamp01(1f - (now - flashT0) / 0.35f);
+            var fc = flash.color; fc.a = 0.85f * f; flash.color = fc;
+        }
+    }
+
+    private static void Place(RectTransform rt, float x0, float y0, float x1, float y1)
+    {
+        if (rt == null) return;
+        var p = (RectTransform)rt.parent;
+        var pr = p.rect;
+        rt.anchorMin = rt.anchorMax = Vector2.zero;
+        rt.pivot = Vector2.zero;
+        rt.anchoredPosition = new Vector2(x0 - pr.xMin, y0 - pr.yMin);
+        rt.sizeDelta = new Vector2(Mathf.Max(0f, x1 - x0), Mathf.Max(0f, y1 - y0));
+    }
+
+    // 열릴 때 살짝 커지며 나타난다 (0.25초)
+    private void Pop()
+    {
+        if (panelGroup == null || !Showing) return;
+        float k = Mathf.Clamp01((Time.unscaledTime - popT0) / 0.25f);
+        if (panelGroup.alpha < 1f) panelGroup.alpha = Mathf.Max(panelGroup.alpha, k);
+        if (paw != null && step == Step.Intro)
+        {
+            float s = 1f + 0.04f * Mathf.Sin(Time.unscaledTime * 2.2f);
+            paw.localScale = new Vector3(s, s, 1f);
+        }
+        if (doneCheck != null && step == Step.Done)
+        {
+            float t = Mathf.Clamp01((Time.unscaledTime - popT0) / 0.45f);
+            float s = t < 0.7f ? Mathf.Lerp(0.2f, 1.12f, t / 0.7f) : Mathf.Lerp(1.12f, 1f, (t - 0.7f) / 0.3f);
+            doneCheck.localScale = new Vector3(s, s, 1f);
+        }
+    }
+
+    // 가로 화면 — 넓은 카드는 가운데로 모은다
+    private void FitCards()
+    {
+        if (wideCards == null) return;
+        foreach (var c in wideCards)
+        {
+            if (c == null || !c.gameObject.activeInHierarchy) continue;
+            var p = c.parent as RectTransform;
+            if (p == null) continue;
+            // 세로 화면에서는 늘 목록 · 프로필 창과 같은 틀(양옆 24) — 바탕 폭이 1448 을 조금 넘는 폰(1459)에서 이 카드만 11 좁았다 (12-03)
+            float w = p.rect.width;
+            float side = w > p.rect.height && w > cardMaxWidth + 48f ? (w - cardMaxWidth) / 2f : 24f;
+            if (Mathf.Abs(c.offsetMin.x - side) > 0.5f) { c.offsetMin = new Vector2(side, c.offsetMin.y); c.offsetMax = new Vector2(-side, c.offsetMax.y); }
+        }
+        if (fitCards == null) return;
+        foreach (var c in fitCards)
+        {
+            if (c == null || !c.gameObject.activeInHierarchy) continue;
+            var p = c.parent as RectTransform;
+            if (p == null) continue;
+            float s = Mathf.Min(1f, (p.rect.height - 2f * fitMargin) / Mathf.Max(1f, c.rect.height));
+            if (Mathf.Abs(c.localScale.x - s) > 0.001f) c.localScale = new Vector3(s, s, 1f);
+        }
+    }
+
+    // ── 메인 화면 감추기 (스캔 · 소개 쓰기) ──
+
+    private void HideWorld(bool hide)
+    {
+        if (hide == worldHidden) return;
+        worldHidden = hide;
+        if (mainGroup != null) { mainGroup.alpha = hide ? 0f : 1f; mainGroup.blocksRaycasts = !hide; }
+        if (hide)
+        {
+            var cam = Camera.main;
+            if (cam != null) { hiddenCam = cam; savedMask = cam.cullingMask; cam.cullingMask = 0; }   // AR 물체 · 말풍선을 감춘다 — 카메라 그림(배경)은 그대로
+        }
+        else if (hiddenCam != null)
+        {
+            hiddenCam.cullingMask = savedMask;
+            hiddenCam = null;
+        }
+    }
+
+    // ── 공통 ──
+
+    private void Status(string text)
+    {
+        if (scanStatus != null) scanStatus.text = text;
+    }
+
+    private static string Str(JSONNode n) => n == null || n.IsNull ? "" : n.Value;
+
+    private static void Feedback()
+    {
+        if (UIFeedbackManager.Instance != null) UIFeedbackManager.Instance.HandleTouchFeedbackDirect();
+    }
+
+    private static void Toast(string text, bool ok = false)
+    {
+        if (ToastManager.Instance == null) return;
+        if (ok) ToastManager.Instance.ShowSuccess(text); else ToastManager.Instance.ShowInfo(text);
+    }
+
+    private void OnDestroy()
+    {
+        HideWorld(false);
+        if (photoTex != null) Destroy(photoTex);
+        if (myPhotoTex != null) Destroy(myPhotoTex);
+        if (qrTex != null) Destroy(qrTex);
+    }
+
+#if UNITY_EDITOR
+    /// <summary>플레이 시험 — 카메라 대신 이 그림(JPG)을 찍은 것으로</summary>
+    public static Func<byte[]> EditorFrame;
+    /// <summary>플레이 시험 — /api/pet/scan 대신 (응답 코드, 본문)</summary>
+    public static Func<(long, string)> EditorScan;
+    /// <summary>플레이 시험 — /api/pet/verify 대신 (보낸 칸 → 응답 코드, 본문)</summary>
+    public static Func<Dictionary<string, string>, (long, string)> EditorVerify;
+    public static Func<(long, string)> EditorShare;
+    public static Func<byte[]> EditorQr;
+    public static Func<byte[]> EditorPhoto;
+    /// <summary>남의 반려동물 카드 (회원번호 → 응답)</summary>
+    public static Func<string, (long, string)> EditorCard;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void EditorReset() { EditorFrame = null; EditorScan = null; EditorVerify = null; EditorShare = null; EditorQr = null; EditorPhoto = null; EditorCard = null; }
+    public string EditorStep => step.ToString();
+    public string EditorStatusText => scanStatus != null ? scanStatus.text : "";
+    public string EditorMessage => formMessage != null ? formMessage.text : "";
+    public bool EditorWorldHidden => worldHidden;
+    public int EditorGender => gender;
+#endif
+}

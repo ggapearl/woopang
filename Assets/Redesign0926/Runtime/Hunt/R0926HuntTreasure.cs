@@ -462,6 +462,7 @@ public class R0926HuntTreasure : MonoBehaviour
         if (t == null) return;
         if (UIFeedbackManager.Instance != null) UIFeedbackManager.Instance.HandleTouchFeedbackDirect();
         Chest(t)?.Nudge();
+        if (!R0926PetGate.Check()) { tapId = 0; return; }   // 반려동물 인증 전 — 보물은 상자만 흔들리고 「인증 / 나중에」 (12-01)
         if (t.host)
         {
             tapId = 0;

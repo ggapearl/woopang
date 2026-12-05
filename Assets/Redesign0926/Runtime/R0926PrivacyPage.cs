@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -8,6 +11,10 @@ using UnityEngine.UI;
 /// 오픈소스 라이센스 장(LicensePage0926)도 이 부품 — 글만 Text/licenses_*.txt (11-02).
 /// 들어오는 동안 밑의 설정 목록(under)은 왼쪽으로 같이 밀려 나가며 사라진다 — 물방울 · 네온 모드에선 이 장의 바탕을 그리지 않아
 /// (창 바탕이 대신 · R0926WindowFill) 설정 줄이 겹쳐 비쳤다 (11-30 대표님 「기존 것들이 함께 슬라이드 이동하면서 안보이고 해당 관련 내용만 보이도록」).
+/// 장 위에서 오른쪽으로 밀면 뒤로 — 장이 손가락을 따라 나가고 설정 목록이 장 왼쪽 끝에 붙어 돌아온다(놓으면 닫히거나 제자리). 왼쪽으로 밀면 이웃 탭 '추가'로
+/// (12-03 대표님 「'설정'탭에서 상세페이지 들어갔을 때도 … 우측에서 좌측으로 스와이프하는 경우에는 '추가'탭으로 이동」 — R0926TabPager 몫. 11-30 엔 아무것도 안 했다)
+/// (11-30 대표님 「오픈소스 라이센스 등의 상세정보 발생하고 나서도 좌측으로 스와이프하면 뒤로가기가 발생하도록 … 이럴 때는 우측으로 스와이프해도 다음 탭으로 넘어가지 않도록」 —
+/// 목록 '목록|지도|설정'(R0926SheetModes)은 이 장 위의 손가락을 받지 않는다). 같은 꼴의 다른 창 안 장은 R0926SubPages (보물찾기 주최수칙 · 숨기기).
 /// </summary>
 public class R0926PrivacyPage : MonoBehaviour
 {
@@ -21,8 +28,14 @@ public class R0926PrivacyPage : MonoBehaviour
     [SerializeField] private Text noteTemplate;
     [Tooltip("이 장이 들어오면 왼쪽으로 밀려 나가며 사라지는 밑의 목록 (설정 탭의 Viewport)")]
     [SerializeField] private RectTransform under;
+    [Header("밀어서 뒤로")]
+    [Tooltip("이만큼(장 폭 비율) 오른쪽으로 밀고 놓으면 닫힌다")]
+    [SerializeField] private float backAt = 0.3f;
+    [Tooltip("이보다 빠르게 오른쪽으로 튕기면 짧게 밀어도 닫힌다 (캔버스 단위/초)")]
+    [SerializeField] private float backFlick = 1000f;
 
     private const float SlideTime = 0.22f;
+    private const float DecidePx = 14f;   // 다른 끌기들(R0926SheetModes · R0926TabPager)과 같은 순간에 방향을 정한다
     private RectTransform rt;
     private string builtLang;
     private float slide = 1f;   // 0 = 오른쪽 밖 · 1 = 제자리
@@ -30,6 +43,30 @@ public class R0926PrivacyPage : MonoBehaviour
     private CanvasGroup underGroup;
     private float underX;
     private bool underKnown;
+
+    private enum Phase { Idle, Pending, Ignored, Dragging }
+    private Phase phase;
+    private Pointer tracked;
+    private Vector2 startPos, lastPos;
+    private float lastTime, velocity;
+    private R0926SwipeDismiss sheet;
+    private Canvas rootCanvas;
+
+    private static readonly List<R0926PrivacyPage> shown = new List<R0926PrivacyPage>();
+    private static readonly List<RaycastResult> hits = new List<RaycastResult>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => shown.Clear();
+
+    /// <summary>설정 위에 장이 떠 있다 (닫히는 중은 빼고) — 그동안 목록 시트의 오른쪽 밀기는 이 장의 뒤로, 왼쪽 밀기만 '추가'로 (R0926TabPager)</summary>
+    public static bool Showing
+    {
+        get
+        {
+            foreach (var p in shown) if (p != null && p.isActiveAndEnabled && !p.closing) return true;
+            return false;
+        }
+    }
 
     public void Open()
     {
@@ -60,8 +97,15 @@ public class R0926PrivacyPage : MonoBehaviour
         closing = true;
     }
 
+    private void OnEnable()
+    {
+        if (!shown.Contains(this)) shown.Add(this);
+    }
+
     private void Update()
     {
+        Swipe();
+        if (phase == Phase.Dragging) return;   // 손가락이 장을 잡고 있다
         float target = closing ? 0f : 1f;
         if (slide != target)
         {
@@ -78,14 +122,92 @@ public class R0926PrivacyPage : MonoBehaviour
     // 나가는 중에 설정 쪽이 꺼지면 다시 켜질 때 마저 닫힌다
     private void OnDisable()
     {
+        shown.Remove(this);
+        if (phase == Phase.Dragging) EndDrag();   // 끄는 도중 시트가 닫혔다
+        phase = Phase.Idle;
         slide = closing ? 0f : 1f;
         Place();
     }
 
+    // ── 밀어서 뒤로 ──
+    // 오른쪽으로 밀면 장이 손가락을 따라 나가고, 놓으면 그만큼 마저 닫히거나 제자리로 (Update 가 이어서 움직인다).
+    // 왼쪽 · 위아래(글 넘기기)는 손가락을 놓는다 — 왼쪽 밀기는 하단 탭 넘기기(R0926TabPager)가 '추가'로 넘긴다 (12-03)
+    private void Swipe()
+    {
+        if (phase == Phase.Idle)
+        {
+            if (closing || slide < 1f) return;   // 들어오는 중 · 나가는 중엔 잡지 않는다
+            tracked = null;
+            foreach (var d in InputSystem.devices)
+                if (d is Pointer p && d.enabled && p.press.wasPressedThisFrame) { tracked = p; break; }
+            if (tracked != null) Begin(tracked.position.ReadValue());
+            return;
+        }
+        if (tracked == null || !tracked.added || !tracked.press.isPressed)
+        {
+            if (phase == Phase.Dragging) Release();
+            phase = Phase.Idle;
+            return;
+        }
+        Vector2 now = tracked.position.ReadValue();
+        if (phase == Phase.Pending)
+        {
+            Vector2 d = now - startPos;
+            if (d.magnitude < DecidePx) return;
+            if (d.x <= 0f || d.x < Mathf.Abs(d.y) * 1.3f) { phase = Phase.Ignored; return; }
+            phase = Phase.Dragging;
+            startPos = lastPos = now;   // 여기서부터 따라간다 (판단 거리만큼 튀지 않게)
+            lastTime = Time.unscaledTime;
+            velocity = 0f;
+            if (scroll != null) { scroll.StopMovement(); scroll.enabled = false; }   // 옆으로 미는 동안 글이 위아래로 흔들리지 않게
+            if (sheet == null) sheet = GetComponentInParent<R0926SwipeDismiss>(true);
+            if (sheet != null) sheet.HoldClicks();   // 손을 뗄 때 밑의 ‹ · 줄이 눌리지 않게
+        }
+        if (phase != Phase.Dragging) return;
+        if (rt == null) rt = (RectTransform)transform;
+        if (rootCanvas == null) { var c = GetComponentInParent<Canvas>(true); rootCanvas = c != null ? c.rootCanvas : null; }
+        float scale = rootCanvas != null ? rootCanvas.scaleFactor : 1f;
+        float w = Mathf.Max(1f, rt.rect.width);
+        float x = Mathf.Clamp((now.x - startPos.x) / scale, 0f, w);
+        float dt = Time.unscaledTime - lastTime;
+        if (dt > 0.0001f) velocity = Mathf.Lerp(velocity, (now.x - lastPos.x) / scale / dt, 0.5f);
+        lastPos = now;
+        lastTime = Time.unscaledTime;
+        slide = 1f - Mathf.Pow(x / w, 1f / 3f);   // Place 의 부드럽게를 거꾸로 — 장 왼쪽 끝이 손가락이 간 만큼
+        Place();
+    }
+
+    private void Begin(Vector2 at)
+    {
+        phase = Phase.Ignored;
+        var es = EventSystem.current;
+        if (es == null) return;
+        hits.Clear();
+        es.RaycastAll(new PointerEventData(es) { position = at }, hits);
+        if (hits.Count == 0 || !hits[0].gameObject.transform.IsChildOf(transform)) return;   // 장 위가 아니거나 다른 창에 가려짐
+        startPos = at;
+        phase = Phase.Pending;
+    }
+
+    private void Release()
+    {
+        EndDrag();
+        float gone = 1f - Eased();   // 0 = 제자리 · 1 = 다 나감
+        if (velocity > -backFlick && (gone > backAt || velocity > backFlick)) closing = true;
+    }
+
+    private void EndDrag()
+    {
+        if (scroll != null) scroll.enabled = true;
+        if (sheet != null) sheet.ReleaseClicks();
+    }
+
+    private float Eased() => 1f - Mathf.Pow(1f - slide, 3f);
+
     private void Place()
     {
         if (rt == null) rt = (RectTransform)transform;
-        float e = 1f - Mathf.Pow(1f - slide, 3f);
+        float e = Eased();
         float w = rt.rect.width;
         rt.anchoredPosition = new Vector2((1f - e) * w, rt.anchoredPosition.y);
         if (under == null) return;

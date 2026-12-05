@@ -381,7 +381,7 @@ namespace Redesign0926
             Wait(() => ga.EditorShowing, 3f, "창을 닫으면 화살표가 다시");
             Check(() => ga.EditorShowing && text() == "시험 북쪽 200m  200m", "창을 닫으면 화살표 · 알약이 다시");
 
-            // 7) 하늘을 올려다보면 숨는다 → 아래에 고정한 하늘 카드가 있으면 그 위로
+            // 7) 하늘을 올려다보면 숨는다 → 하늘 카드를 고정하면(늘 위쪽 — 11-21 S3 · 12-04) 화살표는 제자리로 돌아오고 하늘 카드와 겹치지 않는다
             Do(() => AimCamera(-45f, 0f));
             Wait(() => sky.SkyShowing, 10f, "하늘을 보면 판");
             Sleep(0.5f);
@@ -389,7 +389,7 @@ namespace Redesign0926
             Do(() => sky.SetPinned(true));
             Sleep(0.8f);
             Do(() => AimCamera(0f, 0f));
-            Wait(() => ga.EditorShowing, 3f, "아래 고정 — 화살표 다시");
+            Wait(() => ga.EditorShowing, 3f, "고정 — 화살표 다시");
             Sleep(1.2f);
             GaSampleLow(() => ga, low);
             Do(() => log.Add($"  고정한 하늘 카드 {SkyScreenRect(skyCard)} · 알약 {SkyScreenRect(ga.EditorPill)} · 그림 가장 낮은 점 y {low[0]:0}"));
@@ -397,9 +397,9 @@ namespace Redesign0926
             {
                 var card = SkyScreenRect(skyCard);
                 var pill = SkyScreenRect(ga.EditorPill);
-                return sky.Pinned && !sky.PinnedTop && card.HasValue && pill.HasValue && ga.EditorShowing
-                    && low[0] >= card.Value.yMax - 1f && pill.Value.yMin > card.Value.yMax && pill.Value.yMax <= Screen.height;
-            }, "아래에 고정한 하늘 카드가 있으면 화살표 · 알약은 그 위로 비켜 선다");
+                return sky.Pinned && sky.PinnedTop && card.HasValue && pill.HasValue && ga.EditorShowing
+                    && low[0] >= floorTop() - 1f && low[0] < floorTop() + 200f && pill.Value.yMax <= card.Value.yMin;
+            }, "하늘 카드는 위쪽에 고정 · 화살표 · 알약은 주소줄 · 도크 바로 위 제자리 (하늘 카드와 안 겹침)");
             Shot("ga_skypin");
             Do(() => sky.SetPinned(false));
             Sleep(1.5f);

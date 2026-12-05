@@ -15,6 +15,7 @@ namespace Redesign0926
         private const float RailW = DockHeight;   // 가로 도크 막대 폭
         private const float RailH = 1040f;   // 다섯 칸 (11-09 보물찾기 칸 · 예전 네 칸 920)
         private const float RailMargin = 40f;
+        private const float LandChipY = 76f;   // 가로 위치 칩 바닥 — 도크 막대 아래 빈 자리(≈ 209) 안, 홈 막대 자리(≈ 78) 위
         private const float LandCardW = 1500f;
         private const float LandSheetW = 1400f;
         // 가로에서 세로 막대 칸 위치 (위→아래: 목록 · 추가 · 메시지 · 프로필)
@@ -73,6 +74,8 @@ namespace Redesign0926
             R0926Orientation.Snap Rail() => S(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-RailMargin, 0), new Vector2(RailW, RailH));
             R0926Orientation.Snap RailSlot(float px) => S(new Vector2(0.5f, LandSlotY(px)), new Vector2(0.5f, LandSlotY(px)), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(RailW, RailH / 5f));
             R0926Orientation.Snap LeftCard() => S(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(60, 0), new Vector2(LandCardW, -80));
+            // 틀(Clip0926) 없이 패널에 바로 놓인 카드 — 목록 카드(틀 위아래 20 + 카드 -80)와 같은 자리
+            R0926Orientation.Snap ClipCard() => S(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(60, 20), new Vector2(LandCardW, -120));
             R0926Orientation.Snap BottomSheet(float h, float y) => S(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, y), new Vector2(LandSheetW, h));
 
             // 도크 + 버튼
@@ -102,10 +105,11 @@ namespace Redesign0926
                 if (close != null) Add(close.gameObject, RailSlot(slot));
             }
 
-            // 위치 칩 → 왼쪽 아래
+            // 위치 칩 → 오른쪽 아래, 도크 막대 밑 (12-01 대표님 「'지역명' 의 경우 우측하단 탭버튼 위치한 아래에 위치하도록」 · 예전: 왼쪽 아래 60, 90)
+            // 오른쪽 끝을 막대와 맞추고 글이 길면 왼쪽으로 자란다 · 막대와 같이 오른쪽 안전영역을 따른다
             Add(Find(root, "LocationManagerPanel"),
-                S(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(60, 90), new Vector2(600, 100)),
-                0, R0926SafeInset.Edge.Bottom, R0926SafeInset.Edge.Left);
+                S(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-RailMargin, LandChipY), new Vector2(600, 100)),
+                0, R0926SafeInset.Edge.Bottom, R0926SafeInset.Edge.Right);
 
             // 카드 → 왼쪽 열
             Add(Find(root, "Sheet0926"), LeftCard(), 0, R0926SafeInset.Edge.Bottom, R0926SafeInset.Edge.Left);
@@ -122,10 +126,12 @@ namespace Redesign0926
                 var clip = p != null ? p.transform.Find("Clip0926") : null;
                 if (clip != null) Add(clip.gameObject, S(Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(0, -40)));
             }
-            // 프로필 카드 — 가운데 그대로, 높이에 맞춰 축소
+            // 프로필 카드 · 프로필 편집 — 12-01 목록 창과 같은 틀 → 가로도 목록 카드처럼 왼쪽 열 (넘치는 내용은 R0926ProfileLayout 이 줄여 담는다)
             var prof = Find(root, "FullProfilePanel");
             var content = prof != null ? prof.transform.Find("Content") : null;
-            if (content != null) Add(content.gameObject, SnapOf(RT(content.gameObject)), 1800f);
+            if (content != null) Add(content.gameObject, ClipCard(), 0, R0926SafeInset.Edge.Bottom, R0926SafeInset.Edge.Left);
+            var peCard = prof != null ? prof.transform.Find("ProfileEdit0926/Card0926") : null;
+            if (peCard != null) Add(peCard.gameObject, ClipCard(), 0, R0926SafeInset.Edge.Bottom, R0926SafeInset.Edge.Left);
 
             // 아래 시트들 → 가운데 폭 제한
             var more = Find(root, "MoreSheet0926");
@@ -176,7 +182,7 @@ namespace Redesign0926
                 Add(Find(full.transform, "CreatedByText"), byText);
                 Add(Find(full.transform, "TourAPI_Description"), byText);
                 Add(Find(full.transform, "CommentPreviewPanel"), S(new Vector2(0.56f, 0), new Vector2(0.88f, 0), new Vector2(0.5f, 0), new Vector2(0, 190), new Vector2(0, 200)));
-                Add(Find(full.transform, "Button_Close"), S(new Vector2(colX, 0), new Vector2(colX, 0), new Vector2(0.5f, 0), new Vector2(0, 420), new Vector2(150, 150)));
+                // Button_Close — 12-03 부터 보이지 않는다 (ApplyDetailLift · 뒤로가기용으로만 남음) → 가로 자리도 두지 않는다
 
                 // 가로 배치가 생겼으니 '세로로 돌려 주세요' 안내는 뺀다 (스마트 안경은 돌릴 수가 없다)
                 var ph = full.GetComponent<R0926PortraitHint>();

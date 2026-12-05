@@ -6,7 +6,8 @@ using UnityEngine.Networking;
 
 /// <summary>
 /// 주소 찾기 — 우팡 서버의 /api/geo/address(좌표 → 주소) · /api/geo/search(주소·장소 이름 → 좌표).
-/// 서버가 브이월드(국토교통부 공간정보) 키를 붙여 묻는다 — 앱은 우팡 서버만 부른다. 국내 주소·한국어만.
+/// 서버가 브이월드(국토교통부 공간정보) 키를 붙여 묻는다 — 앱은 우팡 서버만 부른다. 주소 → 좌표 · 좌표 → 주소는 국내.
+/// 검색은 한국 밖을 보며 찾거나 국내에서 못 찾으면 서버가 OpenStreetMap 공개 검색으로 해외 주소 · 장소도 찾는다 (12-04 지도 개선 6 — zoom 은 그곳을 보일 확대 단계).
 /// 받은 주소는 화면에 보여 주기만 하고 저장하지 않는다 (브이월드 약관: 실시간으로만).
 /// </summary>
 public static class R0926Geo
@@ -26,6 +27,7 @@ public static class R0926Geo
     {
         public string title, address, kind;
         public double lat, lon;
+        public double zoom;     // 해외 검색 결과만 — 나라 5 · 시 11 · 동네 14 · 장소 16 (0 이면 앱이 정한다)
     }
 
     [Serializable] private class SearchResp { public bool ok; public Place[] items; }
@@ -70,6 +72,7 @@ public static class R0926Geo
         var ci = CultureInfo.InvariantCulture;
         string url = Base + "/api/geo/search?q=" + UnityWebRequest.EscapeURL(q);
         if (near.HasValue) url += "&near_lat=" + near.Value.x.ToString("F4", ci) + "&near_lon=" + near.Value.y.ToString("F4", ci);
+        url += "&lang=" + R0926LocalizedText.Lang();   // 해외 결과의 이름 · 주소를 기기 언어로
         using (var req = UnityWebRequest.Get(url))
         {
             req.timeout = 10;

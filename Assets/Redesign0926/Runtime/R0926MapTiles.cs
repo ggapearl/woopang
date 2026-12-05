@@ -147,6 +147,22 @@ public class R0926MapTiles : MonoBehaviour
         hasView = false;
     }
 
+    private Vector2 spinPad;
+    private float spinDeg;
+
+    /// <summary>지도를 내가 보는 방향으로 돌릴 때 (12-04 지도 개선 7) — 타일 층을 둘레(pad)만큼 키워 지도 창 가운데를 축으로 deg 만큼 돌린다.
+    /// 그때 UpdateView 는 그 키운 칸 기준으로 받는다 (ox + pad, view + pad×2). 돌지 않으면 pad 0 · deg 0 — 지도 창에 꽉 차게 그대로</summary>
+    public void SetSpin(Vector2 pad, float deg)
+    {
+        if (layer == null || (pad == spinPad && deg == spinDeg)) return;
+        spinPad = pad;
+        spinDeg = deg;
+        layer.pivot = new Vector2(0.5f, 0.5f);
+        layer.offsetMin = -pad;
+        layer.offsetMax = pad;
+        layer.localRotation = deg == 0f ? Quaternion.identity : Quaternion.Euler(0f, 0f, deg);
+    }
+
     /// <summary>지도가 움직일 때마다 R0926FriendsMap 이 부른다 — ox, oy: 지도 왼쪽 위(지도 창 왼쪽 위 기준, 아래가 +), mapW, mapH: 지도 전체 크기.
     /// 깊이 확대하면 지도가 수억 단위라 double 로 받는다 — 칸 자리는 화면 안의 작은 수가 된 뒤에야 float 로</summary>
     public void UpdateView(double ox, double oy, double mapW, double mapH, Vector2 view, float scale)

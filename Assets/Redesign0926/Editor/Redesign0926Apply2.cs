@@ -57,7 +57,7 @@ namespace Redesign0926
             DockCloseLook(btn);
         }
 
-        /// <summary>도크 칸 자리의 X 아이콘 + '닫기' (목록·메시지·프로필 칸 공통)</summary>
+        /// <summary>도크 칸 자리의 X 아이콘 + '닫기' (목록·메시지·프로필 칸 공통) — 12-03 부터 보이지 않는다 (누름 자리만 · 열린 칸은 도크의 알약이 강조 — ApplyDockFocus)</summary>
         private static void DockCloseLook(GameObject btn)
         {
             var ic = FindOrCreate(btn.transform, "Icon0926");
@@ -113,7 +113,7 @@ namespace Redesign0926
                 if (yes != null) yes.transform.SetParent(buttons.transform, false);
                 if (no != null) no.transform.SetParent(buttons.transform, false);
                 StyleDialog(box, text, buttons, yes, no,
-                    new[] { "삭제 요청", "Request removal", "削除をリクエスト", "申请删除", "Solicitar eliminación" }, CancelWords, true);
+                    new[] { "삭제요청", "Request removal", "削除をリクエスト", "申请删除", "Solicitar eliminación" }, CancelWords, true);
                 if (text != null) Loc(text, "이 장소의 삭제를 요청할까요?", "Request removal of this place?", "この場所の削除をリクエストしますか？", "要申请删除这个地点吗？", "¿Solicitar la eliminación de este lugar?");
             }
 
@@ -326,7 +326,7 @@ namespace Redesign0926
             var items = new (GameObject go, string icon, Color fg, string[] words)[]
             {
                 (fixPlace, "r0926_i_edit", Ink, new[] { "정보수정", "Edit info", "情報の修正", "修改信息", "Corregir" }),   // 11-30 대표님 「'정보 수정' 도 '정보수정' 이라고」
-                (removePlace, "r0926_i_trash", Ink, new[] { "삭제 요청", "Remove", "削除依頼", "申请删除", "Eliminar" }),
+                (removePlace, "r0926_i_trash", Ink, new[] { "삭제요청", "Remove", "削除依頼", "申请删除", "Eliminar" }),   // 12-03 대표님 「'삭제 요청' 의 경우 띄어쓰기 되어있는데 그냥 '삭제요청' 이라고」
                 (report, "r0926_i_flag", Danger, new[] { "신고", "Report", "報告", "举报", "Denunciar" }),
                 (cancel, "r0926_i_close", Muted, CancelWords),
             };
@@ -454,7 +454,7 @@ namespace Redesign0926
                 var pop = FindOrCreate(bg.transform, "Popover0926");
                 pop.transform.SetAsLastSibling();
                 Img(pop, Spr("r0926_pill"), Card, Image.Type.Sliced, 64f / 40f).raycastTarget = true;
-                SetRect(RT(pop), new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -200), new Vector2(520, 280));
+                SetRect(RT(pop), new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -200), new Vector2(640, 280));   // 12-03 「한 번 더 누르면 차단」이 들어가게 520 → 600 · 12-04 스페인어 'Toca otra vez para bloquear' 가 가장 작은 글자(28)에야 겨우 들어가 600 → 640
                 PopRow(pop.transform, "Report0926", 0, "r0926_i_flag", Danger, menu.Report,
                     new[] { "신고하기", "Report", "報告する", "举报", "Denunciar" });
                 PopRow(pop.transform, "Block0926", 1, "r0926_i_block", Ink, menu.Block,
@@ -464,6 +464,10 @@ namespace Redesign0926
                 var mso = new SerializedObject(menu);
                 mso.FindProperty("manager").objectReferenceValue = FindInScene<MessagePanelManager>(chat);
                 mso.FindProperty("popover").objectReferenceValue = pop;
+                mso.FindProperty("blockLabel").objectReferenceValue = pop.transform.Find("Block0926/Label0926")?.GetComponent<Text>();
+                mso.FindProperty("blockIcon").objectReferenceValue = pop.transform.Find("Block0926/Icon0926")?.GetComponent<Image>();
+                mso.FindProperty("blockColor").colorValue = Ink;
+                mso.FindProperty("armColor").colorValue = Danger;
                 mso.ApplyModifiedPropertiesWithoutUndo();
             }
             log.Add("messages ok");
@@ -495,8 +499,11 @@ namespace Redesign0926
             Img(ic, Spr(icon), color, Image.Type.Simple).raycastTarget = false;
             SetRect(RT(ic), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(76, 0), new Vector2(54, 54));
             var lb = FindOrCreate(row.transform, "Label0926");
-            Txt(lb, words[0], 42, color, TextAnchor.MiddleLeft, FontStyle.Bold);
-            var lrt = RT(lb); lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one; lrt.offsetMin = new Vector2(130, 0); lrt.offsetMax = new Vector2(-30, 0);
+            var lt = Txt(lb, words[0], 42, color, TextAnchor.MiddleLeft, FontStyle.Bold);
+            lt.horizontalOverflow = HorizontalWrapMode.Wrap; lt.verticalOverflow = VerticalWrapMode.Truncate;
+            lt.resizeTextForBestFit = true; lt.resizeTextMinSize = 28; lt.resizeTextMaxSize = 42;   // 다섯 언어 · 「한 번 더 누르면 차단」도 한 줄에
+            // 글 칸은 한 줄 높이 (64) — 줄 높이(140) 그대로면 두 줄로 접혀 버린다
+            var lrt = RT(lb); lrt.anchorMin = new Vector2(0, 0.5f); lrt.anchorMax = new Vector2(1, 0.5f); lrt.offsetMin = new Vector2(130, -32); lrt.offsetMax = new Vector2(-30, 32);
             Loc(lb, words[0], words[1], words[2], words[3], words[4]);
             var b = Ensure<Button>(row);
             ResetListeners(b);

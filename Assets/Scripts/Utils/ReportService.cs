@@ -12,6 +12,10 @@ using UnityEngine.Networking;
 public static class ReportService
 {
     public static string EditorBase;   // 플레이 시험 — 신고를 내 PC 시험 서버로 (운영 서버에 시험 신고를 남기지 않게)
+#if UNITY_EDITOR
+    /// <summary>플레이 시험 — 이 값이 있으면 서버 대신 이 함수가 대답한다 (보낼 JSON 글 → 접수됐는지). 대화방 신고 사유 시트 시험(chatreport)</summary>
+    public static Func<string, bool> EditorFake;
+#endif
 
     [Serializable]
     private class ReportBody
@@ -43,6 +47,14 @@ public static class ReportService
             detail = detail ?? ""
         });
 
+#if UNITY_EDITOR
+        if (EditorFake != null)
+        {
+            yield return null;   // 실제 호출처럼 한 프레임 뒤에 답한다
+            done?.Invoke(EditorFake(json), false);
+            yield break;
+        }
+#endif
         string url = (string.IsNullOrEmpty(EditorBase) ? ApiConfig.MAIN_SERVER : EditorBase) + "/api/report";
         using (UnityWebRequest req = new UnityWebRequest(url, "POST"))
         {

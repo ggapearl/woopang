@@ -1,9 +1,17 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
+using UnityEngine.UI;
 using System.Collections;
+using System.Collections.Generic;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
+/// <summary>
+/// 추가 창 카드 넘기기 (장소 · 3D모델 · 보물찾기).
+/// 3D모델 ↔ 보물찾기는 손가락을 따라 이어서 넘어간다 — 11-30 대표님 「'3D모델 추가' 창에서 우측으로 스와이프하면 '보물찾기' 탭으로 이동하도록」 (도크 칸으로 바꿀 때는 예전처럼 제자리 디졸브).
+/// 장소(첫 장)에서 오른쪽 · 보물찾기에서 왼쪽으로 미는 손가락은 이웃 탭 넘기기(R0926TabPager)가 가져간다.
+/// </summary>
 public class SwipePanelController : MonoBehaviour
 {
     public RectTransform panel1;
@@ -18,6 +26,9 @@ public class SwipePanelController : MonoBehaviour
 
     /// <summary>세 번째 카드 한 장으로 열려 있다 (도크 '보물찾기')</summary>
     public bool AloneShowing => panel3Alone && panel3 != null && currentPanel == 2;
+
+    /// <summary>3D모델 ↔ 보물찾기로 넘어가는 중 (손가락 · 자리 잡기) — 이웃 탭 넘기기(R0926TabPager)는 이때 시작하지 않는다</summary>
+    public bool EdgeMoving => edgeT >= 0f;
 
     /// <summary>창이 켜질 때 돌아갈 카드 — 보물찾기 칸으로 열면 2. 창이 닫히면 0 으로 (R0926HuntDock — 이 컴포넌트는 늘 켜진 SwipePanel 에 있다)</summary>
     [System.NonSerialized] public int HomePanel;
@@ -48,6 +59,17 @@ public class SwipePanelController : MonoBehaviour
     private float panelDistance;
     private float currentAnchoredX;
 
+    // 3D모델 ↔ 보물찾기 이어 넘기기 — 보물찾기 카드가 두 번째 카드 오른쪽에 화면 폭만큼 떨어져 붙어 따라온다
+    private const float EdgeGap = 40f, EdgeCommit = 0.18f, EdgeFlick = 1400f;
+    private bool edgeDrag, edgeFromHunt;
+    private float edgeT = -1f;          // 0 = 3D모델 · 1 = 보물찾기 (-1 = 아님)
+    private float edgeTarget, edgeVel, edgeLastX, edgeLastTime;
+    private Canvas rootCanvas;
+    private static readonly List<RaycastResult> hits = new List<RaycastResult>();
+
+    private float Scale => rootCanvas != null ? rootCanvas.scaleFactor : 1f;
+    private float EdgeStep => panelWidth + EdgeGap;
+
     [Header("Settings")]
     [Tooltip("다음 패널 미리보기 간격 (픽셀 단위).")]
     public float panelPreviewAmount = 80f;
@@ -64,8 +86,9 @@ public class SwipePanelController : MonoBehaviour
     void OnDisable()
     {
         EnhancedTouchSupport.Disable();
-        HomePanel = 0;
         EndJump();
+        StopEdge();
+        HomePanel = 0;
     }
 
     private IEnumerator ResetToFirstPanelDelayed()
@@ -91,6 +114,8 @@ public class SwipePanelController : MonoBehaviour
 
     void Start()
     {
+        var c = GetComponentInParent<Canvas>(true);
+        rootCanvas = c != null ? c.rootCanvas : null;
         CalculateDimensions();
         currentAnchoredX = TargetX(currentPanel);
     }
@@ -120,18 +145,25 @@ public class SwipePanelController : MonoBehaviour
     void Update()
     {
         // 업로드 화면이 닫혀 있을 땐 다른 화면의 가로 끌기(지도·분류 칩 등)를 받지 않는다
-        if (panel1 == null || !panel1.gameObject.activeInHierarchy || locked || AloneShowing) { isDragging = false; return; }
+        if (panel1 == null || !panel1.gameObject.activeInHierarchy || locked)
+        {
+            if (edgeDrag) ReleaseEdge();
+            isDragging = false;
+            return;
+        }
 
         // 입력 처리는 Update에서 수행
         if (Touch.activeTouches.Count > 0)
         {
             Touch touch = Touch.activeTouches[0];
+            bool alone = AloneShowing;
 
             if (touch.phase == UnityEngine.InputSystem.TouchPhase.Began)
             {
+                if (edgeDrag) ReleaseEdge();   // 앞 손가락이 끝나는 걸 못 봤다
                 startPos = touch.screenPosition;
                 dragStartPosX = currentAnchoredX;
-                isDragging = !R0926PhotoStrip.Covers(touch.screenPosition);   // 옆으로 밀리는 추가 사진 줄 위 — 그 줄 몫
+                isDragging = !R0926PhotoStrip.Covers(touch.screenPosition) && edgeT < 0f;   // 옆으로 밀리는 추가 사진 줄 위 — 그 줄 몫 · 3D모델 ↔ 보물찾기로 넘어가는 중
                 dirDecided = false;
             }
             else if (touch.phase == UnityEngine.InputSystem.TouchPhase.Moved && isDragging)
@@ -144,14 +176,24 @@ public class SwipePanelController : MonoBehaviour
                     if (d.magnitude < 14f) return;
                     dirDecided = true;
                     horizontal = Mathf.Abs(d.x) >= Mathf.Abs(d.y) * 1.3f && !R0926SwipeDismiss.AnyDragging && !R0926PhotoReorder.Holding && !R0926HuntCard.Reviewing;   // 꾹 눌러 든 사진을 옮기는 손가락 · 보물 숨기기 확인 카드
+                    if (horizontal && R0926TabPager.Claims(d)) horizontal = false;   // 장소(첫 장)에서 오른쪽 · 보물찾기에서 왼쪽 → 이웃 탭 (하단 탭 넘기기)
+                    if (horizontal && alone && d.x < 0f) horizontal = false;        // 보물찾기 한 장 — 오른쪽에 카드가 없다
+                    if (horizontal && alone && d.x > 0f && R0926SubPages.ShowingIn(panel3)) horizontal = false;   // 보물찾기 안의 장(주최수칙 · 숨기기 · 보물 정보) 위 오른쪽 밀기 — 그 장의 '뒤로' (R0926SubPages · 12-03)
+                    if (horizontal && panel3Alone && panel3 != null && (alone ? d.x > 0f : currentPanel == LastSwipePanel && d.x < 0f))
+                    {
+                        if (SideDragAt(startPos)) horizontal = false;   // 가로 목록 · 슬라이더 · 입력창 위 — 그쪽 끌기
+                        else BeginEdge(alone, touch.screenPosition);
+                    }
                     if (!horizontal) { isDragging = false; return; }
                 }
-                currentAnchoredX = dragStartPosX + d.x;
+                if (edgeDrag) FollowEdge(touch.screenPosition);
+                else currentAnchoredX = dragStartPosX + d.x / Scale;   // 손가락과 같은 만큼 (화면 픽셀 → 캔버스 단위)
             }
-            else if (touch.phase == UnityEngine.InputSystem.TouchPhase.Ended && isDragging)
+            else if ((touch.phase == UnityEngine.InputSystem.TouchPhase.Ended || touch.phase == UnityEngine.InputSystem.TouchPhase.Canceled) && isDragging)
             {
                 isDragging = false;
                 if (!dirDecided || !horizontal) return;
+                if (edgeDrag) { ReleaseEdge(); return; }
                 float swipeDistance = touch.screenPosition.x - startPos.x;
 
                 if (Mathf.Abs(swipeDistance) > swipeThreshold)
@@ -161,15 +203,26 @@ public class SwipePanelController : MonoBehaviour
                 }
             }
         }
+        else if (edgeDrag)
+        {
+            isDragging = false;
+            ReleaseEdge();   // 손가락이 끝나는 걸 못 봤다
+        }
     }
 
     void LateUpdate()
     {
-        if (panel1 == null || !panel1.gameObject.activeInHierarchy) { EndJump(); return; }   // 닫혀 있는 동안은 계산하지 않는다
+        if (panel1 == null || !panel1.gameObject.activeInHierarchy) { EndJump(); StopEdge(); return; }   // 닫혀 있는 동안은 계산하지 않는다
         StepJump();
 
         // 실시간 거리 갱신 (화면 회전이나 크기 변경 대응)
         CalculateDimensions();
+
+        if (edgeT >= 0f && !edgeDrag)
+        {
+            edgeT = Mathf.Lerp(edgeT, edgeTarget, 1f - Mathf.Exp(-moveSpeed * Time.unscaledDeltaTime));
+            if (Mathf.Abs(edgeT - edgeTarget) * EdgeStep < 1.5f) LandEdge(edgeTarget >= 0.5f);
+        }
 
         if (!isDragging)
         {
@@ -186,6 +239,15 @@ public class SwipePanelController : MonoBehaviour
 
     private void UpdatePanelPositions()
     {
+        if (panel1 != null && edgeT >= 0f)
+        {
+            // 3D모델 ↔ 보물찾기 이어 넘기기 — 두 번째 카드가 가운데(0)에서 왼쪽으로 가고, 보물찾기 카드가 화면 폭 + 간격만큼 오른쪽에서 붙어 따라온다
+            float s = EdgeStep, x2 = -edgeT * s;
+            panel1.anchoredPosition = new Vector2(x2 - panelDistance, 0);
+            if (panel2 != null) panel2.anchoredPosition = new Vector2(x2, 0);
+            if (panel3 != null) panel3.anchoredPosition = new Vector2(x2 + s, 0);
+            return;
+        }
         if (panel1 != null)
         {
             // 세 번째 카드를 따로 쓰면 — 그 카드가 보일 땐 앞 두 장을, 앞 두 장이 보일 땐 그 카드를 화면 밖으로 (옆에 살짝 보이지 않게).
@@ -272,6 +334,77 @@ public class SwipePanelController : MonoBehaviour
                 g.alpha = 1f;
                 g.blocksRaycasts = jumpBlocks[i];
             }
+        UpdatePanelPositions();
+    }
+
+    // ── 3D모델 ↔ 보물찾기 이어 넘기기 ──
+
+    // 손가락이 닿은 곳이 스스로 옆으로 끄는 것(가로 목록 · 슬라이더 · 입력창)이면 그쪽 몫 — 세로 목록이나 빈 곳이면 넘긴다
+    private static bool SideDragAt(Vector2 at)
+    {
+        var es = EventSystem.current;
+        if (es == null) return false;
+        hits.Clear();
+        es.RaycastAll(new PointerEventData(es) { position = at }, hits);
+        if (hits.Count == 0) return false;
+        var handler = ExecuteEvents.GetEventHandler<IDragHandler>(hits[0].gameObject);
+        if (handler == null) return false;
+        var sr = handler.GetComponent<ScrollRect>();
+        return sr == null || sr.horizontal;
+    }
+
+    private void BeginEdge(bool fromHunt, Vector2 now)
+    {
+        EndJump();
+        CalculateDimensions();
+        edgeDrag = true;
+        edgeFromHunt = fromHunt;
+        edgeT = edgeTarget = fromHunt ? 1f : 0f;
+        edgeVel = 0f;
+        edgeLastX = now.x;
+        edgeLastTime = Time.unscaledTime;
+        startPos = now;
+    }
+
+    private void FollowEdge(Vector2 now)
+    {
+        float from = edgeFromHunt ? 1f : 0f;
+        edgeT = edgeTarget = Mathf.Clamp01(from - (now.x - startPos.x) / Scale / EdgeStep);
+        float dt = Time.unscaledTime - edgeLastTime;
+        if (dt > 0.0001f) edgeVel = Mathf.Lerp(edgeVel, (now.x - edgeLastX) / Scale / dt, 0.5f);
+        edgeLastX = now.x;
+        edgeLastTime = Time.unscaledTime;
+    }
+
+    // 손을 뗌 — 18% 넘게 밀었거나 넘어가는 쪽으로 튕겼으면 넘어가고, 아니면 제자리로
+    private void ReleaseEdge()
+    {
+        if (!edgeDrag) return;
+        edgeDrag = false;
+        if (Time.unscaledTime - edgeLastTime > 0.1f) edgeVel = 0f;   // 멈췄다 뗐다 — 튕김이 아니다
+        float from = edgeFromHunt ? 1f : 0f;
+        float moved = Mathf.Abs(edgeT - from);
+        float toward = edgeFromHunt ? edgeVel : -edgeVel;   // 넘어가는 쪽으로의 손가락 빠르기
+        bool go = toward > -EdgeFlick && (moved > EdgeCommit || toward > EdgeFlick);
+        edgeTarget = go ? 1f - from : from;
+    }
+
+    // 창이 닫히거나 꺼짐 — 끌던 중이면 온 쪽에, 넘어가던 중이면 가던 쪽에 내려놓는다
+    private void StopEdge()
+    {
+        if (edgeT < 0f) { edgeDrag = false; return; }
+        LandEdge(edgeDrag ? edgeFromHunt : edgeTarget >= 0.5f);
+    }
+
+    // 다 넘어감 — 보통 카드 자리로 (보물찾기면 세 번째 카드 한 장 · 도크 X 는 R0926HuntDock 이 그 칸으로)
+    private void LandEdge(bool hunt)
+    {
+        edgeDrag = false;
+        edgeT = -1f;
+        currentPanel = hunt ? 2 : LastSwipePanel;
+        if (panel3Alone) HomePanel = hunt ? 2 : 0;
+        CalculateDimensions();
+        currentAnchoredX = TargetX(currentPanel);
         UpdatePanelPositions();
     }
 

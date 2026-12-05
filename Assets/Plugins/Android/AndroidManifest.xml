@@ -32,6 +32,20 @@
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="woopang" android:host="hunt" />
       </intent-filter>
+      <!-- 프로필 공유 링크 woopang://profile?t=… (woopang.com/u/<토큰> 의 '우팡 앱에서 열기' · 12-01 R0926HuntPush.OpenProfileLink) -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="woopang" android:host="profile" />
+      </intent-filter>
+      <!-- 장소 공유 링크 woopang://place?t=… (woopang.com/p/<토큰> 의 '우팡 앱에서 열기' · 12-04 R0926HuntPush.OpenPlaceLink) -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="woopang" android:host="place" />
+      </intent-filter>
       <!-- 계정 관리 웹(비밀번호 변경·계정 삭제)이 앱으로 돌아오는 길 woopang://account/close|password|deleted (11-02, 앱 안 크롬 탭이 닫힌다) -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />

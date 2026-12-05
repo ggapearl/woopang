@@ -33,6 +33,7 @@ namespace Redesign0926
         private static bool nmRun, nmNear, nmKeepWanted, nmKeep;
         private static readonly HashSet<GameObject> nmPlaced = new HashSet<GameObject>();   // 시험이 NmPut 으로 둔 것 — NmKeep 이 치우지 않는다
         private static R0926NearModal nmModal;
+        private static float skyPinTop, skyPinCard;   // 고정한 하늘 카드 아래 끝 · 근처 카드 위 끝 — 다시 청해도 자리가 안 바뀌는지 (12-04)
         private static readonly Dictionary<GameObject, Vector3> nmHome = new Dictionary<GameObject, Vector3>();
         private static readonly List<GameObject> nmPicked = new List<GameObject>();
 
@@ -924,23 +925,42 @@ namespace Redesign0926
                 return p.x >= 0f && sky.SkyShowing && !can && !opened && nmModal.EditorMode == "Found";
             }, "하늘 오브젝트가 떠 있는 동안엔 AR 화면을 위로 밀어도 「근처 장소」가 안 뜬다 (하늘보기 손짓과 겹치지 않게)");
 
-            // 아래쪽 고정 — 카드는 그 위로 · 하늘 카드도 물방울 유리
+            // 고정 — 늘 위쪽 (12-04 대표님 「'하늘보기 고정' 모달과 '근처모달' 이 바뀌는 건 안돼. 하늘보기 고정 모달이 항상 위에 있도록」) ·
+            // 예전 호출처럼 위쪽을 말하지 않아도(SetPinned(true)) 위쪽 · 카드는 그 아래로 · 하늘 카드도 물방울 유리
             Do(() => sky.SetPinned(true));
             Sleep(0.8f);
             Do(() => AimCamera(0f, 0f));
             Sleep(1.2f);
             Shot("near_skypin");
-            Check(() => sky.Pinned && !sky.PinnedTop && frame.parent == pinLayer, "하늘 카드 아래쪽 고정 (화면 UI 의 고정 자리로)");
+            Check(() => sky.Pinned && sky.PinnedTop && frame.parent == pinLayer, "하늘 카드 고정은 늘 위쪽 (위쪽을 말하지 않은 예전 호출도 · 화면 UI 의 고정 자리로)");
+            Check(() =>
+            {
+                var near = nmModal.transform;
+                var pin = pinLayer;
+                bool same = near.parent == pin.parent;
+                log.Add($"  층 순서 — 근처 카드 {near.GetSiblingIndex()} · 하늘 고정 자리 {pin.GetSiblingIndex()} · 같은 부모 {same}");
+                return same && pin.GetSiblingIndex() > near.GetSiblingIndex();
+            }, "겹쳐도 고정한 하늘 카드가 근처 카드 앞에 그려진다 (층 순서)");
             Check(() => { log.Add($"  고정한 하늘 카드: 캔버스 {NmCanvasMode(frame)} · 틀에 제 캔버스 {(frame.GetComponent<Canvas>() != null ? "있음" : "없음")} · {partsState()}"); return partsOn(true); },"물방울메뉴 — 고정한 하늘 카드(유리판 · 📌 · 지역 · 예보)도 물방울 유리");
             Check(() =>
             {
                 var c = NmRect(nmModal.EditorCard);
                 var s = NmRect(skyGlass);
                 log.Add($"  카드 y {c.yMin:0}~{c.yMax:0} · 하늘 카드 y {s.yMin:0}~{s.yMax:0} · 카드 배율 {nmModal.EditorCardScale:0.00}");
-                return nmModal.EditorShowing && c.yMin >= s.yMax - 1f && c.yMax <= Screen.height;
-            }, "카드는 아래쪽에 고정한 하늘 카드 위로 비켜 선다 (겹치지 않음)");
+                skyPinTop = s.yMin; skyPinCard = c.yMax;
+                return nmModal.EditorShowing && c.yMax <= s.yMin + 1f && c.yMin >= 0f;
+            }, "하늘 카드가 위 · 근처 카드는 그 아래 (겹치지 않음 · 화면 안)");
+            Check(() =>
+            {
+                var c = NmRect(nmModal.EditorCard);
+                var s = NmRect(skyGlass);
+                log.Add($"  고정 폭 — 카드 {c.width:0} · 하늘 카드 {s.width:0} · 카드 배율 {nmModal.EditorCardScale:0.00}");
+                return Mathf.Abs(c.width - s.width) <= Mathf.Max(6f, s.width * 0.01f) || (s.width < c.width && nmModal.EditorCardScale >= 0.999f);
+            }, "12-03 하늘 카드와 같이 뜨면 「근처 장소」 카드도 화면에서 같은 폭 (작게 줄어든 만큼 바탕을 옆으로 넓힘)");
 
-            // 위쪽 고정 — 카드는 그 아래로
+            // 아래쪽을 청해도 · 위쪽을 다시 청해도 — 두 카드의 자리가 바뀌지 않는다
+            Do(() => sky.SetPinned(true, false));
+            Sleep(1.2f);
             Do(() => sky.SetPinned(true, true));
             Sleep(1.2f);
             Shot("near_skypintop");
@@ -948,9 +968,17 @@ namespace Redesign0926
             {
                 var c = NmRect(nmModal.EditorCard);
                 var s = NmRect(skyGlass);
-                log.Add($"  위쪽 고정 — 카드 y {c.yMin:0}~{c.yMax:0} · 하늘 카드 y {s.yMin:0}~{s.yMax:0} · 카드 배율 {nmModal.EditorCardScale:0.00}");
-                return sky.PinnedTop && nmModal.EditorShowing && c.yMax <= s.yMin + 1f && c.yMin >= 0f;
-            }, "위쪽에 고정하면 카드는 그 아래로 (겹치지 않음 · 화면 안)");
+                log.Add($"  다시 청한 뒤 — 카드 y {c.yMin:0}~{c.yMax:0} · 하늘 카드 y {s.yMin:0}~{s.yMax:0} · 카드 배율 {nmModal.EditorCardScale:0.00}");
+                return sky.PinnedTop && nmModal.EditorShowing && c.yMax <= s.yMin + 1f && c.yMin >= 0f
+                       && Mathf.Abs(s.yMin - skyPinTop) <= 2f && Mathf.Abs(c.yMax - skyPinCard) <= 2f;
+            }, "아래쪽 고정을 청해도 하늘 카드는 위 그대로 · 근처 카드도 제자리 (둘의 자리가 안 바뀐다)");
+            Check(() =>
+            {
+                var c = NmRect(nmModal.EditorCard);
+                var s = NmRect(skyGlass);
+                log.Add($"  다시 청한 뒤 폭 — 카드 {c.width:0} · 하늘 카드 {s.width:0} · 카드 배율 {nmModal.EditorCardScale:0.00}");
+                return Mathf.Abs(c.width - s.width) <= Mathf.Max(6f, s.width * 0.01f) || (s.width < c.width && nmModal.EditorCardScale >= 0.999f);
+            }, "다시 청한 뒤에도 같은 폭");
 
             // 풀기 — 하늘 자리로 · 카드는 다시 가운데
             Do(() => sky.SetPinned(false));
@@ -967,6 +995,13 @@ namespace Redesign0926
             Sleep(1.2f);
             Shot("near_basic_skypin");
             Check(() => { log.Add("  기본메뉴 · 고정: " + partsState()); return sky.Pinned && partsOn(false); }, "기본메뉴 — 고정한 하늘 카드는 유리 없이 예전 그대로");
+            Check(() =>
+            {
+                var c = NmRect(nmModal.EditorCard);
+                var s = NmRect(skyGlass);
+                log.Add($"  기본메뉴 · 고정 — 카드 y {c.yMin:0}~{c.yMax:0} · 하늘 카드 y {s.yMin:0}~{s.yMax:0}");
+                return sky.PinnedTop && (!nmModal.EditorShowing || c.yMax <= s.yMin + 1f);
+            }, "기본메뉴에서도 하늘 카드는 위 · 근처 카드는 그 아래");
             Do(() => sky.SetPinned(false));
             Sleep(0.6f);
             Do(NmFinish);
@@ -1365,6 +1400,7 @@ namespace Redesign0926
                 if (P2PManager.Instance != null) P2PManager.Instance.RemoveTestUserAvatar("3");
                 nmModal = UnityEngine.Object.FindAnyObjectByType<R0926NearModal>(FindObjectsInactive.Include);
                 R0926NearModal.EditorQuiet = true;
+                R0926NearModal.EditorFoundLife = 0f;   // 「발견한 장소」 5초 사라짐(12-03)은 foundfade 시험만 — 여기선 카드를 오래 두고 잰다
                 if (near && nmModal != null)
                 {
                     nmModal.EditorStartShown = true;
@@ -2280,6 +2316,7 @@ namespace Redesign0926
                 nmRun = false;
                 nmNear = false;
                 R0926NearModal.EditorQuiet = true;
+                R0926NearModal.EditorFoundLife = -1f;
                 ProfileManager.EditorBase = null;
                 R0926Nearby.EditorBase = null;
                 R0926HuntApi.EditorBase = null;

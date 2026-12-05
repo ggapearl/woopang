@@ -76,12 +76,27 @@ public class R0926FadePanel : R0926Closer
 
     public bool Closing => dir < 0;
 
+    /// <summary>옅게 커지며 나타나는 중</summary>
+    public bool Opening => dir > 0;
+
+    /// <summary>하단 탭 옆으로 넘기기(R0926TabPager)로 열 때 — 옅게 커지지 않고 바로 다 보이게 (카드는 옆에서 밀려 들어온다)</summary>
+    public void Stand() => Settle();
+
     public override void AnimateClose(Button then)
     {
         if (!isActiveAndEnabled) { if (then != null) then.onClick.Invoke(); return; }
         if (dir < 0 || dissolving) return;
         pending = then;
         dir = -1;
+    }
+
+    /// <summary>옅어지며 닫히는 중이면 남아 보이는 만큼 — 도크 칸이 그만큼 X → 칸 버튼 (12-01 · 디졸브는 카드의 끌어 닫기가 알린다)</summary>
+    public override float ClosingLeft(out Button then)
+    {
+        then = null;
+        if (dir >= 0 || !isActiveAndEnabled) return -1f;
+        then = pending;
+        return shown * shown * (3f - 2f * shown);
     }
 
     private void Update()

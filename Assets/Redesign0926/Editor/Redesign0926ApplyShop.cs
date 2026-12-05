@@ -210,7 +210,8 @@ namespace Redesign0926
             // 글자는 실행 중 사장님 상태에 따라 바뀐다(가게등록 · 내 가게 · 확인 중 · 등록된 가게) — 언어 바꾸기(Loc)는 달지 않는다
             var lb = FindOrCreate(tile.transform, "Label0926");
             Txt(lb, "가게등록", 50, style.gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            MoreTile(tile, 0, tiles.childCount, "r0926_c_store", Color.white, null, false);   // 가게 그림은 제 색 그대로 (흰색 곱하기)
+            // 12-03 대표님 「'가게등록' 버튼 이모지 깔끔하고 간단한 걸로 다른 이모지랑 어울리게」 — 색 그림(r0926_c_store) → 옆 칸들과 같은 굵기의 선 그림 · 글자와 같은 금색
+            MoreTile(tile, 0, tiles.childCount, "r0926_i_store", style.gold, null, false);
             var t = lb.GetComponent<Text>();
             if (t != null) { t.color = style.gold; EditorUtility.SetDirty(t); }
             var b = tile.GetComponent<Button>();

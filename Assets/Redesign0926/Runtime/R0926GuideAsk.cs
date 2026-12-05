@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// 목록에서 장소 줄을 누르면 바로 안내하지 않고 묻는다 — 「○○으로 안내할까요?」 취소 / 확인.
@@ -10,6 +11,11 @@ using UnityEngine;
 public class R0926GuideAsk : MonoBehaviour
 {
     [SerializeField] private R0926LocalizedText ask;
+    [Tooltip("어두운 바탕이 다 진해지는 데 걸리는 시간 (초 · 0 = 바로) — 누른 목록 줄의 불빛이 먼저 보이고 그 위로 덮인다. 카드는 이 값과 상관없이 바로 올라온다")]
+    [SerializeField] private float dimFade = 0.22f;
+    private Graphic dim;
+    private float dimT = -1f;   // 바탕이 진해지는 동안 지난 시간 (다 진해졌으면 음수)
+    private int dimFrame;       // 창을 켠 프레임 — 그 프레임엔 0 그대로 둔다
     private Action confirmed;
 
     public bool Showing => gameObject.activeSelf;
@@ -22,6 +28,29 @@ public class R0926GuideAsk : MonoBehaviour
             ask.Set(b + Ro(n) + " 안내할까요?", "Guide to " + b + "?", b + "へ案内しますか？", "要导航到" + b + "吗？", "¿Guiar hasta " + b + "?");
         gameObject.SetActive(true);
         confirmed = onYes;   // 켜진 뒤에 — 켜면서 OnDisable 이 비우지 않게
+        DimIn();
+    }
+
+    // 12-04 대표님 「해당 목록 구간에 살짝 불이 들어왓다가 사라지는 식 … 바로 팝업 발생해서 길 안내는 그대로」 — 검정 50% 바탕이 한 번에 덮으면
+    // 누른 줄의 불빛(R0926PlaceRows.Flash)이 묻힌다. 창은 그대로 바로 뜨고, 바탕만 dimFade 동안 옅게 → 진하게
+    private void DimIn()
+    {
+        if (dim == null) dim = GetComponent<Graphic>();
+        if (dim == null) return;
+        dim.canvasRenderer.cullTransparentMesh = false;   // 옅은 동안에도 바탕이 누름을 받는다 (아래 줄이 한 번 더 눌리지 않게)
+        if (dimFade <= 0f) { dim.canvasRenderer.SetAlpha(1f); dimT = -1f; return; }
+        dim.canvasRenderer.SetAlpha(0f);
+        dimT = 0f;
+        dimFrame = Time.frameCount;
+    }
+
+    private void Update()
+    {
+        if (dimT < 0f || dim == null || Time.frameCount == dimFrame) return;
+        dimT += Time.unscaledDeltaTime;
+        float p = dimFade > 0f ? Mathf.Clamp01(dimT / dimFade) : 1f;
+        dim.canvasRenderer.SetAlpha(p);
+        if (p >= 1f) dimT = -1f;
     }
 
     /// <summary>확인 — 창을 닫고 안내를 시작한다</summary>

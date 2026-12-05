@@ -33,6 +33,8 @@ public class R0926PlaceRows : MonoBehaviour
     [SerializeField] private Text summaryText;
     [Tooltip("한 번에 그리는 최대 줄 수 — 넘치면 가까운 순으로 자른다")]
     [SerializeField] private int maxRows = 150;
+    [Tooltip("「ㅇㅇㅇ님의 단골가게」를 볼 때의 최대 줄 수 — 거리와 상관없이 그 목록 전부 (서버 한도: 단골 300곳 + 올린 장소 200곳)")]
+    [SerializeField] private int focusMaxRows = 520;
     private const int ExtraFestivalRows = 100;   // 줄 칸이 차도 더 그리는 축제 줄 (서버가 축제를 80곳까지 준다)
 
     [Header("불러오는 동안 (스켈레톤)")]
@@ -65,6 +67,8 @@ public class R0926PlaceRows : MonoBehaviour
     [SerializeField] private float notInArNoteDuration = 2.5f;
     [Tooltip("AR 에 떠 있는 장소를 누르면 그 줄을 이만큼(초) 밝혔다가 목록을 내린다")]
     [SerializeField] private float tapFlashDuration = 0.35f;
+    [Tooltip("안내할지 묻는 창이 뜨는 장소 줄 — 누른 줄을 이만큼(초) 밝혔다가 끈다 (눌렀다는 느낌만 · 창은 바로 뜬다)")]
+    [SerializeField] private float askFlashDuration = 0.12f;
     private static readonly Color FlashPink = new Color(0.914f, 0.325f, 0.514f, 0.26f);
     private const float FlashFadeIn = 0.08f, FlashFadeOut = 0.35f;
     private float flashEnd, closeAt = -1f;
@@ -401,6 +405,7 @@ public class R0926PlaceRows : MonoBehaviour
     private void Rebuild(string text)
     {
         int used = 0, at = 0;   // used = 쓴 줄 칸 · at = ShownEntries 순서 (건너뛴 줄도 센다)
+        int cap = R0926Regulars.Viewing ? Mathf.Max(maxRows, focusMaxRows) : maxRows;   // 단골가게 보기 — 먼 곳도 잘리지 않게
         huntRows = 0;
         sb.Length = 0;
         entries.Clear();
@@ -417,7 +422,7 @@ public class R0926PlaceRows : MonoBehaviour
                 int shown = at++;
                 // 줄 칸은 maxRows 까지 — 넘으면 축제 줄만 더. 거리 슬라이더(최대 10km) 밖 먼 축제는 목록 맨 끝이라 장소가 많은 곳에선 잘렸다
                 // (11-17 대표님 K1 「10km 외에 있어도 하단에 발생하도록」)
-                if (used >= maxRows && (used >= maxRows + ExtraFestivalRows || places == null || shown >= places.ShownEntries.Count
+                if (used >= cap && (used >= cap + ExtraFestivalRows || places == null || shown >= places.ShownEntries.Count
                                         || places.ShownEntries[shown].kind != PlaceListManager.EntryKind.Festival)) continue;
                 Row r = GetRow(used++);
                 r.index = shown;
@@ -589,7 +594,7 @@ public class R0926PlaceRows : MonoBehaviour
         hrt.SetParent(go.transform, false);
         hrt.SetAsFirstSibling();
         hrt.anchorMin = Vector2.zero; hrt.anchorMax = Vector2.one;
-        hrt.offsetMin = new Vector2(-6f, 6f); hrt.offsetMax = new Vector2(6f, -6f);   // 좌우로 조금 넓게 — 상자 그림·거리 글자가 테두리에 붙지 않게 (목록 칸 여백 8 안)
+        hrt.offsetMin = new Vector2(-6f, 6f); hrt.offsetMax = new Vector2(6f, -6f);   // 좌우로 조금 넓게 — 상자 그림·거리 글자가 테두리에 붙지 않게 (목록 칸 여백 8 안 · 그 밖으로 네온 빛이 번질 자리는 가리개가 22 더 넓다 — Apply ListGlowRoom)
         row.huntGlow = hg.GetComponent<Image>();
         row.huntGlow.sprite = barSprite;
         row.huntGlow.type = row.flash.type;
@@ -817,6 +822,9 @@ public class R0926PlaceRows : MonoBehaviour
             // 취소 · 뒤로가기 · 바깥 누르기는 아무 일 없이 (목록 그대로). 안내하지 않는 줄(사람 · 방향 없는 줄)은 묻지 않는다
             var asked = e;
             int at = r.index;
+            // 12-04 대표님 「눌렀을 때 해당 버튼을 눌렀다는 것을 인지할 수 있도록 … 해당 목록 구간에 살짝 불이 들어왓다가 사라지는 식 … 바로 팝업 발생해서 길 안내는 그대로」 —
+            // 사진 칸 · 축제 줄은 누르면 밝아지는데 이 길(묻는 창)만 빠져 있었다. 창은 늦추지 않고 줄만 잠깐 밝힌다 (창의 어두운 바탕이 살짝 늦게 덮는다 — R0926GuideAsk.dimFade)
+            Flash(r, askFlashDuration);
             guideAsk.Show(e.name, () => GuideConfirmed(asked, at));
             return;
         }
@@ -1269,6 +1277,37 @@ public class R0926PlaceRows : MonoBehaviour
         if (!ok) { InfoFailed(r); yield break; }
         r.flashUntil = Mathf.Min(r.flashUntil, Time.unscaledTime);   // 목록이 돌아올 때 분홍이 남지 않게
         BeginCover();
+    }
+
+    /// <summary>
+    /// 줄 밖에서 여는 그 장소의 정보 창 — 지도의 단골가게 핀 · 줄 (R0926Regulars.OpenDetail). 사진을 누른 것과 같은 길:
+    /// AR 에 떠 있으면 그 오브젝트의 창 · 없으면 대리 오브젝트에 채워서. 창이 떠 있는 동안 시트(목록 · 지도)는 숨었다가 닫으면 돌아온다.
+    /// 여는 중이거나 목록이 꺼져 있으면 false · 열렸는지는 done 으로.
+    /// </summary>
+    public bool OpenInfo(object data, string listId, double lat, double lon, string name, Action<bool> done = null)
+    {
+        if (data == null || infoRoutine != null || !isActiveAndEnabled) return false;
+        infoRoutine = StartCoroutine(OpenDataInfo(data, listId, lat, lon, name, done));
+        return true;
+    }
+
+    private IEnumerator OpenDataInfo(object data, string listId, double lat, double lon, string name, Action<bool> done)
+    {
+        // 번호와 이름이 둘 다 맞는 AR 오브젝트만 (strict) — 먼 가게를 이름만 같은 근처 오브젝트의 창으로 열지 않는다
+        var e = new PlaceListManager.ListEntry { id = listId, name = name, strict = true };
+        DoubleTap3D dt = R0926PlaceInfo.Spawned(places, e);
+        bool ok = dt != null && dt.OpenInfo();
+        if (!ok)
+        {
+            R0926PlaceInfo.Mark((float)lat, (float)lon, name);   // 상세 위 「길안내」가 이 자리로
+            dt = R0926PlaceInfo.Host();
+            float until = Time.unscaledTime + 2f;
+            while (dt != null && !dt.IsReady && Time.unscaledTime < until) yield return null;   // 처음 만든 대리 오브젝트는 한 프레임 뒤에 준비된다
+            ok = dt != null && dt.IsReady && R0926PlaceInfo.Fill(dt, data) && dt.OpenInfo();
+        }
+        infoRoutine = null;
+        if (ok) BeginCover();
+        done?.Invoke(ok);
     }
 
     private void InfoFailed(Row r)

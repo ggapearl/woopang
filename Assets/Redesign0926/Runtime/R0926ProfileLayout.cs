@@ -26,6 +26,8 @@ public class R0926ProfileLayout : MonoBehaviour
         public RectTransform companion;
         [Tooltip("켜져 있으면 오른쪽에 나란히 — 두 칸이 폭을 반씩 (예: '팔로우 중 | 메세지 보내기')")]
         public RectTransform pair;
+        [Tooltip("글 끝에 붙는 인장 (반려동물 인증) — 보이는 동안 그 폭만큼 칸을 좁혀 「글 + 인장」이 가운데 오게 한다 (폭을 정해 둔 항목만 · 12-03)")]
+        public R0926PetMark tail;
         [NonSerialized] public float extra;   // 실행 중 더한 높이 (SetExtra)
     }
 
@@ -56,6 +58,12 @@ public class R0926ProfileLayout : MonoBehaviour
     [SerializeField] private float margin = 40f;
     [SerializeField] private float minShrink = 360f;
 
+    [Header("틀 크기 고정 (12-01 — 목록 창과 같은 틀)")]
+    [Tooltip("켜면 카드 크기를 바꾸지 않는다 — 틀 안에서 내용을 가운데로, 넘치면 줄일 항목을 줄이고 그래도 넘치면 내용을 작게 (가로 화면)")]
+    [SerializeField] private bool fixedFrame;
+    [Tooltip("남는 자리를 어디에 — 0 위로 붙임 · 0.5 가운데")]
+    [SerializeField] private float centerBias = 0.5f;
+
     private Canvas rootCanvas;
     private static readonly Vector3[] corners = new Vector3[4];
 
@@ -82,6 +90,7 @@ public class R0926ProfileLayout : MonoBehaviour
 
         StyleVisibility();
         StyleCounts();
+        if (fixedFrame) { LayoutFixed(); return; }
 
         // 화면보다 길면 줄일 항목(보물찾기 펼침)에서 넘치는 만큼 덜어 낸다
         float cut = 0f;
@@ -97,14 +106,44 @@ public class R0926ProfileLayout : MonoBehaviour
         if (!Mathf.Approximately(card.sizeDelta.y, h)) card.sizeDelta = new Vector2(card.sizeDelta.x, h);
     }
 
-    // 위에서부터 쌓는다 — 카드 위 끝이 0, 아래로 음수. 쌓은 높이를 돌려준다
-    private float Stack(bool place, float cut)
+    // 틀 크기 그대로 — 넘치면 줄일 항목을 줄이고, 남으면 가운데로, 그래도 넘치면(가로 화면) 안쪽(TopPanel · BottomPanel)을 위 끝 기준으로 줄인다
+    private void LayoutFixed()
     {
-        float y = padTop;
+        float room = card.rect.height;
+        if (room <= 1f) return;
+        float cut = 0f;
+        float over = Stack(false, 0f) + padBottom - room;
+        if (over > 0f)
+            foreach (var it in items)
+                if (it != null && it.rt == shrinkItem && Visible(it))
+                    cut = Mathf.Min(over, Mathf.Max(0f, it.height + it.extra - minShrink));
+        float need = Stack(false, cut) + padBottom;
+        float k = need > room ? room / need : 1f;
+        float shift = need < room ? (room - need) * Mathf.Clamp01(centerBias) : 0f;
+        Stack(true, cut, shift);
+        if (stretchParents == null) return;
+        foreach (var p in stretchParents)
+        {
+            if (p == null) continue;
+            if (p.pivot != new Vector2(0.5f, 1f)) p.pivot = new Vector2(0.5f, 1f);
+            if (!Mathf.Approximately(p.localScale.x, k)) p.localScale = new Vector3(k, k, 1f);
+            if (p.anchoredPosition != Vector2.zero) p.anchoredPosition = Vector2.zero;
+        }
+    }
+
+    // 위에서부터 쌓는다 — 카드 위 끝이 0, 아래로 음수. 쌓은 높이를 돌려준다 (shift = 위 여백에 더함)
+    private float Stack(bool place, float cut, float shift = 0f)
+    {
+        float y = padTop + shift;
         bool first = true;
         foreach (var it in items)
         {
-            if (!Visible(it)) continue;
+            if (!Visible(it))
+            {
+                // 접은 빈 글(소개 없는 계정)은 켜진 채 옛 자리에 남는다 — 보이지 않는 칸이 아이디 옆 인장 위를 덮어 누름을 가로챘다 (12-03). 높이를 0 으로
+                if (place && Gate(it) && it.rt.sizeDelta.y != 0f) it.rt.sizeDelta = new Vector2(it.rt.sizeDelta.x, 0f);
+                continue;
+            }
             if (!first) y += it.gapBefore;
             first = false;
             float ih = it.height + it.extra - (it.rt == shrinkItem ? cut : 0f);
@@ -117,7 +156,11 @@ public class R0926ProfileLayout : MonoBehaviour
                     Place(it.rt, y, half, ih, -(half + pairGap) / 2f);
                     Place(it.pair, y, half, ih, (half + pairGap) / 2f);
                 }
-                else Place(it.rt, y, w, ih);
+                else
+                {
+                    float slot = it.tail != null && it.width > 0f ? Mathf.Min(it.tail.Slot, w * 0.3f) : 0f;
+                    Place(it.rt, y, w - slot, ih, -slot / 2f);
+                }
                 if (it.companion != null)
                 {
                     // 같은 가운데에 (크기는 그대로)
@@ -129,18 +172,24 @@ public class R0926ProfileLayout : MonoBehaviour
             }
             y += ih;
         }
-        return y;
+        return y - shift;
     }
 
     private static bool Visible(Item it)
     {
-        if (it == null || it.rt == null) return false;
-        // 부모(TopPanel·BottomPanel)는 늘 켜져 있다 — 자기 자신이 켜졌는지만 본다
-        var gate = it.activeIf != null ? it.activeIf : it.rt.gameObject;
-        if (!gate.activeSelf) return false;
+        if (!Gate(it)) return false;
         // 비어 있는 글(소개 없는 계정)은 자리를 접는다 — 이름과 숫자 사이가 휑하게 비었다
         var tx = it.rt.GetComponent<Text>();
         return tx == null || !string.IsNullOrWhiteSpace(tx.text);
+    }
+
+    // 켜져 있는 항목인지 (글이 비었는지는 따로 — Visible)
+    private static bool Gate(Item it)
+    {
+        if (it == null || it.rt == null) return false;
+        // 부모(TopPanel·BottomPanel)는 늘 켜져 있다 — 자기 자신이 켜졌는지만 본다
+        var gate = it.activeIf != null ? it.activeIf : it.rt.gameObject;
+        return gate.activeSelf;
     }
 
     // 카드가 쓸 수 있는 높이 — 가운데 자리(homeY)는 그대로, 위(안전 영역 아래)와 아래(도크 위) 중 가까운 쪽까지 같은 만큼.

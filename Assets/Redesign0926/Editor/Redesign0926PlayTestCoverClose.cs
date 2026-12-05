@@ -14,6 +14,8 @@ namespace Redesign0926
     ///  · coverclose : 목록 → 장소 사진 → 정보 창. 목록은 숨지만 목록 칸 X 는 도크 목록 칸 자리에 그대로(다 보임 · 누름 받음 · 도크 아이콘과 겹치지 않음) →
     ///    그 자리를 누르면 정보 창만 닫히고 목록으로(목록은 열린 채) · X 틀은 원래대로 → X 를 다시 누르면 목록이 닫힘 /
     ///    뒤로가기도 정보 창만 닫음 / 상세 「길안내」로 목록째 내리면 X 도 남지 않고 도크 목록 칸이 돌아옴
+    ///  · 12-03 부터 창 쪽 X 는 보이지 않는 누름 자리다 — 도크는 다섯 칸을 그대로 그리고 열린 칸(목록)에 강조 알약을 둔다.
+    ///    여기서 「X」는 그 누름 자리(XButton_List)를 말한다: 틀(DockMirror0926)이 따로 살아 있어야 정보 창 위에서도 목록 칸을 눌러 닫을 수 있다
     /// </summary>
     public static partial class Redesign0926PlayTest
     {
@@ -105,7 +107,7 @@ namespace Redesign0926
             Do(() => log.Add("  " + state()));
             Check(xShown, "정보 창이 떠 있어도 목록 칸 X '닫기'가 보임 (11-16 D3 — 예전엔 목록과 함께 사라졌다)");
             Check(listHidden, "목록 나머지는 그대로 숨김 (정보 창을 가리지 않음)");
-            Check(() => dockListAlpha() <= 0.01f, "도크의 목록 칸 아이콘은 숨은 채 (X 와 겹치지 않음)");
+            Check(() => { log.Add("  도크 " + FcDock()); return FcDockIs(0); }, "도크: 다섯 칸 그대로 · 목록 칸에 강조 (정보 창이 떠 있는 동안에도 · 12-03)");
             Check(() =>
             {
                 var a = Find(X) as RectTransform;
@@ -157,7 +159,7 @@ namespace Redesign0926
             Sleep(0.4f);
             Do(() => log.Add("  누른 것: " + secondHit + " · " + state()));
             Check(() => secondHit == "ClosePx0926" && !Active("ListPanel"), "목록으로 돌아온 뒤 X 는 원래대로 목록을 닫음 (원래 덮개 ClosePx0926)");
-            Check(() => dockListAlpha() >= 0.99f, "목록이 닫히면 도크 목록 칸이 돌아옴");
+            Check(() => { log.Add("  도크 " + FcDock()); return dockListAlpha() >= 0.99f && FcDockIs(-1); }, "목록이 닫히면 도크 목록 칸이 돌아오고 강조가 꺼짐");
 
             // ── 2) 뒤로가기 — 정보 창만 닫는다 (덮는 칸은 뒤로가기에 끼지 않는다) ──
             Do(() => Click(DockList));
@@ -191,7 +193,7 @@ namespace Redesign0926
             Sleep(0.4f);
             Do(() => log.Add("  " + state()));
             Check(() => !Active("ListPanel") && !Active("FullScreenPanel"), "길안내: 정보 창과 목록이 함께 닫힘");
-            Check(() => dockListAlpha() >= 0.99f && !Active(Back) && dockNormal(), "길안내: X 가 남지 않고 도크 목록 칸이 돌아옴 · X 틀 원래대로");
+            Check(() => { log.Add("  도크 " + FcDock()); return dockListAlpha() >= 0.99f && !Active(Back) && dockNormal() && FcDockIs(-1); }, "길안내: X 가 남지 않고 도크 목록 칸이 돌아옴 (강조 없음) · X 틀 원래대로");
             Do(() => { R0926GuideArrow.Stop(); R0926Notch.StopGuide(); });
             Sleep(0.5f);
         }

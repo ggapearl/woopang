@@ -28,4 +28,7 @@ public class R0926CloseProxy : MonoBehaviour
 
     /// <summary>이 X 가 닫는 시트 · 창 — 새로 연 창을 옅게 → 진하게 할 때 (R0926DockSlotSwap)</summary>
     public R0926Closer Sheet => sheet;
+
+    /// <summary>다 닫힌 뒤 누르는 원래 버튼 — 도크 칸이 이 버튼으로 닫히는 창을 '칸을 떠난다'로 본다 (R0926DockSlotSwap · 12-01)</summary>
+    public Button Real => real;
 }

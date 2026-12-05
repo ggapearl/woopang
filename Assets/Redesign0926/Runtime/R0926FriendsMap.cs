@@ -9,20 +9,21 @@ using UnityEngine.Networking;
 using UnityEngine.UI;
 
 /// <summary>
-/// 목록 시트의 '지도' — 맞팔 친구의 위치(멀면 약 1km 칸 · 근처면 AR 과 같은 정확한 자리)와 내 보물찾기 게임을 세계 지도에.
+/// 목록 시트의 '지도' — 맞팔 친구의 위치(마지막으로 앱을 쓴 자리 · 설정의 사용자 오브젝트 유효시간 안)와 내 보물찾기 게임을 세계 지도에.
 ///  · 서버: /api/p2p/friends_map · /api/p2p/map_share (토큰 필수, 규칙은 서버가 지킨다)
 ///  · 보물찾기: 장소 목록과 같은 게임(R0926HuntList — 내가 열었거나 참가 중)을 게임의 공개 설정대로 —
 ///    정확히 공개면 그 자리, 대략 공개면 원(이 안 어딘가), 비공개는 자리가 없어 안 나온다. 누르면 그 게임 상세
 ///  · 지도: Natural Earth 세계 지도 한 장 + 동아시아 정밀 지도를 겹친 메르카토르 (외부 지도 서버 호출 없음)
 ///    + 깊이 확대하면 우팡 서버의 지도 타일(R0926MapTiles — 서버가 켜 둔 경우만)
-///  · 한 손가락 이동 · 두 손가락 확대 · 두 번 탭 확대 · +/− · 내 위치 · 가까운 친구는 숫자로 묶음
+///  · 한 손가락 이동 · 두 손가락 확대 · 두 번 탭 확대 · +/− · 내 위치 · 가까운 친구는 묶음(+N) — 누르면 펼치고, 한자리에 모였으면 골라 연다
 ///  · 보던 자리를 기억한다 — 다른 창에 다녀오거나 앱을 다시 켜도 그 자리 (처음 열 때·공유를 켜고 끌 때만 모두가 보이게 맞춘다)
 ///  · 꾹 누르면 그 자리에 핀 + 주소(국내) · 위도·경도(복사) · 돋보기에 좌표·주소·장소 이름을 넣으면 그 자리에 핀을 꽂고 동네가 보이게 확대
 ///    (주소·장소는 우팡 서버가 브이월드로 찾는다 — R0926Geo · 여럿이면 검색 줄 아래 목록에서 고른다)
+///  · 단골가게: 내가 단골로 등록한 곳을 대표 사진 핀으로 · 「ㅇㅇㅇ님의 단골가게」를 볼 때는 그 목록만 (R0926FriendsMapRegulars.cs — 같은 클래스의 다른 파일)
 /// 이 컴포넌트는 지도 영역(viewport)에 붙는다 — 끌기·휠 이벤트를 직접 받는다.
 /// 지도 좌표는 double — 깊이 확대하면 지도 전체가 수억 단위라 float 로는 핀·타일이 어긋나고 끌기가 뚝뚝 끊긴다.
 /// </summary>
-public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler, IPointerClickHandler,
+public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler, IPointerClickHandler,
     IPointerDownHandler, IPointerUpHandler
 {
     // 지도 그림과 반드시 같은 값 (render_worldmap.py / render_detail.py)
@@ -42,7 +43,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     [SerializeField] private RectTransform pinLayer;
     [SerializeField] private GameObject pinTemplate;
     [SerializeField] private GameObject clusterTemplate;
-    [Tooltip("깊이 확대했을 때 친구 핀 둘레의 '이 근처' 원 (멀리 있는 친구 위치는 약 1km 칸으로 온다 — 근처 친구는 정확한 자리라 원 없음)")]
+    [Tooltip("깊이 확대했을 때 친구 핀 둘레의 '이 근처' 원 — 서버가 정확한 자리를 주지 않은 친구(옛 서버의 약 1km 칸)만. 지금 서버는 마지막으로 앱을 쓴 자리를 그대로 줘서 원이 없다")]
     [SerializeField] private GameObject areaTemplate;
     [SerializeField] private RectTransform meDot;
     [SerializeField] private Image mePulse;
@@ -95,6 +96,12 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     [Tooltip("친구 목록 끝의 광고 자리 — 친구가 적으면 빈 칸을 채운다")]
     [SerializeField] private RectTransform adSlot;
 
+    [Header("한자리에 모인 친구 고르기")]
+    [Tooltip("묶음 핀(+N)을 눌렀는데 가장 깊이 확대해도 나뉘지 않을 때 — 그 친구들을 최근 순으로 고르는 작은 창 (12-04 지도 개선 2)")]
+    [SerializeField] private GameObject clusterPick;
+    [SerializeField] private Text clusterPickTitle;
+    [SerializeField] private RectTransform clusterPickList;
+
     [Header("공유 줄")]
     [SerializeField] private Text shareText;
     [SerializeField] private Image shareSwitch;
@@ -126,7 +133,13 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         new Color(1f, 0.62f, 0.71f), new Color(0.79f, 0.71f, 1f), new Color(0.49f, 0.86f, 0.84f),
     };
 
-    private readonly List<Friend> friends = new List<Friend>();
+    private readonly List<Friend> friends = new List<Friend>();      // 지도 · 목록에 보이는 친구 — 아래 중 유효시간 안
+    private readonly List<Friend> allFriends = new List<Friend>();   // 서버가 준 그대로 (설정의 유효시간을 바꾸면 다시 받지 않고 여기서 거른다)
+    private readonly List<List<Friend>> pinGroups = new List<List<Friend>>();   // 이번 배치의 n 번째 친구 핀 = 그 묶음
+    private readonly List<GameObject> pickRows = new List<GameObject>();
+    private readonly List<(D2 pos, List<Friend> members)> groupCache = new List<(D2, List<Friend>)>();
+    private double groupWidth = -1;
+    private int groupVer = -1, friendsVer;
     private readonly List<GameObject> pinPool = new List<GameObject>();
     private readonly List<GameObject> areaPool = new List<GameObject>();
     private readonly List<GameObject> huntPinPool = new List<GameObject>();
@@ -177,6 +190,8 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         if (sectionTemplate != null) sectionTemplate.SetActive(false);
         if (meHeading != null) meHeading.gameObject.SetActive(false);
         if (rowTemplate != null) rowTemplate.SetActive(false);
+        RegularAwake();
+        PlacesAwake();
     }
 
     // 지도 패널이 열리고 닫힐 때 (탭 전환은 R0926SheetModes)
@@ -189,6 +204,9 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         fitted = false;
         restorePending = true;   // 보던 자리 — 지도 창 크기가 잡힌 뒤 (Update)
         R0926HuntList.Changed += OnHuntsChanged;
+        R0926PeopleSettings.Changed += OnPeopleWindow;
+        RegularEnable();         // 단골가게 — 「ㅇㅇㅇ님의 단골가게」를 보는 중이면 보던 자리 대신 그 목록에 맞춘다
+        PlacesEnable();          // 지도 위 장소 · 칩 (R0926FriendsMapPlaces.cs)
     }
 
     private void OnDisable()
@@ -199,9 +217,14 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         pressId = NoPress;
         searchCo = null;   // 꺼지면 코루틴도 멈춘다 — 다시 켜서 찾을 수 있게
         R0926HuntList.Changed -= OnHuntsChanged;
+        R0926PeopleSettings.Changed -= OnPeopleWindow;
+        HidePick();
+        RegularDisable();
+        PlacesDisable();
         if (compassOwned) { Input.compass.enabled = false; compassOwned = false; }   // 우리가 켠 경우에만 끈다
         headingOk = false;
         if (meHeading != null) meHeading.gameObject.SetActive(false);
+        ResetSpin();
     }
 
     // 앱이 뒤로 가면 그대로 꺼질 수 있다 — 그 전에 보던 자리를
@@ -232,6 +255,8 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
             if (RestoreView()) fitted = true;
             else if (loaded) Refresh();   // 기억한 자리가 없다 — 처음처럼 모두가 보이게
         }
+        RegularUpdate();
+        PlacesUpdate();
 
         if (Time.unscaledTime >= nextRefresh && !busy)
         {
@@ -256,6 +281,8 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         if (size != lastSize) { lastSize = size; Clamp(); Layout(); }
 
         UpdateHeading();
+        SpinUpdate();    // 내가 보는 방향으로 돌리기 · 따라가기 (R0926FriendsMapSpin.cs)
+        RouteUpdate();   // 내 위치 · 길안내가 바뀌면 점선만 다시
         Pinch();
         if (pressId != NoPress && !pressFired && Time.unscaledTime - pressAt >= longPressSeconds)
         {
@@ -271,7 +298,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         }
     }
 
-    // 내 위치 방향 — 나침반(진북, 없으면 자북)을 부드럽게. 읽히지 않으면(PC · 나침반 없는 기기 · 위치 꺼짐) 표시를 숨긴다. 지도는 늘 북쪽이 위
+    // 내 위치 방향 — 나침반(진북, 없으면 자북)을 부드럽게. 읽히지 않으면(PC · 나침반 없는 기기 · 위치 꺼짐) 표시를 숨긴다. 지도는 북쪽이 위 — 「내 위치」를 한 번 더 누르면 보는 방향이 위 (R0926FriendsMapSpin.cs)
     private bool compassOwned, compassFailed, headingOk;
     private float headingDeg;
 
@@ -301,7 +328,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         if (show)
         {
             headingDeg = headingOk ? Mathf.LerpAngle(headingDeg, deg, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime)) : deg;
-            meHeading.localRotation = Quaternion.Euler(0f, 0f, -headingDeg);
+            meHeading.localRotation = Quaternion.Euler(0f, 0f, spinDeg - headingDeg);   // 지도를 돌렸으면 그만큼 덜
         }
         headingOk = ok;
         if (meHeading.gameObject.activeSelf != show) meHeading.gameObject.SetActive(show);
@@ -310,6 +337,9 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     // ── 서버 ─────────────────────────────────────────────────
     private IEnumerator Fetch()
     {
+#if UNITY_EDITOR
+        if (editorHeld) yield break;
+#endif
         loggedIn = LoginManager.Instance != null && LoginManager.Instance.CurrentUser != null && !string.IsNullOrEmpty(LoginManager.Instance.CurrentUser.id);
         if (!loggedIn) { loaded = true; netError = false; authError = false; Refresh(); yield break; }
 
@@ -330,29 +360,55 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
             }
             Resp r = null;
             try { r = JsonUtility.FromJson<Resp>(req.downloadHandler.text); } catch (Exception) { }
-            if (r == null) yield break;
-            sharing = r.sharing;
-            mutual = r.mutual;
-            friends.Clear();
-            if (r.friends != null) friends.AddRange(r.friends);
-            Publish(r.friends);   // 목록의 근처 친구 줄도 같은 자료로 (UseNearby 가 고치기 전 서버 값)
-            foreach (var f in friends) f.exact = f.precise;   // 11-05 대표님 「정확한 위치를 반영해서 최종적으로 사용한 위치에」 — 서버가 1km 칸 대신 마지막 자리를 준다
-            UseNearby();
-            loaded = true;
-            netError = false;
-            authError = false;
-            Refresh();
+            if (r != null) Take(r);
         }
     }
 
-    // 근처 친구는 AR 과 같은 정확한 자리에 — 근처 사람(P2P) 목록에 이미 정확히 오는 사람(공유 반경 안)만. 서버의 약 1km 칸은 멀리 있는 친구에게만
-    // (2026-10-21 한자리에 있던 두 휴대폰이 지도에서 서로를 약 500m 떨어진 칸 가운데에 봤다)
+    // 받은 친구 자리 → 화면 (Fetch · 에디터 시험 공통)
+    private void Take(Resp r)
+    {
+        sharing = r.sharing;
+        mutual = r.mutual;
+        allFriends.Clear();
+        if (r.friends != null) foreach (var f in r.friends) if (f != null && !string.IsNullOrEmpty(f.user_id)) allFriends.Add(f);
+        Publish(r.friends);   // 목록의 근처 친구 줄도 같은 자료로 (UseNearby 가 고치기 전 서버 값 · 목록 · AR 은 같은 유효시간으로 제가 거른다)
+        foreach (var f in allFriends) f.exact = f.precise;   // 11-05 대표님 「정확한 위치를 반영해서 최종적으로 사용한 위치에」 — 서버가 1km 칸 대신 마지막 자리를 준다
+        UseNearby();
+        FilterFresh();
+        TrimAvatars();
+        loaded = true;
+        netError = false;
+        authError = false;
+        Refresh();
+    }
+
+    // 설정 › 사람 › 사용자 오브젝트 유효시간 — 목록 · AR 과 같은 칸 (12-04 지도 개선 3 · 예전엔 지도만 늘 일주일). 지금 앱을 켠 친구(10분 안)는 어느 칸이든
+    private void FilterFresh()
+    {
+        friends.Clear();
+        double window = R0926PeopleSettings.Seconds;
+        foreach (var f in allFriends) if (f.ago < 600 || f.ago <= window) friends.Add(f);
+        if (selectedId != null && !friends.Exists(x => x.user_id == selectedId)) selectedId = null;
+    }
+
+    // 설정에서 유효시간을 바꿨다 — 다시 받지 않고 받아 둔 것에서 거른다
+    private void OnPeopleWindow()
+    {
+        if (!loaded) return;
+        FilterFresh();
+        HidePick();
+        if (!touched) fitted = false;
+        Refresh();
+    }
+
+    // 근처 친구는 AR 과 같은 자리에 — 근처 사람(P2P) 목록에 오는 사람(공유 반경 안)은 그 값이 지도 서버 값보다 새롭다 (5초마다)
+    // (2026-10-21 서버가 약 1km 칸을 줄 때 한자리에 있던 두 휴대폰이 지도에서 서로를 약 500m 떨어진 칸 가운데에 봤다 — 11-05 부터는 서버도 마지막 자리를 그대로 준다)
     private bool UseNearby()
     {
         var p2p = P2PManager.Instance;
         if (p2p == null) return false;
         bool changed = false;
-        foreach (var f in friends)
+        foreach (var f in allFriends)
         {
             if (!p2p.TryGetNearbyUser(f.user_id, out var u) || (u.latitude == 0 && u.longitude == 0)) continue;
             float la = (float)u.latitude, lo = (float)u.longitude;
@@ -497,8 +553,11 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     // ── 화면 ─────────────────────────────────────────────────
     private void Refresh()
     {
+        friendsVer++;   // 친구 묶음은 다시 센다 (Groups)
         // 보물찾기 게임이 지도에 있으면 위치 공유를 꺼 두었어도 지도를 가리지 않는다 — 공유 스위치는 아래 줄에 그대로
-        bool showConsent = !loggedIn || netError || authError || (!sharing && !HasHuntMarkers);
+        // 단골가게도 같다 (12-03) — 내 단골가게가 지도에 있으면 가리지 않는다. 「ㅇㅇㅇ님의 단골가게」를 보는 동안은 친구 지도와 상관없이 그 목록을 보인다
+        // 지도 위 장소 칩이 켜져 있어도 같다 (12-04 지도 개선 4) — 친구 위치를 공유하지 않아도 장소 지도는 쓸 수 있다
+        bool showConsent = !regularFocus && (!loggedIn || netError || authError || (!sharing && !(HasHuntMarkers && ChipOn(MapChip.Hunts)) && !HasRegularPins && !HasPlaceLayer));
         if (dim != null) dim.SetActive(showConsent);
         if (consentCard != null) consentCard.SetActive(showConsent);
         if (consentSwitchRow != null) consentSwitchRow.SetActive(loggedIn && !netError && !authError);
@@ -516,25 +575,25 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
                 ? L("친구 위치를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.", "Couldn't load friends' locations. Check your connection.",
                     "友だちの位置を読み込めませんでした。接続を確認してください。", "无法加载好友位置，请检查网络。", "No se pudieron cargar las ubicaciones. Revisa tu conexión.")
                 : !loggedIn
-                ? L("로그인하면 맞팔로우한 친구끼리 대략적인 위치를 서로 볼 수 있어요.", "Log in to see roughly where your mutual friends are.",
-                    "ログインすると相互フォローの友だちとおおよその位置を見せ合えます。", "登录后，互相关注的好友可以互相查看大致位置。", "Inicia sesión para ver dónde están tus amigos mutuos.")
-                : L("맞팔로우한 친구끼리 위치를 서로 볼 수 있어요(멀면 약 1km 단위 · 근처면 AR 과 같은 자리). 내 위치를 켜야 친구 위치도 보여요.",
-                    "Mutual friends can see each other's location (about 1 km when far, the same spot as in AR when nearby). Turn yours on to see theirs.",
-                    "相互フォローの友だち同士で位置を見せ合えます（遠いと約1km単位・近いとARと同じ場所）。自分の位置をオンにすると友だちの位置も見えます。",
-                    "互相关注的好友可以互相查看位置（较远时约1公里，附近时与AR相同的位置）。开启你的位置后才能看到好友。",
-                    "Los amigos mutuos pueden ver su ubicación (1 km aprox. si están lejos, el mismo punto que en AR si están cerca). Activa la tuya para ver la de ellos.");
+                ? L("로그인하면 맞팔로우한 친구끼리 위치를 서로 볼 수 있어요.", "Log in to see where your mutual friends are.",
+                    "ログインすると相互フォローの友だちと位置を見せ合えます。", "登录后，互相关注的好友可以互相查看位置。", "Inicia sesión para ver dónde están tus amigos mutuos.")
+                : L("맞팔로우한 친구끼리 마지막으로 앱을 쓴 자리를 서로 볼 수 있어요. 내 위치를 켜야 친구 위치도 보여요.",   // 12-04 — 11-05 부터 마지막 자리를 그대로 보여 준다 (예전 문구 「멀면 약 1km」 는 실제와 달랐다)
+                    "Mutual friends can see where each other last used the app. Turn yours on to see theirs.",
+                    "相互フォローの友だち同士で、最後にアプリを使った場所を見せ合えます。自分の位置をオンにすると友だちの位置も見えます。",
+                    "互相关注的好友可以互相查看最后使用应用的位置。开启你的位置后才能看到好友。",
+                    "Los amigos mutuos pueden ver dónde usó cada uno la app por última vez. Activa la tuya para ver la de ellos.");
         }
         if (consentNote != null)
             consentNote.text = L("언제든 끌 수 있고, 끄면 지도에서 바로 사라져요.", "You can turn it off anytime — you disappear right away.",
                 "いつでもオフにでき、オフにするとすぐ地図から消えます。", "可随时关闭，关闭后立即从地图消失。", "Puedes desactivarlo cuando quieras; desapareces al instante.");
         if (shareText != null)
             shareText.text = sharing
-                ? L("내 위치 공유 중 · 멀면 약 1km", "Sharing my location · ~1 km if far", "位置を共有中 · 遠いと約1km", "正在共享位置 · 远时约1公里", "Ubicación compartida · ~1 km lejos")
+                ? L("내 위치 공유 중", "Sharing my location", "位置を共有中", "正在共享位置", "Ubicación compartida")
                 : L("내 위치 공유 꺼짐", "Location sharing off", "位置の共有オフ", "位置共享已关闭", "Ubicación no compartida");
 
         if (chipText != null)
         {
-            ChipBox.SetActive(loggedIn && sharing && !Searching);   // 검색 줄이 같은 자리를 쓴다
+            ChipBox.SetActive(loggedIn && sharing && !Searching && !regularFocus);   // 검색 줄이 같은 자리를 쓴다 · 단골가게 보기에는 친구 수가 없다
             chipText.text = string.Format(L("맞팔 친구 {0}명 중 {1}명 공유 중", "{1} of {0} mutual friends sharing", "相互フォロー{0}人中 {1}人が共有中", "{0} 位互关好友中 {1} 位在共享", "{1} de {0} amigos mutuos comparten"), mutual, friends.Count);
         }
 
@@ -548,11 +607,20 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     {
         foreach (var r in rows) Kill(r);
         rows.Clear();
+        if (regularFocus)
+        {
+            // 「ㅇㅇㅇ님의 단골가게」 — 친구 · 보물찾기 없이 그 목록만
+            BuildRegularRows(true);
+            if (adSlot != null) adSlot.SetAsLastSibling();
+            return;
+        }
         if (listHint != null)
         {
             bool empty = loggedIn && sharing && friends.Count == 0;
             listHint.gameObject.SetActive(empty || !loggedIn || !sharing);
-            listHint.text = empty
+            listHint.text = empty && allFriends.Count > 0
+                ? "설정한 유효시간 안에 앱을 쓴 친구가 없어요."   // 설정 › 사용자 오브젝트 유효시간에 다 걸러졌다 (12-04 · 새 문구는 한국어만)
+                : empty
                 ? L("맞팔 친구가 위치를 켜면 여기에 나와요.", "Mutual friends who share appear here.", "位置を共有した相互フォローの友だちがここに表示されます。", "开启共享的互关好友会显示在这里。", "Aquí aparecen tus amigos mutuos que comparten.")
                 : string.Format(L("맞팔 친구 {0}명", "{0} mutual friends", "相互フォロー {0}人", "互关好友 {0} 位", "{0} amigos mutuos"), mutual);
         }
@@ -588,6 +656,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
             }
         }
         AddHuntRows(me);
+        BuildRegularRows(false);   // 내 단골가게 — 보물찾기 아래
         if (adSlot != null) adSlot.SetAsLastSibling();
     }
 
@@ -686,8 +755,45 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
             if (req.result != UnityWebRequest.Result.Success) yield break;
             avatarCache[url] = DownloadHandlerTexture.GetContent(req);
         }
-        BuildRows();
-        Layout(force: true);
+        ApplyPhoto(url, avatarCache.TryGetValue(url, out var tex) ? tex : null);   // 그 사진을 쓰는 줄 · 핀에만 — 사진 하나마다 목록을 통째로 다시 그리지 않게
+    }
+
+    private void ApplyPhoto(string url, Texture2D tex)
+    {
+        if (tex == null) return;
+        foreach (var f in friends)
+        {
+            if (f.avatar_url != url) continue;
+            foreach (var r in rows) if (r != null && r.name == "Friend_" + f.user_id) SetPhoto(r.transform.Find("Avatar"), tex);
+            foreach (var r in pickRows) if (r != null && r.name == "Pick_" + f.user_id) SetPhoto(r.transform.Find("Avatar"), tex);
+            foreach (var pin in pinPool) if (pin != null && pin.activeSelf && pin.name == "Pin_" + f.user_id) SetPhoto(pin.transform.Find("Avatar"), tex);
+        }
+    }
+
+    private static void SetPhoto(Transform avatar, Texture2D tex)
+    {
+        var photo = avatar != null ? avatar.Find("Face/Photo")?.GetComponent<RawImage>() : null;
+        if (photo == null) return;
+        photo.texture = tex;
+        photo.enabled = true;
+    }
+
+    // 받아 둔 친구 사진 — 넉넉히 쌓이면 지금 친구 목록에 없는 사람 것은 비운다 (친구가 사진을 바꾸거나 맞팔을 끊어도 쌓이기만 했다)
+    private const int AvatarKeep = 160;
+
+    private void TrimAvatars()
+    {
+        if (avatarCache.Count <= AvatarKeep) return;
+        var keep = new HashSet<string>();
+        foreach (var f in allFriends) if (!string.IsNullOrEmpty(f.avatar_url)) keep.Add(f.avatar_url);
+        var drop = new List<string>();
+        foreach (var kv in avatarCache) if (!keep.Contains(kv.Key)) drop.Add(kv.Key);
+        foreach (var k in drop)
+        {
+            var tex = avatarCache[k];
+            avatarCache.Remove(k);
+            if (tex != null) Destroy(tex);
+        }
     }
 
     // ── 투영 ─────────────────────────────────────────────────
@@ -712,8 +818,8 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     private static D2 NormD(double lat, double lon) => new D2((lon + 180) / 360, (YTop - MercY(lat)) / (YTop - YBot));
 
     private D2 MapSize => new D2(viewport.rect.width * zoom, viewport.rect.width * zoom / mapAspect);
-    private Vector2 ToView(D2 n) { D2 m = MapSize; return new Vector2((float)(origin.x + n.x * m.x), (float)(origin.y + n.y * m.y)); }
-    private D2 ToNorm(Vector2 p) { D2 m = MapSize; return new D2((p.x - origin.x) / m.x, (p.y - origin.y) / m.y); }
+    private Vector2 ToView(D2 n) { D2 m = MapSize; return SpinV(origin.x + n.x * m.x, origin.y + n.y * m.y); }   // 지도를 돌렸으면 돌린 자리 (R0926FriendsMapSpin.cs)
+    private D2 ToNorm(Vector2 p) { D2 m = MapSize; D2 u = UnspinD(p); return new D2((u.x - origin.x) / m.x, (u.y - origin.y) / m.y); }
     private static double Clip(double v, double lo, double hi) => v < lo ? lo : v > hi ? hi : v;
 
     private void Clamp()
@@ -722,13 +828,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         D2 m = MapSize;
         origin.x = m.x >= v.x ? Clip(origin.x, v.x - m.x, 0) : (v.x - m.x) / 2;
         origin.y = m.y >= v.y ? Clip(origin.y, v.y - m.y, 0) : (v.y - m.y) / 2;
-        if (content != null)
-        {
-            content.anchorMin = content.anchorMax = new Vector2(0f, 1f);
-            content.pivot = new Vector2(0f, 1f);
-            content.sizeDelta = v;
-            content.anchoredPosition = Vector2.zero;
-        }
+        PlaceContent(v);   // 돌렸으면 둘레만큼 키워 가운데를 축으로 (R0926FriendsMapSpin.cs)
         PlaceImage(worldImage, new D2(0, 0), new D2(1, 1));
         PlaceImage(detailImage, DetailMin, DetailMax);
     }
@@ -740,14 +840,15 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         Vector2 v = viewport.rect.size;
         D2 m = MapSize;
         double l = origin.x + a.x * m.x, r = origin.x + b.x * m.x, t = origin.y + a.y * m.y, btm = origin.y + b.y * m.y;
-        double cl = Math.Max(l, -2), cr = Math.Min(r, v.x + 2), ct = Math.Max(t, -2), cb = Math.Min(btm, v.y + 2);
+        Vector2 pad = spinPad;   // 돌린 바탕은 둘레까지 그린다 (돌지 않으면 0)
+        double cl = Math.Max(l, -pad.x - 2), cr = Math.Min(r, v.x + pad.x + 2), ct = Math.Max(t, -pad.y - 2), cb = Math.Min(btm, v.y + pad.y + 2);
         bool on = cr > cl && cb > ct;
         if (img.enabled != on) img.enabled = on;
         if (!on) return;
         var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = new Vector2((float)cl, (float)-ct);
+        rt.anchoredPosition = new Vector2((float)(cl + pad.x), (float)-(ct + pad.y));
         rt.sizeDelta = new Vector2((float)(cr - cl), (float)(cb - ct));
         double w = r - l, h = btm - t;
         img.uvRect = new Rect((float)((cl - l) / w), (float)(1 - (cb - t) / h), (float)((cr - cl) / w), (float)((cb - ct) / h));   // 그림의 v 는 아래에서 위로
@@ -755,10 +856,12 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
     private void ZoomAt(Vector2 viewPoint, double factor)
     {
+        if (headingUp) viewPoint = viewport.rect.size / 2f;   // 방향 보기 중 — 내 자리(가운데)를 붙잡고 (R0926FriendsMapSpin.cs)
         D2 n = ToNorm(viewPoint);
         zoom = Clip(zoom * factor, 1, MaxZoom);
         D2 m = MapSize;
-        origin = new D2(viewPoint.x - n.x * m.x, viewPoint.y - n.y * m.y);
+        D2 u = UnspinD(viewPoint);
+        origin = new D2(u.x - n.x * m.x, u.y - n.y * m.y);
         Clamp();
         Layout();
     }
@@ -776,9 +879,13 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         touched = false;
         Vector2 me = MyLatLon();
         var pts = new List<D2>();
-        if (me != Vector2.zero) pts.Add(NormD(me.x, me.y));
-        if (sharing) foreach (var f in friends) pts.Add(NormD(f.lat, f.lon));
-        foreach (var h in HuntSpots) if (h.coord != R0926HuntList.Coord.Hidden) pts.Add(NormD(h.lat, h.lon));
+        if (regularFocus) RegularFitPoints(pts, me);   // 단골가게 보기 — 그 목록이 다 보이게 (평소에는 내 단골가게를 맞춤에 넣지 않는다 — 멀리 있는 한 곳 때문에 나라 전체가 보이지 않게)
+        else
+        {
+            if (me != Vector2.zero) pts.Add(NormD(me.x, me.y));
+            if (sharing && ChipOn(MapChip.Friends)) foreach (var f in friends) pts.Add(NormD(f.lat, f.lon));   // 칩을 끈 층은 맞춤에도 넣지 않는다
+            if (ChipOn(MapChip.Hunts)) foreach (var h in HuntSpots) if (h.coord != R0926HuntList.Coord.Hidden) pts.Add(NormD(h.lat, h.lon));
+        }
         if (pts.Count == 0) { zoom = 1; CenterOn(new D2(0.5, 0.45)); return; }
 
         D2 min = pts[0], max = pts[0];
@@ -791,7 +898,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         double minBox = Tiled ? 0.00005 : 0.004;   // 친구들이 한 동네에 모여 있어도 지나치게 확대하지 않게 (타일 있으면 약 2km)
         double bw = Math.Max(max.x - min.x, minBox), bh = Math.Max(max.y - min.y, minBox);
         double z = Math.Min(1 / (bw * 1.4), v.y * mapAspect / (bh * 1.4 * v.x));
-        zoom = Clip(z, 1, pts.Count == 1 ? Math.Max(14, FocusZoom * 0.1) : MaxZoom * 0.5);
+        zoom = Clip(z, 1, pts.Count == 1 ? (regularFocus ? RegularZoom(regularFocusLevel - 1) : Math.Max(14, FocusZoom * 0.1)) : MaxZoom * 0.5);
         CenterOn(new D2((min.x + max.x) / 2, (min.y + max.y) / 2));
     }
 
@@ -799,7 +906,11 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     private void Layout(bool force = false)
     {
         D2 m = MapSize;
-        if (tiles != null) tiles.UpdateView(origin.x, origin.y, m.x, m.y, viewport.rect.size, Scale);
+        if (tiles != null)
+        {
+            tiles.SetSpin(spinPad, spinDeg);   // 돌렸으면 타일 층도 둘레만큼 키워 돌린다
+            tiles.UpdateView(origin.x + spinPad.x, origin.y + spinPad.y, m.x, m.y, viewport.rect.size + spinPad * 2f, Scale);
+        }
         if (pinLayer == null) return;
         Vector2 me = MyLatLon();
         if (meDot != null)
@@ -811,39 +922,27 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         Vector2 v = viewport.rect.size;
         int p = 0, a = 0;
         labelTaken.Clear();
-        if (sharing && loggedIn)
+        pinGroups.Clear();
+        if (sharing && loggedIn && !regularFocus && ChipOn(MapChip.Friends))
         {
-            // 화면 거리 기준으로 가까운 친구를 묶는다 (욕심쟁이 방식 — 친구 수가 적어 충분)
-            var groups = new List<(Vector2 pos, List<Friend> members)>();
-            foreach (var f in friends)
+            foreach (var g in Groups())
             {
-                Vector2 q = ToView(NormD(f.lat, f.lon));
-                int hit = -1;
-                for (int i = 0; i < groups.Count; i++)
-                    if ((groups[i].pos - q).sqrMagnitude < clusterRadius * clusterRadius) { hit = i; break; }
-                if (hit < 0) groups.Add((q, new List<Friend> { f }));
-                else
-                {
-                    var g = groups[hit];
-                    g.members.Add(f);
-                    groups[hit] = ((g.pos * (g.members.Count - 1) + q) / g.members.Count, g.members);
-                }
-            }
-            foreach (var g in groups)
-            {
+                var gp = SpinV(origin.x + g.pos.x, origin.y + g.pos.y);
                 float ar = AllExact(g.members) ? 0f : AreaRadius(g.members[0].lat);
                 float edge = Mathf.Max(120f, ar);
-                if (g.pos.x < -edge || g.pos.y < -edge || g.pos.x > v.x + edge || g.pos.y > v.y + edge) continue;
-                labelTaken.Add(g.pos);
+                if (gp.x < -edge || gp.y < -edge || gp.x > v.x + edge || gp.y > v.y + edge) continue;
+                labelTaken.Add(gp);
                 if (ar > 0f)
                 {
                     var area = Pool(areaPool, areaTemplate, a++, behind: true);
                     ((RectTransform)area.transform).sizeDelta = new Vector2(ar * 2f, ar * 2f);
-                    Place((RectTransform)area.transform, g.pos);
+                    Place((RectTransform)area.transform, gp);
                 }
-                // 겹친 친구도 핀 하나 — 가장 최근에 접속한 친구 사진 · 이름에 오른쪽 위 '+N' (11-05 대표님 「숫자 '2'를 터치해도 프로필이 발생하지 않거든」)
+                // 겹친 친구도 핀 하나 — 가장 최근에 접속한 친구 사진 · 이름에 오른쪽 위 '+N'. 누르면 한 명은 프로필, 여럿은 펼치기 (TapPin · 12-04)
                 {
+                    int slot = p;   // 풀의 n 번째 핀은 늘 n 번째 묶음 — 누를 때 그 자리의 묶음을 pinGroups 에서 찾는다
                     var go = Pool(pinPool, pinTemplate, p++);
+                    pinGroups.Add(g.members);
                     var f = Latest(g.members);
                     if (force || go.name != "Pin_" + f.user_id)
                     {
@@ -852,7 +951,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
                         var nm = go.transform.Find("Name/Text")?.GetComponent<Text>();
                         if (nm != null) nm.text = f.username;
                         var btn = go.GetComponent<Button>();
-                        if (btn != null) { btn.onClick.RemoveAllListeners(); string id = f.user_id; btn.onClick.AddListener(() => TapFriend(id)); }
+                        if (btn != null) { btn.onClick.RemoveAllListeners(); btn.onClick.AddListener(() => TapPin(slot)); }
                     }
                     else FillState(go.transform.Find("Avatar"), f);   // 같은 친구 핀 — 지도를 연 채 접속 상태가 바뀌어도 (사진은 그대로)
                     var more = go.transform.Find("More");
@@ -863,13 +962,16 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
                         var mt = many ? more.GetComponentInChildren<Text>(true) : null;
                         if (mt != null) mt.text = "+" + (g.members.Count - 1);
                     }
-                    Place((RectTransform)go.transform, g.pos);
+                    Place((RectTransform)go.transform, gp);
                 }
             }
         }
         int hp = 0, ha = 0;
-        LayoutHunts(v, force, ref hp, ref ha);
+        if (!regularFocus && ChipOn(MapChip.Hunts)) LayoutHunts(v, force, ref hp, ref ha);
+        LayoutRegulars(v, force);   // 단골가게 — 이름표는 친구 · 상자와 겹치지 않는 것만
+        LayoutPlaces(v, force);     // 지도 위 장소 — 그 아래 층 · 이름표는 위 핀들과 겹치지 않는 것만
         PlaceDrop(v);
+        LayoutRoute(v);             // 지도 위 길안내 점선 · 거리 (R0926FriendsMapRoute.cs)
         for (int i = p; i < pinPool.Count; i++) if (pinPool[i].activeSelf) pinPool[i].SetActive(false);
         for (int i = a; i < areaPool.Count; i++) if (areaPool[i].activeSelf) areaPool[i].SetActive(false);
         for (int i = hp; i < huntPinPool.Count; i++) if (huntPinPool[i].activeSelf) huntPinPool[i].SetActive(false);
@@ -877,6 +979,34 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     }
 
     private readonly List<Vector2> labelTaken = new List<Vector2>();   // 이번 배치에서 이름표가 놓인 자리 (친구 핀 · 상자)
+
+    // 화면 거리로 가까운 친구를 묶는다 (욕심쟁이 방식). 지도 픽셀 좌표(지도 왼쪽 위 모서리 기준)로 세어 두어 끌기만 할 땐 다시 세지 않는다 — 확대가 바뀌거나 친구가 바뀔 때(Refresh)만
+    private List<(D2 pos, List<Friend> members)> Groups()
+    {
+        D2 m = MapSize;
+        if (m.x == groupWidth && groupVer == friendsVer) return groupCache;
+        groupWidth = m.x;
+        groupVer = friendsVer;
+        groupCache.Clear();
+        double r2 = (double)clusterRadius * clusterRadius;
+        foreach (var f in friends)
+        {
+            D2 n = NormD(f.lat, f.lon);
+            var q = new D2(n.x * m.x, n.y * m.y);
+            int hit = -1;
+            for (int i = 0; i < groupCache.Count; i++)
+            {
+                double dx = groupCache[i].pos.x - q.x, dy = groupCache[i].pos.y - q.y;
+                if (dx * dx + dy * dy < r2) { hit = i; break; }
+            }
+            if (hit < 0) { groupCache.Add((q, new List<Friend> { f })); continue; }
+            var g = groupCache[hit];
+            g.members.Add(f);
+            int c = g.members.Count;
+            groupCache[hit] = (new D2((g.pos.x * (c - 1) + q.x) / c, (g.pos.y * (c - 1) + q.y) / c), g.members);
+        }
+        return groupCache;
+    }
 
     // 보물찾기 — 정확히 공개(내가 연 게임 포함)면 그 자리, 대략 공개면 원 가운데 + 원. 친구와 묶지 않는다
     private void LayoutHunts(Vector2 v, bool force, ref int hp, ref int ha)
@@ -925,8 +1055,8 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         }
     }
 
-    // 친구 위치는 서버가 약 1km 칸(소수 둘째 자리)으로 뭉개 보낸다 — 칸 가운데에서 모서리까지 약 0.7km.
-    // 그 칸이 아바타보다 커 보일 만큼 확대하면 핀이 정확한 건물처럼 보이지 않게 '이 근처' 원을 같이 그린다. 근처 친구(UseNearby)는 정확한 자리라 원 없이
+    // 서버가 정확한 자리를 주지 않으면(precise=false — 옛 서버) 친구 위치는 약 1km 칸(소수 둘째 자리)이다 — 칸 가운데에서 모서리까지 약 0.7km.
+    // 그 칸이 아바타보다 커 보일 만큼 확대하면 핀이 정확한 건물처럼 보이지 않게 '이 근처' 원을 같이 그린다. 정확한 자리(지금 서버 · 근처 친구)는 원 없이
     private const float ApproxKm = 0.7f;
 
     private static bool AllExact(List<Friend> members)
@@ -991,10 +1121,97 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         });
     }
 
+    // 친구 핀 — 한 명이면 그 사람 프로필. 여럿(+N)이면 그 자리로 확대해 펼치고, 가장 깊이 확대해도 나뉘지 않으면(한자리에 모임) 고르는 창
+    // (12-04 지도 개선 2 — 예전엔 가장 최근 친구 한 명의 프로필만 열려 나머지 친구를 찾기 어려웠다)
+    private void TapPin(int slot)
+    {
+        HidePick();
+        if (slot < 0 || slot >= pinGroups.Count) return;
+        var members = pinGroups[slot];
+        if (members.Count == 1) TapFriend(members[0].user_id);
+        else TapCluster(members);
+    }
+
+    private void TapCluster(List<Friend> members)
+    {
+        D2 min = NormD(members[0].lat, members[0].lon), max = min;
+        foreach (var f in members)
+        {
+            D2 n = NormD(f.lat, f.lon);
+            min = new D2(Math.Min(min.x, n.x), Math.Min(min.y, n.y));
+            max = new D2(Math.Max(max.x, n.x), Math.Max(max.y, n.y));
+        }
+        double w = viewport.rect.width;
+        double spread = Math.Max((max.x - min.x) * w, (max.y - min.y) * w / mapAspect);   // 배율 1 에서 묶음의 폭 (화면 단위)
+        if (spread * MaxZoom < clusterRadius * 1.2 || zoom >= MaxZoom * 0.98) { ShowPick(members); return; }   // 끝까지 확대해도 묶음 거리 안 — 지도로는 못 나눈다
+        selectedId = null;
+        Highlight();
+        StartAnim(new D2((min.x + max.x) / 2, (min.y + max.y) / 2), Clip(Math.Max(zoom * 3, clusterRadius * 2.4 / spread), 1, MaxZoom));
+    }
+
+    private const int PickRows = 5;
+
+    // 한자리에 모인 친구 — 최근에 앱을 쓴 순으로 다섯 명까지. 줄(이름 · 사진 어디든)을 누르면 그 친구 프로필
+    private void ShowPick(List<Friend> members)
+    {
+        if (clusterPick == null || clusterPickList == null || rowTemplate == null) { TapFriend(Latest(members).user_id); return; }   // 창이 없는 장면 — 예전처럼 가장 최근 친구
+        if (Searching) CloseSearch();
+        ClearPick();
+        var sorted = new List<Friend>(members);
+        sorted.Sort((a, b) => a.ago.CompareTo(b.ago));
+        Vector2 me = MyLatLon();
+        for (int i = 0; i < sorted.Count && i < PickRows; i++)
+        {
+            var f = sorted[i];
+            var go = Instantiate(rowTemplate, clusterPickList);
+            go.name = "Pick_" + f.user_id;
+            go.SetActive(true);
+            go.transform.Find("HuntIcon")?.gameObject.SetActive(false);
+            go.transform.Find("Sel")?.gameObject.SetActive(false);
+            FillAvatar(go.transform.Find("Avatar"), f);
+            var name = go.transform.Find("Name")?.GetComponent<Text>();
+            if (name != null) name.text = "@" + f.username;
+            var sub = go.transform.Find("Sub")?.GetComponent<Text>();
+            if (sub != null) sub.text = Ago(f.ago) + (me != Vector2.zero ? " · " + Dist(Km(me, f), f.exact) : "");
+            string id = f.user_id;
+            var btn = go.GetComponent<Button>();
+            if (btn != null) btn.onClick.AddListener(() => PickFriend(id));
+            var face = go.transform.Find("Avatar")?.GetComponent<Button>();
+            if (face != null) face.onClick.AddListener(() => PickFriend(id));
+            pickRows.Add(go);
+        }
+        if (clusterPickTitle != null)   // 새 문구 — 한국어만 (12-04 · 번역은 요청하실 때)
+            clusterPickTitle.text = "여기 모인 친구 " + members.Count + "명" + (members.Count > PickRows ? " · 최근 " + PickRows + "명" : "");
+        clusterPick.SetActive(true);
+        LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)clusterPick.transform);
+    }
+
+    private void PickFriend(string id)
+    {
+        HidePick();
+        TapFriend(id);
+    }
+
+    private void HidePick()
+    {
+        ClearPick();
+        if (clusterPick != null && clusterPick.activeSelf) clusterPick.SetActive(false);
+    }
+
+    private void ClearPick()
+    {
+        foreach (var r in pickRows) { if (r == null) continue; r.SetActive(false); Kill(r); }   // 끄고 지운다 — 지우기는 프레임 끝이라 그 전에 다시 잴 때 빠지게
+        pickRows.Clear();
+    }
+
+    /// <summary>고르는 창의 닫기 (×)</summary>
+    public void ClosePick() => HidePick();
+
     private void Focus(Friend f)
     {
         selectedId = f.user_id;
         selectedHunt = 0;
+        selectedRegular = null;
         Highlight();
         StartAnim(NormD(f.lat, f.lon), Math.Max(zoom, FocusZoom));
     }
@@ -1011,6 +1228,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     {
         selectedHunt = h.id;
         selectedId = null;
+        selectedRegular = null;
         Highlight();
         StartAnim(NormD(h.lat, h.lon), Math.Max(zoom, FocusZoom));
     }
@@ -1020,7 +1238,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         foreach (var r in rows)
         {
             var sel = r != null ? r.transform.Find("Sel") : null;
-            if (sel != null) sel.gameObject.SetActive(r.name == "Friend_" + selectedId || r.name == "HuntRow_" + selectedHunt);
+            if (sel != null) sel.gameObject.SetActive(r.name == "Friend_" + selectedId || r.name == "HuntRow_" + selectedHunt || r.name == "RegRow_" + selectedRegular);
         }
     }
 
@@ -1031,17 +1249,22 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     {
         Vector2 me = MyLatLon();
         if (me == Vector2.zero) return;
+        if (LocateSpin(me)) return;   // 가운데 와 있으면 방향 보기 · 방향 보기 중이면 북쪽으로 (R0926FriendsMapSpin.cs)
         StartAnim(NormD(me.x, me.y), Math.Max(zoom, FocusZoom));
     }
 
     private void Animate(Vector2 viewPoint, float factor)
     {
+        if (headingUp) viewPoint = viewport.rect.size / 2f;   // 방향 보기 중 — 내 자리(가운데)를 붙잡고
+        spinKeep = true;
         StartAnim(ToNorm(viewPoint), Clip(zoom * factor, 1, MaxZoom), keepPoint: factor != 3f ? viewPoint : (Vector2?)null);
     }
 
     private void StartAnim(D2 n, double targetZoom, Vector2? keepPoint = null)
     {
         touched = true;
+        if (!spinKeep) EndHeading();   // 다른 곳으로 옮기면 방향 보기 끝 (+ · − · 두 번 톡톡은 그대로)
+        spinKeep = false;
         if (anim != null) StopCoroutine(anim);
         animTo = n; animZoom = targetZoom; animKeep = keepPoint;
         anim = StartCoroutine(AnimRoutine(n, targetZoom, keepPoint));
@@ -1056,7 +1279,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         if (viewport == null || viewport.rect.width <= 1f) return;
         zoom = Math.Max(1, animZoom);
         D2 m = MapSize;
-        Vector2 at = animKeep ?? viewport.rect.size / 2f;
+        D2 at = UnspinD(animKeep ?? viewport.rect.size / 2f);
         origin = new D2(at.x - animTo.x * m.x, at.y - animTo.y * m.y);
         Clamp();
     }
@@ -1079,7 +1302,10 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
             zoom = Math.Max(1, Math.Exp(Math.Log(z0) + (Math.Log(targetZoom) - Math.Log(z0)) * e - dip * Math.Sin(Math.PI * e)));
             D2 m = MapSize;
             if (keepPoint.HasValue)
-                origin = new D2(keepPoint.Value.x - n.x * m.x, keepPoint.Value.y - n.y * m.y);   // 누른 곳을 붙잡고 확대
+            {
+                D2 k = UnspinD(keepPoint.Value);   // 돌린 지도 — 누른 곳을 돌리기 전 자리로
+                origin = new D2(k.x - n.x * m.x, k.y - n.y * m.y);   // 누른 곳을 붙잡고 확대
+            }
             else
                 origin = new D2(center.x - (from.x + (n.x - from.x) * e) * m.x, center.y - (from.y + (n.y - from.y) * e) * m.y);
             Clamp();
@@ -1099,12 +1325,14 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
     private float Scale => canvas != null ? canvas.scaleFactor : 1f;
 
-    public void OnBeginDrag(PointerEventData e) { if (anim != null) { StopCoroutine(anim); anim = null; } touched = true; pressId = NoPress; }
+    public void OnBeginDrag(PointerEventData e) { if (anim != null) { StopCoroutine(anim); anim = null; } touched = true; pressId = NoPress; HidePick(); }
 
     public void OnDrag(PointerEventData e)
     {
         if (Touches(out _, out _) >= 2) return;   // 두 손가락이면 확대·축소 쪽
-        origin = new D2(origin.x + e.delta.x / Scale, origin.y - e.delta.y / Scale);
+        EndHeading();   // 손가락 하나로 끌면 방향 보기 끝 — 북쪽으로 천천히
+        D2 d = UnspinDelta(e.delta.x / Scale, -e.delta.y / Scale);
+        origin = new D2(origin.x + d.x, origin.y + d.y);
         Clamp();
         Layout();
     }
@@ -1122,6 +1350,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     {
         pressFired = false;
         pressId = e.pointerCurrentRaycast.gameObject == gameObject && Touches(out _, out _) < 2 ? e.pointerId : NoPress;
+        if (e.pointerCurrentRaycast.gameObject == gameObject) HidePick();   // 지도 바탕을 누르면 고르는 창은 닫는다
         pressPos = e.position;
         pressAt = Time.unscaledTime;
     }
@@ -1290,6 +1519,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     {
         if (searchBar == null) return;
         searchBar.SetActive(true);
+        HidePick();
         if (searchButton != null) searchButton.SetActive(false);
         if (ChipBox != null) ChipBox.SetActive(false);
         HideResults();
@@ -1306,7 +1536,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         if (searchInput != null) searchInput.DeactivateInputField();
         if (searchBar != null) searchBar.SetActive(false);
         if (searchButton != null) searchButton.SetActive(true);
-        if (ChipBox != null) ChipBox.SetActive(loggedIn && sharing);
+        if (ChipBox != null) ChipBox.SetActive(loggedIn && sharing && !regularFocus);
     }
 
     /// <summary>칸의 글을 고치면 지난 결과 목록은 거둔다</summary>
@@ -1332,7 +1562,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     }
 
     /// <summary>
-    /// 검색 줄에서 찾기 — 좌표면 바로 그 자리, 아니면 주소·장소 이름으로 우팡 서버에 묻는다 (국내 · 한국어 주소).
+    /// 검색 줄에서 찾기 — 좌표면 바로 그 자리, 아니면 주소·장소 이름으로 우팡 서버에 묻는다 (국내는 브이월드 · 해외는 서버가 OpenStreetMap 으로).
     /// 한 곳이면 바로 그 자리로, 여럿이면 검색 줄 아래 목록에서 고른다. 그 자리에 핀을 꽂고 동네가 보이게 확대
     /// </summary>
     public void SearchCoord(string s)
@@ -1390,8 +1620,8 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
                 ToastManager.Instance.ShowError(L("지금은 주소를 찾을 수 없어요 · 좌표로 찾아 보세요", "Address search is unavailable right now · try coordinates",
                     "今は住所を検索できません · 座標でお試しください", "暂时无法搜索地址 · 请用坐标查找", "La búsqueda no está disponible · prueba con coordenadas"));
             else
-                ToastManager.Instance.ShowInfo(L("찾지 못했어요 · 주소나 장소 이름을 바꿔 보세요 (국내만)", "No match · try another address or place (Korea only)",
-                    "見つかりません · 住所や場所名を変えてみてください（韓国のみ）", "未找到 · 请换个地址或地名（仅限韩国）", "Sin resultados · prueba otra dirección o lugar (solo Corea)"));
+                ToastManager.Instance.ShowInfo(L("찾지 못했어요 · 주소나 장소 이름을 바꿔 보세요 (해외는 영어 이름으로도)", "No match · try another address or place",   // 12-04 해외 검색 — 「국내만」 뺌
+                    "見つかりません · 住所や場所名を変えてみてください", "未找到 · 请换个地址或地名", "Sin resultados · prueba otra dirección o lugar"));
             yield break;
         }
         if (got.Length == 1) GoToPlace(got[0]);
@@ -1438,6 +1668,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     // 동네 이름이면 그 동네가 다 보이게 — 도 9 · 시·군·구 12 · 읍·면·동 14 · 장소·주소 16
     private static double PlaceLevel(R0926Geo.Place p)
     {
+        if (p.zoom > 0) return p.zoom;   // 해외 검색 결과 — 서버가 그곳의 크기(나라 · 시 · 동네 · 장소)로 정해 준다
         if (p.kind != "district" || string.IsNullOrEmpty(p.title)) return SearchLevel;
         string t = p.title.Trim();
         if (t.IndexOf(' ') < 0 && (t.EndsWith("도") || t.EndsWith("특별시") || t.EndsWith("광역시"))) return 9;
@@ -1555,7 +1786,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
     // 보던 자리 — 지도 창을 닫을 때·앱이 뒤로 갈 때 적고, 다시 열 때 그대로
     private void SaveView()
     {
-        if (!fitted || restorePending || viewport == null || viewport.rect.width <= 1f) return;
+        if (regularFocus || !fitted || restorePending || viewport == null || viewport.rect.width <= 1f) return;   // 단골가게 보기에서 움직인 자리는 적지 않는다 — 평소 보던 자리를 지킨다
         D2 c = ToNorm(viewport.rect.size / 2f);
         var ci = CultureInfo.InvariantCulture;
         PlayerPrefs.SetString(ViewKey, c.x.ToString("R", ci) + "|" + c.y.ToString("R", ci) + "|" + zoom.ToString("R", ci));
@@ -1604,6 +1835,8 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
             previewHunts.Add(new R0926HuntList.Spot { id = -2, title = "여의도 한강공원 주말 보물찾기", coord = R0926HuntList.Coord.Approx, lat = 37.5283, lon = 126.9326, approxM = 500f, live = true, found = true });
         }
         else friends.Clear();
+        allFriends.Clear();
+        allFriends.AddRange(friends);   // 미리보기는 유효시간과 상관없이 다섯 명 다 (설정을 바꾸면 OnPeopleWindow 가 거른다)
         selectedId = "2";
         Refresh();
         if (zoomTo > 0f) { zoom = zoomTo; CenterOn(NormD(lat, lon)); touched = true; Layout(force: true); }   // 시험 중 보물찾기 목록이 바뀌어도 다시 맞추지 않게
@@ -1619,14 +1852,46 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         foreach (var g in huntPinPool) Kill(g);
         foreach (var g in huntAreaPool) Kill(g);
         pinPool.Clear(); areaPool.Clear(); huntPinPool.Clear(); huntAreaPool.Clear(); friends.Clear();
+        allFriends.Clear(); pinGroups.Clear(); groupCache.Clear(); groupWidth = -1;
+        HidePick();
+        RegularClear();
+        PlacesClear();
         previewMe = Vector2.zero;
         previewHeading = -1f;
         previewHunts = null;
+        ResetSpin();
         ClearDropPin();
         if (Searching) CloseSearch();
         if (worldImage != null) worldImage.texture = null;
         if (detailImage != null) detailImage.texture = null;
     }
+
+    private bool editorHeld;   // 플레이 시험이 친구 자료를 직접 넣었다 — 서버에 다시 묻지 않는다
+
+    /// <summary>플레이 시험 — 서버 응답(friends_map JSON)을 받은 것처럼 (서버 없이 묶음 · 유효시간 · 고르는 창을 본다)</summary>
+    public void EditorTake(string json)
+    {
+        editorHeld = true;
+        loggedIn = true;
+        restorePending = false;
+        fitted = false;
+        Take(JsonUtility.FromJson<Resp>(json));
+    }
+
+    /// <summary>플레이 시험 — 그 자리를 가운데로 그 배율에 (맞춤 없이)</summary>
+    public void EditorView(double zoomTo, double lat, double lon)
+    {
+        FinishAnim();
+        zoom = Clip(zoomTo, 1, MaxZoom);
+        CenterOn(NormD(lat, lon));
+        touched = true;
+        fitted = true;
+        Layout(force: true);
+    }
+
+    public double EditorZoom => zoom;
+    public double EditorMaxZoom => MaxZoom;
+    public bool EditorAnimating => anim != null;
 #else
     private static List<R0926HuntList.Spot> HuntSpots => R0926HuntList.MapSpots;
 #endif
@@ -1652,7 +1917,7 @@ public class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         return (float)(6371.0 * 2.0 * Math.Asin(Math.Min(1.0, Math.Sqrt(h))));
     }
 
-    // 멀리 있는 친구는 약 1km 칸이라 1km 아래는 '1km' — 근처 친구(정확한 자리)는 10m 단위
+    // 정확한 자리(서버가 마지막 자리를 그대로 준 친구 · 근처 친구)는 10m 단위 — 옛 서버의 약 1km 칸이면 1km 아래는 '1km'
     internal static string Dist(float km, bool exact) =>
         km >= 1f ? Mathf.RoundToInt(km).ToString("N0") + "km" : exact ? Mathf.Max(10, Mathf.RoundToInt(km * 100f) * 10) + "m" : "1km";
 

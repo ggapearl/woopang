@@ -7,6 +7,7 @@ using UnityEngine.UI;
 /// 도크에서 다른 창으로 바꿀 때(R0926DockSlotSwap)는 둘 다 움직이지 않고 제자리에서 디졸브 — 대표님 11-18 H2
 /// 「다른 탭으로 넘어갈 때는 그냥 자연스럽게 페이드인아웃(디졸브) 로 … (너무 느리거나 잔상이 심하지 않게 / 슬라이드 없이)」.
 /// 예전(11-08)엔 새 창이 56 아래에서 옅게 올라오고 옛 창은 48 내려가며 옅어졌다 — 조금 남은 그 움직임이 화면을 튀어 보이게 했다.
+/// 닫히는 동안 도크 칸은 창이 남은 만큼 X → 칸 버튼으로 바뀐다 (Leaving · 12-01).
 /// </summary>
 public abstract class R0926Closer : MonoBehaviour
 {
@@ -24,6 +25,28 @@ public abstract class R0926Closer : MonoBehaviour
 
     /// <summary>방금 연 창이 제자리에서 옅게 → 진하게. top = 닫히는 창보다 위에 그려짐</summary>
     public abstract void DissolveIn(bool top, Dim dim);
+
+    /// <summary>닫은 뒤 같은 도크 칸의 다른 창으로 돌아가는지 (팔로우 목록에서 연 프로필 → 팔로우 목록) — 그동안 도크 칸은 X 그대로 둔다 (ProfileManager 가 건다)</summary>
+    public System.Func<bool> backInSlot;
+
+    /// <summary>
+    /// 닫히는 중이면 창이 아직 남아 보이는 만큼 (1 → 0) · 아니면 -1. then = 다 닫힌 뒤 누를 버튼.
+    /// 도크 칸이 그만큼 X → 칸 버튼으로 바뀐다 (R0926DockSlotSwap) — 12-01 대표님 「하단탭 각 버튼 눌렀을 때 살짝 딜레이 있고나서 바뀌거든?
+    /// (창이 사라지고 나서 조금 후에 X표시가 사라진다거나) … 좀 더 빠르게 버튼 바뀌도록」 · 예전엔 창이 다 꺼진 뒤에야 바뀌었다
+    /// </summary>
+    public float Leaving(out Button then)
+    {
+        float left = ClosingLeft(out then);
+        if (left >= 0f && backInSlot != null && backInSlot()) { then = null; return -1f; }
+        return left;
+    }
+
+    /// <summary>닫히는 중이면 남아 보이는 만큼 (1 → 0) · 아니면 -1 (Leaving 이 같은 칸으로 돌아가는 닫기를 거른다)</summary>
+    public virtual float ClosingLeft(out Button then)
+    {
+        then = null;
+        return -1f;
+    }
 
     // 겹친 두 창이 같이 옅어지면 가운데쯤 둘 다 반투명이라 그 사이로 뒤 화면이 비치며 깜박인다 —
     // 위에 그려지는 쪽만 0.2초 내내 바뀌고, 아래 쪽은 위 쪽이 거의 덮고 있는 동안에만 바뀐다 (겹친 곳이 비치는 건 6% 아래)

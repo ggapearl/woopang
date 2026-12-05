@@ -38,6 +38,11 @@ namespace Redesign0926
             var audit = new StringBuilder();
             audit.AppendLine("창 모양 (S8) — " + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             Vector2 cs = ((RectTransform)root).rect.size;
+            // 창은 UI 바탕 크기에 견주어 고른다 — 바탕이 세로 폰 화면이 아니면(Unity 를 새로 켠 직후 숨은 Game 탭 2479x1859 · 12-03) 엉뚱한 창이 떼인다. 그대로 둔다
+            // 12-04: 세로여도 배율이 화면과 어긋나 있으면(바탕 3811x8250) 같다 — 창 26곳이 「전체 화면 쪽」으로 떼였다 (Redesign0926Tool.CanvasTrouble)
+            var skinCanvas = root.GetComponent<Canvas>();
+            string cvBad = skinCanvas != null ? Redesign0926Tool.CanvasTrouble(skinCanvas, cs) : (cs.x >= cs.y ? "세로가 아님" : null);
+            if (cvBad != null) { log.Add($"창 모양: UI 바탕 {cs.x:0}x{cs.y:0} — {cvBad} — 그대로 둠 (시뮬레이터를 주 화면으로 맞춘 뒤 다시 적용)"); return; }
             audit.AppendLine($"캔버스 {cs.x:0}x{cs.y:0}");
 
             // 1) 창 고르기
@@ -221,7 +226,9 @@ namespace Redesign0926
                 if (glass && near && mx <= 0.25f) return sz.x >= 0.6f * cs.x ? null : $"작은 유리 {sz.x:0}x{sz.y:0}";
                 return near ? $"색 {c.r:0.00},{c.g:0.00},{c.b:0.00},{c.a:0.00} · {sz.x:0}x{sz.y:0}" : "";
             }
-            if (sz.x < 0.5f * cs.x || sz.y < 0.1f * cs.y) return near ? $"작음 {sz.x:0}x{sz.y:0}" : "";   // 작은 모달(사진 고르기 · 「···」 메뉴 · 처리 중)까지
+            // 12-03 대표님 「'...' 버튼 눌러서 발생하는 '정보수정, 삭제요청, 신고, 취소' … 왜 기존 투명, 네온사인 레이아웃이 적용이 안되었지?」 —
+            // 11-30 에 칸 높이를 줄이면서 시트가 298(화면 높이의 9.4%)이 돼 0.1 기준에서 빠졌다 → 0.08 (위 near 와 같은 기준)
+            if (sz.x < 0.5f * cs.x || sz.y < 0.08f * cs.y) return near ? $"작음 {sz.x:0}x{sz.y:0}" : "";   // 작은 모달(사진 고르기 · 「···」 메뉴 · 처리 중)까지
             if (mx <= 0.02f) return "검정 그늘";
             if (im.GetComponent<R0926DimSource>() != null || im.GetComponent<R0926DockDim>() != null) return "창 뒤 그늘";
             if (sp != null && im.type != Image.Type.Sliced && im.type != Image.Type.Tiled && System.Array.IndexOf(WindowBoxSprites, sp.name) < 0)

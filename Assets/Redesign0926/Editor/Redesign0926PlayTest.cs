@@ -171,13 +171,25 @@ namespace Redesign0926
             else if (mode == "setpages") PlanSetPages();   // 11-30 설정 › 개인정보처리방침 · 오픈소스 라이센스 — 밑의 설정 목록이 같이 밀려 나가 겹쳐 비치지 않게
             else if (mode == "chatkb") PlanChatKbBack();   // 11-30 키패드가 뜬 채 대화방에서 ‹ · 뒤로가기 — 오른쪽으로만 빠지고 키패드도 같이 내려감
             else if (mode == "glb10") PlanGlb10();   // 11-30 프로필 GLB 10MB — 칸 안내 다섯 언어 · 10MB 넘으면 안 보냄 (시험 서버 없이)
-            else if (mode == "dial") PlanDial();     // 11-30 전화번호 칸 「+82 (KR)」 칩 · 국가 번호 고르기 · 저장 값 「+82 1012345678」 (시험 서버 없이)
             else if (mode == "catpeople") PlanCatPeople();   // 11-30 목록에서 분류를 골라도 사람 칩은 잠기지 않고 근처 사람이 목록 · AR 에 그대로 (시험 서버 없이)
             else if (mode == "skyfriend") PlanSkyFriend();   // 11-30 하늘 친구 장 · 노치의 거리 = 목록(근처 장소) 친구 줄 거리 (예전엔 1km 아래를 '1km') (시험 서버 없이)
             else if (mode == "persondisc") PlanPersonDisc();   // 11-30 AR 사람 원 지름 1m (예전 약 2.16m) · 3D 프로필 모델 가장 긴 변 1.2m · 핀치 줌 그대로 (시험 서버 없이)
             else if (mode == "fixclose") PlanFixClose();
             else if (mode == "petglow") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; PlanPetGlow(); }
             else if (mode == "dockswitch") PlanDockSwitch();
+            else if (mode == "tabswipe") PlanTabSwipe();   // 11-30 하단 탭 옆으로 넘기기 (목록 · 추가 · 보물찾기 · 메세지 · 프로필)
+            else if (mode == "firstopen") PlanFirstOpen();   // 12-01 목록 · 추가를 처음 열 때 멈춤 재기 (프로파일러 — 고치지 않음)
+            else if (mode == "dockfocus") PlanDockFocus();   // 12-03 하단 탭 강조 (열린 칸 알약 · 누르면 움찔 · 탭 줄 밀어 고르기 · 꺼진 칸 대역)
+            else if (mode == "huntpages") PlanHuntPages();
+            else if (mode == "foundfade") PlanFoundFade();
+            else if (mode == "foundglow") PlanFoundGlow();   // 12-05 「발견한 장소」 B안 (빛살 · 별빛 · 금빛 꼬리표 · 남은 시간 막대 · 올라오기)
+            else if (mode == "officialbadge") PlanOfficialBadge();
+            else if (mode == "blocked") PlanBlocked();
+            else if (mode == "chatreport") PlanChatReport();   // 12-03 대화방 '···' 신고하기 → 사유 시트 · 차단하기 → 한 번 더 눌러 확인   // 12-03 프로필 편집 › 차단한 친구 (차단 해제 → 팔로우 · 다시 들어오면 빠짐) · 전화번호 칸 없음   // 12-03 우팡 공식 배지 — 메세지 목록 · 검색 줄 · 어디서 연 woopang 방이든 이름 옆 같은 배지   // 12-03 「발견한 장소」 5초 뒤 아래로 사라짐 · 만지는 동안 멈춤 · 4m 밖에 나갔다 오면 다시   // 12-03 보물찾기 창 안의 아래 쪽 (주최수칙 보기 · 머리 줄 · 밀어서 뒤로 · 왼쪽 → 메세지 · 숨기기 초안 · 참여한/주최한) (가짜 서버)
+            else if (mode == "dockfast") PlanDockFast();   // 12-01 도크 칸이 창이 닫히는 동안 바로 바뀌는지 (X ↔ 칸 버튼 · 시트 일찍 닫힘 · 내 프로필 바로 열기)
+            else if (mode == "placeshare") PlanPlaceShare();   // 12-04 장소 「공유」 (근처 카드 X 왼쪽 위 · 공유 오른쪽 위 · 링크로 멀리 있는 곳도 두 번 누른 창)
+            else if (mode == "profileshare") PlanProfileShare();   // 12-01 프로필 「링크공유」 (X 자리 알약 · 공유 글 · 링크로 열기 · 로그인 전 이어서)
+            else if (mode == "petgate") PlanPetGate();   // 12-01 반려동물 인증 (권유 창 · 막힌 탭 · 스캐너 · 소개 쓰기 · 완료 · 아이디 옆 인장 · 나의 반려동물 · 남의 반려동물 카드)
             else if (mode == "dockicons") PlanDockIcons();
             else if (mode == "adslot") PlanAdSlot();
             else if (mode == "listphoto") PlanListPhoto();
@@ -212,6 +224,11 @@ namespace Redesign0926
             else if (mode == "chatmulti") PlanChatMulti();
             else if (mode == "filter3d") PlanFilter3D();
             else if (mode == "stores") PlanStores();   // 11-20 N8a 근처 가게 (가짜 가게 서버 5795)
+            else if (mode == "regulars") PlanRegulars();   // 12-03 단골가게 — 「단골등록」 ↔ 「등록해제」 칸 · 프로필 줄 · 「ㅇㅇㅇ님의 단골가게」 목록 · 지도 핀 · 돌아가기 · 공개 스위치
+            else if (mode == "maproute") PlanMapRoute();   // 12-04 지도 개선 3차 5 — 지도 위 길안내 점선 · 「거리 · 걸어서 n분」 · 과녁 점 · 화면 밖 자르기 · 먼 곳은 거리만
+            else if (mode == "mapspin") PlanMapSpin();     // 12-04 지도 개선 3차 7 — 「내 위치」 한 번 더 → 보는 방향이 위 · 핀 · 점선 · 바탕 같은 자리 · 따라가기 · 끌면 북쪽
+            else if (mode == "mapplaces") PlanMapPlaces();   // 12-04 지도 개선 2차 — 칩 7개 · 지도 위 장소 핀 · 묶음 · 한 건물 고르는 창 · 「두 번 누른 창」 · 「더 확대하면」 (가짜 서버)
+            else if (mode == "fmappick") PlanFmapPick();   // 12-04 지도 개선 1차 — 위치 안내 문구 · 묶음 핀 펼치기 · 한자리 친구 고르기 · 유효시간 · 사진 정리 (서버 없이)
             else if (mode == "shop") PlanShop();   // 11-29 우팡 다음 — 가게 창 알약 · 단골 선결제 D1~D6 · 쿠폰 · 돌려받기 · 주문 알약 · 진동벨 · 프로필 단골 줄 (시험 대답 · 운영 서버 0번)
             else if (mode == "storestay") PlanStoreStay();   // 11-29 「숙소」 — 상가정보 숙박업을 넓게 (가짜 가게 서버 5795)
             else if (mode == "huntsample") PlanHuntSample();
@@ -384,8 +401,9 @@ namespace Redesign0926
             Sleep(1.0f);
             Do(() => Click("ListPanel/DockMirror0926/XButton_List/ClosePx0926"));
             Sleep(0.05f);
-            Shot("list_x_closing");
+            // v137: 다 내려가면 바로 닫히므로(0.2초 안) 캡처 저장(수백 ms)보다 먼저 본다
             Check(() => Active("ListPanel"), "목록: X 누른 직후엔 아직 보임(내려가는 중)");
+            Shot("list_x_closing");
             Sleep(0.8f);
             Check(() => !Active("ListPanel"), "목록: X 누르면 내려간 뒤 닫힘");
 
@@ -6790,7 +6808,7 @@ namespace Redesign0926
                 "X 칸을 짚고 아래로 끌기 → 목록이 따라 움직임 · 입력줄·키보드는 안 뜸");
             Check(rest, "… 손을 떼면 목록이 제자리로");
 
-            foreach (var key in new[] { "username", "bio", "phone", "instagram", "facebook", "x" })
+            foreach (var key in new[] { "username", "bio", "instagram", "facebook", "x" })
             {
                 string k = key;
                 Do(() => low(inp(k)));
@@ -6805,10 +6823,10 @@ namespace Redesign0926
                 Check(rest, "… 닫으면 목록이 제자리로");
             }
 
-            stuck("phone", "전화번호");
-            FingerTap(() => Center(inp("phone")));
+            stuck("instagram", "인스타그램");
+            FingerTap(() => Center(inp("instagram")));
             Sleep(0.35f);
-            Check(() => KbRetryUp() && mirror.ActiveSource == inp("phone") && mirror.KeyboardRetries == 0,
+            Check(() => KbRetryUp() && mirror.ActiveSource == inp("instagram") && mirror.KeyboardRetries == 0,
                 "… 같은 칸을 다시 누르면 기다리지 않고 바로 다시 불러 뜸 (기기가 놓친 게 아니라 다시 부른 횟수·기록에 안 넣음)");
             Shot("is_retap");
             Do(close);
@@ -10557,6 +10575,8 @@ namespace Redesign0926
             //     발생하는데 노치 내부에 발생하도록 할 수 없나? … (백그라운드에서 발생하는 사이즈처럼 발생해도 돼)」 → 아일랜드 양옆 (홈 화면 실시간 현황과 같은 크기 — 글 13.5pt · 그림 14pt).
             //     11-28 실기기(1.2.72 · 아이폰 15)에서 걸렸던 두 가지를 본다: 날씨 그림이 신호 쪽 빈칸(약 22pt) 안에 · 그 줄은 손가락이 앱에 안 오니 '상태 막대 누르기'(맨 위로)로 편다.
             //     '터치하면 돌아가요' 줄은 상태 막대 밖이라 실기기에서도 눌린다
+            //     12-01 대표님 「노치 양옆 레이아웃 조금 삐져나와서 다른 기본 status bar 를 가리는데(위치사용 표시) … 소수점까지는 나오지 않도록 … 우측 이미지는 살짝 좀 더 키워도」
+            //     → 시계 쪽 40 → 30pt · 노치 글 소수점 없이 · 그림 14 → 17pt
             Func<float> pp = () => notch.EditorPpt;
             // 아일랜드 자리 (화면 px)
             Func<Rect> isl = () =>
@@ -10591,7 +10611,7 @@ namespace Redesign0926
                 float iconFrom = (l.Value.center.x - half - a.xMax) / p, iconTo = (l.Value.center.x + half - a.xMax) / p;
                 float textFrom = (a.xMin - t.Value.xMax) / p, textTo = (a.xMin - t.Value.xMin) / p;
                 log.Add($"  그림 {notch.EditorSideIconPt:0}pt — 아일랜드 오른쪽 끝에서 {iconFrom:0.0}~{iconTo:0.0}pt (판 끝 {side.y:0}pt · 실기기 신호 막대 약 22pt) · 기온 '{notch.EditorRight}' — 왼쪽 끝에서 {textFrom:0.0}~{textTo:0.0}pt (판 끝 {side.x:0}pt) · 높이 가운데 어긋남 그림 {(l.Value.center.y - a.center.y) / p:0.0} / 글 {(t.Value.center.y - a.center.y) / p:0.0}pt");
-                return iconFrom >= 1f && iconTo <= side.y - 1f && iconTo < 22f && textFrom >= 0f && textTo <= side.x
+                return iconFrom >= 0.5f && iconTo <= side.y - 1f && iconTo < 22f && textFrom >= 0f && textTo <= side.x
                     && Mathf.Abs(l.Value.center.y - a.center.y) < 1f * p && Mathf.Abs(t.Value.center.y - a.center.y) < 1f * p;
             };
             Func<bool> pinned = () => sky.PinnedTop && frame.GetComponent<CanvasGroup>().alpha > 0.99f;
@@ -10602,9 +10622,48 @@ namespace Redesign0926
             Do(() => log.Add("  아일랜드: " + state()));
             Check(() => notch.EditorIslandShape && notch.EditorSides && notchUp() && notch.EditorMode == "Sky" && notch.EditorWeatherShown && notch.EditorNote < 0.02f,
                 "다이내믹 아일랜드 아이폰 — 아일랜드 양옆으로 날씨 (아래 줄 없음)");
-            Check(() => pillSides(0f), "알약 — 아일랜드 높이 그대로(위아래 1pt) · 양옆만 늘림 (시계 쪽 40pt · 신호 쪽 20pt) — 아래로 늘어나지 않음");
+            Check(() => pillSides(0f), "알약 — 아일랜드 높이 그대로(위아래 1pt) · 양옆만 늘림 (시계 쪽 30pt · 신호 쪽 20pt) — 아래로 늘어나지 않음");
+            // 12-01 — 시계 옆 위치 사용 표시(화살표)를 덮지 않는다. 실기기(아이폰 15 · 393pt): 아일랜드 왼쪽 끝 약 134pt, 화살표 끝 약 97pt(4:20) ~ 약 103pt(12:59 처럼 시가 두 자리)
+            Check(() =>
+            {
+                var r = shapeRect();
+                if (!r.HasValue) return false;
+                float left = (isl().xMin - r.Value.xMin) / pp();
+                log.Add($"  알약 왼쪽 끝 — 아일랜드에서 {left:0.0}pt (실기기면 화면 왼쪽에서 약 {134f - left:0.0}pt · 위치 화살표 끝 약 97~103pt)");
+                return left <= 30.5f;
+            }, "알약 왼쪽 끝이 아일랜드에서 30pt 안 — 실기기 시계 옆 위치 사용 표시(화살표 끝 · 아일랜드에서 약 31pt 이상)를 덮지 않음 (예전 40pt 는 약 3.5pt 덮었다)");
             Check(() => sidesContent() && (notch.EditorRight ?? "").EndsWith("°"),
-                "날씨 그림(14pt)은 신호 쪽 20pt 칸 안 — 실기기 신호 막대(약 22pt)에 닿지 않음 · 기온은 시계 쪽 칸 안 · 둘 다 아일랜드 높이 가운데");
+                "날씨 그림(17pt)은 신호 쪽 20pt 칸 안 — 실기기 신호 막대(약 22pt)에 닿지 않음 · 기온은 시계 쪽 칸 안 · 둘 다 아일랜드 높이 가운데");
+            // 12-01 — 노치 글은 소수점 없이 · 긴 말(420m · 56km · 450km)도 시계 쪽 칸 안 (9pt 까지 줄인다) · 짧은 말(38m · 23°)은 제 크기
+            Check(() =>
+            {
+                var forms = new[] { (56100f, "56km"), (1449f, "1km"), (9950f, "10km"), (994f, "990m"), (387f, "390m"), (38.4f, "38m") };
+                bool ok = true;
+                var sb = new System.Text.StringBuilder("  노치 글:");
+                foreach (var (m, want) in forms)
+                {
+                    string got = R0926Notch.Short(m);
+                    sb.Append($" {m:0.#}m→'{got}'");
+                    ok &= got == want;
+                }
+                log.Add(sb.ToString());
+                return ok;
+            }, "노치 글은 소수점 없이 — 56.1km → '56km' · 1.4km → '1km' · 387m → '390m' · 38m 그대로");
+            Check(() =>
+            {
+                var side = notch.EditorSidePt;
+                bool ok = true;
+                var sb = new System.Text.StringBuilder("  시계 쪽 칸에 맞춘 글 (폭 · 크기):");
+                foreach (var (s, weather, full) in new[] { ("38m", false, true), ("1km", false, true), ("23°", true, true), ("-12°", true, true),
+                                                           ("420m", false, false), ("56km", false, false), ("~3km", false, false), ("120km", false, false), ("450km", false, false) })
+                {
+                    var f = notch.EditorFit(s, weather);
+                    sb.Append($" '{s}' {f.x:0.0}pt · {f.y:0.0}pt");
+                    ok &= f.x > 0f && f.x <= side.x - 2f && f.y >= 9f - 0.4f && (!full || f.y >= (weather ? 13.5f : 13f) - 0.4f);   // 글 크기는 정수(캔버스 단위)라 조금 어긋난다
+                }
+                log.Add(sb.ToString());
+                return ok;
+            }, "긴 말(420m · 56km · ~3km · 450km)도 시계 쪽 칸(30pt) 안 양끝 1pt 이상 — 9pt 까지 줄임 · 짧은 말(38m · 1km · 23° · -12°)은 제 크기(13 · 13.5pt)");
             Check(() =>
             {
                 log.Add($"  칩 · 알약 비켜 서기 {R0926Notch.DropPx / pp():0.0}pt (이 화면 위쪽 안전영역 {notch.EditorInsetPt:0.0}pt · 실기기 아이폰 15(위 59pt)면 {Mathf.Max(0f, 11.33f + 37.33f + 1f + 6f - 59f):0.0}pt)");
@@ -10828,6 +10887,8 @@ namespace Redesign0926
             Check(() => R0926SkyPages.NotchItems.Count == 2 && has(R0926SkyPages.Kind.Hunt) && has(R0926SkyPages.Kind.Friends),
                 "노치로 넘겨 볼 장 — 첫 줄이 있는 장만 (보물찾기 · 친구 / 빈 축제 · 핫플 · 라이브는 빼고, 날씨는 노치가 직접)");
             Check(() => R0926SkyPages.NotchItems.Find(i => i.kind == R0926SkyPages.Kind.Hunt).text == "420m", "보물찾기 장 — 첫 줄(진행 중 420m)의 거리");
+            Check(() => R0926SkyPages.NotchItems.TrueForAll(i => !string.IsNullOrEmpty(i.text) && i.text.IndexOf('.') < 0),
+                "노치로 넘겨 볼 장의 글은 모두 소수점 없이 (12-01 「56.1km -> 56km」)");
 
             // 2) 판을 보물찾기 장으로 넘겨 두고 '하늘 접기' — 노치도 그 장(보물 그림 + 거리)부터 · '터치하면 돌아가요'
             Do(() => pg.EditorGo(R0926SkyPages.Kind.Hunt));
@@ -12798,9 +12859,9 @@ namespace Redesign0926
             // 겹친 두 창이 같이 반투명해 뒤 화면이 비치지 않게, 뒤 그늘은 한 겹 그대로
             Action<string, string, string, string, string, string> change = (button, from, fromSheet, to, toSheet, name) =>
             {
-                double tap = 0, settled = -1, gone = -1;
+                double tap = 0, settled = -1, gone = -1, clickMs = 0;
                 int tapFrame = -1, frames = 0, mids = 0;
-                float maxSee = 0f, maxMove = 0f, toMove = 0f, dimDev = 0f, dim0 = -1f;
+                float maxSee = 0f, maxMove = 0f, toMove = 0f, dimDev = 0f, dim0 = -1f, maxDt = 0f;
                 bool fromTop = false, risen = false, seenTo = false;
                 Vector2 fromPos = default;
                 var toPos = new System.Collections.Generic.List<Vector2>();
@@ -12808,12 +12869,13 @@ namespace Redesign0926
                 Do(() =>
                 {
                     fromPos = ((RectTransform)Find(fromSheet)).anchoredPosition;
-                    settled = gone = -1; frames = mids = 0; maxSee = maxMove = toMove = dimDev = 0f; risen = seenTo = false; toPos.Clear();
+                    settled = gone = -1; frames = mids = 0; maxSee = maxMove = toMove = dimDev = maxDt = 0f; risen = seenTo = false; toPos.Clear();
                     dim0 = 1f - (1f - dimOf(from)) * (1f - dimOf(to));
                     fromTop = R0926Closer.DrawsAbove(Find(from), Find(to));
                     tap = Time.realtimeSinceStartupAsDouble;
                     tapFrame = Time.frameCount;
                     Click(button);
+                    clickMs = (Time.realtimeSinceStartupAsDouble - tap) * 1000.0;   // 창을 켜는 데 걸린 시간 (켜질 때 일 — 처음 여는 목록이 무거우면 디졸브가 멈춘 동안 끝난다)
                 });
                 steps.Enqueue(() =>
                 {
@@ -12822,6 +12884,7 @@ namespace Redesign0926
                     bool fo = Active(from), tn = Active(to);
                     float fa = fo ? alpha(fromSheet) : 0f, ta = tn ? alpha(toSheet) : 0f;
                     frames++;
+                    maxDt = Mathf.Max(maxDt, Time.unscaledDeltaTime);
                     if (tn && !seenTo) { seenTo = true; risen = sliding(toSheet); }
                     if (fo && tn)
                     {
@@ -12839,7 +12902,7 @@ namespace Redesign0926
                 Do(() =>
                 {
                     if (toPos.Count > 0) foreach (var q in toPos) toMove = Mathf.Max(toMove, Vector2.Distance(q, toPos[toPos.Count - 1]));
-                    log.Add($"  {name}: 프레임 {frames} · 위 창 중간 {mids} · 뒤 화면 비침 최대 {maxSee:0.000} · 움직임 옛 {maxMove:0.0} / 새 {toMove:0.0}{(risen ? " (올라옴)" : "")} · 뒤 그늘 {dim0:0.00} ± {dimDev:0.000}");
+                    log.Add($"  {name}: 프레임 {frames} · 위 창 중간 {mids} · 뒤 화면 비침 최대 {maxSee:0.000} · 움직임 옛 {maxMove:0.0} / 새 {toMove:0.0}{(risen ? " (올라옴)" : "")} · 뒤 그늘 {dim0:0.00} ± {dimDev:0.000} · 누르는 순간 {clickMs:0}ms · 가장 긴 프레임 {maxDt * 1000f:0}ms");
                 });
                 checkLive(() => !Active(from) && Active(to), () => $"{name} — 열려 있던 창은 닫히고 누른 창만 남는다");
                 checkLive(() => !risen && maxMove < 0.5f && toMove < 0.5f, () => $"{name} — 슬라이드 없이 두 창 모두 제자리 (옛 창 {maxMove:0.0} · 새 창 {toMove:0.0} 움직임)");
@@ -12873,8 +12936,8 @@ namespace Redesign0926
 
             // 2) 추가 → 목록 (목록이 형제 순서로 위 — 위에서 옅게 올라온다)
             change("Dock0926/List_Button", Up, UpSheet, List, ListSheet, "추가 → 목록");
-            Check(() => Active("Dock0926/PlusButton") && !Active("Dock0926/List_Button") && Active("ListPanel/DockMirror0926/XButton_List") && !Active("UploadPage/DockMirror0926/XButton_Upload"),
-                "도크 — 추가 칸은 다시 '추가', 목록 칸은 'X 닫기'");
+            Check(() => { log.Add("  도크 " + FcDock()); return Active("Dock0926/PlusButton") && !Active("Dock0926/List_Button") && Active("ListPanel/DockMirror0926/XButton_List") && !Active("UploadPage/DockMirror0926/XButton_Upload") && FcDockIs(0); },
+                "도크 — 추가 칸은 다시 원래 버튼, 강조는 목록 칸으로 (다섯 칸 그대로 · 12-03 · 예전엔 목록 칸이 'X 닫기')");
             Sleep(0.4f);
 
             // 3) 목록 → 추가 (추가가 형제 순서로 아래 — 위의 목록이 옅어지며 드러난다) · 중간 모습 찍기
@@ -13550,9 +13613,10 @@ namespace Redesign0926
                     float iy = ic.anchoredPosition.y, ly = ((RectTransform)lb).anchoredPosition.y;
                     bool shown = lb.gameObject.activeInHierarchy && tx.enabled && tx.color.a > 0.5f;
                     log.Add($"  {ko}: 이름 '{tx.text}' {(shown ? "보임" : "안 보임")} · 아이콘 높이 {iy:0} · 이름 높이 {ly:0}");
-                    bool word = kv.Key == "MiniProfile" ? !string.IsNullOrWhiteSpace(tx.text) : tx.text == ko;
-                    return shown && word && Mathf.Abs(iy - 26f) < 0.5f && Mathf.Abs(ly + 58f) < 0.5f;
-                }, $"도크 '{ko}' 칸 — 아이콘 아래 이름 (예전 자리 · 아이콘 26 · 이름 -58)");
+                    // 12-03 대표님 「하단탭 프로필에 있는 아이디는 보이지 않도록 … 그냥 사진만 있고 … 프로필이 크게」 — 프로필 칸은 이름 없이 사진만 가운데 크게
+                    if (kv.Key == "MiniProfile") return !shown && Mathf.Abs(iy) < 0.5f && Mathf.Abs(ic.sizeDelta.x - 144f) < 0.5f;
+                    return shown && tx.text == ko && Mathf.Abs(iy - 26f) < 0.5f && Mathf.Abs(ly + 58f) < 0.5f;
+                }, kv.Key == "MiniProfile" ? "도크 '프로필' 칸 — 이름 없이 사진만 크게 (12-03 · 사진 가운데 0 · 크기 144)" : $"도크 '{ko}' 칸 — 아이콘 아래 이름 (예전 자리 · 아이콘 26 · 이름 -58)");
             }
             Check(() =>
             {
@@ -13606,9 +13670,10 @@ namespace Redesign0926
                         if (tx == null || !lb.gameObject.activeSelf || tx.text != "닫기" || ic == null || Mathf.Abs(ic.anchoredPosition.y - 26f) > 0.5f) bad.Add(m.parent.name + "/" + b.name);
                     }
                 }
-                log.Add($"  창의 도크 자리 닫기 {n}개 · 어긋남 {(bad.Count == 0 ? "-" : string.Join(", ", bad))}");
-                return n >= 6 && bad.Count == 0;
-            }, "창이 열렸을 때 도크 자리의 닫기 X (목록 · 추가 · 메세지 · 대화방 · 팔로우 · 프로필) — X 아래 '닫기'");
+                bool hidden = FcMarksHidden(out string why);
+                log.Add($"  창의 도크 자리 닫기 칸 {n}개 · 어긋남 {(bad.Count == 0 ? "-" : string.Join(", ", bad))} · 그려지지 않음 {hidden} ({why})");
+                return n >= 6 && bad.Count == 0 && hidden;
+            }, "창 쪽 도크 자리 닫기 칸 6개 (목록 · 추가 · 메세지 · 대화방 · 팔로우 · 프로필) — 12-03 부터 보이지 않는 누름 자리 (안의 X · '닫기'는 남아 있되 그려지지 않는다)");
             Check(() => { var s = shownTexts(); return s.Contains("'목록'") && s.Contains("'추가'") && s.Contains("'보물찾기'") && s.Contains("'메세지'"); },
                   "도크에 이름이 보인다 — 목록 · 추가 · 보물찾기 · 메세지 (· 프로필)");
             Do(() => log.Add("  보이는 글자: " + shownTexts()));
@@ -13624,8 +13689,9 @@ namespace Redesign0926
                 float d = x != null ? Vector2.Distance(mid(x), listIcon) : -1f;
                 log.Add($"  목록 X ↔ 목록 아이콘 거리 {d:0.0}");
                 return x != null && d >= 0f && d < 2f;
-            }, "목록을 열면 X 가 목록 아이콘이 있던 바로 그 자리에");
-            Check(() => shownTexts().Contains("'닫기'"), "목록이 열린 채 — 그 자리 X 아래 '닫기'");
+            }, "목록을 열면 창 쪽 닫기 칸이 목록 아이콘 자리 그대로 (보이지 않는 누름 자리)");
+            Check(() => { string s = shownTexts(); log.Add("  도크 " + FcDock()); return !s.Contains("'닫기'") && s.Contains("'목록'") && FcDockIs(0); },
+                  "목록이 열린 채 — '닫기' 글자 없이 '목록' 칸 그대로 · 그 칸에 강조 (12-03 · 예전엔 X 아래 '닫기')");
             Do(() => log.Add("  보이는 글자: " + shownTexts()));
             Shot("dockicons_list");
             Do(() => Find("ListPanel/DockMirror0926/XButton_List/ClosePx0926")?.GetComponent<R0926CloseProxy>()?.Run());
@@ -13753,10 +13819,10 @@ namespace Redesign0926
                     if (ic == null || Vector2.Distance(ic.sizeDelta, new Vector2(116, 116)) > 0.5f) bad.Add(order[i] + (ic != null ? " " + ic.sizeDelta.x.ToString("0") : " 없음"));
                 }
                 var av = Find("Dock0926/MiniProfile/AvatarMask") as RectTransform;
-                if (av == null || Mathf.Abs(av.sizeDelta.x - 100f) > 0.5f) bad.Add("MiniProfile " + (av != null ? av.sizeDelta.x.ToString("0") : "없음"));
+                if (av == null || Mathf.Abs(av.sizeDelta.x - 144f) > 0.5f) bad.Add("MiniProfile " + (av != null ? av.sizeDelta.x.ToString("0") : "없음"));
                 log.Add("  아이콘 크기 어긋남: " + (bad.Count == 0 ? "-" : string.Join(", ", bad)));
                 return bad.Count == 0;
-            }, "도크 아이콘 116 (예전 106) · 프로필 사진 100 (예전 92)");
+            }, "도크 아이콘 116 (예전 106) · 프로필 사진 144 (12-03 이름 없이 크게 · 예전 100)");
             Check(() =>
             {
                 var miss = new List<string>();
@@ -13845,8 +13911,8 @@ namespace Redesign0926
                 log.Add($"  탭 줄 {segs}개 · 어긋남 {(bad.Count == 0 ? "-" : string.Join(", ", bad))}");
                 return segs >= 2 && bad.Count == 0;
             }, "추가 창 탭 줄은 장소 · 3D모델 두 칸 (보물찾기 탭 없음)");
-            Check(() => alpha(Hunt) == 0f && Active(Plus) && alpha(Plus) == 1f, "보물찾기로 열린 동안 — 보물찾기 칸은 X 자리, '추가' 칸은 보인다");
-            Check(() => { float d = xAt(Hunt); return d >= 0f && d < 2f; }, "닫기 X 가 보물찾기 칸 자리에 (아이콘이 있던 바로 그 자리)");
+            Check(() => { log.Add("  도크 " + FcDock()); return FcDockIs(2) && Active(Plus) && alpha(Plus) == 1f; }, "보물찾기로 열린 동안 — 다섯 칸 그대로 · 보물찾기 칸에 강조, '추가' 칸은 원래 버튼 (12-03 · 예전엔 보물찾기 칸이 X)");
+            Check(() => { float d = xAt(Hunt); return d >= 0f && d < 2f; }, "창 쪽 닫기 칸(보이지 않는 누름 자리)이 보물찾기 칸 자리에 (아이콘 바로 그 자리)");
             HitCheck(() => Find(Plus) as RectTransform, false, "보물찾기로 열린 동안 '추가' 칸을 누를 수 있다");
             HitCheck(() => Find("Dock0926/List_Button") as RectTransform, false, "보물찾기로 열린 동안 '목록' 칸도 누를 수 있다 (칸 바꾸기)");
             HitCheck(() => Find("UploadPage/DockMirror0926/XButton_Upload") as RectTransform, false, "닫기 X 는 그대로 창의 X 가 받는다 (아래 도크 칸으로 새지 않음)");
@@ -13857,8 +13923,8 @@ namespace Redesign0926
             Sleep(0.7f);
             state("추가");
             Check(() => addMode() && swipe.GetCurrentPanel() == 0, "보물찾기로 열린 채 '추가' — 창은 그대로, 장소 카드로");
-            Check(() => plusIsX() && alpha(Hunt) == 1f, "도크 — '추가' 칸은 X, 보물찾기 칸은 다시 보인다");
-            Check(() => { float d = xAt(Plus); return d >= 0f && d < 2f; }, "닫기 X 가 추가 칸 자리로");
+            Check(() => { log.Add("  도크 " + FcDock()); return FcDockIs(1) && alpha(Hunt) == 1f; }, "도크 — 강조가 '추가' 칸으로 · 다섯 칸 그대로");
+            Check(() => { float d = xAt(Plus); return d >= 0f && d < 2f; }, "창 쪽 닫기 칸이 추가 칸 자리로");
             Check(() =>
             {
                 float w = ((RectTransform)swipe.panel1.parent).rect.width;
@@ -13874,11 +13940,11 @@ namespace Redesign0926
             Sleep(0.7f);
             state("다시 보물찾기");
             Check(() => huntMode(), "추가로 열린 채 보물찾기 칸 — 창은 그대로, 보물찾기 카드로");
-            Check(() => { float d = xAt(Hunt); return d >= 0f && d < 2f && Active(Plus) && alpha(Plus) == 1f; }, "X 는 다시 보물찾기 칸 자리 · '추가' 칸은 보인다");
+            Check(() => { float d = xAt(Hunt); log.Add("  도크 " + FcDock()); return d >= 0f && d < 2f && Active(Plus) && alpha(Plus) == 1f && FcDockIs(2); }, "닫기 칸 · 강조는 다시 보물찾기 칸 자리 · '추가' 칸은 원래 버튼");
 
             // 6) X 로 닫고 '추가' — 보물찾기가 아니라 추가로 열린다
             close();
-            Check(() => swipe.HomePanel == 0 && Active(Plus) && alpha(Plus) == 1f && alpha(Hunt) == 1f, "닫히면 — 도크 그대로 (추가 · 보물찾기 칸), 다음엔 추가로");
+            Check(() => { log.Add("  도크 " + FcDock()); return swipe.HomePanel == 0 && Active(Plus) && alpha(Plus) == 1f && alpha(Hunt) == 1f && FcDockIs(-1); }, "닫히면 — 도크 그대로 (추가 · 보물찾기 칸 · 강조 없음), 다음엔 추가로");
             Do(() => Click(Plus));
             Sleep(1.0f);
             state("닫고 추가");
@@ -13906,13 +13972,13 @@ namespace Redesign0926
             Wait(() => huntMode(), 3f, "가로: 보물찾기 칸 → 한 장");
             Sleep(0.9f);
             state("가로 보물찾기");
-            Check(() => { float d = xAt(Hunt); return d >= 0f && d < 2f; }, "가로: 닫기 X 가 보물찾기 칸 자리에");
+            Check(() => { float d = xAt(Hunt); return d >= 0f && d < 2f; }, "가로: 창 쪽 닫기 칸이 보물찾기 칸 자리에");
             HitCheck(() => Find(Plus) as RectTransform, true, "가로: 추가 창엔 '세로로 돌려 주세요' 안내가 화면을 다 덮는다 — 도크 칸도 그 아래 (세로에서 쓰는 화면 · 원래 그렇다)");
             Shot("huntdock_land");
             Do(() => Click(Plus));
             Sleep(0.9f);
             state("가로 추가");
-            Check(() => { float d = xAt(Plus); return addMode() && d >= 0f && d < 2f; }, "가로: '추가'를 누르면 장소 카드 · X 는 추가 칸 자리로");
+            Check(() => { float d = xAt(Plus); return addMode() && d >= 0f && d < 2f; }, "가로: '추가'를 누르면 장소 카드 · 닫기 칸은 추가 칸 자리로");
             HitCheck(() => Find(Hunt) as RectTransform, true, "가로: 추가로 열려도 마찬가지 — 세로 안내가 보물찾기 칸을 덮는다");
             close();
             Do(() => Rotate(false));
@@ -14006,7 +14072,7 @@ namespace Redesign0926
             Check(() =>
             {
                 var miss = new List<string>();
-                foreach (var n in new[] { "form", "scroll", "avatar", "usernameInput", "usernameNote", "usernameLock", "bioInput", "phoneInput", "instagramInput",
+                foreach (var n in new[] { "form", "scroll", "avatar", "usernameInput", "usernameNote", "usernameLock", "bioInput", "instagramInput",
                                           "facebookInput", "xInput", "message", "saveButton", "saveLabel", "photoCrop", "busy", "closer", "closeButton" })
                     if (!(typeof(R0926ProfileEdit).GetField(n, NPI)?.GetValue(pe) is UnityEngine.Object o) || o == null) miss.Add(n);
                 log.Add("  연결 빠짐: " + (miss.Count == 0 ? "없음" : string.Join(", ", miss)));
@@ -14023,15 +14089,15 @@ namespace Redesign0926
             Do(edit);
             Sleep(0.5f);
             Shot("pe_loading");
-            Check(() => Active(PfS) && state() == "Loading" && save() == "불러오는 중…" && inp("username").text == "pe_me" && inp("phone").text == ""
+            Check(() => Active(PfS) && state() == "Loading" && save() == "불러오는 중…" && inp("username").text == "pe_me" && inp("phone") == null
                         && form() != null && !form().blocksRaycasts && form().alpha < 0.5f,
                 "'편집' → 앱 안 시트 (웹으로 나가지 않음) · 받는 동안 '불러오는 중…' · 공개 정보 먼저 · 칸은 흐리게(못 누름)");
             Wait(() => state() == "Ready", 10f, "서버에서 내 정보를 받음");
             Sleep(0.8f);
             Shot("pe_open");
-            Check(() => inp("username").text == "pe_me" && inp("bio").text == "처음 소개" && inp("phone").text == "010-1234-5678" && inp("instagram").text == "insta_me"
+            Check(() => inp("username").text == "pe_me" && inp("bio").text == "처음 소개" && inp("phone") == null && inp("instagram").text == "insta_me"
                         && inp("facebook").text == "" && inp("x").text == "" && form().blocksRaycasts && form().alpha > 0.99f,
-                "받은 내 정보가 칸에: 아이디 · 소개 · 전화번호(본인에게만 옴) · 인스타그램 · 칸을 누를 수 있음");
+                "받은 내 정보가 칸에: 아이디 · 소개 · 인스타그램 (전화번호 칸은 없음 — 12-03) · 칸을 누를 수 있음");
             Check(() => save() == "저장하기" && !Active(PfC + "F_username/Input/Lock0926") && TextOf(PfC + "F_username/Note0926").StartsWith("영문 소문자") && msg() == "",
                 "'저장하기' · 아이디 잠금 없음 · 아이디 규칙 안내 한 줄");
             Check(() => photo()?.sprite != null && TextOf(PfC + "Avatar0926/Label0926") == "사진 바꾸기" && TextOf(PfC + "Web0926/Label0926") == "비밀번호 변경 · 계정 삭제  ›",
@@ -14050,11 +14116,11 @@ namespace Redesign0926
                 var src = mirror != null ? T.GetField("sourceInputs", NPI).GetValue(mirror) as InputField[] : null;
                 if (src == null) return false;
                 int n = 0;
-                foreach (var k in new[] { "username", "bio", "phone", "instagram", "facebook", "x" })
+                foreach (var k in new[] { "username", "bio", "instagram", "facebook", "x" })
                     if (inp(k) != null && Array.IndexOf(src, inp(k)) >= 0 && !inp(k).enabled) n++;
-                log.Add("  입력줄이 맡은 칸 " + n + "/6");
-                return n == 6;
-            }, "여섯 칸 모두 키보드 위 입력줄로 (칸은 꺼 두고 누르면 입력줄 — 장소 추가·보물찾기 리뷰와 같은 줄)");
+                log.Add("  입력줄이 맡은 칸 " + n + "/5");
+                return n == 5;
+            }, "다섯 칸 모두 키보드 위 입력줄로 (칸은 꺼 두고 누르면 입력줄 — 장소 추가·보물찾기 리뷰와 같은 줄)");
             Do(() => { var sr = Find(PfCard + "/Form0926")?.GetComponent<ScrollRect>(); if (sr != null) { sr.StopMovement(); sr.verticalNormalizedPosition = 0f; } });
             Sleep(0.4f);
             Shot("pe_bottom");
@@ -14085,19 +14151,9 @@ namespace Redesign0926
             Shot("pe_taken");
             Check(() => msg() == "이미 쓰는 아이디예요" && save() == "저장하기" && row().username == "pe_me", "남의 아이디(대문자로 써도) → 서버 409 · '이미 쓰는 아이디예요' · 그대로");
 
-            // 전화 — 숫자 키보드 · 글자가 섞이면 안내
             type("username", "pe_me");
-            Do(() => typeOpen("phone", "010-abc"));
-            Sleep(0.4f);
-            Check(() => mi() != null && mi().keyboardType == TouchScreenKeyboardType.PhonePad && mi().characterLimit == 20, "전화번호 칸 → 숫자 키보드 · 20자");
-            Do(typeClose);
-            Sleep(0.5f);
-            Do(() => Click(PfCard + "/Save0926"));
-            Sleep(0.3f);
-            Check(() => msg() == "전화번호는 숫자와 + - ( ) 만 쓸 수 있어요", "전화번호에 글자 → 안내");
 
-            // 저장 — 아이디(대문자 → 소문자) · 소개 두 줄 · 전화 · X (인스타그램은 손대지 않아 보내지 않음)
-            type("phone", "02-123-4567");
+            // 저장 — 아이디(대문자 → 소문자) · 소개 두 줄 · X (인스타그램은 손대지 않아 보내지 않음)
             Do(() => typeOpen("bio", "고친 소개\n둘째 줄"));
             Sleep(0.4f);
             Check(() => mi() != null && mi().lineType == InputField.LineType.MultiLineNewline && mi().characterLimit == 150, "소개 칸 → 여러 줄 · 150자");
@@ -14115,9 +14171,9 @@ namespace Redesign0926
             Check(() =>
             {
                 var r = row();
-                log.Add($"  서버: '{r.username}' · 소개 '{(r.bio ?? "").Replace("\n", "⏎")}' · 전화 '{r.phone}' · 인스타 '{r.instagram_id}' · X '{r.x_id}' · 바꾼 날 {r.changed}");
-                return r.username == "pe_renamed" && r.bio == "고친 소개\n둘째 줄" && r.phone == "02-123-4567" && r.instagram_id == "insta_me" && r.x_id == "x_me" && r.changed;
-            }, "서버에 저장: 아이디 소문자로 · 소개 두 줄 · 전화 · X (인스타그램은 그대로)");
+                log.Add($"  서버: '{r.username}' · 소개 '{(r.bio ?? "").Replace("\n", "⏎")}' · 인스타 '{r.instagram_id}' · X '{r.x_id}' · 바꾼 날 {r.changed}");
+                return r.username == "pe_renamed" && r.bio == "고친 소개\n둘째 줄" && r.phone == "010-1234-5678" && r.instagram_id == "insta_me" && r.x_id == "x_me" && r.changed;
+            }, "서버에 저장: 아이디 소문자로 · 소개 두 줄 · X (인스타그램 · 예전에 저장된 전화번호는 그대로)");
             Check(() => LoginManager.Instance.CurrentUser.username == "pe_renamed" && PlayerPrefs.GetString("SavedUsername", "") == "pe_renamed",
                 "앱의 내 아이디도 새 아이디로 (다음에 켤 때도)");
             Wait(() => (typeof(ProfileManager).GetField("currentProfile", NPI).GetValue(ProfileManager.Instance) as ProfileData)?.username == "pe_renamed", 6f,
@@ -15170,7 +15226,7 @@ namespace Redesign0926
                 Transform vf = null;
                 foreach (var t in CanvasRoot().GetComponentsInChildren<Transform>(true)) if (t.name == "VersionFooter") { vf = t; break; }
                 var vt = vf != null ? vf.GetComponentInChildren<Text>(true) : null;
-                log.Add((vt != null && vt.text.StartsWith("Version ") ? "PASS " : "FAIL ") + "설정 맨 아래 버전: " + (vt != null ? "'" + vt.text + "' fs" + vt.fontSize : "없음"));
+                log.Add((vt != null && vt.text == "dev.sigorpd & ver." + Application.version ? "PASS " : "FAIL ") + "설정 맨 아래 버전 'dev.sigorpd & ver.…' (12-03): " + (vt != null ? "'" + vt.text + "' fs" + vt.fontSize : "없음"));
                 var sp = UnityEngine.Object.FindAnyObjectByType<R0926SettingsPanel>(FindObjectsInactive.Include);
                 log.Add("  처음 fps " + Application.targetFrameRate + " (저장 " + R0926FrameRate.Fps + ")");
             });
@@ -15483,7 +15539,7 @@ namespace Redesign0926
             var vt = ver.GetComponentInChildren<Text>();
             Rect v = ScreenRect(ver), c = ScreenRect(cp), w = ScreenRect(vp);
             log.Add($"  {when}: 버전 '{vt?.text}' {v.yMin:0}~{v.yMax:0} · 저작권 {c.yMin:0}~{c.yMax:0} '{(img != null && img.sprite != null ? img.sprite.name : "-")}' · 보이는 칸 {w.yMin:0}~{w.yMax:0}");
-            return img != null && img.sprite != null && img.sprite.name == "r0926_copyright" && vt != null && vt.text.StartsWith("Version ")
+            return img != null && img.sprite != null && img.sprite.name == "r0926_copyright" && vt != null && vt.text == "dev.sigorpd & ver." + Application.version
                 && v.yMin >= c.yMax - 1f && c.yMin >= w.yMin - 1f && v.yMax <= w.yMax + 1f && c.yMin >= -1f;
         }
 
@@ -16151,6 +16207,12 @@ namespace Redesign0926
         // 주 화면이 이미 시뮬레이터로 적혀 있어도 크기는 옛것일 수 있다 — 늘 SetFocus(true) 를 부른다 (창을 앞으로 가져오지는 않는다)
         private static string mainViewNote = "";
         private static double screenFixUntil;
+        /// <summary>적용 도구용 (Redesign0926Tool 의 apply) — 시뮬레이터를 주 플레이 화면으로 맞추고 무엇을 했는지 돌려준다</summary>
+        internal static string SimulatorAsMainView()
+        {
+            MainViewToSimulator();
+            return mainViewNote.Length > 0 ? mainViewNote : "보기 " + PlayModeWindow.GetViewType();
+        }
         private static void MainViewToSimulator()
         {
             mainViewNote = "";
@@ -16301,13 +16363,15 @@ namespace Redesign0926
             {
                 foreach (var n in new[] { "Form", "Rules", "Detail" })
                 {
-                    var hl = Find(HuntCardPath + n + "/Viewport/Content/BackRow")?.GetComponent<HorizontalLayoutGroup>();
-                    if (hl == null || hl.childAlignment != TextAnchor.MiddleCenter) return false;
+                    var head = Find(HuntCardPath + n + "/Head0926") as RectTransform;
+                    var vp = Find(HuntCardPath + n + "/Viewport") as RectTransform;
+                    if (head == null || vp == null || head.GetComponent<Button>() == null || head.Find("Icon0926") == null) return false;
+                    if (Find(HuntCardPath + n + "/Viewport/Content/BackRow") != null) return false;
+                    if (Mathf.Abs(vp.offsetMax.y + head.rect.height) > 0.5f) return false;
                 }
-                var b = Find(F + "BackRow/Back") as RectTransform;
-                var r = Find(F + "BackRow") as RectTransform;
-                return b != null && r != null && Mathf.Abs(b.TransformPoint(b.rect.center).x - r.TransformPoint(r.rect.center).x) < 2f;
-            }, "'‹ 돌아가기'는 양식 · 주최 수칙 · 상세 모두 위쪽 가운데 (11-08)");
+                var t = Find(HuntCardPath + "Form/Head0926/Title")?.GetComponent<Text>();
+                return t != null && t.text == "이 위치에 보물 숨기기";
+            }, "양식 · 주최수칙 · 상세 맨 위 '‹ 쪽 이름' 줄 — 양식은 '이 위치에 보물 숨기기' · 예전 가운데 '‹ 돌아가기' 없음 (12-03)");
             Check(() =>
             {
                 int t = Find(F + "TitleInput").GetSiblingIndex();
@@ -19487,8 +19551,8 @@ namespace Redesign0926
             Image Mini() => ProfileManager.Instance != null ? ProfileManager.Instance.miniAvatarImage : null;
             int MiniW() { var s = Mini() != null ? Mini().sprite : null; return s != null && s.texture != null ? s.texture.width : -1; }
             string MiniName() => ProfileManager.Instance != null && ProfileManager.Instance.miniUsernameText != null ? ProfileManager.Instance.miniUsernameText.text : "";
-            // 도크 프로필 칸 이름 — 로그아웃이면 '로그인', 로그인하면 닉네임 (11-12 이름 되살림 · 11-09 아이콘만은 보류)
-            string DockLabel() { var l = UnityEngine.Object.FindAnyObjectByType<R0926ProfileLabel>(); return l != null ? l.GetComponent<Text>().text : ""; }
+            // 도크 프로필 칸 — 12-03 대표님 「하단탭 프로필에 있는 아이디는 보이지 않도록 … 그냥 사진만」 (예전: 로그아웃이면 '로그인', 로그인하면 닉네임)
+            bool DockNameHidden() { var l = UnityEngine.Object.FindAnyObjectByType<R0926ProfileLabel>(FindObjectsInactive.Include); return l == null || !l.gameObject.activeInHierarchy; }
             bool Logged(string ev) => P2PLog().Contains(ev);
             void Diag(string at) => log.Add("  [" + at + "] 근처 '" + Near() + "' · 모드 " + P2PManager.Instance?.GetUserFilterMode()
                                             + " · 자료 " + (P2PManager.Instance?.GetNearbyUsers().Count ?? -1) + " · 팔로잉 ft1 " + Following("ft1"));
@@ -19564,7 +19628,7 @@ namespace Redesign0926
             Check(() => Logged("unregister:hunt_test_p2pa:hunt_test_p2pa"), "로그아웃 → 근처 사람 서버에서 p2pa 를 내림 (그 사람 토큰으로)");
             Check(() => Logged("fcm_unregister::hunt_test_p2pa") || FirebaseNotification.GetInstance() == null, "로그아웃 → 푸시 토큰에서 p2pa 떼기");
             Check(() => Mini() != null && Mini().sprite == ProfileManager.Instance.defaultAvatarSprite, "로그아웃 → 작은 프로필 사진이 기본 그림으로");
-            Check(() => DockLabel() == "로그인" || DockLabel() == "Sign in", "로그아웃 → 도크 이름 '로그인'");
+            Check(() => DockNameHidden(), "로그아웃 → 도크 프로필 칸에 글자 없음 (사진만 · 12-03)");
 
             // 다른 아이디 — 사진 없는 p2pb
             Do(() => { LoginManager.EditorBeforeWebLogin?.Invoke(); CopyLink("p2pb"); });
@@ -19576,7 +19640,7 @@ namespace Redesign0926
             Sleep(1.0f);
             Shot("loginswitch_b");
             Check(() => MiniName() == "시험_p2pb" && MiniW() != 97, "작은 프로필 = p2pb (앞 사람 p2pa 사진이 남지 않음)");
-            Check(() => DockLabel() == "시험_p2pb", "도크 이름 = 시험_p2pb");
+            Check(() => DockNameHidden(), "도크 프로필 칸에 아이디 글자 없음 (사진만 · 12-03)");
             Wait(() => Following("ft1"), 8f, "p2pb 의 팔로잉 목록");
             Check(() => Following("ft1"), "p2pb 로 팔로잉 목록 다시 받음");
             Check(() => NothingOldAfterLogout(), "로그아웃 뒤 p2pa 로 보낸 것은 해제뿐");
@@ -21779,6 +21843,29 @@ namespace Redesign0926
             Check(() => Count(FarId) == 0, "거리 슬라이더 밖 지도 친구는 없다");
             Check(() => { foreach (var e in People()) if (e.id == FriendId) return e.data is NearbyUserData u && u.user_id == FriendId; return false; },
                   "지도 친구 줄도 사진 · 누르면 프로필 (근처 사람 줄과 같은 자료)");
+
+            // 12-04 대표님 「사용자 아이디 … 테두리에 네온 … 위쪽보다 왼쪽, 오른쪽 테두리가 좀 더 얇거든? … 위쪽테두리와 동일하게」 —
+            // 네온 선 밖으로 빛이 번질 자리가 좌우에도 있어야 한다 (예전 2 — 가리개 끝에서 잘려 선만 남았다). 줄 자리는 그대로 (스크롤 칸 끝에서 8)
+            Check(() =>
+            {
+                var rows = ListRows();
+                var pl = Plm();
+                RectTransform fr = null;
+                for (int i = 0; pl != null && i < rows.Count && i < pl.ShownEntries.Count; i++)
+                    if (pl.ShownEntries[i].id == FriendId) fr = rows[i] as RectTransform;
+                var neon = fr != null ? fr.Find("Neon") as RectTransform : null;
+                var sr = fr != null ? fr.GetComponentInParent<ScrollRect>() : null;
+                if (neon == null || sr == null || sr.viewport == null) { log.Add("  지도 친구 줄 · 네온 · 스크롤 칸 없음"); return false; }
+                var n = new Vector3[4]; var v = new Vector3[4]; var s = new Vector3[4]; var r = new Vector3[4];
+                neon.GetWorldCorners(n); sr.viewport.GetWorldCorners(v); ((RectTransform)sr.transform).GetWorldCorners(s); fr.GetWorldCorners(r);
+                float k = Mathf.Max(sr.viewport.lossyScale.x, 1e-5f);   // 화면 → 캔버스 단위
+                float roomL = (n[0].x - v[0].x) / k, roomR = (v[2].x - n[2].x) / k;
+                float rowL = (r[0].x - s[0].x) / k, rowR = (s[2].x - r[2].x) / k;
+                log.Add($"  사용자 줄 네온 — 켜짐 {neon.gameObject.activeSelf} (네온 모드 {R0926MenuStyle.Neon}) · 빛 자리 왼쪽 {roomL:0.#} · 오른쪽 {roomR:0.#} · 줄 끝 ↔ 스크롤 칸 끝 {rowL:0.#} / {rowR:0.#}");
+                return roomL >= 20f && roomR >= 20f && Mathf.Abs(rowL - 8f) < 0.6f && Mathf.Abs(rowR - 8f) < 0.6f
+                    && neon.gameObject.activeSelf == R0926MenuStyle.Neon;
+            }, "사용자(아이디) 줄 네온 — 좌우에도 빛이 번질 자리 20 이상 (위 · 아래와 같게) · 줄 자리는 그대로");
+            Shot("mapfriend_list");
 
             Do(() => ClickToggle("PetFriendlyToggle"));
             Sleep(1.5f);
@@ -25202,11 +25289,21 @@ namespace Redesign0926
                 if (running) { R0926SkyWeather.EditorRegionOverride = null; AppLanguage.EditorOverride = null; R0926HuntCelebrate.EditorHoldOpen = -1f; }   // 시험 도중 플레이를 끈 경우 — 다음 플레이에 남지 않게 (도메인 다시 읽기 꺼져 있다)
                 if (running) { R0926HuntApi.EditorBase = null; R0926HuntApi.EditorTestUser = null; R0926HuntProfile.EditorHostAlias = null; LoginManager.EditorAuthBase = null; }   // 보물찾기·로그인 시험 서버도 같은 이유로
                 if (running) { FollowManager.EditorBase = null; MessagePanelManager.EditorBase = null; ProfileManager.EditorBase = null; P2PManager.EditorBase = null; FirebaseNotification.EditorBase = null; R0926FriendsMap.EditorBase = null; R0926MapTiles.EditorBase = null; R0926Nearby.EditorBase = null; CubeDataFixManager.EditorBase = null; CommentManager.EditorBase = null; ReportService.EditorBase = null; }   // 팔로우·검색·프로필·친구 지도·타일·근처·장소 고치기·댓글 시험 서버도
+                if (running) { ProfileManager.EditorMine = null; ProfileManager.EditorMineDelay = 0f; }   // 하단 탭 넘기기 시험의 가짜 내 프로필
                 if (treasureRun) { PlayerPrefs.DeleteKey(TreasurePref); treasureRun = false; }   // 시험 게임을 지켜보던 기록 (시험이 중간에 끊겨도)
                 if (running) RestoreWoopangPrefs();   // WOOPANG 줄 삭제 시험이 덜어 둔 저장값 (시험 도중 플레이를 끈 경우)
                 if (running) { RestoreSkyPrefs(); skyPagesRun = false; }   // 하늘 옆 장 시험이 바꾼 하늘 설정도
                 if (running) NmFinish();   // 가까이 모달 시험이 바꾼 메뉴 모양 · 시험 주소
                 if (running) ShFinish();   // 가게 시험이 바꾼 시험 대답 · 로그인 흉내 · 브라우저 조용히
+                if (running) RgFinish();   // 단골가게 시험도
+                if (running) HpFinish();
+            if (running) PbFinish();
+            if (running) CrFinish();   // 보물찾기 창 안의 아래 쪽 시험 — 가짜 서버 · 숨기기 초안 · 고른 탭 저장값
+                if (running) PlsFinish();   // 장소 공유 시험 — 가짜 링크 서버 · 시험 아이디
+                if (running) FpFinish();   // 지도 개선 1차 시험 — 유효시간 설정 · 프로필 주소 되돌림
+                if (running) MpFinish();   // 지도 개선 2차 시험 — 칩 설정 · 가짜 서버 되돌림
+                if (running) RtFinish();   // 지도 위 길안내 시험 — 길안내 · 꽂은 핀 · 내 위치 · 가짜 서버 되돌림
+                if (running) MsFinish();   // 지도 방향 보기 시험 — 미리보기 각도 · 꽂은 핀 · 내 위치 · 가짜 서버 되돌림
                 RestoreGameViewSize();   // 가로 시험이 중간에 끊겨도 게임 창 크기는 원래대로
                 if (!EditorApplication.isPlayingOrWillChangePlaymode && SessionState.GetBool(LoginReadyKey, false)) RestoreLogin();
                 if (!EditorApplication.isPlayingOrWillChangePlaymode) RestoreTransitFilters();   // 애견동반 교통 시험이 켜 둔 교통 칩 — 플레이가 완전히 꺼진 뒤에
@@ -25228,6 +25325,13 @@ namespace Redesign0926
                     if (pl.Length > 1 && pl[1].Trim() == "huntnote") StashLogin();
                     if (pl.Length > 1 && pl[1].Trim() == "tapfeedback") StashLogin();
                     if (pl.Length > 1 && pl[1].Trim() == "fmap1105") StashLogin();
+                    if (pl.Length > 1 && pl[1].Trim() == "tabswipe") StashLogin();   // 시험 아이디로 메세지 · 프로필을 연다 — 저장된 로그인은 덜어 둔다
+                    if (pl.Length > 1 && pl[1].Trim() == "dockfocus") StashLogin();   // 같은 이유 (하단 탭 강조 — 메세지 · 프로필)
+                    if (pl.Length > 1 && pl[1].Trim() == "huntpages") StashLogin();   // 같은 이유 (보물찾기 창 안의 아래 쪽 — 시험 아이디로 보물찾기 · 메세지)
+                    if (pl.Length > 1 && pl[1].Trim() == "dockfast") StashLogin();   // 같은 이유 (도크 칸 빨리 바뀌기 — 메세지 · 프로필)
+                    if (pl.Length > 1 && pl[1].Trim() == "placeshare") StashLogin();   // 시험 아이디로 공유 · 로그인 전 — 저장된 로그인은 덜어 둔다
+                    if (pl.Length > 1 && pl[1].Trim() == "profileshare") StashLogin();   // 시험 아이디로 내 프로필 · 링크 — 저장된 로그인은 덜어 둔다
+                    if (pl.Length > 1 && pl[1].Trim() == "petgate") StashLogin();   // 시험 아이디(숫자)로 인증 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("lang_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(5); StashLogin(); }   // 기기 언어를 바꿔 켠다
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("storeshots_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(11); StashLogin(); }
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("guidecards_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(11); StashLogin(); }
@@ -25263,6 +25367,7 @@ namespace Redesign0926
             RestoreWoopangPrefs();
             if (skyPagesRun) SkyPagesCleanup();   // 하늘 옆 장 시험이 오류로 끊긴 경우 — 시험 서버 주소 · 시험 아이디 · 하늘 설정
             NmFinish();   // 가까이 모달 시험이 오류로 끊긴 경우도
+            PlsFinish();   // 장소 공유 시험도 — 가짜 링크 서버 · 시험 아이디
             StoresFinish();   // 가게 시험도 — 가짜 가게 서버 주소 · 칩 저장값
             LiFinish();   // 링크드인 시험도 — 가짜 프로필 서버 주소 · 로그인 흉내
             SnFinish();   // 하늘 고정 네온 시험도 — 디스플레이 · 하늘 설정 · 하늘 옆 장 서버 주소
@@ -25276,6 +25381,11 @@ namespace Redesign0926
             AjFinish();    // AI 작업 보관함 시험도 — 서버 주소 · 임시 보관함 · 로그인 흉내 되돌림
             CmFinish();    // 분류 고르기 창 시험도 — 디스플레이 · 분류 저장값 · 가상 손가락 되돌림
             ShFinish();    // 가게 시험도 — 시험 대답 · 로그인 흉내 · 브라우저 조용히 · 주문 진행 기록 되돌림
+            RgFinish();    // 단골가게 시험도 — 시험 대답 · 로그인 흉내 · 가짜 프로필 · 지도 미리보기
+            MpFinish();    // 지도 개선 2차 시험도 — 칩 설정 · 가짜 서버
+            RtFinish();    // 지도 위 길안내 시험도 — 길안내 · 꽂은 핀 · 내 위치
+            MsFinish();    // 지도 방향 보기 시험도 — 미리보기 각도 · 꽂은 핀 · 내 위치
+            FpFinish();    // 지도 개선 1차 시험도 — 유효시간 설정 · 프로필 주소
             RestoreGameViewSize();
             R0926SkyWeather.EditorRegionOverride = null;
             AppLanguage.EditorOverride = null;

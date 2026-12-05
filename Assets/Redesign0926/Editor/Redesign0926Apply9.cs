@@ -19,8 +19,7 @@ namespace Redesign0926
     {
         private const string Clip = "Clip0926";
         private const string ListPage = "ListPage0926";
-        private const float SheetGapTall = 250f;    // 목록·추가 — 예전 0.92 높이 (3120 기준)
-        private const float SheetGapMsg = 437f;     // 메시지·대화 — 예전 0.86 높이
+        private const float SheetGapTall = 250f;    // 목록·추가·메시지·대화·팔로우 — 예전 0.92 높이 (3120 기준). 메시지 쪽은 예전 0.86(437) — 12-01 대표님 「'목록'창과 동일하게」
         private const float SheetOverDock = 14f;    // 틀 아랫선 위로 띄우는 간격 (도크 윗선 + 24)
         private const float BottomTrim = 80f;       // 아이폰에서 도크·창을 홈 막대 쪽으로 내리는 양
 
@@ -87,9 +86,9 @@ namespace Redesign0926
             {
                 ("ListPanel", "Sheet0926", SheetGapTall, CardSide),
                 ("UploadPage", "UploadSheet0926", SheetGapTall, 0f),
-                ("MessagePanel", "Background", SheetGapMsg, CardSide),
-                ("ChatRoomPanel", "Background", SheetGapMsg, CardSide),
-                ("FollowPanel", "Background", SheetGapMsg, CardSide),   // B7 (10-18) — 메시지 창과 같은 높이
+                ("MessagePanel", "Background", SheetGapTall, CardSide),   // 12-01 — 목록 창과 같은 크기 (예전 위 여백 437)
+                ("ChatRoomPanel", "Background", SheetGapTall, CardSide),  // 메시지 창 위에 그대로 덮인다 — 같은 크기
+                ("FollowPanel", "Background", SheetGapTall, CardSide),    // B7 (10-18) — 메시지 창과 같은 높이
             };
             foreach (var d in defs)
             {
@@ -652,14 +651,16 @@ namespace Redesign0926
             EditorUtility.SetDirty(lrt);
 
             var fc = FindOrCreate(wp, "Forecast0926");
-            SetRect(RT(fc), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -560), new Vector2(780, 280));
+            // 네 칸 — 3시간 후 · 6시간 후 · 내일 (요일) · 모레 (요일) (12-03 대표님 「'모레' 날씨까지 · 옆에 요일도」 — 예전 세 칸 780 → 960)
+            SetRect(RT(fc), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -560), new Vector2(FcW, 280));
             Img(fc, Spr("r0926_pill"), new Color(0.094f, 0.118f, 0.149f, 0.3f), Image.Type.Sliced, 63f / 64f).raycastTarget = false;
-            var labels = new Text[3]; var temps = new Text[3]; var icons = new R0926WeatherIcon[3];
-            for (int i = 0; i < 3; i++)
+            const int n = FcCols;
+            var labels = new Text[n]; var temps = new Text[n]; var icons = new R0926WeatherIcon[n];
+            for (int i = 0; i < n; i++)
             {
                 var col = FindOrCreate(fc.transform, "Fc" + i);
                 var crt = RT(col);
-                crt.anchorMin = new Vector2(i / 3f, 0); crt.anchorMax = new Vector2((i + 1) / 3f, 1); crt.pivot = new Vector2(0.5f, 0.5f);
+                crt.anchorMin = new Vector2(i / (float)n, 0); crt.anchorMax = new Vector2((i + 1) / (float)n, 1); crt.pivot = new Vector2(0.5f, 0.5f);
                 crt.offsetMin = Vector2.zero; crt.offsetMax = Vector2.zero;
                 if (i > 0)
                 {
@@ -668,9 +669,11 @@ namespace Redesign0926
                     Img(line, null, new Color(1, 1, 1, 0.18f), Image.Type.Simple).raycastTarget = false;
                 }
                 var lb = FindOrCreate(col.transform, "Label");
-                SetRect(RT(lb), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(0, 54));
-                labels[i] = Txt(lb, i == 2 ? "내일" : (i == 0 ? "3시간 후" : "6시간 후"), 38, new Color(1, 1, 1, 0.85f), TextAnchor.MiddleCenter, FontStyle.Bold);
-                labels[i].horizontalOverflow = HorizontalWrapMode.Overflow;
+                SetRect(RT(lb), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(-16, 54));
+                labels[i] = Txt(lb, i == 3 ? "모레 (토)" : i == 2 ? "내일 (금)" : (i == 0 ? "3시간 후" : "6시간 후"), 38, new Color(1, 1, 1, 0.85f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                // 「Tomorrow (Fri)」 같은 긴 말도 칸 안 한 줄 — 넘치면 28 까지 줄인다
+                labels[i].horizontalOverflow = HorizontalWrapMode.Wrap; labels[i].verticalOverflow = VerticalWrapMode.Truncate;
+                labels[i].resizeTextForBestFit = true; labels[i].resizeTextMinSize = 28; labels[i].resizeTextMaxSize = 38;
                 icons[i] = BuildWeatherIcon(col.transform, "Icon", 96f);
                 SetRect(RT(icons[i].gameObject), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -132), new Vector2(96, 96));
                 var tp = FindOrCreate(col.transform, "Temp");
@@ -685,12 +688,15 @@ namespace Redesign0926
             so.FindProperty("regionText").objectReferenceValue = rgt;
             so.FindProperty("regionPill").objectReferenceValue = RT(region);
             so.FindProperty("forecast").objectReferenceValue = fc;
-            SetArray(so.FindProperty("fcLabels"), labels[0], labels[1], labels[2]);
-            SetArray(so.FindProperty("fcIcons"), icons[0], icons[1], icons[2]);
-            SetArray(so.FindProperty("fcTemps"), temps[0], temps[1], temps[2]);
+            SetArray(so.FindProperty("fcLabels"), labels);
+            SetArray(so.FindProperty("fcIcons"), icons);
+            SetArray(so.FindProperty("fcTemps"), temps);
             so.ApplyModifiedPropertiesWithoutUndo();
             log.Add("weather board ok");
         }
+
+        private const int FcCols = 4;
+        private const float FcW = 960f;   // 날씨판 1000 안 — 칸마다 240
 
         private static R0926WeatherIcon BuildWeatherIcon(Transform parent, string name, float size)
         {

@@ -1,33 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 
 /// <summary>
 /// 하단 탭(도크)이 어떤 창이 떠도 제자리에 보이게 — 11-30 대표님 「메인사진 촬영할 때 '하단탭' 'x닫기' 버튼이 아예 사라지거든? …
 /// 이전에도 다른 창 발생했을 때 하단 탭버튼 사라지는 이슈 … 터치는 안되더라도 잘 위치하도록 해야해」
-///  · 화면을 통째로 덮는 창(사진 자르기 · 사진 크게 보기)이 열려 있는 동안 도크와 열린 창의 도크 X 를 그 창 위로 올린다 (Lift / Drop).
+///  · 화면을 통째로 덮는 창(사진 자르기 · 사진 크게 보기)이 열려 있는 동안 도크와 열린 창의 도크 거울을 그 창 위로 올린다 (Lift / Drop).
 ///    올린 도크는 그려지기만 하고 손가락은 받지 않는다 — 덧붙인 Canvas 에 GraphicRaycaster 를 달지 않는다. 창이 닫히면 Canvas 를 걷어 원래대로
 ///  · 덮는 창은 도크 자리를 비워 둔다 (Reserve) — 세로는 도크 윗선 위, 가로는 오른쪽 막대 왼쪽
-///  · 추가 창이 사진 자르기 · AR 미리보기 동안 잠깐 꺼져도 (CubeUploadManager) 추가 칸에 X '닫기'를 그대로 둔다 (HeldX0926) — 예전엔 + 도 X 도 없는 빈칸.
+///  · 추가 창이 사진 자르기 · AR 미리보기 동안 잠깐 꺼져도 (CubeUploadManager) 추가 칸은 그대로 보인다 — 12-03 부터 꺼진 칸은 도크 안 대역이
+///    같은 아이콘 · 이름을 그린다 (R0926DockFocus · 11-30 에는 여기서 X '닫기'(HeldX0926)를 그렸다). 열린 칸 강조도 추가 칸에 남는다.
 ///    그동안 도크 칸은 누르지 않는다 (Away · R0926DockSlotSwap) — 미리보기 위에 다른 창이 열리지 않게
 /// </summary>
 public class R0926DockKeep : MonoBehaviour
 {
-    [Tooltip("추가 칸이 비는 동안 그 자리에 보여 줄 X '닫기' (도크 안 · 누름 없음)")]
-    [SerializeField] private RectTransform heldX;
-    [Tooltip("HeldX 의 그림 · 글자 — 추가 창 X 의 모양(색 · 글자)을 그대로 따라 그린다")]
-    [SerializeField] private Image heldIcon;
-    [SerializeField] private Text heldLabel;
-    [Tooltip("모양을 따올 추가 창 X 의 그림 · 글자 (XButton_Upload/Icon0926 · Label0926)")]
-    [SerializeField] private Image lookIcon;
-    [SerializeField] private Text lookLabel;
     [Tooltip("도크의 '추가'(+) 칸 — 추가 창을 열면 스스로 숨는다")]
     [SerializeField] private RectTransform plusSlot;
     [Tooltip("추가 창 (UploadPage)")]
     [SerializeField] private GameObject page;
-    [Tooltip("추가 창을 잠깐 가져가는 화면 — 사진 자르기 · AR 미리보기 카드. 이게 떠 있고 추가 창 · + 가 다 꺼져 있으면 X 를 지킨다")]
+    [Tooltip("추가 창을 잠깐 가져가는 화면 — 사진 자르기 · AR 미리보기 카드. 이게 떠 있고 추가 창 · + 가 다 꺼져 있으면 추가 창이 가 있는 것 (Away)")]
     [SerializeField] private GameObject[] takers = new GameObject[0];
-    [Tooltip("창들의 도크 거울 (X 가 든 틀) — 덮는 창 위로 도크와 같이 올린다")]
+    [Tooltip("창들의 도크 거울 (열린 칸 누름 자리가 든 틀) — 덮는 창 위로 도크와 같이 올린다")]
     [SerializeField] private RectTransform[] mirrors = new RectTransform[0];
     [Tooltip("덮는 창이 도크에서 띄울 간격 (캔버스 단위)")]
     [SerializeField] private float gap = 24f;
@@ -87,7 +79,6 @@ public class R0926DockKeep : MonoBehaviour
     {
         Away = false;
         Lower();
-        if (heldX != null) heldX.gameObject.SetActive(false);
     }
 
     private void OnDestroy()
@@ -98,30 +89,7 @@ public class R0926DockKeep : MonoBehaviour
     private void LateUpdate()
     {
         Raise();
-        bool away = plusSlot != null && page != null && !plusSlot.gameObject.activeSelf && !page.activeInHierarchy && Taken();
-        Away = away;
-        if (heldX == null) return;
-        if (heldX.gameObject.activeSelf != away) heldX.gameObject.SetActive(away);
-        if (!away) return;
-        // 추가 칸 자리 그대로 (가로 화면이면 오른쪽 막대의 그 칸)
-        heldX.anchorMin = plusSlot.anchorMin;
-        heldX.anchorMax = plusSlot.anchorMax;
-        heldX.pivot = plusSlot.pivot;
-        heldX.anchoredPosition = plusSlot.anchoredPosition;
-        heldX.sizeDelta = plusSlot.sizeDelta;
-        if (heldIcon != null && lookIcon != null)
-        {
-            heldIcon.sprite = lookIcon.sprite;
-            heldIcon.color = lookIcon.color;
-            heldIcon.material = lookIcon.material;
-        }
-        if (heldLabel != null && lookLabel != null)
-        {
-            bool on = lookLabel.gameObject.activeSelf;
-            if (heldLabel.gameObject.activeSelf != on) heldLabel.gameObject.SetActive(on);
-            heldLabel.text = lookLabel.text;
-            heldLabel.color = lookLabel.color;
-        }
+        Away = plusSlot != null && page != null && !plusSlot.gameObject.activeSelf && !page.activeInHierarchy && Taken();
     }
 
     private bool Taken()
@@ -131,7 +99,7 @@ public class R0926DockKeep : MonoBehaviour
         return false;
     }
 
-    // 떠 있는 덮는 창 가운데 맨 위 것 바로 위로 — 도크 +1, 창의 도크 X 틀 +2 (도크 칸 위에 X)
+    // 떠 있는 덮는 창 가운데 맨 위 것 바로 위로 — 도크 +1, 창의 도크 거울 +2
     private void Raise()
     {
         int top = int.MinValue;

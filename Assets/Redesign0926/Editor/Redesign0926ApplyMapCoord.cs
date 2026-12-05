@@ -38,6 +38,8 @@ namespace Redesign0926
             PutBefore(bar.transform, dim.transform);
             var results = BuildSearchResults(view, out var rows);
             PutBefore(results.transform, dim.transform);
+            var pick = BuildClusterPick(view, out var pickTitle, out var pickList, out var pickClose);
+            PutBefore(pick.transform, dim.transform);
 
             so.FindProperty("dropPin").objectReferenceValue = RT(pin);
             so.FindProperty("dropBubble").objectReferenceValue = bubble;
@@ -51,6 +53,9 @@ namespace Redesign0926
             rp.arraySize = rows.Length;
             for (int i = 0; i < rows.Length; i++) rp.GetArrayElementAtIndex(i).objectReferenceValue = rows[i];
             so.FindProperty("longPressSeconds").floatValue = 0.5f;
+            so.FindProperty("clusterPick").objectReferenceValue = pick;
+            so.FindProperty("clusterPickTitle").objectReferenceValue = pickTitle;
+            so.FindProperty("clusterPickList").objectReferenceValue = pickList;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             Wire(guide, map.GuideDropPin);
@@ -59,6 +64,7 @@ namespace Redesign0926
             Wire(sbtn.GetComponent<Button>(), map.OpenSearch);
             Wire(paste, map.PasteSearch);
             Wire(close, map.CloseSearch);
+            Wire(pickClose, map.ClosePick);
             for (int i = 0; i < rows.Length; i++)
             {
                 ResetListeners(rows[i]);
@@ -69,7 +75,7 @@ namespace Redesign0926
             for (int i = input.onValueChanged.GetPersistentEventCount() - 1; i >= 0; i--) UnityEventTools.RemovePersistentListener(input.onValueChanged, i);
             UnityEventTools.AddPersistentListener(input.onValueChanged, map.SearchTyped);
             EditorUtility.SetDirty(input);
-            log.Add("map coord ok (꾹 눌러 핀 + 주소 · 좌표·주소·장소 검색 + 결과 목록 " + rows.Length + "줄)");
+            log.Add("map coord ok (꾹 눌러 핀 + 주소 · 좌표·주소·장소 검색 + 결과 목록 " + rows.Length + "줄 · 한자리 친구 고르기)");
         }
 
         // 덮개보다 앞(아래)에 — 이미 앞이면 그대로
@@ -277,6 +283,48 @@ namespace Redesign0926
                 row.SetActive(false);
                 rows[i] = b;
             }
+            panel.SetActive(false);
+            return panel;
+        }
+
+        // 한자리에 모인 친구 고르기 (12-04 지도 개선 2) — 묶음 핀(+N)이 끝까지 확대해도 안 나뉠 때. 검색 결과 목록과 같은 바탕 · 지도 위쪽.
+        // 제목 줄(「여기 모인 친구 n명」 · 닫기) + 친구 줄(목록의 친구 줄을 실행 때 복제 — R0926FriendsMap.ShowPick)
+        private static GameObject BuildClusterPick(Transform view, out Text title, out RectTransform list, out Button close)
+        {
+            var c = new Vector2(0.5f, 0.5f);
+            var panel = FindOrCreate(view, "ClusterPick0926");
+            SetRect(RT(panel), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(-60, 0));
+            Img(panel, Spr("r0926_pill"), new Color(0.055f, 0.067f, 0.078f, 1f), Image.Type.Sliced, 64f / 44f).raycastTarget = true;   // 창을 눌러도 지도에 핀이 꽂히지 않게
+            var vg = Ensure<VerticalLayoutGroup>(panel);
+            vg.padding = new RectOffset(0, 0, 4, 16); vg.spacing = 0; vg.childAlignment = TextAnchor.UpperLeft;
+            vg.childControlWidth = true; vg.childControlHeight = true; vg.childForceExpandWidth = true; vg.childForceExpandHeight = false;
+            var fit = Ensure<ContentSizeFitter>(panel);
+            fit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained; fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var head = FindOrCreate(panel.transform, "Head");
+            head.transform.SetSiblingIndex(0);
+            var hle = Ensure<LayoutElement>(head); hle.minHeight = 104; hle.preferredHeight = 104;
+            var tt = FindOrCreate(head.transform, "Title");
+            var trt = RT(tt);
+            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.pivot = new Vector2(0, 0.5f);
+            trt.offsetMin = new Vector2(40, 0); trt.offsetMax = new Vector2(-120, 0);
+            title = Txt(tt, "여기 모인 친구 3명", 40, Muted, TextAnchor.MiddleLeft, FontStyle.Bold);
+            title.resizeTextForBestFit = false;
+            title.horizontalOverflow = HorizontalWrapMode.Overflow; title.verticalOverflow = VerticalWrapMode.Overflow;
+            var cb = FindOrCreate(head.transform, "Close");
+            SetRect(RT(cb), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-12, 0), new Vector2(SearchCloseW, SearchCloseW));
+            Img(cb, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
+            close = Ensure<Button>(cb); close.transition = Selectable.Transition.None;
+            var cg = FindOrCreate(cb.transform, "Glyph");
+            SetRect(RT(cg), c, c, c, Vector2.zero, new Vector2(46, 46));
+            Img(cg, Spr("r0926_i_close"), Soft, Image.Type.Simple).raycastTarget = false;
+
+            var lst = FindOrCreate(panel.transform, "List");
+            lst.transform.SetSiblingIndex(1);
+            var lv = Ensure<VerticalLayoutGroup>(lst);
+            lv.padding = new RectOffset(12, 12, 0, 0); lv.spacing = 0; lv.childAlignment = TextAnchor.UpperLeft;
+            lv.childControlWidth = true; lv.childControlHeight = true; lv.childForceExpandWidth = true; lv.childForceExpandHeight = false;
+            list = RT(lst);
             panel.SetActive(false);
             return panel;
         }

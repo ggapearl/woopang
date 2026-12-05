@@ -8,6 +8,7 @@ using UnityEngine.UI;
 /// 목록 시트 제목줄 오른쪽 '목록 | 지도 | 설정'. 세 쪽이 옆으로 나란히 있고, 탭을 누르거나 옆으로 밀면 미끄러져 넘어간다.
 /// 지도·설정 쪽은 보일 때만 켠다(지도가 켜지고 꺼질 때 하던 일은 R0926FriendsMap 그대로). 시트를 닫았다 열어도 마지막 쪽을 유지한다.
 /// 옆으로 밀기는 지도·슬라이더처럼 스스로 끄는 것 위에서 시작하면 건드리지 않는다 (세로 목록 위에서는 옆으로 밀 때만 넘겨받는다).
+/// 마지막 쪽(설정)에서 왼쪽으로 밀면 이웃 탭 '추가'로 넘어간다 (R0926TabPager · 11-30) — 첫 쪽(목록)에서 오른쪽으로는 예전처럼 살짝만 끌려온다.
 /// </summary>
 public class R0926SheetModes : MonoBehaviour
 {
@@ -24,6 +25,7 @@ public class R0926SheetModes : MonoBehaviour
     private static readonly Color Off = new Color(0.549f, 0.584f, 0.616f);
     private const float Gap = 40f;
     private const float DecidePx = 14f;
+    private const float BackPull = 0.05f;   // 첫 쪽에서 오른쪽으로 이만큼(끌려온 쪽 폭 기준 — 손가락은 약 1/6 화면) 끌고 놓으면 「뒤로」
 
     private int current;
     private float pos;                 // 지금 보이는 쪽 (소수 = 넘어가는 중)
@@ -39,6 +41,18 @@ public class R0926SheetModes : MonoBehaviour
     private static readonly List<RaycastResult> hits = new List<RaycastResult>();
 
     public int Current => current;
+
+    /// <summary>지금 보이는 쪽 — 소수는 넘어가는 중 (0 목록 · 1 지도 · 2 설정). 쪽마다 달리 보일 것(단골가게 보기의 돌아가기 줄)이 따라 옅어진다</summary>
+    public float Pos => pos;
+
+    /// <summary>
+    /// 첫 쪽(목록)에서 왼쪽 → 오른쪽으로 밀고 놓았다. 평소에는 살짝 끌려왔다 돌아갈 뿐이지만(듣는 곳이 없다),
+    /// 창 안의 아래 쪽(단골가게 보기 — R0926RegularView)은 이 손짓으로 앞 쪽으로 돌아간다
+    /// </summary>
+    public event System.Action PulledBack;
+
+    /// <summary>마지막 쪽(설정) — 여기서 왼쪽으로 밀면 이웃 탭 '추가'로 넘어간다 (R0926TabPager)</summary>
+    public int Last => (tabs != null && tabs.Length > 0 ? tabs.Length : 1) - 1;
 
     private void Awake()
     {
@@ -139,6 +153,7 @@ public class R0926SheetModes : MonoBehaviour
             Vector2 d = now - startPos;
             if (d.magnitude < DecidePx) return;
             if (Mathf.Abs(d.x) < Mathf.Abs(d.y) * 1.3f) { phase = Phase.Ignored; return; }
+            if (R0926TabPager.Claims(d)) { phase = Phase.Ignored; return; }   // 설정(마지막 쪽)에서 왼쪽으로 밀기 → 이웃 탭 '추가' (하단 탭 넘기기)
             if (scroll != null) { frozen = scroll; frozen.enabled = false; }
             phase = Phase.Dragging;
             startPos = lastPos = now;
@@ -169,6 +184,7 @@ public class R0926SheetModes : MonoBehaviour
         hits.Clear();
         es.RaycastAll(new PointerEventData(es) { position = at }, hits);
         if (hits.Count == 0 || !hits[0].gameObject.transform.IsChildOf(viewport)) return;
+        if (hits[0].gameObject.GetComponentInParent<R0926PrivacyPage>() != null) return;   // 설정 위에 뜬 장 — 오른쪽 밀기는 그 장의 '뒤로', 왼쪽은 하단 탭 넘기기가 '추가'로 (11-30 · 12-03)
         scroll = null;
         var handler = ExecuteEvents.GetEventHandler<IDragHandler>(hits[0].gameObject);
         if (handler != null && handler.transform.IsChildOf(viewport))
@@ -187,8 +203,10 @@ public class R0926SheetModes : MonoBehaviour
         int target = current;
         if (moved > 0.18f || velocity < -1400f) target = current + 1;
         else if (moved < -0.18f || velocity > 1400f) target = current - 1;
+        bool back = current == 0 && startPagePos < 0.5f && moved < 0f && (pos < -BackPull || velocity > 1400f);   // 첫 쪽에서 오른쪽으로 끌었다 · 튕겼다
         current = Mathf.Clamp(target, 0, pages.Length - 1);
         EndDrag();
+        if (back) PulledBack?.Invoke();
     }
 
     private void EndDrag()

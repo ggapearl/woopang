@@ -65,6 +65,7 @@ public class PlaceListManager : MonoBehaviour
         public bool pet;             // 애견동반 되는 장소 — 목록 이름이 노랑 (R0926PlaceRows)
         public object data;          // 원본 자료 — 줄 오른쪽 사진·사진을 누르면 여는 정보 창 (PlaceData · CachedPlaceData · TourPlaceData · FacilityData · NearbyUserData · 축제)
         public double seenAt;        // 지도에서 온 친구 — 그 자리를 보낸 때 (유닉스 초, 거리 칸에 '12분 전 · 8m'). 0 이면 지금 앱을 켠 근처 사람
+        public bool strict;          // 단골가게 보기의 줄 — AR 오브젝트는 번호와 이름이 둘 다 맞을 때만 잇는다 (먼 가게를 이름만 같은 근처 오브젝트에 잇지 않는다)
     }
     private List<LiveEntry> liveEntries = new List<LiveEntry>();
     private readonly HashSet<string> livePeople = new HashSet<string>();   // 이번에 근처 사람(P2P)으로 온 아이디 — 지도 친구와 겹치지 않게
@@ -93,6 +94,7 @@ public class PlaceListManager : MonoBehaviour
         public bool top;             // 축제 칩의 맨 위 축제 하나 (무작위) — 줄에 축제 색 바탕 · 흰 글자 (11-17 K1)
         public bool mutual;          // 서로 아는 사람 (지도에서 온 친구) — 네온 모드에서 분홍 네온 줄 (11-23 S8)
         public object data;          // 원본 자료 — 줄 오른쪽 사진 · 사진을 누르면 여는 정보 창 (R0926PlaceRows · R0926PlaceInfo)
+        public bool strict;          // 단골가게 보기의 줄 — FindTarget 이 번호와 이름이 둘 다 맞는 오브젝트만 돌려준다
     }
     private readonly List<ListEntry> shownEntries = new List<ListEntry>();
     /// <summary>listText 의 장소 줄과 같은 순서의 장소 정보. 글자는 예전 그대로다 (다른 코드가 글자를 읽는다)</summary>
@@ -201,6 +203,7 @@ public class PlaceListManager : MonoBehaviour
         R0926Nearby.Changed += OnSourceChanged;
         R0926FriendsMap.SharedChanged += OnSourceChanged;
         R0926PeopleSettings.Changed += OnSourceChanged;
+        R0926Regulars.ViewChanged += OnFocusChanged;
         filterSource = p2pManager != null ? p2pManager : P2PManager.Instance;
         if (filterSource != null) filterSource.UserFilterChanged += OnSourceChanged;
         // 슬라이더 유무와 무관하게 기본값 보장 — 슬라이더 없으면 maxDisplayDistance=0이 되어 모든 POI 걸리는 버그 방지
@@ -266,6 +269,23 @@ public class PlaceListManager : MonoBehaviour
         if (isActiveAndEnabled && listPanel != null && listPanel.activeInHierarchy) UpdateUI();
     }
 
+    // 단골가게 보기가 시작됐다 · 끝났다 · 보는 목록이 바뀌었다 (R0926Regulars) — 열려 있으면 바로 다시 그린다.
+    // 닫혀 있으면 앞 목록을 비워 둔다 — 다음에 열 때 앞 목록(평소 목록 ↔ 남의 단골가게)이 잠깐 비치지 않게 (열면 그 자리에서 새로 만든다)
+    private void OnFocusChanged()
+    {
+        if (!isActiveAndEnabled) return;
+        if (listPanel != null && listPanel.activeInHierarchy) { UpdateUI(); return; }
+        if (updateUICoroutine != null) { StopCoroutine(updateUICoroutine); updateUICoroutine = null; }
+        combinedPlaces.Clear();
+        liveEntries.Clear();
+        shownEntries.Clear();
+        hasLiveSnapshot = false;
+        dataLoadRetryAttempts = 0;
+        cachedFooter = "";
+        if (listText != null) listText.text = "";
+        lastDisplayedText = "";
+    }
+
     private void OnDestroy()
     {
         HiddenPlaces.Hidden -= OnPlaceHidden;
@@ -273,6 +293,7 @@ public class PlaceListManager : MonoBehaviour
         R0926Nearby.Changed -= OnSourceChanged;
         R0926FriendsMap.SharedChanged -= OnSourceChanged;
         R0926PeopleSettings.Changed -= OnSourceChanged;
+        R0926Regulars.ViewChanged -= OnFocusChanged;
         if (filterSource != null) filterSource.UserFilterChanged -= OnSourceChanged;
         if (updatePeriodicCoroutine != null) StopCoroutine(updatePeriodicCoroutine);
         if (updateUICoroutine != null) StopCoroutine(updateUICoroutine);
@@ -305,9 +326,14 @@ public class PlaceListManager : MonoBehaviour
         lastGpsLat = lat; lastGpsLon = lon;
         woopangCount = 0; tourAPICount = 0; storeCount = 0; publicTransportCount = 0; p2pUserCount = 0; huntCount = 0; festivalCount = 0; shelterCount = 0;
 
+        // 단골가게 보기 (12-03 대표님 「'ㅇㅇㅇ님의 단골가게' 라고 리스트가 쭉 나오고」) — 그 목록만: 근처 장소 · 교통 · 사람 · 보물찾기 · 축제 · 보호소는 모두 뺀다
+        var focusPlaces = R0926Regulars.ViewItems;
+        bool focusOnly = focusPlaces != null;
+        int focusCount = 0;
+
         // 축제 / 보물 칩 — 다른 칩은 그대로 두고 지금 목록 맨 위에 가까운 축제 · 보물찾기를 더한다 (10-27 대표님, 예전엔 목록이 축제만)
-        bool festivalMode = activeFilters.GetValueOrDefault("festival", false);
-        bool petFriendlyOnly = activeFilters.GetValueOrDefault("petFriendlyOnly", false);
+        bool festivalMode = !focusOnly && activeFilters.GetValueOrDefault("festival", false);
+        bool petFriendlyOnly = !focusOnly && activeFilters.GetValueOrDefault("petFriendlyOnly", false);
         bool petFriendlyAll = activeFilters.GetValueOrDefault("petFriendlyAll", true);
         bool showPublic = activeFilters.GetValueOrDefault("publicData", true);
         bool showStores = activeFilters.GetValueOrDefault("stores", true);   // 「공공데이터」 칩 — 근처 가게 + 관광공사 + 병원 · 박물관 · 화장실 같은 기관 공공시설 (ChipKey · 11-27)
@@ -324,7 +350,7 @@ public class PlaceListManager : MonoBehaviour
             activeCategoryFilter = filterMgr.GetActiveCategoryFilter();
 
         // 1. Woopang Data (lightCache 기반 — placeDataMap에 있으면 상세 데이터 활용)
-        if (dataManager != null) {
+        if (!focusOnly && dataManager != null) {
             HashSet<int> addedIds = new HashSet<int>();
             var placeDataMap = dataManager.GetPlaceDataMap();
 
@@ -402,7 +428,7 @@ public class PlaceListManager : MonoBehaviour
         }
 
         // 2. TourAPI — '전체'면 칩(ChipKey — 「공공데이터」 · 11-27, 예전 「공공기관」)대로, 분류를 고르면 그 분류만 (숙박은 '숙소' — 11-19 L1. 예전엔 분류를 고르면 통째로 빠졌다)
-        if (tourAPIManager != null) {
+        if (!focusOnly && tourAPIManager != null) {
             foreach(var p in tourAPIManager.GetPlaceDataMap().Values) {
                 if (HiddenPlaces.IsHidden("tour_" + p.contentid)) continue;
                 string tcat = TourAPIManager.CategoryOf(p);
@@ -422,7 +448,7 @@ public class PlaceListManager : MonoBehaviour
 
         // 2b. 근처 가게 (소상공인 상가정보 · 「공공데이터」 칩 — 11-20 N8a) — '전체'면 칩대로, 분류를 고르면 그 분류 가게만.
         //     애견동반을 켜면 뺀다 (가게 자료엔 애견동반이 없다 — 배분 FilterManager.PetAllowed 와 같은 규칙)
-        if ((showStores || categoryFilterActive) && !petFriendlyOnly && storeManager != null) {
+        if (!focusOnly && (showStores || categoryFilterActive) && !petFriendlyOnly && storeManager != null) {
             foreach (var s in storeManager.GetPlaceDataMap().Values) {
                 if (HiddenPlaces.IsHidden(StoreManager.Prefix + s.id)) continue;
                 if (categoryFilterActive && !string.IsNullOrEmpty(activeCategoryFilter) && s.category != activeCategoryFilter) continue;
@@ -437,19 +463,19 @@ public class PlaceListManager : MonoBehaviour
         }
 
         // 3. New Public Transport Managers — 애견동반을 켜면 교통은 공항까지 뺀다 (11-13 대표님 「애견동반이 가능한 공간만」 · 11-15 「그냥 공항도」 · FilterManager.PetAllowed)
-        AddTransportData(terminalManager, showTerminal && !petFriendlyOnly, ref publicTransportCount, lat, lon, TERMINAL_COLOR, "terminal_", "bus");
-        AddTransportData(trainManager, showTrain && !petFriendlyOnly, ref publicTransportCount, lat, lon, TRAIN_COLOR, "train_", "train");
-        AddTransportData(subwayManager, showSubway && !petFriendlyOnly, ref publicTransportCount, lat, lon, SUBWAY_COLOR, "subway_", "subway");
+        AddTransportData(terminalManager, showTerminal && !petFriendlyOnly && !focusOnly, ref publicTransportCount, lat, lon, TERMINAL_COLOR, "terminal_", "bus");
+        AddTransportData(trainManager, showTrain && !petFriendlyOnly && !focusOnly, ref publicTransportCount, lat, lon, TRAIN_COLOR, "train_", "train");
+        AddTransportData(subwayManager, showSubway && !petFriendlyOnly && !focusOnly, ref publicTransportCount, lat, lon, SUBWAY_COLOR, "subway_", "subway");
 
         // 4. P2P Users (근처 사용자)
         bool showP2PUsers = activeFilters.GetValueOrDefault("p2pUsers", true);
-        if (showP2PUsers && p2pManager != null)
+        if (!focusOnly && showP2PUsers && p2pManager != null)
         {
             AddP2PUserData(lat, lon);
         }
 
         // 5. 보물찾기 — 내가 연 게임 · 참가 중인 게임 (분류를 고른 동안은 뺀다). 축제 / 보물 칩을 켜지 않아도 보인다
-        if (!categoryFilterActive) AddHuntData(lat, lon);
+        if (!focusOnly && !categoryFilterActive) AddHuntData(lat, lon);
         if (listPanel != null && listPanel.activeInHierarchy)
         {
             var huntFetch = R0926HuntList.RefreshIfDue();   // 열려 있는 동안 1분에 한 번 — 받으면 Changed 로 다시 그린다
@@ -471,6 +497,7 @@ public class PlaceListManager : MonoBehaviour
             if (!categoryFilterActive) AddNearHuntData(lat, lon);
         }
         if (petFriendlyOnly) AddShelterData(lat, lon);
+        if (focusOnly) focusCount = AddFocusData(lat, lon, focusPlaces);
 
         // 거리순 정렬 + 상위 maxListEntries개만 (DB 커져도 이 값 이상은 안 만짐) — 맨 위 줄은 먼저 (pin 큰 것부터)
         // liveEntries 는 combinedPlaces 와 같은 순서로 하나씩 쌓였다 — 같은 순서로 골라 목록 줄과 1:1 로 맞춘다
@@ -500,11 +527,23 @@ public class PlaceListManager : MonoBehaviour
         // 축제 수 (광고 줄은 빼고) — 없으면 까닭 한 줄 (아직 받는 중 · 공공데이터 신청 전 · 근처에 없음)
         if (festivalMode) cachedFooter += festivalCount > 0 ? $"\n{GetLocalizedText("festivalData")}: {festivalCount}" : "\n" + R0926Nearby.EmptyMessage();
         if (shelterCount > 0) cachedFooter += $"\n{GetLocalizedText("shelterData")}: {shelterCount}";
+        // 요약 줄 — 줄 수는 창 제목(「단골가게 12」 · R0926RegularView)에 있다 → 여기는 차례만 「가까운 순」 (한 곳이면 예전처럼 「단골가게 1」)
+        if (focusOnly) cachedFooter = focusCount > 1 ? "\n" + R0926Regulars.NearestText : $"\n{R0926Regulars.Word}: {focusCount}";
         sb.Append(cachedFooter);
 
         // 데이터 비어있고 panel 열려있으면 자동 재시도 (데이터 로드 race condition 대응)
         if (combinedPlaces.Count == 0 && listPanel != null && listPanel.activeInHierarchy)
         {
+            if (focusOnly)
+            {
+                // 단골가게 보기 — 받아 온 목록이 전부라 다시 시도하지 않는다 · 「아직 단골가게가 없어요」
+                string none = R0926Regulars.EmptyText;
+                if (listText != null) listText.text = none;
+                lastDisplayedText = none;
+                shownEntries.Clear();
+                hasLiveSnapshot = false;
+                yield break;
+            }
             bool noInternet = Application.internetReachability == NetworkReachability.NotReachable;
             if (!noInternet && dataLoadRetryAttempts < MAX_DATA_LOAD_RETRIES)
             {
@@ -563,6 +602,12 @@ public class PlaceListManager : MonoBehaviour
                 if (e.kind == EntryKind.Hunt) continue;   // AR 보물 자리는 목록에 쓰지 않는다 (공개 설정만 — R0926HuntList)
                 if (e.kind == EntryKind.Festival || e.kind == EntryKind.Shelter) continue;   // AR 로 띄우지 않는다 — 이름이 같은 장소와 엮이지 않게
                 Target tg;
+                if (e.strict)
+                {
+                    // 단골가게 보기 — 번호와 이름이 둘 다 맞는 오브젝트만 (이름만 같은 근처 오브젝트 · 번호만 같은 다른 매니저의 오브젝트에 잇지 않는다)
+                    if (!string.IsNullOrEmpty(e.id) && byId.TryGetValue(e.id, out tg) && SameName(tg, e.baseLabel)) { e.target = tg; e.targetTf = tg.transform; }
+                    continue;
+                }
                 if (!string.IsNullOrEmpty(e.id) && byId.TryGetValue(e.id, out tg)) { e.target = tg; e.targetTf = tg.transform; continue; }
                 if (!string.IsNullOrEmpty(e.baseLabel) && byName.TryGetValue(e.baseLabel, out tg)) { e.target = tg; e.targetTf = tg.transform; }
             }
@@ -642,8 +687,10 @@ public class PlaceListManager : MonoBehaviour
             else
             {
                 // 2순위: GPS 거리 fallback — 평면 근사 (한국 위도/5km 이내 오차 0.5% 미만, 매 프레임 trig 회피)
+                // 단골가게 보기의 먼 곳(수백 km)은 두 자리의 가운데 위도로 — 내 위도만 쓰면 몇 % 어긋나 목록을 만들 때의 거리(정확한 계산)와 달라 보인다
+                float cosHere = e.strict ? Mathf.Cos(Mathf.Deg2Rad * (float)((e.baseLat + lat) * 0.5)) : cosLat;
                 float dLatM = (float)((e.baseLat - lat) * 111320.0);   // 빼기는 double 로 — float 끼리 빼면 0.4m 단위로 끊긴다
-                float dLonM = (float)((e.baseLon - lon) * 111320.0 * cosLat);
+                float dLonM = (float)((e.baseLon - lon) * 111320.0 * cosHere);
                 d = Mathf.Sqrt(dLatM * dLatM + dLonM * dLonM);
             }
             distBuffer[i] = d;
@@ -688,7 +735,7 @@ public class PlaceListManager : MonoBehaviour
         var le = new ListEntry { id = e.id, name = e.baseLabel, distance = distance, lat = (float)e.baseLat, lon = (float)e.baseLon, target = e.target, kind = e.kind, huntId = e.huntId, icon = e.icon, link = e.link,
                                  promo = e.promo, adId = e.adId, emojiUrl = e.emojiUrl, pet = e.pet, data = e.data,
                                  top = e.kind == EntryKind.Festival && !e.promo && e.pin > 0,
-                                 mutual = e.kind == EntryKind.Person && e.seenAt > 0 };
+                                 mutual = e.kind == EntryKind.Person && e.seenAt > 0, strict = e.strict };
         if (e.kind == EntryKind.Hunt)
         {
             le.distanceText = e.huntFound ? R0926HuntList.FoundText : R0926HuntList.Label(e.huntCoord, distance, e.approxM, e.fixedDistance);
@@ -728,6 +775,7 @@ public class PlaceListManager : MonoBehaviour
             }
             else if (nameOk && nameOnly == null) nameOnly = t;
         }
+        if (entry.strict) return null;   // 단골가게 보기 — 번호만 · 이름만 맞는 것은 다른 장소다 (멀리 있는 그 가게는 AR 에 없다)
         return idOnly != null ? idOnly : nameOnly;
     }
 
@@ -972,6 +1020,58 @@ public class PlaceListManager : MonoBehaviour
                 liveEntries.Add(new LiveEntry { id = pId, baseLabel = pName, colorHex = colorHex, baseLat = pLat, baseLon = pLon, icon = pIcon, data = val });
             }
         }
+    }
+
+    // 단골가게 보기 — 그 회원의 목록 (올린 장소 + 단골가게). 거리 슬라이더 · 칩과 상관없이 전부 · 가까운 순 · 줄 모양은 평소 목록과 같다.
+    // 줄을 누르면 길안내 · 사진을 누르면 그 장소 창 (R0926PlaceRows — AR 에 없는 곳은 대리 오브젝트로)
+    private int AddFocusData(float lat, float lon, IReadOnlyList<R0926RegularPlace> places)
+    {
+        int n = 0;
+        for (int i = 0; i < places.Count; i++)
+        {
+            var r = places[i];
+            if (r == null) continue;
+            string name, colorHex, icon;
+            bool pet = false;
+            switch (r.data)
+            {
+                case PlaceData p:
+                    name = p.name;
+                    colorHex = DataManager.ResolvePlaceColorHex(p.color, p.category, p.name);
+                    icon = PlaceIcon(p.category, (p.original_model_type ?? p.model_type) == "custom");
+                    pet = p.pet_friendly;
+                    break;
+                case TourPlaceData t:
+                    name = t.title;
+                    colorHex = t.color;
+                    icon = TourAPIManager.CategoryOf(t);
+                    pet = t.petFriendly;
+                    break;
+                case StoreData s:
+                    name = s.name;
+                    colorHex = DataManager.ResolvePlaceColorHex(null, s.category, s.name);
+                    icon = s.category;
+                    break;
+                default: continue;
+            }
+            // 한 줄 글자("<color=#색>이름 - 12m</color>")로 쓰인다 — 줄바꿈이 든 이름 · HEX 가 아닌 색은 줄을 깨뜨린다 (남이 등록한 관광 장소 요약일 수 있다)
+            name = string.IsNullOrEmpty(name) ? "" : name.Replace('\n', ' ').Replace('\r', ' ').Trim();
+            if (name.Length == 0) continue;
+            if (!IsHexColor(colorHex)) colorHex = "FFFFFF";
+            float d = CalculateDistance(lat, lon, r.lat, r.lon);
+            string id = r.ListId;
+            combinedPlaces.Add((r.data, d, id, $"{name} - {Mathf.FloorToInt(d)}m", colorHex));
+            liveEntries.Add(new LiveEntry { id = id, baseLabel = name, colorHex = colorHex, baseLat = r.lat, baseLon = r.lon, icon = icon, pet = pet, data = r.data, anyDistance = true, strict = true });
+            n++;
+        }
+        return n;
+    }
+
+    private static bool IsHexColor(string s)
+    {
+        if (s == null || (s.Length != 6 && s.Length != 8)) return false;
+        foreach (char c in s) if (!Uri.IsHexDigit(c)) return false;
+        return true;
     }
 
     private float CalculateDistance(double lat1, double lon1, double lat2, double lon2) => (float)GeoHere.Meters(lat1, lon1, lat2, lon2);

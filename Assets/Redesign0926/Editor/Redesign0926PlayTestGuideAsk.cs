@@ -15,6 +15,8 @@ namespace Redesign0926
     ///  · guideask : 받침(으로 · 로) 고르기 / 장소 줄 → 묻는 창(그 이름 · 안내는 아직 · 목록 그대로 · 목록 X 까지 덮음) →
     ///    취소 · 뒤로가기 · 바깥 누르기 = 아무 일 없이 닫힘(목록 그대로) → 확인 = 그 장소로 안내 시작 · 목록 내려감 /
     ///    묻는 동안 목록이 닫히면 창도 닫힘 / 사람 줄은 묻지 않음
+    ///  · 12-04 「눌렀다는 것을 인지할 수 있도록 … 살짝 불이 들어왓다가 사라지는 식 … 바로 팝업 발생」 — 누르는 순간 그 줄에 불 + 창도 같은 순간 ·
+    ///    어두운 바탕은 옅게 시작(그동안에도 줄은 다시 안 눌림) · 잠깐 뒤 불은 저절로 꺼지고 바탕은 다 진해짐
     /// </summary>
     public static partial class Redesign0926PlayTest
     {
@@ -35,9 +37,14 @@ namespace Redesign0926
             PlaceListManager.ListEntry asked = default;
             int askedRow = -1;
             string hit = null;
+            bool flashAtTap = false, askAtTap = false, coveredEarly = false;
+            float dimAtTap = -1f, dimEarly = -1f;
 
             Func<bool> guiding = () => (arrow != null && arrow.EditorGuiding) || (notch != null && notch.EditorGuiding);
             Func<bool> asking = () => Active(Ask);
+            Func<Transform> askedRowT = () => { var rs = ListRows(); return askedRow >= 0 && askedRow < rs.Count ? rs[askedRow] : null; };
+            Func<bool> flashOn = () => { var f = askedRowT()?.Find("Flash"); return f != null && f.gameObject.activeSelf; };
+            Func<float> dimAlpha = () => { var g = Find(Ask)?.GetComponent<Image>(); return g != null ? g.canvasRenderer.GetAlpha() : -1f; };
             Func<string> label = () => Find(Label)?.GetComponent<Text>()?.text ?? "";
             Func<float> closeAt = () => pr != null ? (float)typeof(R0926PlaceRows).GetField("closeAt", NPI).GetValue(pr) : -9f;
             Func<bool> listUsable = () =>
@@ -91,7 +98,7 @@ namespace Redesign0926
                 }
                 return -1;
             }
-            void AskOn(string what)
+            void AskOn(string what, bool watchFlash = false)
             {
                 Wait(() => GuideRow() >= 0, 20f, what + ": 목록에 안내할 장소 줄");
                 Do(() =>
@@ -100,8 +107,26 @@ namespace Redesign0926
                     if (askedRow < 0) { log.Add("  장소 줄 없음"); return; }
                     asked = Plm().ShownEntries[askedRow];
                     hit = tapScreen(namePoint(ListRows()[askedRow]));
-                    log.Add($"  {what}: {askedRow + 1}번째 줄 ({asked.kind}) 누름 → 맞은 것 {hit}");
+                    flashAtTap = flashOn();
+                    askAtTap = asking();
+                    dimAtTap = dimAlpha();
+                    log.Add($"  {what}: {askedRow + 1}번째 줄 ({asked.kind}) 누름 → 맞은 것 {hit} · 그 순간 줄 불빛 {(flashAtTap ? "켜짐" : "-")} · 묻는 창 {(askAtTap ? "열림" : "-")} · 어두운 바탕 {dimAtTap:0.00}");
                 });
+                if (watchFlash)
+                {
+                    // 불이 가장 밝을 때(누른 뒤 0.07초쯤)와 꺼져 가는 때(0.2초쯤)의 모습
+                    Sleep(0.07f);
+                    Do(() =>
+                    {
+                        var row = askedRowT();
+                        coveredEarly = row != null && !onTop(row);
+                        dimEarly = dimAlpha();
+                        log.Add($"  0.07초 뒤: 줄 불빛 {(flashOn() ? "켜짐" : "-")} · 어두운 바탕 {dimEarly:0.00} · 그 줄 덮임 {coveredEarly}");
+                    });
+                    Shot("guideask_flash");
+                    Sleep(0.1f);
+                    Shot("guideask_flash2");
+                }
                 Wait(asking, 3f, what + ": 줄 → 묻는 창");
                 Sleep(0.35f);   // 카드가 올라오는 동안
             }
@@ -165,9 +190,12 @@ namespace Redesign0926
             // ── 1) 줄을 누르면 묻기만 한다 → 취소 ──
             Do(() => Click(DockList));
             Sleep(1.5f);
-            AskOn("첫째");
+            AskOn("첫째", true);
             Do(() => log.Add("  " + state() + " · 글: " + label()));
             Check(() => hit != null && hit != "없음" && hit != "-", "줄의 이름 쪽을 누르면 그 줄이 받음");
+            Check(() => flashAtTap && askAtTap, "줄을 누르는 그 순간 그 줄에 불이 들어오고 묻는 창도 같이 뜸 (12-04 — 창은 늦추지 않는다)");
+            Check(() => dimAtTap >= 0f && dimAtTap < 0.05f, "묻는 창의 어두운 바탕은 옅게 시작 (누른 줄의 불빛이 먼저 보인다)");
+            Check(() => coveredEarly, "바탕이 아직 옅은 동안에도 그 줄은 덮여 있음 (한 번 더 눌리지 않는다)");
             Check(() => !guiding(), "누르기만 해서는 안내가 시작되지 않음 (11-16 D4 — 예전엔 바로 안내)");
             Check(() => Active("ListPanel") && closeAt() < 0f, "목록은 그대로 (내려갈 예약 없음)");
             Check(() =>
@@ -188,6 +216,12 @@ namespace Redesign0926
             HitCheck(() => Find(No) as RectTransform, false, "취소 버튼이 맨 위 (눌림)");
             HitCheck(() => Find(ListX) as RectTransform, true, "묻는 동안 목록 X 는 덮임 (어두운 바탕)");
             HitCheck(() => askedRow >= 0 && askedRow < ListRows().Count ? ListRows()[askedRow] as RectTransform : null, true, "묻는 동안 목록 줄도 덮임 (한 번 더 잘못 눌리지 않게)");
+            Sleep(0.4f);
+            Check(() =>
+            {
+                log.Add($"  잠깐 뒤: 줄 불빛 {(flashOn() ? "켜짐" : "꺼짐")} · 어두운 바탕 {dimAlpha():0.00}");
+                return !flashOn() && asking() && dimAlpha() > 0.99f;
+            }, "잠깐 뒤 줄 불빛은 저절로 꺼지고 어두운 바탕은 다 진해짐 (묻는 창은 그대로)");
             Shot("guideask_dialog");
             Do(() => hit = tapPath(No));
             Wait(() => !asking(), 2f, "취소 → 닫힘");

@@ -13,6 +13,9 @@ using UnityEngine.UI;
 ///  · 등록한 가게(「메뉴」 알약이 뜨는 곳)는 장소 창이 사진부터 — 가게 사진 + 메뉴 대표 사진(10장까지) · 정보 글은 「메뉴」 창 맨 아래로 (사진이 없으면 지금처럼 정보 글)
 ///  · ⋯ 시트 「정보수정」 왼쪽 칸 — 「가게등록」 · 「내 가게」 · 「확인 중」 · 「등록된 가게」 (뜨면 다섯 칸 · 안 뜨면 원래 네 칸)
 ///    공공 가게(st_)는 누구에게나, 사람이 올린 장소(pl_&lt;장소번호&gt;)는 올린 사람에게만 뜬다 (11-30)
+///  · ⋯ 시트 「단골등록」 ↔ 「등록해제」 칸 (12-03) — 「가게등록」 다음 자리. 가게(st_) · 관광공사 장소(tr_) · 남이 올린 장소(pl_)에 뜬다.
+///    내가 올린 장소 · 내 가게에는 없다 (올린 장소는 단골가게 목록에 저절로 든다). 등록 · 해제 · 내 목록은 R0926Regulars.
+///    두 칸이 다 뜨면 여섯 칸 — 글자 · 그림을 조금 더 줄인다
 /// 가게 요약은 서버(/api/shop/&lt;id&gt;/summary)에 묻고 60초 기억한다. 메뉴가 없는 가게(대부분)는 창이 지금 그대로다.
 /// Redesign0926 적용이 Shop0926 에 붙이고 칸을 잇는다 — 비어 있으면 이름으로 찾는다.
 /// </summary>
@@ -39,6 +42,16 @@ public class R0926ShopWindow : MonoBehaviour
     [Tooltip("칸이 다섯이면 (「가게등록」이 뜨면) 칸 글자 최대 크기 — 넷일 때는 장면에 넣어 둔 크기")] public int fiveLabelMax = 46;
     [Tooltip("칸이 다섯이면 그림 크기 — 넷일 때는 장면에 넣어 둔 크기")] public float fiveIconSize = 96f;
 
+    [Header("⋯ 시트 「단골등록」 칸 (Tiles0926/RegularTile0926 — 「가게등록」 다음 · 내가 올린 장소 · 내 가게에는 없다)")]
+    public RectTransform regularTile;
+    public Text regularText;
+    public Image regularIcon;
+    [Tooltip("등록 전 그림 (선 하트)")] public Sprite regularOffSprite;
+    [Tooltip("등록한 뒤 그림 (채운 하트)")] public Sprite regularOnSprite;
+    [Tooltip("칸이 여섯이면 (「가게등록」 + 「단골등록」) 칸 글자 최대 크기")] public int sixLabelMax = 42;
+    [Tooltip("칸이 여섯이면 칸 글자 최소 크기 — 긴 말(「등록된 가게」 · 외국어)도 한 줄에 들게")] public int sixLabelMin = 28;
+    [Tooltip("칸이 여섯이면 그림 크기")] public float sixIconSize = 88f;
+
     [Tooltip("가게 요약을 다시 묻기까지(초)")] public float summaryKeep = 60f;
     [Tooltip("등록한 가게 장소 창 서브 사진 수 — 장소 서브 사진 한도(올리기 · 고치기 10장)와 같게")] public int shopPhotoMax = 10;
 
@@ -47,8 +60,10 @@ public class R0926ShopWindow : MonoBehaviour
 
     private string current;          // 지금 창에 뜬 가게 번호 (가게가 아니면 null)
     private string asking;
-    private bool ownerShown, tilesKnown;
-    private readonly List<(Text t, int max)> tileLabels = new List<(Text, int)>();
+    private bool ownerShown, regularShown, tilesKnown;
+    private R0926RegularPlace regularPlace;   // 지금 창의 장소 (단골등록 칸이 쓴다 — 열쇠가 없는 창이면 null)
+    private object regularSource;             // regularPlace 를 만든 자료 — 바뀔 때만 다시 만든다
+    private readonly List<(Text t, int max, int min)> tileLabels = new List<(Text, int, int)>();
     private readonly List<(RectTransform r, Vector2 size)> tileIcons = new List<(RectTransform, Vector2)>();
     private bool ownPlace;           // 지금 창의 장소를 내가 올렸다 (pl_)
     private Text menuText, prepaidText;
@@ -148,6 +163,7 @@ public class R0926ShopWindow : MonoBehaviour
         AutoConnect();
         if (pills != null) pills.gameObject.SetActive(false);
         if (ownerTile != null) ownerTile.gameObject.SetActive(false);
+        if (regularTile != null) regularTile.gameObject.SetActive(false);
     }
 
     private void OnDestroy()
@@ -178,6 +194,7 @@ public class R0926ShopWindow : MonoBehaviour
         {
             if (moreTiles == null) moreTiles = moreSheet.Find("Tiles0926") as RectTransform;
             if (ownerTile == null && moreTiles != null) ownerTile = moreTiles.Find("OwnerTile0926") as RectTransform;
+            if (regularTile == null && moreTiles != null) regularTile = moreTiles.Find("RegularTile0926") as RectTransform;
             if (moreCancel == null) { var t = Named("MoreCancel0926"); if (t != null) moreCancel = t.GetComponent<Button>(); }
         }
         if (ownerTile != null && ownerText == null) ownerText = ownerTile.GetComponentInChildren<Text>(true);
@@ -201,6 +218,13 @@ public class R0926ShopWindow : MonoBehaviour
             var b = ownerTile.GetComponent<Button>();
             if (b != null) { b.onClick.RemoveListener(OnOwner); b.onClick.AddListener(OnOwner); }
         }
+        if (regularTile != null)
+        {
+            if (regularText == null) regularText = regularTile.GetComponentInChildren<Text>(true);
+            if (regularIcon == null) { var t = regularTile.Find("Icon0926"); if (t != null) regularIcon = t.GetComponent<Image>(); }
+            var b = regularTile.GetComponent<Button>();
+            if (b != null) { b.onClick.RemoveListener(OnRegular); b.onClick.AddListener(OnRegular); }
+        }
     }
 
     private void LateUpdate()
@@ -210,10 +234,18 @@ public class R0926ShopWindow : MonoBehaviour
         string id = store != null && !string.IsNullOrEmpty(store.id) ? store.id : null;
         if (store != null && id != null) places[id] = store;
         ownPlace = false;
+        PlaceData place = null;
         if (id == null && dt != null && DataManager.Instance != null)
         {
-            var p = DataManager.Instance.PlaceOf(dt);   // 사람이 올린 장소 — 가게로 등록했으면 알약, 내가 올렸으면 「가게등록」 (11-30)
-            if (p != null && p.id > 0) { id = "pl_" + p.id; ownPlace = RemoveRequest.LooksMine(p); }
+            place = DataManager.Instance.PlaceOf(dt);   // 사람이 올린 장소 — 가게로 등록했으면 알약, 내가 올렸으면 「가게등록」 (11-30)
+            if (place != null && place.id > 0) { id = "pl_" + place.id; ownPlace = RemoveRequest.LooksMine(place); }
+        }
+        // 「단골등록」 칸의 장소 — 창의 자료가 바뀔 때만 다시 만든다 (가게 st_ · 관광공사 tr_ · 우팡 장소 pl_ · 지하철 같은 시설은 열쇠가 없다)
+        object src = dt == null ? null : dt.InfoSource is StoreData || dt.InfoSource is TourPlaceData ? dt.InfoSource : place;
+        if (!ReferenceEquals(src, regularSource))
+        {
+            regularSource = src;
+            regularPlace = src != null ? R0926Regulars.Of(dt) : null;
         }
 
         if (id != current)
@@ -229,7 +261,15 @@ public class R0926ShopWindow : MonoBehaviour
             PlacePills();
             ShopPhotos(dt, store, s);
         }
-        Owner(id);
+        bool owner = Owner(id), regular = Regular();
+        if (owner != ownerShown || regular != regularShown)
+        {
+            ownerShown = owner;
+            regularShown = regular;
+            if (ownerTile != null) ownerTile.gameObject.SetActive(owner);
+            if (regularTile != null) regularTile.gameObject.SetActive(regular);
+            LayTiles();
+        }
         FadePills();
     }
 
@@ -413,9 +453,10 @@ public class R0926ShopWindow : MonoBehaviour
 
     // ── ⋯ 시트 「가게등록」 칸 (E1 · 11-30 대표님 「'가게등록' 을 4가지 버튼을 '정보수정' 좌측에 위치해서」) ──
 
-    private void Owner(string id)
+    // 「가게등록」 칸을 보일지 — 보이면 글자도 맞춘다 (켜고 끄기 · 칸 나누기는 LateUpdate 가 「단골등록」 칸과 함께)
+    private bool Owner(string id)
     {
-        if (ownerTile == null || moreSheet == null) return;
+        if (ownerTile == null || moreSheet == null) return false;
         var s = Current;
         string claim = s != null ? s.claim : "none";
         // 공공 가게(st_)는 누구에게나 · 사람이 올린 장소(pl_)는 올린 사람에게만 (11-30 대표님 「내가 올린 오브젝트임에도 … 없던데?」)
@@ -437,14 +478,45 @@ public class R0926ShopWindow : MonoBehaviour
                 ownerText.color = claim == "taken" ? S.mute : S.gold;
             }
         }
-        if (show == ownerShown) return;
-        ownerShown = show;
-        ownerTile.gameObject.SetActive(show);
-        LayTiles(show);
+        return show;
     }
 
-    /// <summary>⋯ 시트 칸을 한 줄로 다시 나눈다 — 「가게등록」이 뜨면 다섯 칸(맨 왼쪽) · 아니면 원래 넷. 시트 높이는 그대로</summary>
-    private void LayTiles(bool five)
+    // ── ⋯ 시트 「단골등록」 칸 (12-03 대표님 「본인이 등록한 장소가 아닌 경우에는 '가게등록' 버튼이 없잖아? 이 때 같은 위치에 '단골등록' 버튼을 만들어서 …
+    //    '단골등록' 버튼 을 이미 누른 상태에서는 '등록해제' 버튼이 있어서 단골등록을 해제할 수 있도록」) ──
+
+    private bool Regular()
+    {
+        if (regularTile == null || moreSheet == null) return false;
+        var s = Current;
+        // 내가 올린 장소 · 내 가게에는 없다 — 그 자리는 「가게등록」 · 「내 가게」 (올린 장소는 내 단골가게 목록에 저절로 든다)
+        bool can = regularPlace != null && !ownPlace && !(s != null && s.claim == "mine");
+        bool show = can && moreSheet.gameObject.activeInHierarchy;
+        if (show)
+        {
+            R0926Regulars.Touch();   // 시트가 떠 있는 동안 내 목록이 오래됐으면 다시 받는다 (다른 기기에서 바꿨을 수 있다)
+            bool on = R0926Regulars.Has(regularPlace.key);
+            string text = on ? R0926Regulars.L("등록해제", "Unfavorite", "登録解除", "取消收藏", "Quitar")
+                             : R0926Regulars.L("단골등록", "Favorite", "常連登録", "收藏", "Favorito");
+            if (regularText != null && regularText.text != text) regularText.text = text;
+            var sprite = on ? regularOnSprite : regularOffSprite;
+            if (regularIcon != null && sprite != null && regularIcon.sprite != sprite) regularIcon.sprite = sprite;
+        }
+        return show;
+    }
+
+    private void OnRegular()
+    {
+        var p = regularPlace;
+        if (p == null || R0926Regulars.I == null) return;
+        if (moreCancel != null) moreCancel.onClick.Invoke();   // ⋯ 시트를 닫고 — 결과는 알림으로 (「단골가게로 등록했어요 — 지도에서 볼 수 있어요」)
+        R0926Regulars.I.Toggle(p);
+    }
+
+    /// <summary>
+    /// ⋯ 시트 칸을 한 줄로 다시 나눈다 — 켜진 칸 수대로 폭을 똑같이: 원래 넷 · 「가게등록」이나 「단골등록」이 뜨면 다섯 · 둘 다 뜨면 여섯 (왼쪽부터).
+    /// 칸이 늘면 글자 · 그림을 줄인다. 시트 높이는 그대로
+    /// </summary>
+    private void LayTiles()
     {
         if (moreTiles == null) return;
         if (!tilesKnown)
@@ -452,7 +524,7 @@ public class R0926ShopWindow : MonoBehaviour
             tilesKnown = true;
             foreach (Transform c in moreTiles)
             {
-                foreach (var t in c.GetComponentsInChildren<Text>(true)) tileLabels.Add((t, t.resizeTextMaxSize));
+                foreach (var t in c.GetComponentsInChildren<Text>(true)) tileLabels.Add((t, t.resizeTextMaxSize, t.resizeTextMinSize));
                 var ic = c.Find("Icon0926") as RectTransform;
                 if (ic != null) tileIcons.Add((ic, ic.sizeDelta));
             }
@@ -468,8 +540,16 @@ public class R0926ShopWindow : MonoBehaviour
             rt.offsetMin = new Vector2(tileGap * i / n, 0f);   // 칸 폭이 모두 같게 — 양 끝은 바깥에 붙고 사이는 tileGap
             rt.offsetMax = new Vector2(-tileGap * (n - 1 - i) / n, 0f);
         }
-        foreach (var (t, max) in tileLabels) if (t != null) t.resizeTextMaxSize = five ? Mathf.Min(max, fiveLabelMax) : max;
-        foreach (var (r, size) in tileIcons) if (r != null) r.sizeDelta = five ? Vector2.one * Mathf.Min(size.x, fiveIconSize) : size;
+        int labelMax = n >= 6 ? sixLabelMax : n == 5 ? fiveLabelMax : int.MaxValue;   // 넷 = 장면에 넣어 둔 크기 그대로
+        int labelMin = n >= 6 ? sixLabelMin : int.MaxValue;
+        float icon = n >= 6 ? sixIconSize : n == 5 ? fiveIconSize : float.MaxValue;
+        foreach (var (t, max, min) in tileLabels)
+        {
+            if (t == null) continue;
+            t.resizeTextMaxSize = Mathf.Min(max, labelMax);
+            t.resizeTextMinSize = Mathf.Min(min, labelMin);
+        }
+        foreach (var (r, size) in tileIcons) if (r != null) r.sizeDelta = icon < size.x ? Vector2.one * icon : size;
     }
 
     private void OnOwner()

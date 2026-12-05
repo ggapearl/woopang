@@ -567,7 +567,7 @@ namespace Redesign0926
                 ("List_Button", new[] { "ListPanel" }, false, false),
                 ("PlusButton", new[] { "UploadPage" }, true, false),
                 ("Hunt_Button0926", new[] { "UploadPage" }, true, true),
-                ("MiniProfile", new[] { "FullProfilePanel", "FollowPanel" }, false, false),   // v19: 프로필 칸도 열리면 X '닫기' 만 (B7: 팔로우 창도)
+                ("MiniProfile", new[] { "FullProfilePanel", "FollowPanel" }, false, false),   // 프로필 칸 (B7: 팔로우 창도)
             };
             var swap = Ensure<R0926DockSlotSwap>(dock);
             var so = new SerializedObject(swap);
@@ -589,6 +589,27 @@ namespace Redesign0926
                 }
                 e.FindPropertyRelative("swipe").objectReferenceValue = defs[i].shared ? upSwipe : null;
                 e.FindPropertyRelative("alone").boolValue = defs[i].alone;
+                // v141: 창들의 도크 거울 버튼(예전 X '닫기') — 보이지 않는 누름 자리 (열린 칸을 다시 누르면 닫힌다).
+                // 12-03 대표님 「하단탭에 '닫기' 버튼 말고 해당 창이 열려있는 다는 느낌이 들도록」 — 열린 칸은 도크의 알약이 강조한다 (ApplyDockFocus)
+                var marks = new List<CanvasGroup>();
+                foreach (var pn in defs[i].panels)
+                {
+                    var panel = Find(root, pn);
+                    var mirror = panel != null ? panel.transform.Find("DockMirror0926") : null;
+                    if (mirror == null) continue;
+                    for (int c = 0; c < mirror.childCount; c++)
+                    {
+                        var x = mirror.GetChild(c);
+                        if (x.GetComponent<Button>() == null) continue;
+                        var mark = Ensure<CanvasGroup>(x.gameObject);
+                        mark.alpha = 0f;
+                        EditorUtility.SetDirty(mark);
+                        marks.Add(mark);
+                    }
+                }
+                var ms = e.FindPropertyRelative("marks");
+                ms.arraySize = marks.Count;
+                for (int k = 0; k < marks.Count; k++) ms.GetArrayElementAtIndex(k).objectReferenceValue = marks[k];
             }
             so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -639,8 +660,12 @@ namespace Redesign0926
             var c = content.gameObject;
             Img(c, Spr("r0926_pill"), CardBg, Image.Type.Sliced, 64f / 104f).raycastTarget = true;
             var crt = RT(c);
-            crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f); crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.anchoredPosition = new Vector2(0, 90); crt.sizeDelta = new Vector2(1200, 1500);
+            // 12-01 대표님 「프로필 탭과 '프로필 편집 탭' 사이즈가 다른데 … 다른 탭처럼(목록탭처럼) 동일한 사이즈로」 — 목록 창과 같은 틀
+            // (도크 윗선 틀 Clip0926 + 시트 여백 — ClipSheets 와 같은 값). 남는 자리는 보물찾기 '주최' 펼침이 채우고, 그 밖엔 가운데로 모은다 (R0926ProfileLayout fixedFrame)
+            crt.anchorMin = Vector2.zero; crt.anchorMax = Vector2.one; crt.pivot = new Vector2(0.5f, 0.5f);
+            crt.offsetMin = new Vector2(CardSide, DockBottom + DockHeight + 10 + SheetOverDock); crt.offsetMax = new Vector2(-CardSide, -SheetGapTall);
+            crt.localScale = Vector3.one;
+            Ensure<R0926SafeInset>(c).SetEdge(R0926SafeInset.Edge.Bottom, R0926SafeInset.Mode.Stretch);
 
             var top = content.Find("TopPanel"); var bottom = content.Find("BottomPanel");
             Transform T(string n) => Find(content, n)?.transform;
@@ -847,6 +872,7 @@ namespace Redesign0926
             lso.FindProperty("padTop").floatValue = 80f;
             lso.FindProperty("padBottom").floatValue = 70f;
             lso.FindProperty("minHeight").floatValue = 900f;
+            lso.FindProperty("fixedFrame").boolValue = true;   // 12-01 — 카드 크기는 틀(목록 창과 같게), 안은 가운데 · 넘치면 펼침을 줄이고 그래도 넘치면 줄여 담는다
             lso.FindProperty("visText").objectReferenceValue = visText;
             lso.FindProperty("visPill").objectReferenceValue = pillImg;
             lso.FindProperty("visDot").objectReferenceValue = dotImg;

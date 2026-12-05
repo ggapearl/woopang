@@ -678,7 +678,7 @@ public class R0926SkyPages : MonoBehaviour
                 if (R0926HuntList.Board.Count == 0) return false;
                 var n = R0926HuntList.Board[0];
                 it.icon = n.locked ? FirstIcon("r0926_i_treasure_lock", "r0926_i_treasure") : FirstIcon("r0926_i_treasure");
-                it.text = HuntRight(n);
+                it.text = NotchHunt(n);
                 return true;
             }
             case Kind.Festival:
@@ -686,7 +686,7 @@ public class R0926SkyPages : MonoBehaviour
                 {
                     if (f.promo) continue;
                     it.icon = FirstIcon("r0926_f_" + f.icon, "r0926_f_party");
-                    it.text = R0926Nearby.Km(f.dist);
+                    it.text = R0926Notch.Short(f.dist);
                     return true;
                 }
                 return false;
@@ -695,7 +695,7 @@ public class R0926SkyPages : MonoBehaviour
                 {
                     if (h.promo) continue;
                     it.icon = FirstIcon("r0926_c_" + h.category, "r0926_s_hot");
-                    it.text = R0926Nearby.Km(HotMeters(h));
+                    it.text = R0926Notch.Short(HotMeters(h));
                     return true;
                 }
                 return false;
@@ -706,12 +706,19 @@ public class R0926SkyPages : MonoBehaviour
                 it.faceColor = FaceColor(m.f);
                 it.initial = Initial(m.f);
                 it.photo = Avatar(m.f);
-                it.text = MateDist(m);
+                it.text = NotchMate(m);
                 return true;
             }
             default: return false;
         }
     }
+
+    // 노치 글 — 소수점 없이 짧게 (12-01 대표님 「정보값을 최소한으로 … (ex. 56.1km -> 56km)」 · R0926Notch.Short). 판의 줄은 예전 그대로 '1.4km'
+    //   숨긴 게임(거리 모름)은 '3km 이내' 대신 '~3km' · 약 1km 칸으로만 받은 친구는 '1km'
+    private static string NotchHunt(R0926HuntList.Near n) =>
+        n.meters >= 0f ? R0926Notch.Short(n.meters) : n.bandM > 0f ? "~" + Mathf.Max(1, Mathf.RoundToInt(n.bandM / 1000f)) + "km" : "";
+
+    private static string NotchMate(Mate m) => m.exact ? R0926Notch.Short(m.km * 1000f) : Mathf.Max(1, Mathf.RoundToInt(m.km)) + "km";
 
     private Sprite FirstIcon(params string[] names)
     {

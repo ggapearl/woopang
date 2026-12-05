@@ -122,6 +122,9 @@ public class FirstTimeGuide : MonoBehaviour
     public int CurrentPage => cards != null ? cards.Index : currentPage;
     /// <summary>첫 안내가 화면에 떠 있다 (알림 권한 창 등을 겹쳐 띄우지 않게)</summary>
     public bool Showing => guidePanel != null && guidePanel.activeInHierarchy;
+
+    /// <summary>첫 설치의 사용가이드가 아직 안 떴거나 떠 있는 중 — 반려동물 인증 권유(R0926PetGate)는 가이드가 닫히고 5초 뒤로 미룬다</summary>
+    public bool FirstRunBusy => firstRun || IsFirstTime();
     public int PageCount => cards != null ? cards.Count : pageCount;
 
     // 전환 상태
@@ -658,6 +661,7 @@ public class FirstTimeGuide : MonoBehaviour
         if (!firstRun) return;
         firstRun = false;
         R0926NearModal.ShowAfterGuide(1f);
+        R0926PetGate.AfterGuide(5f);   // 12-01 대표님 「새로운 가입자의 경우 '처음 가이드 카드뉴스 나온 후 5초 후 발생'」 — 반려동물 인증 권유
     }
 
     private void ShowGuide()

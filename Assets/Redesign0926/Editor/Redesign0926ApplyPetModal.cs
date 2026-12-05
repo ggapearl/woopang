@@ -1,0 +1,580 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.Events;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+
+namespace Redesign0926
+{
+    /// <summary>
+    /// v139: 12-01 대표님 반려동물 인증 — 「인증 / 나중에」 창 · QR 스캐너 같은 카메라 화면 · 이름 / 나이 / 성별 / 에피소드(10자 이상) 쓰기 ·
+    /// 완료 · 나의 반려동물(기입한 내용 + 내 아이디 QR 스티커). 메인 캔버스 위 중첩 캔버스(9400) 하나 — 스캔 · 소개 쓰기 동안은 메인 화면을 감춘다(메인 캔버스 CanvasGroup).
+    /// 움직이는 것은 R0926PetModal · 언제 권할지는 R0926PetGate (같은 오브젝트).
+    /// 크기 · 색 · 글은 모두 이 오브젝트들의 Inspector 에서 바꿀 수 있다 (적용은 자리 · 연결만 다시 잡는다).
+    /// </summary>
+    public static partial class Redesign0926Apply
+    {
+        private static readonly Color PetGold = new Color(1f, 0.831f, 0.231f, 1f);        // #FFD43B
+        private static readonly Color PetShade = new Color(0f, 0f, 0f, 0.62f);            // 스캐너 네모 밖
+        private static readonly Color PetWarn = new Color(1f, 0.55f, 0.66f, 1f);
+        private const float PetDialogSide = 52f;
+
+        private static string[] K(string ko) => new[] { ko, ko, ko, ko, ko };
+
+        private static void ApplyPetModal(Transform root, List<string> log)
+        {
+            var host = FindOrCreate(root, "PetAuth0926");
+            host.transform.SetAsLastSibling();
+            host.transform.localScale = Vector3.one;
+            Stretch(RT(host));
+            host.SetActive(true);
+            var cv = Ensure<Canvas>(host);
+            var cso = new SerializedObject(cv);
+            cso.FindProperty("m_OverrideSorting").boolValue = true;
+            cso.FindProperty("m_SortingOrder").intValue = 9400;   // 사진 크게 보기(9200) 위 · 토스트(9500) · 노치(9600) 아래
+            cso.ApplyModifiedPropertiesWithoutUndo();
+            Ensure<GraphicRaycaster>(host);
+            var hg = Ensure<CanvasGroup>(host);
+            hg.ignoreParentGroups = true;   // 메인 화면을 감춰도(메인 캔버스 투명) 이 창은 보이게
+            hg.alpha = 1f; hg.blocksRaycasts = true; hg.interactable = true;
+            EditorUtility.SetDirty(hg);
+            var mainGroup = Ensure<CanvasGroup>(root.gameObject);
+            mainGroup.alpha = 1f; mainGroup.blocksRaycasts = true; mainGroup.interactable = true;
+            EditorUtility.SetDirty(mainGroup);
+            var gate = Ensure<R0926PetGate>(host);
+            var modal = Ensure<R0926PetModal>(host);
+
+            var panel = FindOrCreate(host.transform, "Panel0926");
+            Stretch(RT(panel));
+            var panelGroup = Ensure<CanvasGroup>(panel);
+            panelGroup.alpha = 1f;
+            panel.SetActive(true);   // 만드는 동안 켜 두고 맨 끝에 끈다
+
+            // ── 소개 — 「인증 / 나중에」 ──
+            var intro = PetStep(panel.transform, "Intro0926", true);
+            var iCard = PetDialog(intro.transform, 1290f);
+            var paw = FindOrCreate(iCard.transform, "Paw0926");
+            SetRect(RT(paw), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -195), new Vector2(230, 230));
+            Img(paw, Spr("r0926_circle"), new Color(PetGold.r, PetGold.g, PetGold.b, 0.14f), Image.Type.Simple).raycastTarget = false;
+            var pawIc = FindOrCreate(paw.transform, "Icon0926");
+            var pawImg = Img(pawIc, Spr("r0926_c_pet"), Color.white, Image.Type.Simple);
+            pawImg.raycastTarget = false; pawImg.preserveAspect = true;
+            SetRect(RT(pawIc), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140, 140));
+            var iTitle = PetText(iCard.transform, "Title0926", "반려동물 인증", 62, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Row(iTitle.gameObject, -340, 100);
+            var iBody = PetText(iCard.transform, "Body0926", "", 44, Muted, TextAnchor.UpperCenter, FontStyle.Normal);
+            iBody.lineSpacing = 1.15f;
+            Row(iBody.gameObject, -462, 250);
+            var steps = FindOrCreate(iCard.transform, "Steps0926");
+            Row(steps, -735, 300);
+            Img(steps, Spr("r0926_pill"), Glass7, Image.Type.Sliced, 64f / 40f).raycastTarget = false;
+            var stepsText = PetText(steps.transform, "Text0926",
+                "<color=#FFD43B>1</color>    카메라로 우리 아이 비추기\n<color=#FFD43B>2</color>    이름 · 나이 · 성별 · 에피소드 쓰기\n<color=#FFD43B>3</color>    추가 · 보물찾기 · 메세지 열림",
+                42, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);
+            stepsText.supportRichText = true; stepsText.lineSpacing = 1.35f;
+            var srt = stepsText.rectTransform;
+            srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = new Vector2(64, 24); srt.offsetMax = new Vector2(-48, -24);
+            var later = PetButton(iCard.transform, "Later0926", "나중에", false, modal.Later, true);
+            PetHalf(later, true);
+            var go = PetButton(iCard.transform, "Go0926", "인증하기", true, modal.Go, false);
+            PetHalf(go, false);
+
+            // ── 스캐너 — QR 스캐너처럼 네모 밖은 어둡게 · 모서리 꺾쇠 · 위아래로 훑는 빛 ──
+            var scan = PetStep(panel.transform, "Scan0926", false);
+            var block = FindOrCreate(scan.transform, "Block0926");   // 네모 안을 눌러도 뒤(AR 물체 · 지도)가 눌리지 않게
+            block.transform.SetSiblingIndex(0);
+            Stretch(RT(block));
+            Img(block, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
+            var shades = new RectTransform[4];
+            string[] shadeNames = { "ShadeT0926", "ShadeB0926", "ShadeL0926", "ShadeR0926" };
+            for (int i = 0; i < 4; i++)
+            {
+                var sh = FindOrCreate(scan.transform, shadeNames[i]);
+                sh.transform.SetSiblingIndex(i + 1);
+                Img(sh, null, PetShade, Image.Type.Simple).raycastTarget = true;
+                shades[i] = RT(sh);
+            }
+            var window = FindOrCreate(scan.transform, "Window0926");
+            window.transform.SetAsLastSibling();
+            SetRect(RT(window), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 100), new Vector2(1000, 1000));
+            var freezeGo = FindOrCreate(window.transform, "Freeze0926");
+            freezeGo.transform.SetSiblingIndex(0);
+            Stretch(RT(freezeGo));
+            var freeze = Ensure<RawImage>(freezeGo);
+            freeze.raycastTarget = false; freeze.color = Color.white;
+            EditorUtility.SetDirty(freeze);
+            freezeGo.SetActive(false);
+            var hole = FindOrCreate(window.transform, "Hole0926");
+            hole.transform.SetSiblingIndex(1);
+            Stretch(RT(hole));
+            Img(hole, Spr("r0926_scan_hole"), PetShade, Image.Type.Sliced, 64f / 60f).raycastTarget = false;
+            var deco = FindOrCreate(window.transform, "Deco0926");
+            deco.transform.SetSiblingIndex(2);
+            Stretch(RT(deco));
+            var decoGroup = Ensure<CanvasGroup>(deco);
+            decoGroup.blocksRaycasts = false; decoGroup.interactable = false; decoGroup.alpha = 1f;
+            var clip = FindOrCreate(deco.transform, "Clip0926");
+            Stretch(RT(clip));
+            Ensure<RectMask2D>(clip);
+            var sweep = FindOrCreate(clip.transform, "Sweep0926");
+            SetRect(RT(sweep), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, 280));
+            Img(sweep, Spr("r0926_scan_line"), new Color(PetGold.r, PetGold.g, PetGold.b, 0.95f), Image.Type.Simple).raycastTarget = false;
+            var corners = new RectTransform[4];
+            var cornerImgs = new Image[4];
+            var cornerDefs = new (string n, Vector2 a, Vector2 pos, float rot)[]
+            {
+                ("CornerTL0926", new Vector2(0, 1), new Vector2(77, -77), 0f),
+                ("CornerTR0926", new Vector2(1, 1), new Vector2(-77, -77), -90f),
+                ("CornerBR0926", new Vector2(1, 0), new Vector2(-77, 77), 180f),
+                ("CornerBL0926", new Vector2(0, 0), new Vector2(77, 77), 90f),
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                var c = FindOrCreate(deco.transform, cornerDefs[i].n);
+                SetRect(RT(c), cornerDefs[i].a, cornerDefs[i].a, new Vector2(0.5f, 0.5f), cornerDefs[i].pos, new Vector2(190, 190));
+                RT(c).localEulerAngles = new Vector3(0, 0, cornerDefs[i].rot);
+                cornerImgs[i] = Img(c, Spr("r0926_scan_corner"), PetGold, Image.Type.Simple);
+                cornerImgs[i].raycastTarget = false;
+                corners[i] = RT(c);
+            }
+            var flash = FindOrCreate(window.transform, "Flash0926");
+            flash.transform.SetSiblingIndex(3);
+            Stretch(RT(flash));
+            var flashImg = Img(flash, null, new Color(1, 1, 1, 0), Image.Type.Simple);
+            flashImg.raycastTarget = false;
+            var scanTitle = PetText(window.transform, "Title0926", "우리 아이를 네모 안에 비춰 주세요", 54, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            SetRect(scanTitle.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(1300, 100));
+            var status = FindOrCreate(window.transform, "Status0926");
+            SetRect(RT(status), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(1300, 116));
+            Img(status, Spr("r0926_pill"), new Color(0, 0, 0, 0.55f), Image.Type.Sliced, 64f / 58f).raycastTarget = false;
+            var statusText = PetText(status.transform, "Text0926", "네모 안에 우리 아이가 보이게 비춰 주세요", 42, Ink, TextAnchor.MiddleCenter, FontStyle.Normal);
+            statusText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            statusText.resizeTextForBestFit = true; statusText.resizeTextMinSize = 30; statusText.resizeTextMaxSize = 42;
+            var strt = statusText.rectTransform;
+            strt.anchorMin = Vector2.zero; strt.anchorMax = Vector2.one; strt.offsetMin = new Vector2(40, 0); strt.offsetMax = new Vector2(-40, 0);
+            var scanLater = PetButton(window.transform, "Later0926", "나중에", false, modal.Later, true);
+            SetRect(RT(scanLater), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -56 - 116 - 48), new Vector2(440, 140));
+
+            // ── 소개 쓰기 — 목록 창과 같은 틀 ──
+            var form = PetStep(panel.transform, "Form0926", true);
+            var fCard = PetFrame(form.transform);
+            var formGroup = Ensure<CanvasGroup>(fCard);
+            formGroup.alpha = 1f; formGroup.interactable = true; formGroup.blocksRaycasts = true;
+            PetClose(fCard.transform, modal.Later);
+            Row(PetText(fCard.transform, "Title0926", "우리 아이 소개", 54, Ink, TextAnchor.MiddleCenter, FontStyle.Bold).gameObject, -64, 120);
+            var fContent = HuntScroll(fCard.transform, "View0926", out var fView, out var fScroll);
+            var fvr = RT(fView);
+            fvr.offsetMin = new Vector2(0, PeSaveY + PeSaveH + 12 + PeMsgH + 8); fvr.offsetMax = new Vector2(0, -200);
+            // 사진 · 강아지/고양이 · 다시 찍기
+            var photoRow = FindOrCreate(fContent, "PhotoRow0926");
+            photoRow.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(photoRow).preferredHeight = 340;
+            var fBorder = FindOrCreate(photoRow.transform, "Border0926");
+            fBorder.transform.SetSiblingIndex(0);
+            SetRect(RT(fBorder), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(158, 0), new Vector2(316, 316));
+            Img(fBorder, Spr("r0926_circle"), PetGold, Image.Type.Simple).raycastTarget = false;
+            var formPhoto = PetPhoto(photoRow.transform, "Photo0926", new Vector2(0, 0.5f), new Vector2(158, 0), 300);
+            var species = FindOrCreate(photoRow.transform, "Species0926");
+            SetRect(RT(species), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(366, 62), new Vector2(250, 92));
+            Img(species, Spr("r0926_pill"), new Color(PetGold.r, PetGold.g, PetGold.b, 0.16f), Image.Type.Sliced, 64f / 46f).raycastTarget = false;
+            var speciesText = PetText(species.transform, "Text0926", "강아지", 42, PetGold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(speciesText.rectTransform);
+            var retake = FindOrCreate(photoRow.transform, "Retake0926");
+            SetRect(RT(retake), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(366, -62), new Vector2(330, 112));
+            var rImg = Img(retake, Spr("r0926_pill"), new Color(1, 1, 1, 0.1f), Image.Type.Sliced, 64f / 56f);
+            rImg.raycastTarget = true;
+            var rIc = FindOrCreate(retake.transform, "Icon0926");
+            var rIcImg = Img(rIc, Spr("r0926_i_cam"), Ink, Image.Type.Simple);
+            rIcImg.raycastTarget = false; rIcImg.preserveAspect = true;
+            SetRect(RT(rIc), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(40, 0), new Vector2(52, 52));
+            var rLabel = PetText(retake.transform, "Label0926", "다시 찍기", 40, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var rlr = rLabel.rectTransform;
+            rlr.anchorMin = Vector2.zero; rlr.anchorMax = Vector2.one; rlr.offsetMin = new Vector2(96, 0); rlr.offsetMax = new Vector2(-28, 0);
+            PetWire(retake, rImg, modal.Retake);
+            // 이름 · 나이 · 성별 · 에피소드
+            var nameIn = PeInput(PeGroup(fContent, "F_name", K("이름")), "Input", 140, K("우리 아이 이름"), false, R0926PetModal.NameMax, InputField.ContentType.Standard, TouchScreenKeyboardType.Default);
+            var ageGroup = PeGroup(fContent, "F_age", K("나이"));
+            var ageRow = FindOrCreate(ageGroup, "AgeRow0926");
+            ageRow.transform.SetSiblingIndex(1);
+            var ahl = Ensure<HorizontalLayoutGroup>(ageRow);
+            ahl.spacing = 24; ahl.padding = new RectOffset(0, 0, 0, 0);
+            ahl.childControlWidth = true; ahl.childControlHeight = true; ahl.childForceExpandWidth = false; ahl.childForceExpandHeight = true;
+            EditorUtility.SetDirty(ahl);
+            Ensure<LayoutElement>(ageRow).preferredHeight = 140;
+            var ageIn = PeInput(ageRow.transform, "Input", 140, K("숫자"), false, 2, InputField.ContentType.IntegerNumber, TouchScreenKeyboardType.NumberPad);
+            ageIn.keyboardType = TouchScreenKeyboardType.NumberPad;
+            EditorUtility.SetDirty(ageIn);
+            var ale = Ensure<LayoutElement>(ageIn.gameObject);
+            ale.preferredWidth = 320; ale.flexibleWidth = 0;
+            var unit = PetText(ageRow.transform, "Unit0926", "살", 46, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);
+            unit.transform.SetAsLastSibling();
+            var ule = Ensure<LayoutElement>(unit.gameObject);
+            ule.preferredWidth = 120; ule.flexibleWidth = 1;
+            var genderGroup = PeGroup(fContent, "F_gender", K("성별"));
+            var gRow = FindOrCreate(genderGroup, "GenderRow0926");
+            gRow.transform.SetSiblingIndex(1);
+            var ghl = Ensure<HorizontalLayoutGroup>(gRow);
+            ghl.spacing = 24; ghl.padding = new RectOffset(0, 0, 0, 0);
+            ghl.childControlWidth = true; ghl.childControlHeight = true; ghl.childForceExpandWidth = true; ghl.childForceExpandHeight = true;
+            EditorUtility.SetDirty(ghl);
+            Ensure<LayoutElement>(gRow).preferredHeight = 130;
+            var chips = new Image[2];
+            var chipLabels = new Text[2];
+            string[] gNames = { "Male0926", "Female0926" }, gWords = { "남아", "여아" };
+            UnityAction[] gCalls = { modal.PickMale, modal.PickFemale };
+            for (int i = 0; i < 2; i++)
+            {
+                var chip = FindOrCreate(gRow.transform, gNames[i]);
+                chip.transform.SetSiblingIndex(i);
+                chips[i] = Img(chip, Spr("r0926_pill"), new Color(1, 1, 1, 0.08f), Image.Type.Sliced, 64f / 65f);
+                chips[i].raycastTarget = true;
+                chipLabels[i] = PetText(chip.transform, "Label0926", gWords[i], 46, Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
+                Stretch(chipLabels[i].rectTransform);
+                PetWire(chip, chips[i], gCalls[i]);
+            }
+            var epGroup = PeGroup(fContent, "F_episode", K("반려동물과의 에피소드"));
+            var epIn = PeInput(epGroup, "Input", 330, K("우리 아이와 있었던 일을 10자 이상 써 주세요"), true, R0926PetModal.EpisodeMax, InputField.ContentType.Standard, TouchScreenKeyboardType.Default);
+            var count = PetText(epGroup, "Count0926", "0자 · 10자 이상 써 주세요", 38, Muted, TextAnchor.MiddleRight, FontStyle.Normal);
+            count.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(count.gameObject).preferredHeight = 52;
+            // 안내 줄 · 「인증 완료」
+            var msg = PetText(fCard.transform, "Message0926", "", 40, PetWarn, TextAnchor.MiddleCenter, FontStyle.Normal);
+            SetRect(msg.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, PeSaveY + PeSaveH + 12), new Vector2(-2 * UP, PeMsgH));
+            var save = FindOrCreate(fCard.transform, "Save0926");
+            save.transform.SetAsLastSibling();
+            SetRect(RT(save), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, PeSaveY), new Vector2(-2 * UP, PeSaveH));
+            var saveLabelGo = FindOrCreate(save.transform, "Label0926");
+            Stretch(RT(saveLabelGo));
+            var saveLabel = Txt(saveLabelGo, "인증 완료", 46, Dark, TextAnchor.MiddleCenter, FontStyle.Bold);
+            PillButton(save, true);
+            saveLabel.fontSize = 46;
+            var saveImg = save.GetComponent<Image>();
+            PetWire(save, saveImg, modal.Save);
+            // 「수정 → 저장」 핑크 (11-17 규칙)
+            var mark = Ensure<R0926EditMark>(form);
+            var mso = new SerializedObject(mark);
+            mso.FindProperty("ringSprite").objectReferenceValue = Spr("r0926_pill_ring");
+            mso.FindProperty("saveImage").objectReferenceValue = saveImg;
+            mso.FindProperty("saveLabel").objectReferenceValue = saveLabel;
+            mso.ApplyModifiedPropertiesWithoutUndo();
+            PetMirror(root, form, new[] { nameIn, ageIn, epIn }, log);
+
+            // ── 완료 ──
+            var done = PetStep(panel.transform, "Done0926", true);
+            var dCard = PetDialog(done.transform, 1060f);
+            // 12-03 대표님 「노란색 별표 느낌 … 인스타그램 … 별모양 인장」 — 완료 창에도 같은 인장을 크게 (예전: 분홍 동그라미 + 체크 · 이름 형광펜)
+            var check = FindOrCreate(dCard.transform, "Check0926");
+            SetRect(RT(check), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -200), new Vector2(250, 250));
+            var sealImg = Img(check, Spr("r0926_petseal_l"), Color.white, Image.Type.Simple);
+            sealImg.raycastTarget = false; sealImg.preserveAspect = true;
+            var checkIc = check.transform.Find("Icon0926");
+            if (checkIc != null) Object.DestroyImmediate(checkIc.gameObject);
+            Row(PetText(dCard.transform, "Title0926", "인증 완료!", 62, Ink, TextAnchor.MiddleCenter, FontStyle.Bold).gameObject, -350, 100);
+            var dName = PetText(dCard.transform, "Name0926", "", 76, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Row(dName.gameObject, -470, 120);
+            var oldDoneMark = dCard.transform.Find("PetMark0926");
+            if (oldDoneMark != null) Object.DestroyImmediate(oldDoneMark.gameObject);
+            var dBody = PetText(dCard.transform, "Body0926", "이제 추가 · 보물찾기 · 메세지를\n모두 쓸 수 있어요.\n프로필 아이디 옆에 노란 인장이 붙어요", 44, Muted, TextAnchor.UpperCenter, FontStyle.Normal);
+            dBody.lineSpacing = 1.15f;
+            Row(dBody.gameObject, -612, 200);
+            var ok = PetButton(dCard.transform, "Ok0926", "확인", true, modal.DoneOk, true);
+            SetRect(RT(ok), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(-2 * UP, 150));
+
+            // ── 나의 반려동물 — 기입한 내용 + 내 아이디 QR 스티커 ──
+            var my = PetStep(panel.transform, "MyPet0926", true);
+            var mCard = PetFrame(my.transform);
+            PetClose(mCard.transform, modal.Later);
+            var myTitle = PetText(mCard.transform, "Title0926", "나의 반려동물", 54, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Row(myTitle.gameObject, -64, 120);
+            myTitle.resizeTextForBestFit = true; myTitle.resizeTextMinSize = 38; myTitle.resizeTextMaxSize = 54;   // 긴 아이디 — 「ㅇㅇ님의 반려동물」
+            var mtr = myTitle.rectTransform;
+            mtr.offsetMin = new Vector2(190, mtr.offsetMin.y); mtr.offsetMax = new Vector2(-190, mtr.offsetMax.y);   // 왼쪽 위 X 를 피해
+            EditorUtility.SetDirty(mtr);
+            var mContent = HuntScroll(mCard.transform, "View0926", out var mView, out var mScroll);
+            var mvr = RT(mView);
+            mvr.offsetMin = new Vector2(0, 40); mvr.offsetMax = new Vector2(0, -200);
+            var wrap = FindOrCreate(mContent, "PhotoWrap0926");
+            wrap.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(wrap).preferredHeight = 400;
+            var mBorder = FindOrCreate(wrap.transform, "Border0926");
+            mBorder.transform.SetSiblingIndex(0);
+            SetRect(RT(mBorder), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(380, 380));
+            Img(mBorder, Spr("r0926_circle"), PetGold, Image.Type.Simple).raycastTarget = false;
+            var myPhoto = PetPhoto(wrap.transform, "Photo0926", new Vector2(0.5f, 0.5f), Vector2.zero, 360);
+            var myName = PetText(mContent, "Name0926", "", 72, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            myName.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(myName.gameObject).preferredHeight = 100;
+            var myFacts = PetText(mContent, "Facts0926", "", 44, Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
+            myFacts.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(myFacts.gameObject).preferredHeight = 64;
+            var epBox = FindOrCreate(mContent, "EpisodeBox0926");
+            epBox.transform.SetAsLastSibling();
+            Img(epBox, Spr("r0926_pill"), Glass7, Image.Type.Sliced, 64f / 40f).raycastTarget = false;
+            var evl = Ensure<VerticalLayoutGroup>(epBox);
+            evl.padding = new RectOffset(52, 52, 40, 44); evl.spacing = 0;
+            evl.childControlWidth = true; evl.childControlHeight = true; evl.childForceExpandWidth = true; evl.childForceExpandHeight = false;
+            EditorUtility.SetDirty(evl);
+            var myEpisode = PetText(epBox.transform, "Text0926", "", 44, Ink, TextAnchor.UpperLeft, FontStyle.Normal);
+            myEpisode.lineSpacing = 1.2f;
+            var sticker = FindOrCreate(mContent, "Sticker0926");
+            sticker.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(sticker).preferredHeight = 720;
+            var paper = FindOrCreate(sticker.transform, "Paper0926");
+            SetRect(RT(paper), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780, 690));
+            Img(paper, Spr("r0926_pill"), Color.white, Image.Type.Sliced, 64f / 56f).raycastTarget = false;
+            var pPaw = FindOrCreate(paper.transform, "Paw0926");
+            var pPawImg = Img(pPaw, Spr("r0926_c_pet"), Color.white, Image.Type.Simple);
+            pPawImg.raycastTarget = false; pPawImg.preserveAspect = true;
+            SetRect(RT(pPaw), new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -40), new Vector2(64, 64));
+            var qrGo = FindOrCreate(paper.transform, "Qr0926");
+            SetRect(RT(qrGo), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(420, 420));
+            var qr = Ensure<RawImage>(qrGo);
+            qr.raycastTarget = false;
+            EditorUtility.SetDirty(qr);
+            var myId = PetText(paper.transform, "Id0926", "", 54, Dark, TextAnchor.MiddleCenter, FontStyle.Bold);
+            // 아이디 + 인장이 종이 가운데 오게 — 인장 자리(글자 크기의 1.09배 ≈ 60)만큼 글 칸을 왼쪽으로
+            SetRect(myId.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-30, -496), new Vector2(640, 84));
+            myId.resizeTextForBestFit = true; myId.resizeTextMinSize = 34; myId.resizeTextMaxSize = 54;
+            var myIdMark = PetMarkFor(myId, false, null);
+            var qrNote = PetText(paper.transform, "Note0926", "QR 을 찍으면 내 프로필로 와요", 34, new Color(0.45f, 0.47f, 0.5f, 1f), TextAnchor.MiddleCenter, FontStyle.Normal);
+            SetRect(qrNote.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(720, 60));
+            var redo = PetButton(mContent, "Redo0926", "다시 인증하기", false, modal.Redo, false);
+            redo.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(redo).preferredHeight = 130;
+
+            // ── 연결 ──
+            var so = new SerializedObject(modal);
+            void S(string n, Object v) { so.FindProperty(n).objectReferenceValue = v; }
+            S("panel", panel); S("panelGroup", panelGroup); S("mainGroup", mainGroup); S("gate", gate);
+            SetArray(so.FindProperty("wideCards"), RT(fCard), RT(mCard));
+            SetArray(so.FindProperty("fitCards"), RT(iCard), RT(dCard));
+            S("intro", intro); S("introTitle", iTitle); S("introBody", iBody); S("goLabel", go.transform.Find("Label0926").GetComponent<Text>()); S("paw", RT(paw));
+            S("scan", scan); S("scanRoot", RT(scan)); S("window", RT(window));
+            SetArray(so.FindProperty("shades"), shades[0], shades[1], shades[2], shades[3]);
+            S("sweep", RT(sweep)); S("deco", decoGroup);
+            SetArray(so.FindProperty("corners"), corners[0], corners[1], corners[2], corners[3]);
+            SetArray(so.FindProperty("cornerImages"), cornerImgs[0], cornerImgs[1], cornerImgs[2], cornerImgs[3]);
+            S("freeze", freeze); S("flash", flashImg); S("scanStatus", statusText);
+            S("form", form); S("formGroup", formGroup); S("formScroll", fScroll); S("formPhoto", formPhoto); S("speciesLabel", speciesText);
+            S("nameInput", nameIn); S("ageInput", ageIn); S("episodeInput", epIn); S("genderArea", RT(gRow));
+            SetArray(so.FindProperty("genderChips"), chips[0], chips[1]);
+            SetArray(so.FindProperty("genderLabels"), chipLabels[0], chipLabels[1]);
+            S("episodeCount", count); S("formMessage", msg); S("saveImage", saveImg); S("saveLabel", saveLabel); S("editMark", mark);
+            S("done", done); S("doneCheck", RT(check)); S("doneName", dName);
+            S("myPet", my); S("myTitle", myTitle); SetArray(so.FindProperty("mineOnly"), sticker, redo); S("myScroll", mScroll); S("myPhoto", myPhoto); S("myName", myName); S("myFacts", myFacts); S("myEpisode", myEpisode);
+            S("myId", myId); S("myIdMark", myIdMark); S("myQr", qr); S("myQrNote", qrNote);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var gso = new SerializedObject(gate);
+            gso.FindProperty("modal").objectReferenceValue = modal;
+            gso.FindProperty("guide").objectReferenceValue = Object.FindAnyObjectByType<FirstTimeGuide>(FindObjectsInactive.Include);
+            var marker = Find(root, "Redesign0926Marker");
+            gso.FindProperty("sky").objectReferenceValue = marker != null ? marker.GetComponent<R0926SkyWeather>() : null;
+            var hold = new List<Object>();
+            foreach (var n in new[] { "FullProfilePanel/ProfileEdit0926", "PhotoCrop0926", "Busy0926", "Fixpage", "ChatRoomPanel", "AskAISheet0926" })
+            {
+                int cut = n.IndexOf('/');
+                var top = Find(root, cut < 0 ? n : n.Substring(0, cut));
+                var h = top != null && cut >= 0 ? top.transform.Find(n.Substring(cut + 1))?.gameObject : top;
+                if (h != null) hold.Add(h); else log.Add("반려동물 인증: 미룰 창 없음 " + n);
+            }
+            SetArray(gso.FindProperty("holdOff"), hold.ToArray());
+            gso.ApplyModifiedPropertiesWithoutUndo();
+
+            intro.SetActive(false); scan.SetActive(false); form.SetActive(false); done.SetActive(false); my.SetActive(false);
+            panel.SetActive(false);
+            log.Add("pet modal ok");
+        }
+
+        // ── 부품 ────────────────────────────────────────────
+
+        // 한 단계(소개 · 스캐너 · 소개 쓰기 · 완료 · 나의 반려동물) — 화면 가득, 필요하면 어두운 바탕
+        private static GameObject PetStep(Transform panel, string name, bool dim)
+        {
+            var s = FindOrCreate(panel, name);
+            s.transform.SetAsLastSibling();
+            s.transform.localScale = Vector3.one;
+            Stretch(RT(s));
+            s.SetActive(true);
+            if (dim)
+            {
+                var d = FindOrCreate(s.transform, "Dim0926");
+                d.transform.SetSiblingIndex(0);
+                Stretch(RT(d));
+                Img(d, null, new Color(0, 0, 0, 0.55f), Image.Type.Simple).raycastTarget = true;   // 뒤를 누르지 못하게 (바깥 누르기로 닫지 않는다)
+            }
+            return s;
+        }
+
+        // 가운데 대화상자 카드
+        private static GameObject PetDialog(Transform step, float h)
+        {
+            var c = FindOrCreate(step, "Card0926");
+            c.transform.SetAsLastSibling();
+            c.transform.localScale = Vector3.one;
+            SetRect(RT(c), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(-2 * PetDialogSide, h));
+            Img(c, Spr("r0926_pill"), CardBg, Image.Type.Sliced, 64f / CardRadius).raycastTarget = true;
+            return c;
+        }
+
+        // 목록 창과 같은 틀 (도크 윗선 ~ 위 250 — ClipSheets · 프로필 카드와 같은 값)
+        private static GameObject PetFrame(Transform step)
+        {
+            var c = FindOrCreate(step, "Card0926");
+            c.transform.SetAsLastSibling();
+            c.transform.localScale = Vector3.one;
+            var rt = RT(c);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = new Vector2(CardSide, DockBottom + DockHeight + 10 + SheetOverDock); rt.offsetMax = new Vector2(-CardSide, -SheetGapTall);
+            EditorUtility.SetDirty(rt);
+            Img(c, Spr("r0926_pill"), CardBg, Image.Type.Sliced, 64f / 104f).raycastTarget = true;
+            var si = Ensure<R0926SafeInset>(c);
+            si.SetEdge(R0926SafeInset.Edge.Bottom, R0926SafeInset.Mode.Stretch);
+            var sso = new SerializedObject(si);
+            sso.FindProperty("trim").floatValue = BottomTrim;
+            sso.ApplyModifiedPropertiesWithoutUndo();
+            return c;
+        }
+
+        // 왼쪽 위 X (12-01 대표님 메시지 8 — 모달 닫기는 왼쪽 위) — 뒤로가기도 이것
+        private static void PetClose(Transform card, UnityAction call)
+        {
+            var x = FindOrCreate(card, "Close0926");
+            x.transform.SetAsLastSibling();
+            SetRect(RT(x), new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(52, -52), new Vector2(133, 133));
+            var img = Img(x, Spr("r0926_circle"), new Color(1, 1, 1, 0.12f), Image.Type.Simple);
+            img.raycastTarget = true;
+            var ic = FindOrCreate(x.transform, "Icon0926");
+            var icImg = Img(ic, Spr("r0926_i_close"), Ink, Image.Type.Simple);
+            icImg.raycastTarget = false; icImg.preserveAspect = true;
+            SetRect(RT(ic), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56, 56));
+            PetWire(x, img, call);
+            Ensure<ClickButtonOnBack>(x);
+        }
+
+        private static Text PetText(Transform parent, string name, string text, float size, Color c, TextAnchor a, FontStyle st)
+        {
+            var go = FindOrCreate(parent, name);
+            go.transform.localScale = Vector3.one;
+            var t = Txt(go, text, size, c, a, st);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.supportRichText = false;
+            EditorUtility.SetDirty(t);
+            return t;
+        }
+
+        private static GameObject PetButton(Transform parent, string name, string label, bool primary, UnityAction call, bool back)
+        {
+            var b = FindOrCreate(parent, name);
+            b.transform.localScale = Vector3.one;
+            var lb = FindOrCreate(b.transform, "Label0926");
+            Stretch(RT(lb));
+            var t = Txt(lb, label, 44, primary ? Dark : Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            PillButton(b, primary);
+            t.fontSize = 44;
+            var img = b.GetComponent<Image>();
+            img.pixelsPerUnitMultiplier = 64f / 70f;
+            PetWire(b, img, call);
+            if (back) Ensure<ClickButtonOnBack>(b);
+            return b;
+        }
+
+        // 대화상자 아래 두 버튼 — 왼쪽 반 · 오른쪽 반
+        private static void PetHalf(GameObject b, bool left)
+        {
+            var rt = RT(b);
+            rt.anchorMin = new Vector2(left ? 0f : 0.5f, 0f); rt.anchorMax = new Vector2(left ? 0.5f : 1f, 0f); rt.pivot = new Vector2(0.5f, 0f);
+            rt.offsetMin = new Vector2(left ? UP : 12f, 56f); rt.offsetMax = new Vector2(left ? -12f : -UP, 56f + 150f);
+            EditorUtility.SetDirty(rt);
+        }
+
+        private static void PetWire(GameObject go, Graphic target, UnityAction call)
+        {
+            var b = Ensure<Button>(go);
+            b.targetGraphic = target;
+            b.transition = Selectable.Transition.None;
+            ResetListeners(b);
+            UnityEventTools.AddPersistentListener(b.onClick, call);
+            EditorUtility.SetDirty(b);
+        }
+
+        // 둥근 사진 (원 마스크 + RawImage)
+        private static RawImage PetPhoto(Transform parent, string name, Vector2 anchor, Vector2 pos, float size)
+        {
+            var m = FindOrCreate(parent, name);
+            m.transform.SetAsLastSibling();
+            SetRect(RT(m), anchor, anchor, new Vector2(0.5f, 0.5f), pos, new Vector2(size, size));
+            Img(m, Spr("r0926_circle"), new Color(0.12f, 0.13f, 0.15f, 1f), Image.Type.Simple).raycastTarget = false;
+            Ensure<Mask>(m).showMaskGraphic = true;
+            var pic = FindOrCreate(m.transform, "Pic0926");
+            Stretch(RT(pic));
+            var raw = Ensure<RawImage>(pic);
+            raw.raycastTarget = false; raw.color = Color.white;
+            EditorUtility.SetDirty(raw);
+            return raw;
+        }
+
+        /// <summary>
+        /// 아이디 오른쪽 노란 인장 (R0926PetMark) — 글자와 같은 부모 · 글자 다음 순서(위에 그려진다) · 레이아웃에서 빠진다.
+        /// modal 을 주면 누를 수 있다 (그 사람의 반려동물 카드) — 창 안 장식은 null.
+        /// </summary>
+        private static R0926PetMark PetMarkFor(Text target, bool followGate, R0926PetModal modal)
+        {
+            var parent = target.transform.parent;
+            var go = FindOrCreate(parent, "PetMark0926");
+            go.transform.SetSiblingIndex(Mathf.Min(parent.childCount - 1, target.transform.GetSiblingIndex() + 1));
+            go.transform.localScale = Vector3.one;
+            Ensure<LayoutElement>(go).ignoreLayout = true;
+            var img = Img(go, Spr("r0926_petseal"), Color.white, Image.Type.Simple);
+            img.preserveAspect = true;
+            img.raycastTarget = modal != null;
+            var m = Ensure<R0926PetMark>(go);
+            var so = new SerializedObject(m);
+            so.FindProperty("target").objectReferenceValue = target;
+            so.FindProperty("followGate").boolValue = followGate;
+            so.FindProperty("clickable").boolValue = modal != null;
+            so.FindProperty("modal").objectReferenceValue = modal;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return m;
+        }
+
+        // 키보드 위 입력줄 — 장소 추가 창과 같은 줄 (보물찾기 프로필 리뷰 칸과 같은 방법)
+        private static void PetMirror(Transform root, GameObject owner, InputField[] inputs, List<string> log)
+        {
+            var bar = owner.transform.Find("UploadInputMirror");
+            if (bar == null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UploadInputMirror.prefab");
+                if (prefab != null)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, owner.transform);
+                    inst.name = "UploadInputMirror";
+                    bar = inst.transform;
+                }
+            }
+            if (bar == null) { log.Add("반려동물 인증: 입력줄 프리팹 없음"); return; }
+            bar.SetAsLastSibling();
+            bar.gameObject.SetActive(false);
+            var m = Ensure<UploadInputMirror>(owner);
+            var mso = new SerializedObject(m);
+            SetArray(mso.FindProperty("sourceInputs"), inputs);
+            var page = Find(root, "UploadPage");
+            var refM = page != null ? page.GetComponent<UploadInputMirror>() : null;
+            if (refM != null)
+            {
+                var rso = new SerializedObject(refM);
+                foreach (var p in new[] { "keyboardTopPadding", "lerpSpeed", "createBackdrop" })
+                {
+                    var src = rso.FindProperty(p);
+                    if (src != null && mso.FindProperty(p) != null) mso.CopyFromSerializedProperty(src);
+                }
+            }
+            mso.ApplyModifiedPropertiesWithoutUndo();
+            InputBar(bar.gameObject, "TextInput", "SendButton", true, log);
+            WireMirror(m, bar, log);
+        }
+    }
+}

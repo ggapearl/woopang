@@ -130,7 +130,7 @@ public class RemoveRequest : MonoBehaviour
         switch (AppLanguage.AsSystemLanguage())
         {
             case SystemLanguage.Korean:
-                return "삭제 요청";
+                return "삭제요청";
             case SystemLanguage.Japanese:
                 return "削除リクエスト";
             case SystemLanguage.Chinese:

@@ -20,6 +20,11 @@ public static class R0926HuntApi
     public static string EditorBase;
     /// <summary>플레이 시험용 로그인 대신 — 이 값이 있으면 X-Test-User 머리글로 보낸다 (시험 서버만 받는다)</summary>
     public static string EditorTestUser;
+    /// <summary>
+    /// 플레이 시험 — 이 값이 있으면 서버 대신 이 함수가 대답한다 (method, path, 보낸 본문 글 → (코드, 대답 글) · null 이면 서버로). GET · POST 만.
+    /// 글로 주고받는다 — 에디터 쪽엔 SimpleJSON 과 이름이 같은 다른 dll(TextMateSharp)이 있어 시험 코드가 JSONNode 타입을 쓰지 못한다 (R0926ShopApi 와 같다)
+    /// </summary>
+    public static Func<string, string, string, KeyValuePair<long, string>?> EditorFake;
 #endif
 
     private static string Base
@@ -62,15 +67,15 @@ public static class R0926HuntApi
         done(R0926ChatPhoto.Decode(bytes));
     }
 
-    /// <summary>파일 올리기 (보물 모양 사진·3D 모델) — multipart 'file' + 글자 칸들</summary>
-    public static IEnumerator Upload(string path, byte[] data, string fileName, string mime, Dictionary<string, string> fields, Action<long, JSONNode> done)
+    /// <summary>파일 올리기 (보물 모양 사진·3D 모델 · 반려동물 사진) — multipart 파일 칸(기본 'file') + 글자 칸들</summary>
+    public static IEnumerator Upload(string path, byte[] data, string fileName, string mime, Dictionary<string, string> fields, Action<long, JSONNode> done, string field = "file", int timeout = 120)
     {
         var form = new List<IMultipartFormSection>();
         if (fields != null) foreach (var kv in fields) form.Add(new MultipartFormDataSection(kv.Key, kv.Value));
-        form.Add(new MultipartFormFileSection("file", data, fileName, mime));
+        form.Add(new MultipartFormFileSection(field, data, fileName, mime));
         using (var req = UnityWebRequest.Post(Base + path, form))
         {
-            req.timeout = 120;
+            req.timeout = timeout;
             LoginManager.ApplyAuth(req);
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(EditorTestUser)) req.SetRequestHeader("X-Test-User", EditorTestUser);
@@ -86,10 +91,42 @@ public static class R0926HuntApi
 
     public static IEnumerator Get(string path, Action<long, JSONNode> done) => Send("GET", path, null, done);
 
+    /// <summary>로그인해야 받는 파일(내 반려동물 사진 등) — 응답 코드 · 바이트 (못 받으면 null)</summary>
+    public static IEnumerator GetBytes(string path, Action<long, byte[]> done)
+    {
+        using (var req = UnityWebRequest.Get(Base + path))
+        {
+            req.timeout = 20;
+            LoginManager.ApplyAuth(req);
+#if UNITY_EDITOR
+            if (!string.IsNullOrEmpty(EditorTestUser)) req.SetRequestHeader("X-Test-User", EditorTestUser);
+#endif
+            yield return req.SendWebRequest();
+            LoginManager.CheckUnauthorized(req);
+            bool ok = req.result == UnityWebRequest.Result.Success;
+            done?.Invoke(req.result == UnityWebRequest.Result.ConnectionError ? 0 : req.responseCode, ok ? req.downloadHandler.data : null);
+        }
+    }
+
     public static IEnumerator Post(string path, JSONNode body, Action<long, JSONNode> done) => Send("POST", path, body, done);
 
     private static IEnumerator Send(string method, string path, JSONNode body, Action<long, JSONNode> done)
     {
+#if UNITY_EDITOR
+        if (EditorFake != null)
+        {
+            var fake = EditorFake(method, path, body != null ? body.ToString() : null);
+            if (fake.HasValue)
+            {
+                yield return null;   // 실제 호출처럼 한 프레임 뒤에 답한다
+                JSONNode fj = null;
+                try { fj = JSON.Parse(fake.Value.Value ?? ""); }
+                catch (Exception) { fj = null; }
+                done?.Invoke(fake.Value.Key, fj ?? new JSONObject());
+                yield break;
+            }
+        }
+#endif
         using (var req = new UnityWebRequest(Base + path, method))
         {
             if (body != null)
@@ -119,7 +156,7 @@ public static class R0926HuntApi
         switch (code)
         {
             case "login": return L("로그인하면 보물찾기를 할 수 있어요", "Log in to play treasure hunts", "ログインすると宝探しに参加できます", "登录后即可参加寻宝", "Inicia sesión para jugar a las búsquedas del tesoro");
-            case "need_rules": return L("주최 수칙을 먼저 확인해 주세요", "Please read the host rules first", "先に主催ルールを確認してください", "请先阅读主办规则", "Primero lee las normas para organizar");
+            case "need_rules": return L("주최수칙을 먼저 확인해 주세요", "Please read the host rules first", "先に主催ルールを確認してください", "请先阅读主办规则", "Primero lee las normas para organizar");
             case "host_suspended": return L("신고가 쌓여 지금은 보물을 숨길 수 없어요", "Hosting is paused after reports", "通報が重なったため、今は宝を隠せません", "因被多次举报，暂时无法藏宝", "Por las denuncias, ahora no puedes esconder tesoros");
             case "weak_gps": return L("GPS 가 아직 부정확해요 — 하늘이 보이는 곳에서 잠시 기다려 주세요", "GPS isn't accurate yet — wait a moment outdoors", "GPSがまだ不正確です — 空が見える場所で少しお待ちください", "GPS 还不够准确 — 请到能看到天空的地方稍等", "El GPS aún no es preciso — espera un momento al aire libre");
             case "mock_location": return L("가짜 위치로는 숨길 수 없어요", "Mock locations aren't allowed", "偽の位置情報では隠せません", "不能使用虚拟位置藏宝", "No se permiten ubicaciones simuladas");

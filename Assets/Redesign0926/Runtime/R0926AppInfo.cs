@@ -11,6 +11,8 @@ public class R0926AppInfo : MonoBehaviour
     public const string Instagram = "woopang_ar";
 
     [SerializeField] private Text versionText;
+    [Tooltip("버전 글 앞에 늘 붙는 개발자 표시 — 'dev.sigorpd & ver.1.2.75' (12-03 대표님 「'dev.sigorpd' 는 고정해서 발생하고 뒤에 버전이 발생하도록」)")]
+    [SerializeField] private string devMark = "dev.sigorpd";
     [SerializeField] private R0926PrivacyPage privacyPage;
     [SerializeField] private R0926PrivacyPage licensePage;
     [Tooltip("도크 '목록' — 사용가이드를 끄면 이 버튼과 같은 길로 시트를 다시 연다 (시트는 닫을 때의 탭(설정)을 기억한다)")]
@@ -18,8 +20,10 @@ public class R0926AppInfo : MonoBehaviour
 
     private void OnEnable()
     {
-        if (versionText != null) versionText.text = "Version " + Application.version;
+        if (versionText != null) versionText.text = VersionLine(devMark);
     }
+
+    public static string VersionLine(string dev) => (string.IsNullOrEmpty(dev) ? "" : dev + " & ") + "ver." + Application.version;
 
     // 사용가이드 다시 보기 — 설정이 든 목록 시트를 내린 뒤 첫 실행 때와 같은 카드 안내 (안내가 하단 버튼을 비추므로 시트는 내린다)
     // (11-26 대표님 26번 「사용가이드를 설정탭 '앱정보' 맨 위에 (문의 위쪽) 버튼을 하나 만들어서 누르면 사용가이드 나오도록」)
