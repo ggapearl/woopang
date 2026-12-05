@@ -150,6 +150,8 @@ public class DoubleTap3D : MonoBehaviour
     public bool IsReady { get; private set; }
     /// <summary>지금 정보 창을 쓰고 있는 장소 (닫혀 있으면 null) — 상세 위 「길안내」(R0926DetailGuide)가 그 장소로 안내한다</summary>
     public static DoubleTap3D Shown => shown != null && shown.isFullscreen ? shown : null;
+    /// <summary>창 사진을 끌거나 넘기는 중 — 사진이 옆으로 밀려나 있다 (가게 「메뉴 · 주문」 알약이 이때 자리를 다시 재지 않게 · 12-06)</summary>
+    public bool PhotoMoving => isDragging || isSliding;
     /// <summary>떠 있는 정보 창을 X 와 같이 닫는다 (상세 위 「길안내」를 누른 뒤)</summary>
     public static void CloseShown()
     {

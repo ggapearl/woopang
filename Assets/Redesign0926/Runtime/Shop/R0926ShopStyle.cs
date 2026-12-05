@@ -134,7 +134,7 @@ public class R0926ShopStyle : MonoBehaviour
     [Tooltip("알약 높이 (12-05 만든 사람 줄 자리에 들며 104 → 92 — 이름과 사진 사이에 여유 있게)")] public float windowPillH = 92f;
     [Tooltip("알약 사이")] public float windowPillGap = 28f;
     [Tooltip("알약 좌우 여백")] public float windowPillPad = 50f;
-    [Tooltip("알약 글자")] public int windowPillFont = 42;
+    [Tooltip("알약 글자 (12-06 대표님 「'메뉴/주문' 버튼 내에 있는 글자 사이즈를 조금 키워줘」 42 → 48)")] public int windowPillFont = 48;
     [Tooltip("세로 화면에서 알약 아래끝과 사진 위끝 사이 최소 (12-05 대표님 「사진을 가리니까」 — 알약은 만든 사람 줄 자리에 들고 사진 위로는 내려가지 않는다)")] public float windowPillPhotoGap = 16f;
     [Tooltip("세로 화면에서 알약이 이름과 사진 사이 가운데로 갈 때 만든 사람 줄 칸 가운데에서 벗어나도 되는 만큼 (위아래)")] public float windowPillDrift = 40f;
     [Tooltip("알약이 나타나는 시간(초) — 깜박임 없이 살짝")] public float windowPillFade = 0.45f;

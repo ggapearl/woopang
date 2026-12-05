@@ -93,8 +93,16 @@ public class R0926PlaceRows : MonoBehaviour
     [Header("애견동반 귀여운 글씨 (12-05 대표님 「봤어. '주아' 로 해」 — 시안 woopang-app/mockups/애견동반_귀여운글씨_1205)")]
     [Tooltip("맨 위 보호소 줄 · 노란 애견동반 이름에만 (Jua-Regular · SIL OFL). 비우면 다른 줄과 같은 글씨. 주아에 없는 글자(드문 글자 · … ·)는 앱 글씨로 대신 그린다(글꼴 대체 목록)")]
     [SerializeField] private Font petFont;
-    [Tooltip("다른 이름과 같은 높이로 보이게 — 주아는 같은 크기에서 조금 작아 보인다 (시안 19px → 20px)")]
-    [SerializeField] private float petFontScale = 1.05f;
+    [Tooltip("다른 이름과 같은 높이로 보이게 — 주아는 같은 크기에서 조금 작아 보인다 (시안 19px → 20px). 글자 크기를 저절로 맞추는 칸이라 가장 큰 크기(resizeTextMaxSize)에도 곱한다")]
+    [SerializeField] private float petFontScale = 1.1f;
+    [Tooltip("주아 이름을 글자 크기의 이만큼 아래로 — 주아는 같은 칸에서 앱 글씨보다 위에 그려져 왼쪽 그림보다 떠 보이고, 두 줄이면 윗줄이 노란 바탕 · 목록 위 끝에 잘린다 (12-06 대표님 「살짝 키우고 아래로 조금 내리면」)")]
+    [SerializeField] private float petDropK = 0.12f;
+    [Tooltip("주아 이름 줄 간격 — 주아는 줄 사이가 넓어 두 줄이면 글자가 작아진다. 줄여서 두 줄도 크게")]
+    [SerializeField] private float petLineSpacing = 0.8f;
+    [Tooltip("주아 이름 칸을 위아래로 이만큼씩 좁힌다 — 두 줄이면 글자가 칸을 꽉 채워 노란 바탕 밖으로 나갔다 (12-06 「아산시 동물복지지원센터 온봉」)")]
+    [SerializeField] private float petInset = 8f;
+    [Tooltip("주아 이름의 가장 작은 크기 — 좁힌 칸에 두 줄이 안 들어가면 줄(둘째 줄)이 잘리지 않게 이만큼까지 줄인다")]
+    [SerializeField] private int petMinFont = 38;
     [Tooltip("목록 칸 X '닫기' 틀 (ListPanel/DockMirror0926) — 사진으로 연 정보 창이 맨 위인 동안엔 목록을 숨겨도 이 틀은 보인다 (11-17 D3)")]
     [SerializeField] private RectTransform coverDock;
     [Tooltip("그때 X 위에 덮는 누름 칸 (XButton_List/CoverBack0926) — 정보 창만 닫고 목록으로. 원래 X 는 목록을 닫는다")]
@@ -226,7 +234,8 @@ public class R0926PlaceRows : MonoBehaviour
         public Vector2 dotPos, dotSize;
         public Color nameColor;    // 템플릿의 이름 색 — 애견동반이 아닌 줄
         public Font nameFont;      // 템플릿의 이름 글씨 · 크기 — 애견동반 귀여운 글씨에서 돌아올 때
-        public int nameSize;
+        public int nameSize, nameMax, nameMin;
+        public float nameLine, nameMinY, nameMaxY;   // 템플릿의 줄 간격 · 이름 칸 아래 · 위 끝 (주아 줄은 칸을 내린다)
         public Color distColor;    // 템플릿의 거리 글자 색 — 바탕 없는 줄
         public Image band;         // 맨 위 고정 줄 바탕 (애견동반의 보호소 — 11-17 D5) · 그 줄일 때만 켠다
         public Image huntGlow;     // 보물찾기 줄 금빛 바탕 — 빛 띠를 그 안에서만 보이게 담는다
@@ -527,6 +536,11 @@ public class R0926PlaceRows : MonoBehaviour
             nr.nameColor = nr.name.color;
             nr.nameFont = nr.name.font;
             nr.nameSize = nr.name.fontSize;
+            nr.nameMax = nr.name.resizeTextMaxSize;
+            nr.nameMin = nr.name.resizeTextMinSize;
+            nr.nameLine = nr.name.lineSpacing;
+            nr.nameMinY = nr.name.rectTransform.offsetMin.y;
+            nr.nameMaxY = nr.name.rectTransform.offsetMax.y;
             nr.distColor = nr.dist.color;
             var pb = go.transform.Find("Photo") as RectTransform;
             if (pb != null)
@@ -1510,13 +1524,30 @@ public class R0926PlaceRows : MonoBehaviour
     // 축제를 켜면 맨 위 축제 줄 (11-17 K1 「'보호소' 배경색 넣은 것처럼 해당 '축제' 색 작업한 걸로 배경이 반영되어서 (흰색글자)」).
     // 줄은 다시 쓰이므로 다른 줄이 오면 템플릿 색으로 되돌린다 (이름 색은 부르는 쪽이 먼저 정한다)
     // 애견동반 — 보호소 줄 · 노란 이름은 귀여운 「주아」. 줄은 돌려 쓰니 그 밖의 줄은 템플릿 글씨로 되돌린다
+    // 12-06 — 칸이 글자 크기를 저절로 맞추므로(BestFit) 가장 큰 크기도 키우고, 칸을 글자 크기 × petDropK 만큼 내린다 (x 는 SetupRow 가 정한 그대로)
     private void SetNameFont(Row r, bool cute)
     {
         cute &= petFont != null;
         Font f = cute ? petFont : r.nameFont;
         int size = cute ? Mathf.RoundToInt(r.nameSize * petFontScale) : r.nameSize;
+        int max = cute ? Mathf.RoundToInt(r.nameMax * petFontScale) : r.nameMax;
+        int min = cute ? Mathf.Min(petMinFont, r.nameMin) : r.nameMin;
+        float line = cute ? petLineSpacing : r.nameLine;
+        float drop = cute ? Mathf.Round(max * petDropK) : 0f;
+        float inset = cute ? petInset : 0f;
         if (r.name.font != f) r.name.font = f;
         if (r.name.fontSize != size) r.name.fontSize = size;
+        if (r.name.resizeTextMaxSize != max) r.name.resizeTextMaxSize = max;
+        if (r.name.resizeTextMinSize != min) r.name.resizeTextMinSize = min;
+        if (!Mathf.Approximately(r.name.lineSpacing, line)) r.name.lineSpacing = line;
+        var rt = r.name.rectTransform;
+        Vector2 mn = rt.offsetMin, mx = rt.offsetMax;
+        float lo = r.nameMinY - drop + inset, hi = r.nameMaxY - drop - inset;
+        if (!Mathf.Approximately(mn.y, lo) || !Mathf.Approximately(mx.y, hi))
+        {
+            mn.y = lo; mx.y = hi;
+            rt.offsetMin = mn; rt.offsetMax = mx;
+        }
     }
 
     private void SetBand(Row r, Band band)

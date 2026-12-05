@@ -16,6 +16,9 @@ public class R0926RegularBadge : MonoBehaviour
 {
     [Tooltip("1단계 높이 (캔버스 단위) — 단계마다 1.06 · 1.12 · 1.24 배")] public float height = 56f;
     public Font font;
+    [Tooltip("숫자 글꼴 (주아 · 12-06 대표님 「숫자도 주아체로」) — 비우면 font 를 굵게")] public Font numFont;
+    [Tooltip("숫자(잉크) 가운데를 하트 가운데보다 이만큼(높이 배) 위로 (12-06 2차 A 4% → 「아주 조금 숫자 내려야 해」 2.5%)")] public float numLiftK = 0.025f;
+    [Tooltip("숫자 글꼴에서 숫자 잉크 가운데가 글 칸 가운데보다 위인 만큼 (글자 크기 배) — 이만큼 내려 잉크 가운데를 맞춘다. 화면을 찍어 잰 값")] public float numInkK = 0.065f;
     [Tooltip("둥근 알약 (r0926_pill — 9분할)")] public Sprite pill;
     [Tooltip("알약 테 선 (r0926_pill_ring — 9분할) · 있으면 안쪽 바탕 없이 투명")] public Sprite ring;
     [Tooltip("숫자 크기 (높이 배)")] public float numK = 0.56f;
@@ -96,8 +99,8 @@ public class R0926RegularBadge : MonoBehaviour
         numRt = (RectTransform)ngo.transform;
         numRt.SetParent(rt, false);
         num = ngo.AddComponent<Text>();
-        num.font = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        num.fontStyle = FontStyle.Bold;
+        num.font = numFont != null ? numFont : font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        num.fontStyle = numFont != null ? FontStyle.Normal : FontStyle.Bold;   // 주아는 굵은 글씨가 따로 없다
         num.alignment = TextAnchor.MiddleLeft;
         num.horizontalOverflow = HorizontalWrapMode.Overflow;
         num.verticalOverflow = VerticalWrapMode.Overflow;
@@ -132,7 +135,7 @@ public class R0926RegularBadge : MonoBehaviour
     {
         rimImg.sprite = Clear ? ring : pill;
         fillImg.enabled = !Clear;
-        numShadow.enabled = Clear;
+        numShadow.enabled = false;   // 12-06 대표님 「글자 뒤에 셰도우는 없애고」 (12-05 투명 바탕에서 켰던 옅은 그림자)
         if (Clear) PaintClear();
         else switch (tier)
         {
@@ -220,7 +223,8 @@ public class R0926RegularBadge : MonoBehaviour
         heartRimRt.anchoredPosition = new Vector2(hx, 0f);
         numRt.pivot = new Vector2(0f, 0.5f);
         numRt.sizeDelta = new Vector2(numW + 2f, h);
-        numRt.anchoredPosition = new Vector2(-w / 2f + padL + heartS + gap, -h * 0.015f);
+        // 하트 그림의 잉크는 칸 가운데보다 2/128 위 (r0926_i_regular_on 12~112)
+        numRt.anchoredPosition = new Vector2(-w / 2f + padL + heartS + gap, heartS * (2f / 128f) + h * numLiftK - num.fontSize * numInkK);
         // 별빛 — 시안 .spk.r (오른쪽 -0.2h · 위 -0.3h · 0.52h) · .spk.l (왼쪽 -0.1h · 위 -0.22h · 0.34h)
         float sr = h * 0.52f, sl = h * 0.34f;
         sparkR.sizeDelta = Vector2.one * sr;

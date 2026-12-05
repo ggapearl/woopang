@@ -228,9 +228,21 @@ namespace Redesign0926
                     + $" · 높이 {b.center.y:0.0} / 글줄 {cy:0.0} · 칸 {t.rectTransform.sizeDelta.x:0} (원래 {baseSize.x:0}) · 자리 {t.rectTransform.anchoredPosition.x:0.0} (원래 {basePos.x:0.0})");
                 bool parts = PartsOk(nb.Badge, "11", out string pw);
                 log.Add("  이름 배지 부품: " + pw);
-                return parts && nb.Badge.Tier == 1 && lines == 1 && Mathf.Abs(gap - fs * 0.2f) < 3f && Mathf.Abs(group - rc) < 4f && Mathf.Abs(b.center.y - cy) < 3f
+                return parts && nb.Badge.Tier == 1 && lines == 1 && Mathf.Abs(gap - fs * 0.2f) < 3f && Mathf.Abs(group - rc) < 4f && Mathf.Abs(b.center.y - (cy - fs * nb.InkDropK)) < 3f
                     && slot > 0f && Mathf.Abs(t.rectTransform.anchoredPosition.x - (basePos.x - slot / 2f)) < 0.6f;
-            }, "단골 11명 — 이름 바로 오른쪽 배지 (10명~ 단계) · 이름 + 배지가 한 덩어리로 가운데 · 글줄 가운데 높이");
+            }, "단골 11명 — 이름 바로 오른쪽 배지 (10명~ 단계) · 이름 + 배지가 한 덩어리로 가운데 · 글자 가운데 높이 (글줄 칸 가운데보다 이름 크기 × inkDropK 아래 · 12-06 2차)");
+            // 12-06 — 숫자 주아 · 그림자 없음. 화면 픽셀 자리(왼쪽 아래 0,0)를 남겨 캡처에서 하트 · 숫자 · 이름 글자 잉크 높이를 잰다
+            Check(() =>
+            {
+                var num = nb.Badge.GetComponentInChildren<Text>(true);
+                var sh = num != null ? num.GetComponent<Shadow>() : null;
+                var jua = UnityEditor.AssetDatabase.LoadAssetAtPath<Font>("Assets/Redesign0926/Fonts/Jua-Regular.ttf");
+                System.Func<RectTransform, string> px = rt => { var c = new Vector3[4]; rt.GetWorldCorners(c); var a = RectTransformUtility.WorldToScreenPoint(null, c[0]); var z = RectTransformUtility.WorldToScreenPoint(null, c[2]); return $"{a.x:0},{a.y:0},{z.x:0},{z.y:0}"; };
+                var heartRt = nb.Badge.transform.Find("Heart") as RectTransform;
+                log.Add($"  픽셀 배지 {px((RectTransform)nb.Badge.transform)} · 하트 {(heartRt != null ? px(heartRt) : "-")} · 숫자 {(num != null ? px(num.rectTransform) : "-")} · 이름 {px(Name().rectTransform)} · 화면 {Screen.width}x{Screen.height}");
+                log.Add($"  숫자 글꼴 {(num != null && num.font != null ? num.font.name : "-")} {(num != null ? num.fontStyle.ToString() : "-")} 크기 {(num != null ? num.fontSize : 0)} · 그림자 {(sh != null && sh.enabled ? "켜짐" : "꺼짐")}");
+                return num != null && num.font == jua && num.fontStyle == FontStyle.Normal && (sh == null || !sh.enabled);
+            }, "배지 숫자 — 주아 · 보통 굵기 · 그림자 없음 (12-06 2차)");
 
             // ── 3) ⋯ 「단골등록」 — 시트 그대로 · 「등록해제」 · 빨간 하트 · 이름 옆 11 → 12 톡 ──
             Do(OpenMore);
@@ -306,7 +318,7 @@ namespace Redesign0926
                 float fs = t.fontSize, slot = baseSize.x - t.rectTransform.sizeDelta.x;
                 float baseR = t.rectTransform.rect.xMax + slot;   // 원래 칸 오른끝 (이름 칸 좌표)
                 log.Add($"  긴 이름: 단계 {nb.Badge.Tier} · 줄 {lines} · 마지막 줄 {l:0}~{r:0} · 배지 {b.xMin:0}~{b.xMax:0} (원래 칸 끝 {baseR:0}) · 높이 {b.center.y:0.0} / 글줄 {cy:0.0}");
-                return nb.Badge.Tier == 2 && lines >= 2 && Mathf.Abs(b.xMin - r - fs * 0.2f) < 3f && b.xMax <= baseR + 1f && Mathf.Abs(b.center.y - cy) < 3f;
+                return nb.Badge.Tier == 2 && lines >= 2 && Mathf.Abs(b.xMin - r - fs * 0.2f) < 3f && b.xMax <= baseR + 1f && Mathf.Abs(b.center.y - (cy - fs * nb.InkDropK)) < 3f;
             }, "긴 이름 (단골 34명 · 30명~ 단계) — 줄이 바뀌고 배지는 마지막 줄 끝 바로 오른쪽 · 그 줄 가운데 높이 · 원래 이름 칸 밖으로 나가지 않음");
             Do(Close);
             Wait(WinClosed, 5f, "창 닫힘");

@@ -17,6 +17,10 @@ public class R0926RegularNameBadge : MonoBehaviour
     [SerializeField] private R0926RegularBadge badge;
     [Tooltip("배지 1단계 높이 (이름 글자 크기 배)")] [SerializeField] private float heightK = 0.80f;
     [Tooltip("이름 끝과 배지 사이 (이름 글자 크기 배)")] [SerializeField] private float gapK = 0.2f;
+    [Tooltip("배지를 글 줄 칸 가운데보다 이만큼(이름 글자 크기 배) 아래로 — 한글 글자는 칸 가운데보다 아래에 그려져 배지가 떠 보였다 (12-06 대표님 「배지가 조금 올라가있거든?」 2차)")]
+    [SerializeField] private float inkDropK = 0.02f;
+    /// <summary>배지를 글 줄 가운데보다 내린 만큼 (이름 글자 크기 배 · 플레이 시험)</summary>
+    public float InkDropK => inkDropK;
     [Tooltip("창이 열릴 때 이보다 오래된 수면 새로 묻는다 (초)")] [SerializeField] private float freshOnOpen = 5f;
 
     private DoubleTap3D lastDt;
@@ -114,7 +118,7 @@ public class R0926RegularNameBadge : MonoBehaviour
             right = float.NegativeInfinity;
             for (int i = start; i < end; i++) right = Mathf.Max(right, (chars[i].cursorPos.x + chars[i].charWidth) / ppu);
             if (float.IsNegativeInfinity(right)) right = r.center.x;
-            cy = (lines[last].topY - lines[last].height / 2f) / ppu;
+            cy = (lines[last].topY - lines[last].height / 2f) / ppu - fs * inkDropK;
         }
         else
         {

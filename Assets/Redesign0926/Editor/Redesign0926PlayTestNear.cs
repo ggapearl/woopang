@@ -1015,6 +1015,25 @@ namespace Redesign0926
                 return Mathf.Abs(c.width - s.width) <= Mathf.Max(6f, s.width * 0.01f) || (s.width < c.width && nmModal.EditorCardScale >= 0.999f);
             }, "다시 청한 뒤에도 같은 폭");
 
+            // 12-06 대표님 「'하늘보기 고정' 있는 채에서 '근처장소' 모달 … 오브젝트 터치했을 때 … 겹쳐서 보이거든? … 상세페이지 발생할 때는 … 해제해줘」
+            Do(() => { nmModal.EditorTap(); nmModal.EditorTap(); });
+            Wait(() => DoubleTap3D.Shown != null, 5f, "하늘 고정한 채 근처 카드 두 번 톡톡 — 상세");
+            Sleep(1.2f);
+            Shot("near_skypin_detail");
+            Check(() =>
+            {
+                log.Add($"  상세 {(DoubleTap3D.Shown != null ? "열림" : "없음")} · 하늘 고정 {(sky.Pinned ? "그대로" : "풀림")} · 틀 자리 {(frame.parent != null ? frame.parent.name : "-")}");
+                return DoubleTap3D.Shown != null && !sky.Pinned && frame.parent != pinLayer;
+            }, "하늘보기를 고정한 채 근처 카드에서 상세를 열면 고정이 풀린다 (상세 위에 겹쳐 보이지 않게)");
+            Do(() => DoubleTap3D.CloseShown());
+            Sleep(1.0f);
+            Do(() => { AimCamera(-45f, 0f); });
+            Wait(skyShowing, 10f, "하늘 판 다시");
+            Do(() => sky.SetPinned(true));
+            Sleep(0.8f);
+            Do(() => AimCamera(0f, 0f));
+            Sleep(1.2f);
+
             // 풀기 — 하늘 자리로 · 카드는 다시 가운데
             Do(() => sky.SetPinned(false));
             Sleep(1.2f);

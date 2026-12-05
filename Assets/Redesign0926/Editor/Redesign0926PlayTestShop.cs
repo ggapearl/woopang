@@ -310,6 +310,31 @@ namespace Redesign0926
                 log.Add($"  알약 가운데가 줄 칸 안 {(inLine ? "예" : "아니오")} · 알약 아래끝 → 사진 위끝 {photoGap:0} · 이름 글 아래끝 → 알약 위끝 {nameGap:0} (캔버스 단위) · 알약 {menuRt.rect.width:0}x{menuRt.rect.height:0} · 화면 폭 안 {(InCanvas(menuRt) ? "예" : "아니오")}");
                 return InCanvas(menuRt) && inLine && photoGap >= 12f && nameGap >= 12f;
             }, "알약은 만든 사람 줄 자리 — 사진 위끝보다 12 이상 위(사진을 가리지 않음) · 이름 글과도 12 이상 떨어짐 · 화면 안");
+            // 12-06 대표님 「사진 넘길 때마다 위아래로 버튼이 살짝 움직이거든?」 — 넘기는 동안(사진이 옆으로 밀려남) 알약 높이 그대로 · 글자 48
+            float pillY0 = 0f, photoX0 = 0f, pillYMid = 0f;
+            var slidingField = typeof(DoubleTap3D).GetField("isSliding", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Do(() =>
+            {
+                pillY0 = ((RectTransform)win.menuPill.transform).position.y;
+                photoX0 = win.photo.anchoredPosition.x;
+                slidingField?.SetValue(host, true);
+                win.photo.anchoredPosition = new Vector2(photoX0 + Screen.width * 0.6f, win.photo.anchoredPosition.y);
+            });
+            Sleep(0.3f);
+            Do(() => pillYMid = ((RectTransform)win.menuPill.transform).position.y);
+            Do(() =>
+            {
+                win.photo.anchoredPosition = new Vector2(photoX0, win.photo.anchoredPosition.y);
+                slidingField?.SetValue(host, false);
+            });
+            Sleep(0.3f);
+            Check(() =>
+            {
+                float y1 = ((RectTransform)win.menuPill.transform).position.y;
+                var label = win.menuPill.GetComponentInChildren<Text>();
+                log.Add($"  알약 높이(세계 y) 넘기기 전 {pillY0:0.0} · 넘기는 중 {pillYMid:0.0} · 끝난 뒤 {y1:0.0} · 글자 {(label != null ? label.fontSize : 0)}");
+                return slidingField != null && Mathf.Abs(pillYMid - pillY0) < 0.5f && Mathf.Abs(y1 - pillY0) < 0.5f && label != null && label.fontSize == R0926ShopStyle.I.windowPillFont && label.fontSize >= 48;
+            }, "사진을 넘기는 동안에도 「메뉴 · 주문」 알약이 제자리 (위아래로 안 움직임) · 글자 48 (12-06)");
             Check(() =>
             {
                 var urls = host.ImageUrls;

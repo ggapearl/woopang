@@ -29,6 +29,10 @@ namespace Redesign0926
             var nameGo = full != null ? Find(full.transform, "PlaceName") : null;
             var nameText = nameGo != null ? nameGo.GetComponent<Text>() : null;
             Font font = nameText != null ? nameText.font : null;
+            // 12-06 대표님 「숫자도 주아체로」 · 「글자 뒤에 셰도우는 없애고」 · 2차 A 「아주 조금 숫자 내려야 해」 (시안 C:\woopang-app\mockups\단골배지숫자_1206)
+            var jua = AssetDatabase.LoadAssetAtPath<Font>("Assets/Redesign0926/Fonts/Jua-Regular.ttf");
+            if (jua == null) missing.Add("Jua-Regular.ttf");
+            const float NumLift = 0.025f, NumInk = 0.065f;
 
             // ── AR 오브젝트 위 ──
             var shop = root.Find("Shop0926");
@@ -36,6 +40,7 @@ namespace Redesign0926
             {
                 var scan = Ensure<R0926RegularBadges3D>(shop.gameObject);
                 scan.font = font;
+                scan.numFont = jua; scan.numLiftK = NumLift; scan.numInkK = NumInk;
                 scan.pill = pill; scan.heart = heart; scan.glint = glint; scan.glow = glow; scan.ring = ring;
                 EditorUtility.SetDirty(scan);
             }
@@ -52,6 +57,7 @@ namespace Redesign0926
                 var badge = Ensure<R0926RegularBadge>(badgeGo);
                 badge.height = 56f;
                 badge.font = font;
+                badge.numFont = jua; badge.numLiftK = NumLift; badge.numInkK = NumInk;
                 badge.pill = pill; badge.heart = heart; badge.glint = glint; badge.glow = glow; badge.ring = ring;
                 // v159: 12-05 저녁 대표님 「장소이름 옆 … 하트랑 숫자 조금 키워줘. 숫자는 … 확실히 좀 더 키워줘」 — 배지 높이 이름 0.74 → 0.80 배 · 숫자 높이 0.56 → 0.78 배
                 badge.numK = 0.78f;
@@ -65,6 +71,7 @@ namespace Redesign0926
                 so.FindProperty("target").objectReferenceValue = nameText;
                 so.FindProperty("badge").objectReferenceValue = badge;
                 so.FindProperty("heightK").floatValue = 0.80f;
+                so.FindProperty("inkDropK").floatValue = 0.02f;   // 12-06 2차 — 글자 가운데 높이로 (글 줄 칸 가운데보다 이름 크기의 2% 아래 · 적용 화면 픽셀로 맞춤)
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
             else missing.Add("FullScreenPanel/PlaceName");

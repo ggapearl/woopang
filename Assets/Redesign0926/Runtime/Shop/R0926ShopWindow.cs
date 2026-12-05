@@ -369,6 +369,10 @@ public class R0926ShopWindow : MonoBehaviour
     private void PlacePills()
     {
         if (pills == null || createdBy == null || !pills.gameObject.activeSelf) return;
+        // 12-06 대표님 「사진 넘길 때마다 위아래로 버튼이 살짝 움직이거든?」 — 넘기는 동안 사진이 옆으로 밀려나 알약 아래에서 벗어나면
+        // 아래 「사진과 가로로 겹치나」가 거짓이 되어 알약이 줄 칸 가운데로 튀었다가 돌아왔다. 넘기는 동안은 자리를 다시 재지 않는다
+        var dt = DoubleTap3D.Shown;
+        if (dt != null && dt.PhotoMoving) return;
         var cb = createdBy.rectTransform;
         pills.anchorMin = cb.anchorMin;
         pills.anchorMax = cb.anchorMax;

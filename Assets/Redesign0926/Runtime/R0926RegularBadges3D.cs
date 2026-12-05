@@ -16,6 +16,9 @@ public class R0926RegularBadges3D : MonoBehaviour
     [Tooltip("배지 1단계 높이 = 오브젝트 가로 × 이 값")] public float sizeK = 0.2f;
     [Tooltip("떠 있는 오브젝트를 훑는 간격 (초)")] public float interval = 0.25f;
     public Font font;
+    [Tooltip("숫자 글꼴 (주아) — R0926RegularBadge.numFont")] public Font numFont;
+    [Tooltip("R0926RegularBadge.numLiftK")] public float numLiftK = 0.025f;
+    [Tooltip("R0926RegularBadge.numInkK")] public float numInkK = 0.065f;
     public Sprite pill, heart, glint, glow;
     [Tooltip("알약 테 선 (r0926_pill_ring) — 있으면 배지 안쪽이 투명 (12-05 저녁)")] public Sprite ring;
 
@@ -40,7 +43,7 @@ public class R0926RegularBadges3D : MonoBehaviour
         inner.transform.SetParent(parent, false);
         var b = inner.AddComponent<R0926RegularBadge>();
         b.height = height;
-        b.font = font; b.pill = pill; b.ring = ring; b.heart = heart; b.glint = glint; b.glow = glow;
+        b.font = font; b.numFont = numFont; b.numLiftK = numLiftK; b.numInkK = numInkK; b.pill = pill; b.ring = ring; b.heart = heart; b.glint = glint; b.glow = glow;
         inner.SetActive(true);
         return b;
     }

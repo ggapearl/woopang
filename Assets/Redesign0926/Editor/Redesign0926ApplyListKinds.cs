@@ -92,7 +92,12 @@ namespace Redesign0926
                 var jua = AssetDatabase.LoadAssetAtPath<Font>("Assets/Redesign0926/Fonts/Jua-Regular.ttf");
                 if (jua == null) log.Add("주아 글씨(Assets/Redesign0926/Fonts/Jua-Regular.ttf) 없음");
                 rso.FindProperty("petFont").objectReferenceValue = jua;
-                rso.FindProperty("petFontScale").floatValue = 1.05f;
+                // 12-06 대표님 「주아체 자체가 살짝 위로 … 살짝 키우고 아래로 조금 내리면」 · 두 줄이면 잘리던 것 — 크기(가장 큰 크기까지) · 내림 · 줄 간격
+                rso.FindProperty("petFontScale").floatValue = 1.1f;
+                rso.FindProperty("petDropK").floatValue = 0.12f;
+                rso.FindProperty("petLineSpacing").floatValue = 0.8f;
+                rso.FindProperty("petInset").floatValue = 8f;
+                rso.FindProperty("petMinFont").intValue = 38;
                 // 사람 줄 오른쪽 사진 — 원 + 공개 범위 색 고리 (11-16 대표님 D2 · 도크 프로필 사진과 같은 고리)
                 rso.FindProperty("circleSprite").objectReferenceValue = Spr("r0926_circle");
                 rso.FindProperty("personRingSprite").objectReferenceValue = Spr("r0926_ring_mini");

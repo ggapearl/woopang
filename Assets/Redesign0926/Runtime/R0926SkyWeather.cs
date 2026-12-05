@@ -498,6 +498,9 @@ public class R0926SkyWeather : MonoBehaviour
 
         skyShow = ready && (settled || held) && !near && !collapsed && !lyingHide;
         if (pinned && !ready) SetPinned(false);   // 설정에서 하늘을 껐다
+        // 12-06 대표님 「'하늘보기 고정' 있는 채에서 '근처장소' 모달 … 오브젝트 터치했을 때 '하늘보기 고정' 이 없어지지 않고 겹쳐서 보이거든?
+        // 더블터치해서 상세페이지 발생할 때는 '하늘보기' 고정되어있던 걸 해제해줘」 — 상세(정보 창)가 열리면 고정을 푼다 (어디서 열었든)
+        if (pinned && DoubleTap3D.Shown != null) SetPinned(false);
         // 칩은 노치 아래 상태 알약('N곳을 찾았어요' 등)과 같은 자리 — 알약이 걷힐 때까지 기다린다 (앱을 켜자마자 둘이 겹치던 것)
         bool pill = R0926StatusPill.AnyShowing;
         if (!pill) pillSince = -1f; else if (pillSince < 0f) pillSince = Time.unscaledTime;

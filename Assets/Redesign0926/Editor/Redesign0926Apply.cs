@@ -13,7 +13,10 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 163;  // v163: 12-05 밤 검토 — 프로필 아이디 한 줄(긴 아이디는 글씨 줄이고 그래도 넘치면 … · R0926ProfileLayout minFont) · 보물찾기 프로필 열린 게임 제목 한 줄 · v162 반려동물 카드 ‹ · 밀어서 닫기
+        public const int Version = 167;  // v167: 12-06 상세 이름 옆 배지 inkDropK 0.07 → 0.02 (적용 화면에서 배지가 글자보다 3px 아래였다)
+        // v166: 12-06 단골 배지 2차 — 숫자 주아 · 그림자 없음 · 하트 가운데 + 2.5% (R0926RegularBadge numFont · numLiftK · numInkK) · 상세 이름 옆 배지를 글자 가운데 높이로 (R0926RegularNameBadge inkDropK 0.07)
+        // v165: 12-06 주아 이름 칸 위아래 8 좁힘 · 줄 간격 0.8 · 가장 작게 38 (두 줄이 노란 바탕 밖으로 나가던 것) · v164: 애견동반 주아 이름 — 크게(1.1 · 가장 큰 크기까지) · 아래로(크기 × 0.12) (R0926PlaceRows petDropK · petLineSpacing · petInset · petMinFont)
+        // v163: 12-05 밤 검토 — 프로필 아이디 한 줄(긴 아이디는 글씨 줄이고 그래도 넘치면 … · R0926ProfileLayout minFont) · 보물찾기 프로필 열린 게임 제목 한 줄 · v162 반려동물 카드 ‹ · 밀어서 닫기
         // v158: 12-05 대표님 — 프로필 숫자 줄 다섯 칸 「팔로잉 · 팔로워 · 등록장소 · 단골가게 · 보물찾기」 (PlacesStat0926 · RegularStat0926 — 예전 「단골가게 N곳 ›」 줄 지움 ·
         //        보물찾기 칸은 늘 보이고 주최 횟수 + 「보물찾기」만 · ApplyRegulars RegularProfileStats · ApplyHuntProfile) · 프로필 X · 공유 단추를 근처장소 창과 같은 동그라미로 (「링크공유」 글 알약 → 공유 그림 · ApplyProfileShare) ·
         //        도크 프로필 테두리 틈 -4.5 (사진과 분홍 테 사이 어두운 실선)
