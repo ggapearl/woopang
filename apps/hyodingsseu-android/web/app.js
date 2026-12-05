@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-05c';
+  const WEB_VERSION = '2026-12-05d';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -3510,10 +3510,60 @@
       reload();
     }
 
+    // ── 화면 근처의 그림만 (2026-12-05 대표님 「선택 딜레이가 너무 심해 … 스크롤 근처에 있는 사진부터, 100개 정도만」) ──
+    // 사진 칸은 빈 틀로 깔고, 화면에서 900px 안에 들어온 칸에만 작은 그림과 표시를 넣는다. 2600px 넘게 멀어지면 도로 비워 메모리를 돌려준다.
+    // 예전에는 미리 불러 둔 수천 칸이 그림을 한꺼번에 받아(휴대폰이 13초에 2천 장) 누른 것이 1~2초 뒤에야 반응했다.
+    // ⚠ <img> 는 loading=lazy 에 기대지 않는다 — 넣는 때를 여기서 정한다.
+    let nearIO = null, farIO = null;
+    function watchTile(t) {
+      if (!nearIO) {
+        nearIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) fillTile(e.target); }), { root: content, rootMargin: '900px 0px' });
+        farIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) emptyTile(e.target); }), { root: content, rootMargin: '2600px 0px' });
+      }
+      nearIO.observe(t); farIO.observe(t);
+    }
+
+    function unwatchTiles() { if (nearIO) { nearIO.disconnect(); farIO.disconnect(); } }
+
+    function dropTile(id) {
+      const t = tiles.get(id);
+      if (!t) return;
+      if (nearIO) { nearIO.unobserve(t); farIO.unobserve(t); }
+      tiles.delete(id);
+    }
+
+    function fillTile(t) {
+      if (t._on || !t.isConnected) return;
+      t._on = true;
+      const it = t._it;
+      if (it.thumb) {
+        const img = h('img', { alt: '', decoding: 'async', draggable: 'false' });
+        img.addEventListener('load', () => img.classList.add('ld'));                 // 그림이 오면 스르르 — 오기 전엔 빈 칸(뼈대 색)
+        img.addEventListener('error', () => { if (img.getAttribute('src')) t.classList.add('bad'); });
+        img.src = it.thumb;
+        if (img.complete && img.naturalWidth) img.classList.add('ld');
+        t.append(img);
+      } else t.append(h('span', { class: 'ph-nothumb', html: ICON.photo }));
+      if (it.kind === 'video') t.append(h('span', { class: 'ph-dur' }, it.dur ? phDur(it.dur) : null, svg('play')));
+      if (it.up) t.append(h('span', { class: 'ph-up', title: '이 폰에서 올린 사진', html: ICON.cloudOk }));
+      if (tab === 'trash' && !filt && it.left != null) t.append(h('span', { class: 'ph-left', text: it.left + '일' }));
+      t.append(h('span', { class: 'ph-chk', 'aria-hidden': 'true' }));
+    }
+
+    function emptyTile(t) {
+      if (!t._on) return;
+      const img = t.querySelector('img');
+      if (img) img.removeAttribute('src');                                            // 받던 중이면 그만 받는다
+      t.textContent = '';
+      t.classList.remove('bad');
+      t._on = false;
+    }
+
     // ── 날짜별 사진 ──
     function resetGrid() {
       tlOff();
       bodyEl.textContent = '';
+      unwatchTiles();
       tiles.clear();
       dayGrids = [];
       dayHdr.clear(); pos.clear(); anchor = -1;
@@ -3603,22 +3653,12 @@
     }
 
     function tile(it) {
-      const img = it.thumb ? h('img', { src: it.thumb, alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }) : null;
       const t = h('button', { class: 'ph-tile' + (it.kind === 'video' ? ' vid' : '') + (sel && sel.has(it.id) ? ' sel' : ''),
-        'aria-label': (it.kind === 'video' ? '영상 ' : '사진 ') + phDay(it.day, true) + (it.time ? ' ' + it.time : ''), onclick: ev => tapTile(it, ev) },
-        img || h('span', { class: 'ph-nothumb', html: ICON.photo }),
-        it.kind === 'video' ? h('span', { class: 'ph-dur' }, it.dur ? phDur(it.dur) : null, svg('play')) : null,
-        it.up ? h('span', { class: 'ph-up', title: '이 폰에서 올린 사진', html: ICON.cloudOk }) : null,
-        tab === 'trash' && !filt && it.left != null ? h('span', { class: 'ph-left', text: it.left + '일' }) : null,
-        h('span', { class: 'ph-chk', 'aria-hidden': 'true' }));
-      if (img) {
-        img.addEventListener('load', () => img.classList.add('ld'));                 // 그림이 오면 스르르 — 오기 전엔 빈 칸(뼈대 색)
-        img.addEventListener('error', () => t.classList.add('bad'));
-        if (img.complete && img.naturalWidth) img.classList.add('ld');
-      }
+        'aria-label': (it.kind === 'video' ? '영상 ' : '사진 ') + phDay(it.day, true) + (it.time ? ' ' + it.time : ''), onclick: ev => tapTile(it, ev) });
       t._it = it;
       t.style.setProperty('--ar', phAr(it));
       bindHold(t, it);
+      watchTile(t);                                                                   // 그림은 화면 근처에 왔을 때 넣는다(fillTile)
       return t;
     }
 
@@ -3954,7 +3994,7 @@
       groups.forEach(g => {
         if (!g.items.some(it => gone.has(it.id))) return;
         const old = g.items, left = old.filter(it => !gone.has(it.id));
-        old.forEach(it => { tiles.delete(it.id); pos.delete(it.id); });
+        old.forEach(it => { dropTile(it.id); pos.delete(it.id); });
         g.days.forEach((_ids, day) => dayHdr.delete(day));
         const was = g.dom;
         if (g.dom) domTiles -= g.rendered;
@@ -3985,7 +4025,7 @@
       if (!alive || !tl || g.p || gByM.get(m) !== g) return false;
       const fresh = got.filter(it => !deleted.has(it.id) && !hidden.has(it.id));
       if (g.st === 'ready' && g.items.length === fresh.length && g.items.every((it, i) => it.id === fresh[i].id)) return false;
-      g.items.forEach(it => { tiles.delete(it.id); pos.delete(it.id); });
+      g.items.forEach(it => { dropTile(it.id); pos.delete(it.id); });
       g.days.forEach((_ids, day) => dayHdr.delete(day));
       const was = g.dom;
       if (g.dom) domTiles -= g.rendered;
@@ -4391,9 +4431,10 @@
 
     // ── 시간표 방식 ──
     // 전체 탭(검색·분류 없음)은 연월마다 「칸」을 먼저 모두 깔고(높이는 장수로 어림), 화면에 가까운 달부터 채운다.
-    // 막대로 멀리 건너뛰어도 지금까지 불러온 달은 그대로 남고, 위로도 아래로도 이어서 스크롤된다. 한가하면 가까운 달부터 미리 불러 둔다.
+    // 막대로 멀리 건너뛰어도 지금까지 불러온 달은 그대로 남고, 위로도 아래로도 이어서 스크롤된다. 한가하면 앞뒤 두 달까지만 미리 불러 둔다.
     // 채우면서 높이가 어림과 달라져도 보던 자리가 밀리지 않게, 화면 위쪽 칸이 바뀔 땐 스크롤 위치를 같이 보정한다(손가락이 닿았거나 스크롤 중이면 멎은 뒤에).
-    const DOM_CAP = 6000, PRE_CAP = 3500;
+    // 칸 수 상한(2026-12-05): 예전 6000 · 3500 · 앞뒤 36달은 열자마자 수천 칸을 만들어 휴대폰에서 누름이 1~2초 늦었다.
+    const DOM_CAP = 2400, PRE_CAP = 600, PRE_MONTHS = 2;
 
     function tlOff() {
       if (io) { io.disconnect(); io = null; }
@@ -4405,7 +4446,7 @@
     function buildTL() {
       tlOff();
       bodyEl.textContent = '';
-      tiles.clear(); dayHdr.clear(); pos.clear(); dayGrids = []; anchor = -1; sentinel = null;
+      unwatchTiles(); tiles.clear(); dayHdr.clear(); pos.clear(); dayGrids = []; anchor = -1; sentinel = null;
       tl = true;
       drawFilt();
       if (!perItem) perItem = 16638 / Math.max(280, content.clientWidth || 422) + 5;
@@ -4449,7 +4490,7 @@
     const focusIdx = () => groups.length ? groupAt(content.getBoundingClientRect().top + content.clientHeight * 0.4) : 0;
     const busyScroll = () => Date.now() - scrollAt < (touching ? 2500 : 160);     // 손가락이 닿은 채 오래 가만히 있으면(또는 터치 끝 신호를 놓쳤으면) 멎은 것으로 본다
     // 아주 큰 달(사진이 수천 장)은 한 번에 다 받지 않는다 — 처음 LAZY 장까지만 그리고, 스크롤이 그 끝에 가까워지면 이어서 받는다(화면이 무거워지지 않게)
-    const LAZY = 600;
+    const LAZY = 300;
     const nearEnd = g => {
       if (!g.dom || !g.el || !g.el.isConnected) return true;
       return g.el.getBoundingClientRect().bottom - content.getBoundingClientRect().bottom < 2600;
@@ -4479,7 +4520,7 @@
         const d = Math.abs(g.i - f) - (g.i > f ? 0.5 : 0);
         if (d < bd) { bd = d; best = g; }
       }
-      if (best && bd <= 36) run(best);
+      if (best && bd <= PRE_MONTHS) run(best);
     }
 
     /** 달 하나를 채운다 — 첫 쪽을 먼저 받아 바로 그리고, 나머지 쪽은 여러 쪽을 한꺼번에 받는다(서버가 느린 게 아니라 한 쪽씩 차례로 받던 것이 느렸다) */
@@ -4584,11 +4625,11 @@
     /** 그려 둔 사진이 너무 많으면 화면에서 먼 달부터 그림만 걷어낸다(자료는 남아서 다시 오면 바로 그려진다) — 높이는 그대로 붙잡아 둔다 */
     function evict() {
       const f = focusIdx();
-      const far = groups.filter(g => g.dom && Math.abs(g.i - f) > 3).sort((a, b) => Math.abs(b.i - f) - Math.abs(a.i - f));
+      const far = groups.filter(g => g.dom && Math.abs(g.i - f) > 3 && !want.has(g)).sort((a, b) => Math.abs(b.i - f) - Math.abs(a.i - f));   // 화면 가까이(want)는 걷지 않는다 — 걷자마자 다시 그리기를 되풀이하지 않게
       for (const g of far) {
         if (domTiles <= DOM_CAP * 0.75) break;
         g.h = g.el.getBoundingClientRect().height;
-        g.items.forEach(it => tiles.delete(it.id));
+        g.items.forEach(it => dropTile(it.id));
         g.days.forEach((_ids, day) => dayHdr.delete(day));
         domTiles -= g.rendered; g.rendered = 0; g.dom = false;
         g.lastDay = g.lastGrid = g.lastCity = null;
