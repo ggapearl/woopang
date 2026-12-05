@@ -13,7 +13,7 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 168;  // v168: 12-06 가게 — 안내 띠(바탕을 레이아웃에서 빼 · 글자 46) · 메뉴 상세 화면 없앰(옵션은 담기 아래 창) · 메뉴 줄 끌어 순서 · 매장 먼저 · 시간 바퀴 (스타일 새 칸 저장)
+        public const int Version = 169;  // v169: 12-06 프로필 사진 왼쪽 위 빛 (r0926_avatar_gloss — 도크 · 프로필 창 · 목록 사진). v168: 12-06 가게 — 안내 띠(바탕을 레이아웃에서 빼 · 글자 46) · 메뉴 상세 화면 없앰(옵션은 담기 아래 창) · 메뉴 줄 끌어 순서 · 매장 먼저 · 시간 바퀴 (스타일 새 칸 저장)
         // v167: 12-06 상세 이름 옆 배지 inkDropK 0.07 → 0.02 (적용 화면에서 배지가 글자보다 3px 아래였다)
         // v166: 12-06 단골 배지 2차 — 숫자 주아 · 그림자 없음 · 하트 가운데 + 2.5% (R0926RegularBadge numFont · numLiftK · numInkK) · 상세 이름 옆 배지를 글자 가운데 높이로 (R0926RegularNameBadge inkDropK 0.07)
         // v165: 12-06 주아 이름 칸 위아래 8 좁힘 · 줄 간격 0.8 · 가장 작게 38 (두 줄이 노란 바탕 밖으로 나가던 것) · v164: 애견동반 주아 이름 — 크게(1.1 · 가장 큰 크기까지) · 아래로(크기 × 0.12) (R0926PlaceRows petDropK · petLineSpacing · petInset · petMinFont)
@@ -181,6 +181,7 @@ namespace Redesign0926
             ApplyDockFocus(root, log);          // 하단 탭 열린 칸 강조 · 움찔 · 밀어 고르기 · 꺼진 칸 대역 (v141) — 도크 칸 모습 · 도크 거울이 다 정해진 뒤에
             ApplyPetGate(root, log);            // 반려동물 인증 잇기 — 도크 덮개 · 프로필 배지 · 아이디 옆 인장 (프로필 배치 · 도크 · 프로필 편집이 다 정해진 뒤에)
             ApplyComment1205(root, log);        // 댓글 미리보기 하트 자리 · 댓글 창 빈 안내 (v153) — 상세 배치(ApplyDetailLift) · 글자 크기(ApplyReadable)가 다 정해진 뒤에
+            ApplyAvatarGloss(log);              // 프로필 사진 왼쪽 위 빛 (v169) — 도크 · 프로필 창 사진 위 (3D 모델 자리가 정해진 뒤에)
             ApplyRegularBadge(root, log);       // 단골 배지 — AR 오브젝트 위 · 상세 이름 오른쪽 (v156) — 이름 글꼴 · 가게(Shop0926)가 다 정해진 뒤에
             CloseStartPanels(root, log);
 

@@ -23,6 +23,7 @@ public sealed class R0926NearPhoto : MonoBehaviour
     [SerializeField] private float circleInset = 10f;
 
     private bool round = true, shaped;
+    private int glossFor = -1;   // 왼쪽 위 빛을 마지막으로 맞춘 모양 (1 사람 · 0 장소)
     private Texture shown;
 
     /// <summary>alpha 0 이면 숨는다. tex 가 없으면 그림(핀 · 사람 · 보물상자)</summary>
@@ -33,6 +34,7 @@ public sealed class R0926NearPhoto : MonoBehaviour
         if (!on) return;
         if (group != null) group.alpha = alpha;
         Shape(!person);
+        if (glossFor != (person ? 1 : 0) && mask != null) { glossFor = person ? 1 : 0; R0926AvatarGloss.Put(mask, person); }   // 사람 사진만 왼쪽 위 빛 (12-06)
         if (rim != null)
         {
             var c = person ? ring : placeRim;

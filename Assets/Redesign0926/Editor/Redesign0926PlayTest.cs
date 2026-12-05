@@ -97,6 +97,17 @@ namespace Redesign0926
                 Do(() => { if (Active("LoginPromptPanel")) BackNow(); ProfileManager.Instance?.ShowProfile("3"); });
                 Sleep(3.5f);
                 Shot("profile");
+                // 12-06 프로필 사진 왼쪽 위 빛 — 자르는 원 맨 위 · 켜짐 · 그림 r0926_avatar_gloss
+                bool GlossOn(Image photo)
+                {
+                    var g = photo != null ? photo.transform.parent.Find(R0926AvatarGloss.Name) : null;
+                    var gi = g != null ? g.GetComponent<Image>() : null;
+                    return gi != null && gi.isActiveAndEnabled && gi.sprite != null && gi.sprite.name == "r0926_avatar_gloss" && !gi.raycastTarget
+                        && g.GetSiblingIndex() == g.parent.childCount - 1 && g.parent.GetComponent<Mask>() != null;
+                }
+                Check(() => GlossOn(ProfileManager.Instance?.avatarImage), "프로필 창 큰 사진 — 자르는 원 맨 위에 왼쪽 위 빛 (사진 · 3D 모델 위)");
+                Check(() => GlossOn(ProfileManager.Instance?.miniAvatarImage), "도크 내 사진 — 자르는 원 맨 위에 왼쪽 위 빛");
+                Check(() => R0926AvatarGloss.Sprite != null, "목록 · 대화 사진용 빛 그림이 넘어옴 (ProfileManager.avatarGloss)");
             }
             else if (mode == "skyfast") PlanSkyFast();
             else if (mode == "inputsync") PlanInputSync();

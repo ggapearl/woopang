@@ -1943,7 +1943,7 @@ public class R0926HuntCard : MonoBehaviour
     {
         if (avatar == null) return;
         var bg = avatar.Find("Face")?.GetComponent<Image>();
-        if (bg != null) bg.color = R0926FriendsMap.Palette[(name.GetHashCode() & 0x7fffffff) % R0926FriendsMap.Palette.Length];
+        if (bg != null) { bg.color = R0926FriendsMap.Palette[(name.GetHashCode() & 0x7fffffff) % R0926FriendsMap.Palette.Length]; R0926AvatarGloss.Put(bg); }   // 왼쪽 위 빛 (12-06)
         SetText(avatar.gameObject, "Face/Initial", name.Substring(0, char.IsSurrogatePair(name, 0) ? 2 : 1).ToUpperInvariant());
         var photo = avatar.Find("Face/Photo")?.GetComponent<RawImage>();
         if (photo == null) return;

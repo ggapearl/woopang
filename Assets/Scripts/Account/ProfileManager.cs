@@ -158,6 +158,8 @@ public class ProfileManager : MonoBehaviour
 
     [Header("Settings")]
     public Sprite defaultAvatarSprite;
+    [Tooltip("프로필 사진 왼쪽 위 빛 (r0926_avatar_gloss · R0926AvatarGloss — 12-06)")]
+    [SerializeField] private Sprite avatarGloss;
 
 #if UNITY_EDITOR
     public static string EditorBase;   // 플레이 시험 — 프로필·팔로우를 내 PC 시험 서버에서 (운영 서버에 시험 아이디로 묻지 않게)
@@ -211,6 +213,7 @@ public class ProfileManager : MonoBehaviour
     {
         if (Instance == null) Instance = this;
         else { Destroy(gameObject); return; }
+        if (avatarGloss != null) R0926AvatarGloss.Sprite = avatarGloss;
 
         // Inspector 참조 검증
         if (avatarImage != null && miniAvatarImage != null && avatarImage == miniAvatarImage)
@@ -2189,6 +2192,7 @@ public class ProfileManager : MonoBehaviour
         System.Action<Texture2D> onTextureLoaded)
     {
         if (targetImage == null) yield break;
+        R0926AvatarGloss.Put(targetImage);   // 왼쪽 위 빛 (12-06)
 
         int imageId = targetImage.GetInstanceID();
 

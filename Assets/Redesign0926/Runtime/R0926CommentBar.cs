@@ -23,6 +23,7 @@ public class R0926CommentBar : MonoBehaviour
         {
             avatar.sprite = avatarSource.sprite;
             avatar.enabled = avatar.sprite != null;
+            R0926AvatarGloss.Put(avatar, avatar.enabled);   // 왼쪽 위 빛 (12-06)
         }
         if (input == null || sendBg == null) return;
         float want = string.IsNullOrWhiteSpace(input.text) ? 0f : 1f;

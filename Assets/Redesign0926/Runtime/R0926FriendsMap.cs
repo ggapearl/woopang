@@ -721,7 +721,7 @@ public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHa
         // 구조: Avatar(묶음) > Face(원형 마스크 · 바탕색) > Photo · Initial, 그리고 Avatar > Live(초록 점 — 마스크 밖)
         if (avatar == null) return;
         var bg = avatar.Find("Face")?.GetComponent<Image>();
-        if (bg != null) bg.color = Palette[((f.username ?? "").GetHashCode() & 0x7fffffff) % Palette.Length];
+        if (bg != null) { bg.color = Palette[((f.username ?? "").GetHashCode() & 0x7fffffff) % Palette.Length]; R0926AvatarGloss.Put(bg); }   // 왼쪽 위 빛 (12-06)
         var initial = avatar.Find("Face/Initial")?.GetComponent<Text>();
         if (initial != null) initial.text = string.IsNullOrEmpty(f.username) ? "?" : f.username.Substring(0, 1).ToUpperInvariant();
         FillState(avatar, f);

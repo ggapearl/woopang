@@ -968,6 +968,7 @@ public class R0926PlaceRows : MonoBehaviour
                 if (r.photo != null && photoMaterial != null && r.photo.material == photoMaterial) r.photo.material = null;   // 장소 사진은 예전 그대로 (템플릿은 기본 재질)
             }
             r.personRing.gameObject.SetActive(person);
+            R0926AvatarGloss.Put(r.photoBg, person);   // 사람 사진만 왼쪽 위 빛 (12-06)
         }
         if (person) r.personRing.color = ProfileManager.OutlineColor(user?.visibility_mode);
     }

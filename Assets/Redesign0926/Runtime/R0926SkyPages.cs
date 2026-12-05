@@ -609,7 +609,7 @@ public class R0926SkyPages : MonoBehaviour
 
     private void Face(Row row, Friend f)
     {
-        if (row.face != null) row.face.color = FaceColor(f);
+        if (row.face != null) { row.face.color = FaceColor(f); R0926AvatarGloss.Put(row.face); }   // 왼쪽 위 빛 (12-06)
         if (row.initial != null) row.initial.text = Initial(f);
         if (row.photo == null) return;
         var tex = Avatar(f);
