@@ -291,6 +291,12 @@ Assets/
 
 ---
 
+## 앱 아이콘 (2026-12-05 C안)
+- 아이콘은 `Assets/Scripts/Editor/WoopangAppIconSetup.cs` 가 에디터 시작 · 컴파일 뒤 저절로 맞춘다 — 기본(iOS) `Assets/sou/UI/logo/AppIcon_C/woopang_icon_c.png`, 안드로이드 적응형 `_adaptive_bg`(우주) / `_adaptive_fg`(강아지). **Player Settings 에서 손으로 바꾸면 이 스크립트가 C안으로 되돌린다** — 아이콘을 바꾸려면 그림 파일(같은 이름)을 바꾸거나 스크립트를 고친다.
+- 그림 원본 · 다시 그리는 스크립트: `C:\woopang-app\mockups\우팡로고_1205\최종_C`. 웹 파비콘(woopang.com)도 같은 그림. 예전 `우팡_확대.png` 는 앱 안 관리자 프로필 그림이라 지우지 않는다.
+
+---
+
 ## 마켓 배포 변경사항 정리
 ```
 사용자가 "마켓에 올릴 변경사항 정리해줘" 등 요청 시:
