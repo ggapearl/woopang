@@ -24,7 +24,8 @@
 
 | 할 일 | 값 | 누가 |
 |---|---|---|
-| 번들 ID 등록 | `com.que.woopangm` (이름 `WoopangM`) | 빌드 세션 — capability 가 없어 archive 가 와일드카드 프로파일로 서명되면 자동 등록되지 않는다 → App Store Connect API `POST /v1/bundleIds` |
+| 번들 ID 등록 | `com.que.woopangm` (이름 `WoopangM`) | 빌드 세션 — capability 가 없어 archive 가 와일드카드 프로파일로 서명되면 자동 등록되지 않는다 → App Store Connect API `POST /v1/bundleIds` (1.0.0 때 끝남) |
+| 알림 켜기 (1.1.0 부터) | 그 번들 ID 에 **Push Notifications** | 빌드 세션 — `POST /v1/bundleIdCapabilities` (`capabilityType: PUSH_NOTIFICATIONS`). 자동 서명 + `-allowProvisioningUpdates` 가 켜 주기도 한다(효딩쓰 2.0.1 · 우기). **APNs 인증서(.p12)는 만들지 않는다** — PC 서버가 팀 키(.p8)로 보낸다 |
 | 앱 기록 만들기 | 플랫폼 iOS · 이름 `woopangM`(이미 있으면 `woopangM QUE`) · 기본 언어 한국어 · 번들 ID `com.que.woopangm` · SKU `woopangm` · 사용자 액세스 전체 | **대표님(브라우저)** — API 로 만들 수 없다. 번들 ID 를 등록한 뒤 대표님께 이 줄을 그대로 보여 드리고 기다린다. 앱 기록 없이 2-4 를 돌리면 `missingApp` 으로 실패 |
 | 내부 테스트 그룹 | 이름 `대표님` · 테스터 대표님 Apple ID · 자동 배포 켬 · 공개 링크 끔 | 빌드 세션(API) |
 
@@ -59,6 +60,8 @@ xcodebuild -exportArchive -archivePath build/WoopangM.xcarchive \
 ## 3. 올린 뒤
 
 1. 처리 확인(5~30분) · 수출 규정 질문 없음(`ITSAppUsesNonExemptEncryption = NO`) · 그룹 `대표님` 에 들어갔는지.
+   **알림 서명**(1.1.0 부터) — `build/export/DistributionSummary.plist` 의 entitlements 에 `aps-environment = production` 인지
+   (archive 는 development, TestFlight 용 export 에서 production 으로 바뀐다. PC 는 production 부터 보낸다).
 2. **서버가 켜져 있는지** — `curl -s -o /dev/null -w '%{http_code}\n' https://woopang.com/admin/m/`
    - `200` = 준비됨. `404` = Windows 서버(8080)가 아직 새 코드로 다시 켜지지 않은 것 → 업로드는 그대로 두고 **보고에 적는다**(그 전까지 앱은 Not Found 화면).
 3. `CHANGELOG.md` 맨 위 덩어리에 결과를 적고 `git pull --rebase` → 커밋(`build(ios): 우팡M 1.0.0 (1) TestFlight 업로드`) → `git push`. **이 폴더의 파일만** 스테이징.
@@ -71,6 +74,7 @@ xcodebuild -exportArchive -archivePath build/WoopangM.xcarchive \
 | `No profiles for 'com.que.woopangm'` · 서명 오류 | 팀 `DDX8R79VU2` · 2-3 에 `-allowProvisioningUpdates` · 1절 번들 ID 등록 |
 | `Error Downloading App Information` (`missingApp`) | 1절 앱 기록(대표님 브라우저)이 아직 없다 |
 | `No Accounts` (2-4) | API 키 옵션 3개를 붙였는지 |
+| `aps-environment` · `doesn't include the Push Notifications capability` | 1절 「알림 켜기」 뒤 2-3 부터 다시 |
 | `The bundle version must be higher …` | `CURRENT_PROJECT_VERSION` 을 올리고 `xcodegen generate` 부터. 올린 번호는 커밋 |
 | ITMS-91053 `Missing API declaration` | 메일에 적힌 API 분류를 `PrivacyInfo.xcprivacy` 에 사유와 함께 더한다 |
 | 컴파일 오류 | 뜻을 바꾸지 않는 최소 수정 → 고친 파일·이유를 CHANGELOG 와 보고에 |

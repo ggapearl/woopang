@@ -1,0 +1,4 @@
+/* woopangM — iPhone の許可ダイアログ(日本語) */
+"NSLocationWhenInUseUsageDescription" = "地域のお知らせを送るときや、場所を今いる位置に移すときに位置情報を使います。そのときだけ使い、別に収集しません。";
+"NSCameraUsageDescription" = "管理画面で写真を撮ってアップロードするためにカメラを使います。";
+"NSPhotoLibraryAddUsageDescription" = "管理画面の写真を写真ライブラリに保存するために使います。";

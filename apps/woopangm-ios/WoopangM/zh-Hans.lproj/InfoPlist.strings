@@ -1,0 +1,4 @@
+/* woopangM — iPhone 权限提示(简体中文) */
+"NSLocationWhenInUseUsageDescription" = "发送地区通知或将地点移动到你当前所在的位置时会使用位置信息。仅在当时使用，不会另行收集。";
+"NSCameraUsageDescription" = "在管理页面拍摄并上传照片时需要使用相机。";
+"NSPhotoLibraryAddUsageDescription" = "将管理页面中的照片保存到照片图库时需要此权限。";

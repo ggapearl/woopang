@@ -1,0 +1,4 @@
+/* woopangM — iPhone permission prompts (English). */
+"NSLocationWhenInUseUsageDescription" = "Your location is used when you send a local notice or move a place to where you are now. It is used only at that moment and is not collected.";
+"NSCameraUsageDescription" = "The camera is used to take and upload photos in the admin screen.";
+"NSPhotoLibraryAddUsageDescription" = "Photo access is used to save photos from the admin screen to your library.";

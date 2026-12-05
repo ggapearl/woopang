@@ -1,0 +1,4 @@
+/* woopangM — avisos de permisos del iPhone (español) */
+"NSLocationWhenInUseUsageDescription" = "Se usa tu ubicación al enviar un aviso local o al mover un lugar a donde estás ahora. Solo se usa en ese momento y no se recopila.";
+"NSCameraUsageDescription" = "La cámara se usa para tomar y subir fotos en la pantalla de administración.";
+"NSPhotoLibraryAddUsageDescription" = "El acceso a fotos se usa para guardar en tu fototeca las fotos de la pantalla de administración.";

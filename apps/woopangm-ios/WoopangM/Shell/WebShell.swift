@@ -1,3 +1,4 @@
+import Network
 import SwiftUI
 import UIKit
 import WebKit
@@ -39,6 +40,49 @@ enum Shell {
     }
 }
 
+/// 알림의 link(관리자 화면의 그 요청 — https://woopang.com/admin#edit/123 · #delete/45)를 연다 (1.1.0).
+/// 관리자 화면이 떠 있으면 주소의 # 만 바꾼다 — 화면이 hashchange 로 새로 받고 그 요청을 연다(앱 화면을 다시 불러오지 않는다).
+/// 그 밖이면 연결 화면을 거쳐서 — 세션이 끝났어도 기기 열쇠로 들어간 뒤 그 요청으로(next=/admin#edit/123).
+/// 알림을 눌러 앱이 켜진 경우엔 화면이 아직 없다 → 화면이 생길 때(`attach`) 그 주소로 시작한다.
+@MainActor
+final class Router {
+    static let shared = Router()
+    private weak var webView: WKWebView?
+    private var pending: String?
+
+    func open(_ url: URL) {
+        guard let next = Self.next(for: url) else { return }
+        guard let wv = webView else { pending = next; return }
+        if let cur = wv.url, Shell.isOwn(cur), cur.path == "/admin" || cur.path == "/admin/", let frag = url.fragment {
+            wv.evaluateJavaScript("location.hash = '#\(frag)'", completionHandler: nil)      // frag 는 next(for:) 가 모양을 본 것
+        } else {
+            wv.load(URLRequest(url: Shell.connect(next: next)))
+        }
+    }
+
+    /// 관리자 화면을 보고 있을 때 알림이 오면 — 화면이 바로 새로 받는다(앱으로 돌아올 때와 같은 길: visibilitychange → 요약 · 요청 목록).
+    /// 예전엔 1분마다 새로 고칠 때까지 숫자 · 목록이 그대로였다 (12-05 「바로바로 확인할 수 있도록」)
+    func refreshShown() {
+        guard let wv = webView, let cur = wv.url, Shell.isOwn(cur), cur.path == "/admin" || cur.path == "/admin/" else { return }
+        wv.evaluateJavaScript("document.dispatchEvent(new Event('visibilitychange'))", completionHandler: nil)
+    }
+
+    /// 화면이 생길 때 — 기다리던 요청이 있으면 그리로 가는 연결 화면 주소
+    func attach(_ wv: WKWebView) -> URL? {
+        webView = wv
+        defer { pending = nil }
+        return pending.map { Shell.connect(next: $0) }
+    }
+
+    /// 우팡 관리자 화면 주소만 · # 은 「칸」 또는 「칸/번호」 모양만 (예: edit/123) → "/admin#edit/123"
+    private static func next(for url: URL) -> String? {
+        guard Shell.isOwn(url), url.path == "/admin" || url.path == "/admin/" else { return nil }
+        guard let frag = url.fragment, !frag.isEmpty else { return "/admin" }
+        guard frag.range(of: "^[a-z]+(/[0-9]+)?$", options: .regularExpression) != nil else { return nil }
+        return "/admin#" + frag
+    }
+}
+
 /// 관리자 웹을 꽉 채워 보여 주는 WKWebView. 폰 기능은 `WoopangMNative`, 그 밖의 결정(주소 · 새 창 · 알림창 · 오프라인)은 여기서.
 struct WebShell: UIViewRepresentable {
     let start: URL
@@ -49,6 +93,7 @@ struct WebShell: UIViewRepresentable {
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .default()                           // 관리자 세션 쿠키(30일)가 앱을 껐다 켜도 남게
         cfg.allowsInlineMediaPlayback = true
+        cfg.ignoresViewportScaleLimits = false                      // 11-19 N7 웹의 user-scalable=no 를 따른다 (기본값 — true 로 바꾸지 말 것)
         cfg.userContentController.addScriptMessageHandler(context.coordinator.native, contentWorld: .page, name: "woopangM")
 
         let wv = WKWebView(frame: .zero, configuration: cfg)
@@ -56,34 +101,72 @@ struct WebShell: UIViewRepresentable {
         wv.uiDelegate = context.coordinator
         wv.allowsBackForwardNavigationGestures = true               // 밀어서 뒤로
         wv.scrollView.contentInsetAdjustmentBehavior = .never       // 아래(홈 막대) 비켜 앉기는 화면(CSS)이 한다
+        // 11-19 N7 대표님 「앱 안 핀치 확대/축소로 화면이 커지거나 작아지지 않게」 — 두 손가락으로 벌려도 화면 그대로(늘었다 되돌아오는 것도 없이).
+        // 지도는 웹(Leaflet)이 터치를 직접 받아 확대하므로 그대로 된다. 사진 크게(아래에서 올라오는 창)는 해당 없음 — 사진은 확대돼야 한다
+        wv.scrollView.bouncesZoom = false
+        wv.scrollView.delegate = context.coordinator
         wv.isOpaque = false
         wv.backgroundColor = Shell.barUIColor
         wv.scrollView.backgroundColor = Shell.barUIColor
         if #available(iOS 16.4, *) { wv.isInspectable = true }      // Mac 사파리 › 개발 메뉴로 들여다보기 (대표님 전용 앱)
         context.coordinator.webView = wv
-        wv.load(URLRequest(url: start))
+        wv.load(URLRequest(url: Router.shared.attach(wv) ?? start))        // 알림을 눌러 켜졌으면 그 요청으로
         return wv
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
     @MainActor
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, UIScrollViewDelegate {
         let start: URL
         let native = WoopangMNative()
         weak var webView: WKWebView?
+        /// 안내 화면(닿지 못함)이 떠 있다 — 앱으로 돌아오거나 인터넷이 다시 되면 바로 다시 (1.1.0 · 12-05)
+        private var failed = false
+        /// 이어서 못 닿은 횟수 — 안내 화면이 저절로 다시 시도하는 간격(3 → 5 → 10 → 20 → 30초)
+        private var tries = 0
+        private let path = NWPathMonitor()
 
         init(start: URL) {
             self.start = start
             super.init()
             NotificationCenter.default.addObserver(self, selector: #selector(becameActive),
                                                    name: UIApplication.didBecomeActiveNotification, object: nil)
+            // 12-05 대표님 「인터넷 연결 안 되거나 하면 … 포그라운드로 왔을 때 안 되던 것도 다시」 — 인터넷이 다시 되면 안내 화면을 걷고 다시 불러온다
+            path.pathUpdateHandler = { [weak self] p in
+                guard p.status == .satisfied else { return }
+                Task { @MainActor in self?.retryIfFailed() }
+            }
+            path.start(queue: DispatchQueue(label: "woopangM.path"))
         }
 
-        /// 앱으로 돌아왔는데 안내 화면(인터넷 안 됨)이 떠 있으면 다시 불러온다. 관리자 화면은 돌아오면 스스로 새로 고친다(visibilitychange)
+        deinit { path.cancel() }
+
+        /// 앱으로 돌아오면 — 안내 화면이 떠 있었으면 다시 불러온다(예전: 화면 주소가 비었을 때만이라, 서버 다시 켜는 동안 받은 502 화면에 머물렀다).
+        /// 관리자 화면은 돌아오면 스스로 새로 고친다(visibilitychange · 못 받은 것까지). 알림 토큰을 아직 못 맡겼으면 다시
         @objc private func becameActive() {
             guard let wv = webView else { return }
-            if wv.url == nil || wv.url?.scheme == "about" { wv.load(URLRequest(url: start)) }
+            if failed || wv.url == nil || wv.url?.scheme == "about" { tries = 0; load(wv); return }
+            if let u = wv.url, Shell.isOwn(u), u.path == "/admin" || u.path == "/admin/" { Push.shared.start() }   // 허용된 기기라야 관리자 화면이다
+        }
+
+        private func retryIfFailed() {
+            guard failed, let wv = webView, UIApplication.shared.applicationState == .active else { return }
+            load(wv)
+        }
+
+        private func load(_ wv: WKWebView) {
+            failed = false
+            wv.load(URLRequest(url: start))
+        }
+
+        // 11-19 N7 큰 화면은 확대할 것이 없다고 답한다 → 두 손가락 확대 · 두 번 톡 확대가 일어나지 않는다
+        // (WKWebView 는 앱이 붙인 delegate 에도 같은 물음을 넘기고, 앱의 답을 쓴다)
+        func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
+
+        // 그래도 확대가 시작되면 그 자리에서 끊는다
+        func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
+            scrollView.pinchGestureRecognizer?.isEnabled = false
         }
 
         // 우팡 주소는 앱 안에서(로그인·첫 화면은 연결 화면으로 바꿔서), 그 밖(카카오맵 등)은 바깥 앱으로
@@ -168,6 +251,24 @@ struct WebShell: UIViewRepresentable {
             return true
         }
 
+        // 서버를 다시 켜는 동안 nginx 가 주는 502 · 503 · 504 — WKWebView 는 이것도 「불러오기 성공」으로 여겨 안내 화면이 안 뜨고
+        // 글자 몇 줄짜리 nginx 화면에 멈췄다(12-05 21:20 실제). 큰 화면이 받은 우팡 응답이면 막고 안내 화면(저절로 다시 시도)으로
+        func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+            guard navigationResponse.isForMainFrame, let res = navigationResponse.response as? HTTPURLResponse,
+                  (502...504).contains(res.statusCode), let url = res.url, Shell.isOwn(url) else { return .allow }
+            let code = res.statusCode
+            DispatchQueue.main.async { [weak self] in self?.showOffline(webView, reason: "서버 응답 \(code) — 서버를 다시 켜는 중일 수 있어요") }
+            return .cancel      // 막으면 didFail(WebKitErrorDomain 102)이 오는데 showOffline(error:) 가 그건 건너뛴다 — 위에서 바로 띄운다
+        }
+
+        // 관리자 화면이 뜨면 — 알림 허락 · 기기 토큰 맡기기(Push — 맡길 때까지 화면이 뜰 때마다). 허용된 기기라야 관리자 화면까지 온다
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            guard webView === self.webView, let url = webView.url, Shell.isOwn(url) else { return }
+            failed = false
+            tries = 0
+            if url.path == "/admin" || url.path == "/admin/" { Push.shared.start() }
+        }
+
         // 인터넷이 안 되면 — 안내 화면 + 다시 시도
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             showOffline(webView, error)
@@ -180,8 +281,17 @@ struct WebShell: UIViewRepresentable {
         private func showOffline(_ webView: WKWebView, _ error: Error) {
             let e = error as NSError
             if e.code == NSURLErrorCancelled || e.domain == "WebKitErrorDomain" && e.code == 102 { return }   // 앱이 바꾼 주소 · 바깥으로 넘긴 것
-            let retry = webView === self.webView ? start : (webView.url ?? start)
-            webView.loadHTMLString(ShellPages.offlineHTML(retry: retry.absoluteString, reason: e.localizedDescription), baseURL: nil)
+            showOffline(webView, reason: e.localizedDescription)
+        }
+
+        // 안내 화면 — 큰 화면이면 저절로 다시 시도(간격은 늘려 가며) · 앱으로 돌아오거나 인터넷이 다시 되면 바로(failed)
+        private func showOffline(_ webView: WKWebView, reason: String) {
+            let main = webView === self.webView
+            let retry = main ? start : (webView.url ?? start)
+            if main { failed = true }
+            let wait = main ? [3, 5, 10, 20, 30][min(tries, 4)] : 0
+            if main { tries += 1 }
+            webView.loadHTMLString(ShellPages.offlineHTML(retry: retry.absoluteString, reason: reason, autoRetry: wait), baseURL: nil)
         }
 
         // 웹 화면 프로세스가 죽으면(메모리 부족) 다시 띄운다
