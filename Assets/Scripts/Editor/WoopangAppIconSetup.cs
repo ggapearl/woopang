@@ -1,5 +1,7 @@
 using UnityEditor;
+#if UNITY_ANDROID
 using UnityEditor.Android;
+#endif
 using UnityEditor.Build;
 using UnityEditor.Callbacks;
 using UnityEngine;
@@ -9,6 +11,8 @@ using UnityEngine;
 // 에디터가 켜지거나 스크립트 컴파일이 끝나면 저절로 확인해, 다르면 맞춘다(메뉴로 손으로 돌리지 않는다 — docs/claude/unity-app.md).
 // 그림 원본 · 다시 그리는 법: C:\woopang-app\mockups\우팡로고_1205\최종_C (woopang_logo_c_build.py).
 // 예전 아이콘(Assets/sou/UI/logo/우팡_확대.png)은 앱 안 관리자 프로필 그림으로도 쓰여 그대로 둔다.
+// 안드로이드 적응형 부분은 #if UNITY_ANDROID 안 — AndroidPlatformIconKind 는 Android Build Support 모듈에만 있어
+// 그 모듈이 없는 맥(iOS 빌드)에서 컴파일이 깨졌다(12-06 iOS 1.2.80). 안드로이드로 빌드하는 Windows 에디터에선 그대로 맞춘다.
 [InitializeOnLoad]
 public static class WoopangAppIconSetup
 {
@@ -47,17 +51,30 @@ public static class WoopangAppIconSetup
         if (full == null || bg == null || fg == null)
             return;
 
-        var android = NamedBuildTarget.Android;
         var current = PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any);
+        bool fullOk = current.Length > 0 && current[0] == full;
+#if UNITY_ANDROID
+        var android = NamedBuildTarget.Android;
         var adaptive = PlayerSettings.GetPlatformIcons(android, AndroidPlatformIconKind.Adaptive);
-        if (current.Length > 0 && current[0] == full && AllSet(adaptive, bg, fg))
+        bool adaptiveOk = AllSet(adaptive, bg, fg);
+#else
+        bool adaptiveOk = true;
+#endif
+        if (fullOk && adaptiveOk)
             return;
 
-        PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { full }, IconKind.Any);
-        foreach (var icon in adaptive) icon.SetTextures(bg, fg);
-        PlayerSettings.SetPlatformIcons(android, AndroidPlatformIconKind.Adaptive, adaptive);
+        if (!fullOk) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { full }, IconKind.Any);
+        string done = fullOk ? "" : "기본 1";
+#if UNITY_ANDROID
+        if (!adaptiveOk)
+        {
+            foreach (var icon in adaptive) icon.SetTextures(bg, fg);
+            PlayerSettings.SetPlatformIcons(android, AndroidPlatformIconKind.Adaptive, adaptive);
+            done += (done.Length > 0 ? " · " : "") + $"안드로이드 적응형 {adaptive.Length}";
+        }
+#endif
         AssetDatabase.SaveAssets();
-        Debug.Log($"[WoopangAppIcon] C안 적용 — 기본 1 · 안드로이드 적응형 {adaptive.Length}");
+        Debug.Log($"[WoopangAppIcon] C안 적용 — {done}");
     }
 
     static void OnPlayMode(PlayModeStateChange state)
