@@ -647,6 +647,18 @@ public class R0926ShopMenuPage : R0926ShopPage
     // ── 옵션 고르기 — 「담기」를 누르면 아래에서 올라오는 창 (12-06 대표님 「사진을 누르던 메뉴를 누르던 그 안에 페이지로 들어가는데 그냥 이 메뉴판 상태에서
     //    그냥 '담기' 하면 되니까 해당 페이지는 삭제해줘」 — 예전 메뉴 상세의 옵션 · 개수 · 담기를 이 창으로). 많으면 옵션 칸만 굴린다 ──
 
+    // 이름 뒤 '을' / '를' — 끝 한글 글자 받침으로 (한글이 아니면 '을(를)')
+    private static string Eul(string s)
+    {
+        for (int i = (s ?? "").Length - 1; i >= 0; i--)
+        {
+            char c = s[i];
+            if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 == 0 ? "를" : "을";
+            if (char.IsLetterOrDigit(c)) break;
+        }
+        return "을(를)";
+    }
+
     private void OptionSheet(R0926ShopItem it, Button btn)
     {
         var picked = new Dictionary<int, List<int>>();
@@ -695,7 +707,7 @@ public class R0926ShopMenuPage : R0926ShopPage
             if (bg != null) bg.color = miss != null ? S.chipLine : S.pink;
             if (label != null)
             {
-                label.text = miss != null ? miss.name + "을(를) 골라 주세요" : "담기 · " + R0926ShopApi.Won(Unit() * qty);
+                label.text = miss != null ? miss.name + Eul(miss.name) + " 골라 주세요" : "담기 · " + R0926ShopApi.Won(Unit() * qty);
                 label.color = miss != null ? S.ink : Color.white;
             }
         }

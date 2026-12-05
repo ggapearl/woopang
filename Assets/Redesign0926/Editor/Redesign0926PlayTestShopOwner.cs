@@ -511,8 +511,8 @@ namespace Redesign0926
                 var cta = ModalNamed("AddCta");
                 string ct = cta != null ? cta.transform.Find("Label")?.GetComponent<Text>()?.text : null;
                 log.Add($"  티라미수(크기 꼭 고르기) 「담기」 → 맨 위 {Top()?.GetType().Name} · 창 「{ct}」 · 작은 조각 {(ModalChip("작은 조각") != null)} · 큰 조각 {(ModalChip("큰 조각") != null)} · 장바구니에 티라미수 {(CartLine(303) != null ? "있음" : "없음")}");
-                return Top() is R0926ShopMenuPage && ModalHas("티라미수") && ct == "크기을(를) 골라 주세요" && ModalChip("큰 조각") != null && CartLine(303) == null;
-            }, "옵션이 있는 메뉴의 「담기」 — 화면을 옮기지 않고 아래 창 (크기 · 「크기을(를) 골라 주세요」 · 아직 안 담김)");
+                return Top() is R0926ShopMenuPage && ModalHas("티라미수") && ct == "크기를 골라 주세요" && ModalChip("큰 조각") != null && CartLine(303) == null;
+            }, "옵션이 있는 메뉴의 「담기」 — 화면을 옮기지 않고 아래 창 (크기 · 「크기를 골라 주세요」 · 아직 안 담김)");
             Do(() => ModalNamed("AddCta")?.onClick.Invoke());
             Sleep(0.5f);
             Check(() => Sheet().ModalShowing && CartLine(303) == null, "다 고르지 않고 누르면 — 창 그대로 · 안 담김");
