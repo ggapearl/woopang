@@ -177,12 +177,15 @@ static BOOL WoopangOurHost(NSURL* u)
 
 - (void)dealloc
 {
-    @try
+    // 관찰은 viewDidLoad 에서만 건다 — 화면이 한 번도 안 떴으면 web 이 nil 이라 풀 것도 없다.
+    // (Unity Xcode 프로젝트는 Objective-C 예외가 꺼져 있어 @try 를 못 쓴다 — 12-05 Mac 빌드 오류 WoopangWeb.mm:180)
+    if (self.web != nil)
     {
         [self.web removeObserver:self forKeyPath:@"title"];
         [self.web removeObserver:self forKeyPath:@"estimatedProgress"];
+        self.web.navigationDelegate = nil;
+        self.web.UIDelegate = nil;
     }
-    @catch (NSException* e) { }
 }
 
 - (void)observeValueForKeyPath:(NSString*)keyPath ofObject:(id)object change:(NSDictionary*)change context:(void*)context
