@@ -1,6 +1,6 @@
 # AR 오브젝트 스폰 / 백그라운드 복귀 로직 (필독)
 
-> 최종 갱신: 2026-11-03
+> 최종 갱신: 2026-12-06
 
 iOS에서 백그라운드 복귀 시 풀 오브젝트(`0000_Cube.prefab` 등)가 화면에 안 나타나는 문제를 디버깅하면서 발견한 핵심 규칙들. **이 문서의 규칙을 어기면 즉시 "오브젝트가 발생할 때도 있고 안 할 때도 있다"는 들쭉날쭉한 버그가 발생함.**
 
@@ -113,6 +113,41 @@ if (_forceHideRenderers && _anchorCreated && _hasBeenTracking)
 
 ---
 
+### 2.5 앵커를 만들었다고 자리가 생긴 게 아니다 — 첫 추적 뒤부터 (2026-12-05)
+**사고:** 앱을 껐다 켜자 친구 오브젝트가 사진 없이 「0m」 박스로만 뜨고, 목록도 「0m」였다. 사용자 필터를 껐다 켜야 제자리로 갔다.
+- **원인:** `AddAnchor` 가 앵커를 돌려주면 `_anchorCreated=true` 가 되는데, 첫 추적 전의 앵커는 AR 원점(앱을 켠 자리 = 내 자리)에 있다.
+  - 예전 `HasWorldPose` 는 `_anchorCreated` 만 보았다. 그래서 인디케이터 박스와 목록 카메라 거리는 그 원점을 썼고, 사진은 `MayShow`(추적 필요)가 막았다.
+  - 그 앵커가 끝내 추적되지 않으면(세션 리셋 등으로 죽은 앵커) `IsAnchorCreated` 가 참이라 2초 재시도도 건너뛰었다.
+- **규칙:**
+  - `HasWorldPose = (_anchorCreated && _hasBeenTracking) || _compassPlaced`. 오브젝트 월드 위치를 쓰는 곳은 먼저 `Target.IsAnchorReady`(= HasWorldPose)를 본다.
+    - 지금 이렇게 하는 곳: OffScreenIndicator 박스·화살표, `PlaceListManager` 목록 카메라 거리(아니면 GPS 거리), `R0926PlaceRows` 방향, `R0926GuideArrow`, `R0926Notch`.
+  - 만든 뒤 10초(`NEVER_TRACKED_GIVEUP`) 동안 한 번도 추적되지 않은 앵커는 `_anchorCreated=false` 로 버린다.
+    - 그러면 2초 재시도(매니저 `RetryFailedAnchorsIn` · `P2PAvatarPlacer.Tick` · 보물)가 2.1 가드대로 옛 앵커를 지우고 새로 만든다. Limited 10초 포기와 같은 길이다.
+    - 나침반 모드 동안은 시간을 재지 않는다.
+  - 지도 친구는 `P2PManager.RevalidateFriends` 가 맞춘다. 앱을 켜거나 돌아오면 내 자리를 믿을 수 있을 때까지 기다린 뒤(최대 30초) 2초 더 두고 `/api/p2p/friends_map` 을 새로 받아 다시 맞춘다.
+    - 「믿을 수 있는 자리」(`HereTrusted`) = AR 정확도 20m 안, 또는 GPS 새 측정값(`UsableFix`). 휴대폰에 남은 옛 측정값으로는 맞추지 않는다.
+- **시험:** `h3ind` ③(추적 전 = 자리 없음) · `friendfix`(목록 GPS 거리 · 박스 없음 · 돌아오면 2초 뒤 새로 받기).
+
+### 2.6 길안내 중 어긋난 오브젝트만 다시 놓기 — Realign (2026-12-06)
+**대표님:** 「화살표 방향은 온전히 유지하고 그 화살표와 오브젝트 방향이 다를 때는 그 오브젝트만 다시」.
+- **원인:** 앵커는 만드는 순간의 방위로 자리가 정해진다. 지구 추적이 막 잡혀 방위가 틀린 순간 놓이면 그만큼 돌아간 자리에 계속 남는다.
+  - 2초 재시도는 추적이 끊긴 앵커만 다시 만든다(2.1). 잘 추적되며 틀어진 자리는 건드리지 않는다.
+- **규칙:**
+  - 길안내(`R0926GuideArrow.CheckAlign`)가 안내하는 그 오브젝트 하나만 본다 — 목록에서 고른 것(`gTarget`) 또는 좌표 안내에서 그 자리에서 찾은 것(`held`).
+  - 아래가 모두 맞을 때 `CustomARGeospatialCreatorAnchor.Realign()` 을 부른다.
+    - 좌표 방향과 오브젝트 방향이 15° 넘게 · 2초 넘게 다르다.
+    - 좌표가 30m 넘게 떨어져 있다.
+    - 지금 지구 추적 방위 정확도 10° 안 · 위치 10m 안이다. 나침반으로는 하지 않는다 — 다시 놓아도 똑같이 틀린다.
+  - 한 번 고친 뒤 30초는 쉬고, 한 안내에 3번까지.
+  - `Realign()` 은 같은 좌표로 앵커를 **하나 더** 만든다. 지금 자리는 그대로 두다가 새 앵커가 잡히면 0.6초에 걸쳐 그리로 옮겨 가고 옛 앵커를 지운다.
+    - 8초 안에 안 잡히면 새 앵커만 버린다.
+    - 추적이 흔들리거나(Limited) 좌표가 바뀌거나 꺼지면 새 앵커를 버린다.
+  - 화살표 셈(오브젝트가 떠 있으면 오브젝트 쪽, 아니면 좌표 쪽)은 그대로다. 오브젝트가 바로잡히면 화살표도 같이 맞는다.
+- **`RecreateAnchor()` 를 쓰지 않는 이유:** 옛 앵커를 먼저 지우고 숨겼다가 다시 띄운다. 그러면 안내 중인 오브젝트가 깜빡인다.
+- **시험:** `realign` — 30° 어긋남을 2초 뒤 고친다. 다른 오브젝트는 그대로다. 그 밖에 30초 쉬기 · 10° 는 그대로 · 3번까지 · 좌표 안내도 · 30m 안은 그대로 · 안내가 끝나면 안 함. 회귀 시험은 `guidearrow` · `guidehold`.
+
+---
+
 ## 3. 디버그 진단 패턴
 
 `[BG-iOS-DBG]` 로그가 [CustomARGeospatialCreatorAnchor.cs](../../Assets/Scripts/ARObjects/CustomARGeospatialCreatorAnchor.cs)에 깔려 있음. 가까운 오브젝트 (`Place_1`, `Place_665`, `Place_98` 등)만 추적하도록 `ShouldLog()` 필터링 적용됨 — 로그 폭주 방지.
@@ -142,6 +177,8 @@ AR 오브젝트 스폰/가시성 관련 코드를 수정할 때 반드시 확인
 - [ ] `_forceHideRenderers` 플래그를 외부에서 토글할 때 `_anchorCreated`/`_hasBeenTracking` 상태 함께 고려?
 - [ ] 새로운 fallback 트리거 추가 시 `EnableFallbackMode(true)` 직후 `SetAllManagerRenderersVisible(false)` 호출?
 - [ ] 새로운 SlowdownRefresh류 트리거 추가 시 BG 복귀 직후 차단 가드 포함?
+- [ ] 오브젝트 월드 위치로 거리·방향·인디케이터를 그리는 새 코드가 `Target.IsAnchorReady`(HasWorldPose)를 먼저 보는지? (추적 전 앵커는 원점 — 2.5)
+- [ ] 앵커를 갈아끼우는 새 코드가 다시 맞추기 중인 새 앵커(`_realignAnchor`)도 같이 버리는지? (`DropRealign` — 2.6)
 
 ---
 
@@ -158,4 +195,4 @@ AR 오브젝트 스폰/가시성 관련 코드를 수정할 때 반드시 확인
 
 ---
 
-*최종 업데이트: 2026-05-03*
+*최종 업데이트: 2026-12-06*

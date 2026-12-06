@@ -302,6 +302,7 @@ namespace Redesign0926
             else if (mode == "guide26") PlanGuide26();       // 11-26 26번 사용가이드 넘김 진동(소리 없이) · 설정 › 앱 정보 「사용가이드」 · 첫 설치 안내 뒤 1초 근처 장소
             else if (mode == "logout31") PlanLogout31();     // 11-26 31번 로그아웃 확인창 — 화면 전체 덮개 · 어두운 카드 · 취소/로그아웃 알약 · 뒤로가기 = 취소
             else if (mode == "guidehold") PlanGuideHold();   // 11-26 25번 길안내 중 인디케이터 강조 — 안내가 끝날 때까지 (목록 · 정보 창 · 좌표만)
+            else if (mode == "realign") PlanRealign();       // 12-06 길안내 — 화살표(좌표 방향)와 어긋난 그 오브젝트만 다시 놓기 (15° · 2초 · 30m · 30초 쉬기 · 3번까지 · 좌표 안내도)
             else if (mode == "liveguide") PlanLiveGuide();   // 11-26 10번 ② 홈으로 나가도 이어지는 길안내 — 시작 · 끝 · 다른 곳 · 도착 · 20분에 실시간 현황(아이폰) · 진행 중 알림(안드로이드)을 부르는 순서
             else if (mode == "aijobs") PlanAiJobs();   // 11-26 4번 AI 작업 보관함 — 맡기기 · 앱 껐다 켜기 · 완성 GLB 받아 둠 · 같은 번호 한 번 · 실패 · 그만두기 · 다시 깔기 복구 · 지우기 · 계정 (가짜 서버 5799)
             else if (mode == "translate21") PlanTranslate21();   // 11-26 21번 번역 버튼 — 화면 대신 보고 있는 사진 파일(원본 → 받아 둔 것 → 띄운 그림) · 정보 글 쪽은 화면 (시험 서버 5798)
@@ -16623,15 +16624,17 @@ namespace Redesign0926
             Check(() => Active(S + "GroupHunt/RowHunt") && Active(S + "GroupHuntAlerts/RowHuntNew") && Active(S + "GroupHuntAlerts/RowHuntNear"), "설정 탭에 보물찾기 세 줄(참여 · 새 게임 알림 · 가까워지면 진동)");
             Check(() => SwitchOn(S + "GroupHunt/RowHunt") && SwitchOn(S + "GroupHuntAlerts/RowHuntNew") && SwitchOn(S + "GroupHuntAlerts/RowHuntNear"), "처음엔 셋 다 켜짐 (서버 기본값)");
             Check(() => !Active(S + "HuntNote"), "로그인돼 있으면 안내 줄 없음");
+            Check(() => Find(S + "GroupHunt/RowHunt")?.GetComponent<Button>() == null && Find(S + "GroupHuntAlerts/RowHuntNear")?.GetComponent<Button>() == null && Find(S + "GroupHunt/RowHunt/Switch")?.GetComponent<Button>() != null,
+                "설정 줄은 스위치만 버튼 — 제목 · 설명 글을 눌러도 안 바뀐다 (12-06 대표님)");
             Check(() => Find(S + "GroupChannels/RowLive") == null && Find(S + "GroupChannels/RowAds") == null && Active(S + "GroupChannels/RowEvents"),
                 "설정에 '라이브 방송' · '광고 · 제휴 소식' 줄 없음 (H1) — 날씨·이벤트 줄은 그대로");
-            Do(() => Click(S + "GroupHuntAlerts/RowHuntNear"));
+            Do(() => Click(S + "GroupHuntAlerts/RowHuntNear/Switch"));
             Sleep(1.5f);
             Check(() => !SwitchOn(S + "GroupHuntAlerts/RowHuntNear") && !ServerPref(U, "notify_near") && !R0926HuntPrefs.NotifyNear, "가까워지면 진동 끔 → 스위치·서버·앱 값 모두 꺼짐");
-            Do(() => Click(S + "GroupHuntAlerts/RowHuntNear"));
+            Do(() => Click(S + "GroupHuntAlerts/RowHuntNear/Switch"));
             Sleep(1.5f);
             Check(() => SwitchOn(S + "GroupHuntAlerts/RowHuntNear") && ServerPref(U, "notify_near"), "다시 켬 → 서버도 켜짐");
-            Do(() => Click(S + "GroupHunt/RowHunt"));
+            Do(() => Click(S + "GroupHunt/RowHunt/Switch"));
             Sleep(1.5f);
             Shot("prefs_off");
             Check(() => !SwitchOn(S + "GroupHunt/RowHunt") && !ServerPref(U, "enabled"), "참여 끔 → 서버에 저장");
@@ -16651,7 +16654,7 @@ namespace Redesign0926
             Do(() => UnityEngine.Object.FindAnyObjectByType<R0926SheetModes>(FindObjectsInactive.Include)?.Show(2));
             Sleep(2.0f);
             Check(() => !SwitchOn(S + "GroupHunt/RowHunt"), "다시 열어도 서버 값(꺼짐) 그대로");
-            Do(() => Click(S + "GroupHunt/RowHunt"));
+            Do(() => Click(S + "GroupHunt/RowHunt/Switch"));
             Sleep(1.5f);
             Check(() => SwitchOn(S + "GroupHunt/RowHunt") && ServerPref(U, "enabled") && Find(S + "GroupHuntAlerts")?.GetComponent<CanvasGroup>()?.interactable == true,
                 "참여 다시 켬 → 서버 켜짐 · 알림 줄 다시 누를 수 있음");
@@ -25458,6 +25461,7 @@ namespace Redesign0926
             SwFinish();   // 아래로 밀어 하늘 시험도 — 하늘 설정 · 안내 키 · 하늘 옆 장 서버 주소 · 입력 설정
             T21Finish();   // 번역 버튼 시험도 — 사진 서버 주소 · 저장 · 열기 훅
             GhFinish();    // 길안내 강조 시험도 — 안내 끝 · 옮긴 좌표 되돌림
+            RaFinish();    // 다시 맞추기 시험도 — 안내 끝 · 옮긴 좌표 · 방위 되돌림
             G26Finish();   // 사용가이드 시험도 — 열린 안내 닫기 · 첫 실행 기록 되돌림
             L31Finish();   // 로그아웃 확인 시험도 — 열린 확인창 취소 · 로그인 흉내 · 서버 주소 되돌림
             LgFinish();    // 실시간 길안내 시험도 — 안내 끝 · 호출 기록 끔

@@ -11,8 +11,10 @@ TrueTypeFontImporter:
   fontNames:
   - AppleSDGothicNeoM00
   - WoopangEmoji
+  - WoopangCJK
   fallbackFontReferences:
   - {fileID: 12800000, guid: a31a7470e95114646a4bf1aa94d1bf57, type: 3}
+  - {fileID: 12800000, guid: 01eb7010b71f4ec1973226feb2ae426b, type: 3}
   customCharacters: 
   fontRenderingMode: 0
   ascentCalculationMode: 1

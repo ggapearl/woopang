@@ -30,6 +30,11 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
     // 12-05 — 만들었는데 한 번도 추적되지 않은 앵커 (앱을 켜자마자 만든 친구 앵커가 끝내 안 잡혀 사용자 필터를 껐다 켜야 제자리에 왔다)
     private float _untrackedSince = -1f;             // 만든 뒤 아직 추적 전인 시각
     private const float NEVER_TRACKED_GIVEUP = 10f;  // 이만큼 지나도 안 잡히면 버리고 다시 만들게 둔다 (매니저·친구·보물 2초 재시도)
+    // 12-06 다시 맞추기 (Realign) — 놓던 순간의 방위 오차로 틀어진 자리를 지금의 더 정확한 방위로 다시 잡는다
+    private ARGeospatialAnchor _realignAnchor;       // 같은 좌표로 새로 만든 앵커 — 잡히면 갈아탄다
+    private float _realignSince = -1f;
+    private const float REALIGN_GIVEUP = 8f;         // 이만큼 안 잡히면 새 앵커를 버리고 지금 자리 그대로
+    private const float REALIGN_LERP_DURATION = 0.6f; // 새 자리로 옮겨 가는 시간
 
     // ── 나침반 모드 (R0926CompassMode, 11-06) — 어둡거나 하늘을 비춰 위치 추적이 멈춘 동안은 자리를 나침반 모드가 잡는다 ──
     /// <summary>켜져 있는 동안 앵커 만들기·포기(10초)를 멈춘다 — 위치 추적이 돌아오면 이어서</summary>
@@ -53,6 +58,22 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
     /// (원점 = 내 자리)에 있는 채로 친구 박스가 「0m」로 사진 없이 떴고(사진은 MayShow 가 막았다) 목록도 그 자리로 재 「0m」였다
     /// </summary>
     public bool HasWorldPose => (_anchorCreated && _hasBeenTracking) || _compassPlaced;
+
+    /// <summary>다시 맞추기(Realign)를 할 수 있다 — AR 앵커 자리에 보이는 중 (나침반 자리 · 얼린 자리 · 이미 다시 맞추는 중은 아님)</summary>
+    public bool CanRealign
+    {
+        get
+        {
+#if UNITY_EDITOR
+            return _hasCoords && !_compassPlaced;
+#else
+            return HoldsARPose && !_isFrozen && !CompassHold && _realignAnchor == null && currentAnchor != null;
+#endif
+        }
+    }
+
+    /// <summary>다시 맞추기로 자리를 옮긴 횟수 (시험용)</summary>
+    public int Realigned { get; private set; }
 
     /// <summary>새 좌표를 받을 때마다 1씩 — 풀에서 다른 장소로 다시 나온 오브젝트를 처음 나타나는 것으로 알아보게 (R0926DistanceFade 0.2초 페이드 · 11-19 P1)</summary>
     public int Generation { get; private set; }
@@ -101,6 +122,7 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
         // 꺼지면 유니티가 코루틴을 멈추지만 참조는 남는다 — 남으면 IsRetrying 이 늘 참이라 RecreateAnchor 를 부르는 곳(매니저들)이 전부 건너뛰어
         // 다시 켜져도 앵커가 영영 안 생겼다(인디케이터 없음 · 11-26 대표님 18 · 33번). 비워 두면 2초마다 도는 RetryFailedAnchors 가 다시 잡는다
         retryCoroutine = null;
+        DropRealign();   // 꺼진 동안 새 앵커가 따로 남지 않게 (다시 켜지면 길안내가 다시 부른다)
         if (reattachLerpCoroutine != null)
         {
             reattachLerpCoroutine = null;
@@ -139,6 +161,7 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
 
         if (retryCoroutine != null) { StopCoroutine(retryCoroutine); retryCoroutine = null; }
         if (reattachLerpCoroutine != null) { StopCoroutine(reattachLerpCoroutine); reattachLerpCoroutine = null; }
+        DropRealign();
 
         // 풀에서 재사용될 때 이전 앵커가 남아있으면 정리
         if (currentAnchor != null)
@@ -189,6 +212,7 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
         if (CompassHold) return;
         if (retryCoroutine != null) { StopCoroutine(retryCoroutine); retryCoroutine = null; }
         if (reattachLerpCoroutine != null) { StopCoroutine(reattachLerpCoroutine); reattachLerpCoroutine = null; }
+        DropRealign();
 
         // 기존 앵커 정리 — freeze로 detach 됐을 수도 있으므로 currentAnchor 기준으로 파괴
         if (currentAnchor != null)
@@ -312,10 +336,11 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
             }
         }
 
-        if (!_anchorCreated) return;
+        if (!_anchorCreated) { DropRealign(); return; }
         if (currentAnchor == null)
         {
             // 앵커가 외부에서 파괴됨 → 재앵커링 유도
+            DropRealign();
             _anchorCreated = false;
             _isFrozen = false;
             _limitedSince = -1f;
@@ -348,9 +373,12 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
                 _untrackedSince = -1f;
                 if (!_forceHideRenderers) SetVisible(true);
             }
+
+            if (_realignAnchor != null) TickRealign();
         }
         else // Limited or None
         {
+            DropRealign();   // 지금 자리도 흔들리는 중 — 다시 맞추기는 그만 (길안내가 다시 부른다)
             // 만든 뒤 한 번도 안 잡힌 앵커 — 10초 넘게 그대로면 버린다. RecreateAnchor 를 부르는 2초 재시도(매니저 RetryFailedAnchorsIn ·
             // P2PAvatarPlacer · 보물)가 IsAnchorCreated=false 를 보고 옛 앵커를 지우고 새로 만든다 (위 Limited 10초 포기와 같은 길)
             if (!_hasBeenTracking && _untrackedSince > 0f &&
@@ -394,16 +422,16 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
     /// <summary>
     /// 재부착 후 localPosition을 0으로 Lerp — AR 권위 좌표로 부드럽게 수렴
     /// </summary>
-    private IEnumerator LerpToAnchorOrigin()
+    private IEnumerator LerpToAnchorOrigin(float duration = REATTACH_LERP_DURATION)
     {
         Vector3 startLocal = transform.localPosition;
         Quaternion startLocalRot = transform.localRotation;
         float t = 0f;
 
-        while (t < REATTACH_LERP_DURATION)
+        while (t < duration)
         {
             t += Time.deltaTime;
-            float k = Mathf.Clamp01(t / REATTACH_LERP_DURATION);
+            float k = Mathf.Clamp01(t / duration);
             transform.localPosition = Vector3.Lerp(startLocal, Vector3.zero, k);
             transform.localRotation = Quaternion.Slerp(startLocalRot, Quaternion.identity, k);
             yield return null;
@@ -412,6 +440,71 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
         transform.localPosition = Vector3.zero;
         transform.localRotation = Quaternion.identity;
         reattachLerpCoroutine = null;
+    }
+
+    // ============================================================
+    // 다시 맞추기 (12-06 대표님 「화살표 방향은 온전히 유지하고 … 화살표와 오브젝트 방향이 다를 때는 그 오브젝트만 다시」)
+    //  · 앵커는 만드는 순간의 방위로 자리가 정해진다 — 그때 방위가 틀렸으면 그만큼 돌아간 자리에 계속 남는다
+    //  · 같은 좌표로 앵커를 하나 더 만든다. 지금 보이는 자리는 그대로 두고, 새 앵커가 잡히면 그리로 부드럽게 옮겨 간 뒤 옛 앵커를 지운다
+    //  · 언제 부를지는 길안내(R0926GuideArrow)가 정한다 — 화살표(좌표 방향)와 이 오브젝트 방향이 어긋나고 지금 방위가 정확할 때
+    // ============================================================
+
+    /// <summary>같은 좌표로 다시 놓는다 — 받아들였으면 true (새 앵커가 잡히면 그 자리로 옮겨 간다)</summary>
+    public bool Realign()
+    {
+        if (!CanRealign) return false;
+#if UNITY_EDITOR
+        // 에디터 — 지금 가상 위치 · 월드 +z 북쪽 기준으로 좌표 자리에 놓는다 (방위가 맞는 앵커가 놓일 자리)
+        var cam = Camera.main;
+        var here = VirtualLocation.Instance;
+        if (cam == null || here == null) return false;
+        double north = (_lat - here.Latitude) * 111320.0;
+        double east = (_lon - here.Longitude) * 111320.0 * System.Math.Cos(here.Latitude * System.Math.PI / 180.0);
+        Vector3 p = cam.transform.position + new Vector3((float)east, 0f, (float)north);
+        p.y = transform.position.y;
+        transform.position = p;
+        Realigned++;
+        return true;
+#else
+        if (anchorManager == null) return false;
+        var earthManager = FindAnyObjectByType<AREarthManager>();
+        if (earthManager == null || earthManager.EarthTrackingState != TrackingState.Tracking) return false;
+        ARGeospatialAnchor fresh = anchorManager.AddAnchor(_lat, _lon, _alt, Quaternion.identity);
+        if (fresh == null) return false;
+        _realignAnchor = fresh;
+        _realignSince = Time.realtimeSinceStartup;
+        return true;
+#endif
+    }
+
+    private void TickRealign()
+    {
+        if (_realignAnchor.trackingState != TrackingState.Tracking)
+        {
+            if (Time.realtimeSinceStartup - _realignSince > REALIGN_GIVEUP) DropRealign();
+            return;
+        }
+        ARGeospatialAnchor old = currentAnchor;
+        currentAnchor = _realignAnchor;
+        _realignAnchor = null;
+        _realignSince = -1f;
+        if (reattachLerpCoroutine != null) StopCoroutine(reattachLerpCoroutine);
+        transform.SetParent(currentAnchor.transform, true);   // 지금 보이는 자리에서 출발
+        reattachLerpCoroutine = StartCoroutine(LerpToAnchorOrigin(REALIGN_LERP_DURATION));
+        if (old != null) Destroy(old.gameObject);
+        Realigned++;
+    }
+
+    private void DropRealign()
+    {
+        if (_realignAnchor != null) Destroy(_realignAnchor.gameObject);
+        _realignAnchor = null;
+        _realignSince = -1f;
+    }
+
+    private void OnDestroy()
+    {
+        DropRealign();
     }
 
     /// <summary>
@@ -492,6 +585,7 @@ public class CustomARGeospatialCreatorAnchor : MonoBehaviour
     {
         if (retryCoroutine != null) { StopCoroutine(retryCoroutine); retryCoroutine = null; }
         if (reattachLerpCoroutine != null) { StopCoroutine(reattachLerpCoroutine); reattachLerpCoroutine = null; }
+        DropRealign();
         _anchorCreated = false;
         if (currentAnchor == null) return;
         if (transform.parent == currentAnchor.transform)

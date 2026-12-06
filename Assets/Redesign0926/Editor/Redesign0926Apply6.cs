@@ -162,6 +162,7 @@ namespace Redesign0926
             SetRect(RT(sw), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), Vector2.zero, new Vector2(SwitchW, SwitchHgt));
             var swImg = Img(sw, Spr("r0926_sw_off"), Color.white, Image.Type.Simple); swImg.raycastTarget = true;
             var swBtn = Ensure<Button>(sw); swBtn.transition = Selectable.Transition.None;
+            SwitchHitPad(sw.transform);   // 12-06 스위치만 누름 — 둘레 여유 칸
             var note = FindOrCreate(card.transform, "Note");
             var noteT = Txt(note, "", 35, Muted, TextAnchor.UpperLeft, FontStyle.Normal); noteT.horizontalOverflow = HorizontalWrapMode.Wrap;
 
@@ -206,6 +207,7 @@ namespace Redesign0926
             SetRect(RT(ssw), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-SheetPad, 0), new Vector2(SwitchW, SwitchHgt));
             var sswImg = Img(ssw, Spr("r0926_sw_off"), Color.white, Image.Type.Simple); sswImg.raycastTarget = true;
             var sswBtn = Ensure<Button>(ssw); sswBtn.transition = Selectable.Transition.None;
+            SwitchHitPad(ssw.transform);
 
             // ── 설정 패널 (하늘 화면 등) ──
             var settings = BuildSettingsPanel(sheet);
@@ -626,16 +628,16 @@ namespace Redesign0926
             so.FindProperty("switchOff").objectReferenceValue = Spr("r0926_sw_off");
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            Wire(master.transform.parent.GetComponent<Button>(), panel.ToggleMaster);
-            Wire(weather.transform.parent.GetComponent<Button>(), panel.ToggleWeather);
-            Wire(events.transform.parent.GetComponent<Button>(), panel.ToggleEvents);
-            Wire(lying.transform.parent.GetComponent<Button>(), panel.ToggleLying);
-            Wire(collapsed.transform.parent.GetComponent<Button>(), panel.ToggleCollapsed);
-            Wire(removeX.transform.parent.GetComponent<Button>(), panel.ToggleRemove);
-            Wire(nearStart.transform.parent.GetComponent<Button>(), panel.ToggleNearStart);
-            Wire(hunt.transform.parent.GetComponent<Button>(), panel.ToggleHunt);
-            Wire(huntNew.transform.parent.GetComponent<Button>(), panel.ToggleHuntNew);
-            Wire(huntNear.transform.parent.GetComponent<Button>(), panel.ToggleHuntNear);
+            Wire(master.GetComponent<Button>(), panel.ToggleMaster);
+            Wire(weather.GetComponent<Button>(), panel.ToggleWeather);
+            Wire(events.GetComponent<Button>(), panel.ToggleEvents);
+            Wire(lying.GetComponent<Button>(), panel.ToggleLying);
+            Wire(collapsed.GetComponent<Button>(), panel.ToggleCollapsed);
+            Wire(removeX.GetComponent<Button>(), panel.ToggleRemove);
+            Wire(nearStart.GetComponent<Button>(), panel.ToggleNearStart);
+            Wire(hunt.GetComponent<Button>(), panel.ToggleHunt);
+            Wire(huntNew.GetComponent<Button>(), panel.ToggleHuntNew);
+            Wire(huntNear.GetComponent<Button>(), panel.ToggleHuntNear);
             Wire(showBtn.GetComponent<Button>(), panel.ShowAllHidden);
             for (int i = 0; i < angleTabs.Length; i++)
             {
@@ -783,13 +785,17 @@ namespace Redesign0926
             return g;
         }
 
-        /// <summary>제목 + 설명 + 오른쪽 스위치 한 줄 (줄 전체가 버튼). 스위치 Image 를 돌려준다</summary>
+        /// <summary>
+        /// 제목 + 설명 + 오른쪽 스위치 한 줄. 스위치(와 둘레 손가락 여유 칸)만 버튼이다 — 제목 · 설명 글을 눌러도 바뀌지 않는다
+        /// (12-06 대표님 「설정 화면을 밀다가 설명 글이 잘못 눌려 설정이 바뀌면 안 된다」 — 예전엔 줄 전체가 버튼). 스위치 Image 를 돌려준다
+        /// </summary>
         private static Image SettingRow(Transform parent, string name, string[] title, string[] sub, bool soon)
         {
             var row = FindOrCreate(parent, name);
             Ensure<LayoutElement>(row).preferredHeight = 176;
-            Img(row, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
-            Ensure<Button>(row).transition = Selectable.Transition.None;
+            Img(row, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;   // 누름은 받아 두되(밀기는 목록으로) 아무것도 바꾸지 않는다
+            var rowBtn = row.GetComponent<Button>();
+            if (rowBtn != null) Object.DestroyImmediate(rowBtn);
             var t = FindOrCreate(row.transform, "Title");
             SetRect(RT(t), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(0, 5), new Vector2(-SwitchW - 50, 60));
             var tt = Txt(t, title[0], 44, Ink, TextAnchor.LowerLeft, FontStyle.Bold);
@@ -815,9 +821,19 @@ namespace Redesign0926
             var sw = FindOrCreate(row.transform, "Switch");
             SetRect(RT(sw), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), Vector2.zero, new Vector2(SwitchW, SwitchHgt));
             var img = Img(sw, Spr("r0926_sw_on"), Color.white, Image.Type.Simple);
-            img.raycastTarget = false;   // 줄 전체가 버튼
+            img.raycastTarget = true;
+            Ensure<Button>(sw).transition = Selectable.Transition.None;
+            // 손가락 여유 칸 — 스위치 둘레로만 조금 넓힌다. 왼쪽 끝이 글자 칸(오른쪽에서 SwitchW+50)에 닿지 않게
+            var hit = FindOrCreate(sw.transform, "Hit");
+            var hrt = RT(hit);
+            hrt.anchorMin = Vector2.zero; hrt.anchorMax = Vector2.one; hrt.pivot = new Vector2(0.5f, 0.5f);
+            hrt.offsetMin = new Vector2(-SwitchHitPadX, -SwitchHitPadY); hrt.offsetMax = new Vector2(SwitchHitPadX, SwitchHitPadY);
+            EditorUtility.SetDirty(hrt);
+            Img(hit, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
             return img;
         }
+
+        private const float SwitchHitPadX = 24f, SwitchHitPadY = 28f;   // 130x76 스위치 → 누르는 칸 178x132 (줄 높이 176 안)
 
         /// <summary>'앱 정보' 한 줄 — 왼쪽 이름 · 오른쪽 값(누를 수 있으면 › ). value 가 하나면 모든 언어 같은 글</summary>
         private static GameObject InfoRow(Transform parent, string name, string[] title, string[] value, bool tappable)

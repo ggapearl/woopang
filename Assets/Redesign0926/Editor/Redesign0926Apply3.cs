@@ -351,6 +351,25 @@ namespace Redesign0926
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // 스위치 둘레 여유 칸 — 손끝이 스위치를 살짝 벗어나도 켜진다 (설정 화면 SettingRow 와 같은 폭)
+        private static void SwitchHitPad(Transform sw)
+        {
+            var hit = FindOrCreate(sw, "Hit");
+            hit.transform.SetSiblingIndex(0);
+            var hrt = RT(hit);
+            hrt.anchorMin = Vector2.zero; hrt.anchorMax = Vector2.one; hrt.pivot = new Vector2(0.5f, 0.5f);
+            hrt.offsetMin = new Vector2(-24, -28); hrt.offsetMax = new Vector2(24, 28);
+            Img(hit, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
+        }
+
+        // 12-06 대표님 「설명 글(줄 전체)을 터치했을 때 설정이 바뀌면 안 됩니다」 — 토글이 줄 맨 위에 붙어 있어
+        // 글은 누름을 받아 버리고(R0926ClickSink) 끌기는 위로 넘겨 목록은 그대로 밀린다
+        private static void SwitchLabelNoToggle(Text t)
+        {
+            t.raycastTarget = true;
+            Ensure<R0926ClickSink>(t.gameObject);
+        }
+
         private static void SwitchRow(GameObject toggle, float y)
         {
             // 원본은 루트 4배 · 글자 0.25배 식으로 배율이 엇갈려 있다 → 모두 1배로
@@ -369,6 +388,7 @@ namespace Redesign0926
             {
                 Img(bg.gameObject, Spr("r0926_sw_off"), Color.white, Image.Type.Simple).raycastTarget = true;
                 SetRect(RT(bg.gameObject), new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 0.5f), new Vector2(0, -SwitchH / 2f), new Vector2(132, 80));
+                SwitchHitPad(bg);
                 var ck = bg.Find("Checkmark");
                 if (ck != null)
                 {
@@ -382,7 +402,7 @@ namespace Redesign0926
                 var t = label.GetComponent<Text>();
                 t.fontSize = 50; t.color = Ink; t.alignment = TextAnchor.MiddleLeft; t.fontStyle = FontStyle.Normal;
                 t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
-                t.raycastTarget = true;   // 글자를 눌러도 켜지게 (누름 영역 확대)
+                SwitchLabelNoToggle(t);
                 if (font != null) t.font = font;
                 var lrt = t.rectTransform;
                 lrt.anchorMin = new Vector2(0, 1); lrt.anchorMax = new Vector2(1, 1); lrt.pivot = new Vector2(0.5f, 1);

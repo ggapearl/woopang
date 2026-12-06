@@ -43,6 +43,7 @@ namespace Redesign0926
             bool regular = false, refunded = false;
             string purchaseStatus = "created";
             string order = null;   // 지금 주문 (서버 대답 글)
+            string counterBody = null, counterStatus = "paid";   // 12-06 카운터에서 결제 — 앱이 보낸 주문 글 · 그 주문 상태
             var store = new StoreData { id = ShShop, name = ShName, category = "cafe", upjong = "카페", floor = "1", addr = "서울 종로구 시험로 1", lat = 37.5759, lon = 126.9768, tel = "02-000-0000", source = "test" };
             var prep = new StoreData { id = ShPrep, name = "시험 준비중 가게", category = "food", upjong = "한식", addr = "서울 종로구 시험로 2", lat = 37.5760, lon = 126.9769, source = "test" };
 
@@ -80,12 +81,17 @@ namespace Redesign0926
                 + ",\"thumb\":" + (photo != null ? "\"" + photo + "\"" : "\"\"") + ",\"photos\":" + (photo != null ? "[\"" + photo + "\"]" : "[]") + ",\"takeout\":true,\"dinein\":true,\"groups\":[]}";
             string MenuJson() => "{\"ok\":true,\"ver\":3,\"state\":\"open\",\"byline\":\"영업 중\",\"hours\":\"매일 08:00 – 21:00\",\"prep_min\":15,\"order_open\":true,\"table_open\":false,"
                 + "\"how\":{\"takeout\":true,\"bell\":true,\"table\":false},\"gates\":{\"menu\":true,\"order\":true,\"table_qr\":true,\"prepaid\":true},\"shop\":" + ShopObj(ShShop, ShName) + ","
+                + "\"pay\":{\"counter\":true,\"counter_first\":false,\"card\":true},"
                 + "\"cats\":[{\"id\":1,\"name\":\"커피\"},{\"id\":2,\"name\":\"빵\"}],\"items\":["
                 + Item(101, 1, "아메리카노", 4500, ShPhoto1) + "," + Item(102, 1, "카페라테", 5000, ShPhoto2) + "," + Item(103, 1, "바닐라라테", 5500, ShPhoto2) + ","
                 + Item(201, 2, "크루아상", 3600, ShPhoto3) + "," + Item(202, 2, "소금빵", 3200, null) + "]}";
             string Order(string status) => "{\"no\":\"O-T1129\",\"call_no\":\"A-12\",\"how\":\"pickup\",\"status\":\"" + status + "\",\"shop\":" + ShopObj(ShShop, ShName)
                 + ",\"items\":[{\"name\":\"아메리카노\",\"qty\":2},{\"name\":\"크루아상\",\"qty\":1}],\"pay_amount\":12600,\"calls\":0,"
                 + "\"ready_eta\":\"" + Iso(System.DateTime.Now.AddMinutes(12)) + "\",\"ready_at\":\"" + (status == "ready" ? Iso(System.DateTime.Now) : "") + "\"}";
+            string CounterOrder() => "{\"no\":\"O-T1206C\",\"call_no\":\"A-13\",\"how\":\"bell\",\"how_text\":\"매장 · 진동벨\",\"status\":\"" + counterStatus + "\",\"shop\":" + ShopObj(ShShop, ShName)
+                + ",\"items\":[{\"name\":\"아메리카노\",\"qty\":2},{\"name\":\"크루아상\",\"qty\":1}],\"subtotal\":12600,\"pay_amount\":12600,\"calls\":0,\"paid_at\":\"" + Iso(System.DateTime.Now) + "\","
+                + "\"pay_at\":\"counter\",\"pay_first\":false,\"counter_paid\":false,\"can_cancel\":" + (counterStatus == "paid" ? "true" : "false") + ","
+                + "\"pay_text\":\"" + (counterStatus == "paid" ? "카운터에서 12,600원 내 주세요" : "") + "\",\"status_text\":\"" + (counterStatus == "paid" ? "사장님 확인 기다리는 중" : "주문을 취소했어요") + "\"}";
 
             // 사람이 올린 장소(pl_<장소번호>) — 등록 전이라 알약 없음 · can_claim 은 서버가 「올린 사람인가」로 정한다 (11-30)
             const string PlMine = "pl_990001", PlOther = "pl_990002";
@@ -134,6 +140,15 @@ namespace Redesign0926
                 if (method == "GET" && p == "/api/prepaid/" + ShShop2 + "/mine")
                     return R(200, "{\"ok\":true,\"shop\":" + ShopObj(ShShop2, "시험 동네 빵집") + ",\"balance\":38000,\"paid_in\":50000,\"cap\":1000000,\"bonus\":5000,\"used\":17000,"
                         + "\"refund\":{\"kind\":\"none\",\"amount\":0,\"text\":\"낸 돈의 60% 이상 쓰면 남은 낸 돈을 돌려받을 수 있어요 (지금 34%)\"},\"coupons\":[],\"history\":[]}");
+                if (method == "POST" && p == "/api/shop/orders")
+                {
+                    counterBody = body;
+                    if (!Has(body, "\"pay\":\"counter\"")) return R(400, "{\"ok\":false,\"error\":\"bad\",\"message\":\"시험은 카운터 결제만 받아요\"}");
+                    counterStatus = "paid";
+                    return R(201, "{\"ok\":true,\"order\":" + CounterOrder() + "}");
+                }
+                if (method == "GET" && p == "/api/shop/orders/O-T1206C") return R(200, "{\"ok\":true,\"order\":" + CounterOrder() + "}");
+                if (method == "POST" && p == "/api/shop/orders/O-T1206C/cancel") { counterStatus = "canceled"; return R(200, "{\"ok\":true,\"order\":" + CounterOrder() + "}"); }
                 if (method == "GET" && p == "/api/shop/orders/mine")
                     return R(200, order == null ? "{\"ok\":true,\"active\":[],\"recent\":[]}" : "{\"ok\":true,\"active\":" + (!order.Contains("\"status\":\"done\"") ? "[" + order + "]" : "[]") + ",\"recent\":[" + order + "]}");
                 if (method == "POST" && p == "/api/shop/orders/O-T1129/received") { order = Order("done"); return R(200, "{\"ok\":true,\"order\":" + order + "}"); }
@@ -384,6 +399,61 @@ namespace Redesign0926
                 log.Add("  가게 정보: " + t.Replace("\n", " / "));
                 return t.Contains("가게 정보") && t.Contains("영업 시간  매일 08:00 – 21:00") && t.Contains("주소  서울 종로구 시험로 1") && t.Contains("전화  02-000-0000") && t.Contains("카페 · 1층") && t.Contains("출처");
             }, "메뉴판 맨 아래 작게 「가게 정보」 — 영업 시간 · 주소 · 전화 · 업종 · 층 · 출처");
+
+            // ── 2-1) 카운터에서 결제 (12-06 대표님 「카운트에서 결제하는 식으로 하는 게 좋을 것 같아. 당분간은 이렇게 하자」) ──
+            Do(() =>
+            {
+                R0926ShopCart.Clear();
+                R0926ShopCart.Add(ShShop, ShName, new R0926ShopLine { id = 101, name = "아메리카노", basePrice = 4500, unit = 4500, qty = 2 });
+                R0926ShopCart.Add(ShShop, ShName, new R0926ShopLine { id = 201, name = "크루아상", basePrice = 3600, unit = 3600, qty = 1 });
+                if (Top() is R0926ShopMenuPage mp) Sheet().Push(new R0926ShopConfirmPage(mp, new R0926ShopOrderDraft { shopId = ShShop, shopName = ShName }));
+                else log.Add("  메뉴판이 맨 위가 아님 (" + TopName() + ")");
+            });
+            Wait(() => Top() is R0926ShopConfirmPage && !R0926ShopSheet.Locked && TopHas("단골 크레딧"), 5f, "주문 확인 (크레딧 받음)");
+            Do(() => Press("단골 크레딧"));   // 크레딧을 끄면 카운터에서 낼 돈이 그대로 보인다
+            Wait(() => TopHas("주문하기 · 카운터에서 12,600원"), 2f, "크레딧 끔");
+            Sleep(0.4f);
+            Shot("shop_counter_confirm");
+            Check(() =>
+            {
+                var seg = Top().Body.Find("Segment");
+                var cells = seg != null ? seg.GetComponentsInChildren<Text>(false) : new Text[0];
+                string t = Texts(Top().Root);
+                log.Add("  주문 확인: " + t.Replace("\n", " / "));
+                return cells.Length == 2 && cells[0].text == "카운터에서 결제" && cells[0].color == R0926ShopStyle.I.chipOnInk && cells[1].text == "카드 · 간편결제"
+                    && t.Contains("주문은 지금 넣고, 돈은 받으러 가서 가게 카운터에서 내요") && t.Contains("카운터에서 낼 돈") && t.Contains("12,600원")
+                    && t.Contains("카운터 결제 주문은 한 번에 하나만") && t.Contains("주문 내용 · 취소 규칙을 확인했어요") && !t.Contains("결제할 돈");
+            }, "주문 확인: 결제 수단은 「카운터에서 결제」가 먼저 골라져 있다 · 「카운터에서 낼 돈」 · 취소 규칙 · 「주문하기 · 카운터에서 12,600원」");
+            Do(() => Press("카드 · 간편결제"));
+            Wait(() => TopHas("결제창에서 골라요"), 2f, "카드로 바꿈");
+            Check(() => TopHas("결제할 돈") && !TopHas("카운터에서 낼 돈") && TopHas("환불 규칙을 확인했어요"), "「카드 · 간편결제」를 고르면 결제창 · 환불 규칙 문구로 바뀐다");
+            Do(() => Press("카운터에서 결제"));
+            Wait(() => TopHas("카운터에서 낼 돈"), 2f, "카운터로 되돌림");
+            Do(() => Press("주문 내용 · 취소 규칙을 확인했어요"));
+            Do(() => Press("주문하기 · 카운터에서"));
+            Wait(() => Top() is R0926ShopOrderPage && !R0926ShopSheet.Locked && TopHas("카운터에서 12,600원 내 주세요"), 5f, "카운터 주문 들어감");
+            Sleep(0.5f);
+            Shot("shop_counter_order");
+            Check(() =>
+            {
+                log.Add("  보낸 주문: " + counterBody);
+                return Has(counterBody, "\"pay\":\"counter\"") && !Has(counterBody, "use_credit") && R0926ShopCart.Count == 0;
+            }, "주문 넣기: 서버에 「pay: counter」를 보낸다 · 크레딧을 끄면 쓰지 않는다 · 장바구니는 비운다 (결제창 없음)");
+            Check(() =>
+            {
+                string t = Texts(Top().Root);
+                log.Add("  주문 화면: " + t.Replace("\n", " / "));
+                return t.Contains("카운터에서 12,600원 내 주세요") && t.Contains("주문 들어감") && t.Contains("받지 않으면 자동으로 취소돼요") && !t.Contains("돌려드려요") && !t.Contains("카드로 낸 돈") && !t.Contains("결제 완료");
+            }, "주문 화면: 노란 띠 「카운터에서 12,600원 내 주세요」 · 단계 「주문 들어감」 · 환불 · 카드 문구 없음 (할인 없는 주문은 금액 칸 없이 띠가 금액)");
+            Do(() => Press("주문 취소"));
+            Wait(() => Modal() != null && !R0926ShopSheet.Locked, 2f, "취소 확인");
+            Check(() => { var m = Modal(); string t = m != null ? Texts(m.Root) : ""; log.Add("  취소 확인: " + t); return t.Contains("카운터에서 낼 돈도 없어요"); }, "취소 확인: 「주문이 취소돼요 — 카운터에서 낼 돈도 없어요」");
+            Do(() => { var m = Modal(); var b = m != null ? ButtonWith(m.Root, "주문 취소") : null; if (b != null) b.onClick.Invoke(); else log.Add("  확인 창에 「주문 취소」 없음"); });
+            Wait(() => counterStatus == "canceled" && Top() is R0926ShopOrderPage && !TopHas("내 주세요"), 5f, "카운터 주문 취소");
+            Check(() => R0926ShopApi.EditorCalls.Contains("POST /api/shop/orders/O-T1206C/cancel") && !TopHas("카운터에서 12,600원 내 주세요") && TopHas("주문을 취소했어요"), "취소하면 노란 띠는 사라지고 「주문을 취소했어요」");
+            Do(() => Sheet().PopTo(p => p is R0926ShopMenuPage));
+            Wait(() => Top() is R0926ShopMenuPage && !R0926ShopSheet.Locked, 3f, "메뉴판으로 돌아옴");
+            Sleep(1.5f);   // 「취소했어요」 알림 한 줄이 지나가게
             Do(() => { var b = Top().Frame.Find("Header/Back")?.GetComponent<Button>(); if (b != null) b.onClick.Invoke(); else log.Add("  닫기 버튼 없음"); });
             Wait(() => !R0926ShopSheet.Showing, 3f, "메뉴판 내려감");
             Sleep(0.3f);

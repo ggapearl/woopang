@@ -50,8 +50,28 @@ public class R0926SettingsPanel : MonoBehaviour
     [SerializeField] private Sprite switchOn;
     [SerializeField] private Sprite switchOff;
 
+    // 밀다가 잘못 누름 막기 (12-06 대표님) — 미끄러지던 목록을 손가락으로 멈춘 누름은 「멈추기」일 뿐, 설정을 바꾸지 않는다 (아이폰 목록과 같게).
+    // 스위치 · 고르기 칸만 버튼이고 제목 · 설명 글은 눌러도 아무 일 없다 (Redesign0926Apply6.SettingRow)
+    [Header("밀다가 잘못 누름 막기")]
+    [Tooltip("목록이 이 빠르기(캔버스 단위/초)보다 빨리 움직이던 중의 누름은 무시")]
+    [SerializeField] private float flingSpeed = 250f;
+    [Tooltip("움직이던 목록이 멈춘 뒤 이 시간(초) 안에 떨어진 누름도 무시")]
+    [SerializeField] private float flingGrace = 0.35f;
+    private ScrollRect scroll;
+    private float lastFling = -999f;
+
+    private void Awake() { scroll = GetComponent<ScrollRect>(); }
+
+    private void LateUpdate()
+    {
+        if (scroll != null && scroll.velocity.sqrMagnitude > flingSpeed * flingSpeed) lastFling = Time.unscaledTime;
+    }
+
+    private bool Fling() => Time.unscaledTime - lastFling < flingGrace;
+
     private void OnEnable()
     {
+        lastFling = -999f;
         // 패널이 켜진 채로 숨기거나 되돌려도 수가 맞게
         HiddenPlaces.Hidden += OnHiddenChanged;
         HiddenPlaces.Restored += Refresh;
@@ -71,21 +91,21 @@ public class R0926SettingsPanel : MonoBehaviour
 
     private void OnHiddenChanged(string uniqueId) { Refresh(); }
 
-    public void ToggleMaster() { R0926SkySettings.Enabled = !R0926SkySettings.Enabled; Refresh(); }
-    public void ToggleWeather() { R0926SkySettings.Weather = !R0926SkySettings.Weather; Refresh(); }
-    public void ToggleEvents() { R0926SkySettings.Events = !R0926SkySettings.Events; Refresh(); }
-    public void ToggleLying() { R0926SkySettings.HideWhenLying = !R0926SkySettings.HideWhenLying; Refresh(); }
-    public void ToggleCollapsed() { R0926SkySettings.StartCollapsed = !R0926SkySettings.StartCollapsed; Refresh(); }
-    public void SetAngle(int step) { R0926SkySettings.Angle = step; Refresh(); }
-    public void SetFps(int step) { R0926FrameRate.Fps = step == 1 ? 60 : 30; Refresh(); }
-    public void ToggleDroplet() { R0926MenuStyle.Droplet = !R0926MenuStyle.Droplet; Refresh(); }
-    public void ToggleNeon() { R0926MenuStyle.Neon = !R0926MenuStyle.Neon; Refresh(); }
-    public void SetDensity(int step) { R0926MenuStyle.Density = R0926MenuStyle.Densities[Mathf.Clamp(step, 0, R0926MenuStyle.Densities.Length - 1)]; Refresh(); }
-    public void ToggleRemove() { R0926PlaceSettings.RemoveButton = !R0926PlaceSettings.RemoveButton; Refresh(); }
-    public void ToggleNearStart() { R0926PlaceSettings.NearOnStart = !R0926PlaceSettings.NearOnStart; Refresh(); }
-    public void SetFarFade(int step) { R0926PlaceSettings.FarFade = step; Refresh(); }
-    public void SetPeopleWindow(int step) { R0926PeopleSettings.Window = step; Refresh(); }
-    public void ShowAllHidden() { HiddenPlaces.ShowAll(); Refresh(); }
+    public void ToggleMaster() { if (Fling()) return; R0926SkySettings.Enabled = !R0926SkySettings.Enabled; Refresh(); }
+    public void ToggleWeather() { if (Fling()) return; R0926SkySettings.Weather = !R0926SkySettings.Weather; Refresh(); }
+    public void ToggleEvents() { if (Fling()) return; R0926SkySettings.Events = !R0926SkySettings.Events; Refresh(); }
+    public void ToggleLying() { if (Fling()) return; R0926SkySettings.HideWhenLying = !R0926SkySettings.HideWhenLying; Refresh(); }
+    public void ToggleCollapsed() { if (Fling()) return; R0926SkySettings.StartCollapsed = !R0926SkySettings.StartCollapsed; Refresh(); }
+    public void SetAngle(int step) { if (Fling()) return; R0926SkySettings.Angle = step; Refresh(); }
+    public void SetFps(int step) { if (Fling()) return; R0926FrameRate.Fps = step == 1 ? 60 : 30; Refresh(); }
+    public void ToggleDroplet() { if (Fling()) return; R0926MenuStyle.Droplet = !R0926MenuStyle.Droplet; Refresh(); }
+    public void ToggleNeon() { if (Fling()) return; R0926MenuStyle.Neon = !R0926MenuStyle.Neon; Refresh(); }
+    public void SetDensity(int step) { if (Fling()) return; R0926MenuStyle.Density = R0926MenuStyle.Densities[Mathf.Clamp(step, 0, R0926MenuStyle.Densities.Length - 1)]; Refresh(); }
+    public void ToggleRemove() { if (Fling()) return; R0926PlaceSettings.RemoveButton = !R0926PlaceSettings.RemoveButton; Refresh(); }
+    public void ToggleNearStart() { if (Fling()) return; R0926PlaceSettings.NearOnStart = !R0926PlaceSettings.NearOnStart; Refresh(); }
+    public void SetFarFade(int step) { if (Fling()) return; R0926PlaceSettings.FarFade = step; Refresh(); }
+    public void SetPeopleWindow(int step) { if (Fling()) return; R0926PeopleSettings.Window = step; Refresh(); }
+    public void ShowAllHidden() { if (Fling()) return; HiddenPlaces.ShowAll(); Refresh(); }
     public void ToggleHunt() => ToggleHuntPref("enabled");
     public void ToggleHuntNew() => ToggleHuntPref("notify_new");
     public void ToggleHuntNear() => ToggleHuntPref("notify_near");
@@ -105,7 +125,7 @@ public class R0926SettingsPanel : MonoBehaviour
 
     private void ToggleHuntPref(string key)
     {
-        if (huntBusy || !R0926HuntApi.CanCall || huntLogin || !isActiveAndEnabled) return;
+        if (huntBusy || !R0926HuntApi.CanCall || huntLogin || !isActiveAndEnabled || Fling()) return;
         StartCoroutine(SaveHunt(key));
     }
 

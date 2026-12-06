@@ -144,6 +144,8 @@ public class R0926ShopMenu
     public string shopId, shopName, state, byline, hours;
     public int ver, prepMin;
     public bool orderOpen, tableOpen, howTakeout, howBell, howTable;
+    // 결제 수단 (12-06 「당분간은 카운터에서 결제」) — 서버가 pay 를 안 보내면(예전 서버) 카드만
+    public bool payKnown, payCounter, payCounterFirst, payCard = true;
     public bool gateMenu, gateOrder, gateTable, gatePrepaid;
     public string tableToken, tableKind, tableLabel;
     public bool offline;   // 서버에 닿지 못해 기기에 둔 메뉴를 보여 준다 (주문은 안 된다)
@@ -204,6 +206,8 @@ public class R0926ShopMenu
         if (string.IsNullOrEmpty(m.shopName)) m.shopName = fallbackName ?? "";
         var how = head["how"];
         if (R0926ShopApi.Obj(how)) { m.howTakeout = how["takeout"].AsBool; m.howBell = how["bell"].AsBool; m.howTable = how["table"].AsBool; }
+        var pay = head["pay"];
+        if (R0926ShopApi.Obj(pay)) { m.payKnown = true; m.payCounter = pay["counter"].AsBool; m.payCounterFirst = pay["counter_first"].AsBool; m.payCard = pay["card"].AsBool; }
         var g = head["gates"];
         if (R0926ShopApi.Obj(g)) { m.gateMenu = g["menu"].AsBool; m.gateOrder = g["order"].AsBool; m.gateTable = g["table_qr"].AsBool; m.gatePrepaid = g["prepaid"].AsBool; }
         var t = head["table"];

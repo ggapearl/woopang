@@ -216,15 +216,15 @@ namespace Redesign0926
             lt.resizeTextForBestFit = true; lt.resizeTextMinSize = 30; lt.resizeTextMaxSize = 46;
             EditorUtility.SetDirty(lt);
 
-            // 공개 스위치 — 칸 전체가 버튼
+            // 공개 스위치 — 12-06 스위치만 버튼 (대표님 「설명 글을 터치했을 때 설정이 바뀌면 안 됩니다」).
+            // 칸은 누름을 받아 버린다 — 「팔로워에게 공개」 글을 눌러도 안 바뀌고 뒤 줄의 '돌아가기'로 새지도 않게
             var pub = FindOrCreate(row.transform, "Public0926");
             pub.transform.SetAsLastSibling();
             SetRect(RT(pub), new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(RegularPublicW, 0));
-            var pubHit = RegularHit(pub);
-            var pubBtn = Ensure<Button>(pub);
-            pubBtn.transition = Selectable.Transition.None;
-            pubBtn.targetGraphic = pubHit;
-            EditorUtility.SetDirty(pubBtn);
+            RegularHit(pub);
+            var boxBtn = pub.GetComponent<Button>();
+            if (boxBtn != null) Object.DestroyImmediate(boxBtn);
+            Ensure<R0926ClickSink>(pub);
             var pl = FindOrCreate(pub.transform, "Label");
             SetRect(RT(pl), new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(-SwitchW - 22, 52));
             var plt = Txt(pl, "팔로워에게 공개", 36, Soft, TextAnchor.MiddleRight, FontStyle.Normal);
@@ -235,7 +235,12 @@ namespace Redesign0926
             var sw = FindOrCreate(pub.transform, "Switch");
             SetRect(RT(sw), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), Vector2.zero, new Vector2(SwitchW, SwitchHgt));
             var swImg = Img(sw, Spr("r0926_sw_off"), Color.white, Image.Type.Simple);
-            swImg.raycastTarget = false;
+            swImg.raycastTarget = true;
+            var pubBtn = Ensure<Button>(sw);
+            pubBtn.transition = Selectable.Transition.None;
+            pubBtn.targetGraphic = swImg;
+            EditorUtility.SetDirty(pubBtn);
+            SwitchHitPad(sw.transform);
             pub.SetActive(false);
             row.SetActive(false);
 

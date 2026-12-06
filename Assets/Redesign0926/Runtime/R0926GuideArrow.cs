@@ -108,6 +108,15 @@ public class R0926GuideArrow : MonoBehaviour
     private bool pulling, pullAway;
     private int pullPointer;
     private float pull, pullFrom, pullLastY, pullLastT, pullVel;   // pull — 지금 끌어내린 만큼 (아래 +)
+    // 어긋난 오브젝트 다시 맞추기 (12-06 대표님) — 화살표는 그대로, 안내하는 그 오브젝트만 다시 놓는다
+    //  · 화살표(좌표 방향)와 오브젝트 방향이 15° 넘게 · 2초 넘게 다르고 · 30m 넘게 떨어져 있고 · 지금 방위가 정확(10° · 위치 10m 안)할 때 한 번
+    //  · 한 번 고친 뒤 30초는 다시 하지 않고, 한 안내에 3번까지 (이리저리 튀지 않게)
+    private const float AlignOffDeg = 15f, AlignHold = 2f, AlignMinMeters = 30f, AlignCooldown = 30f, AlignYawAcc = 10f, AlignPosAcc = 10f;
+    private const int AlignMax = 3;
+    private Target alignFor;
+    private CustomARGeospatialCreatorAnchor alignAnchor;
+    private float alignOffSince = -1f, alignNextAt, alignOff;
+    private int alignCount;
 
 #if !UNITY_EDITOR
     private static AREarthManager earth;
@@ -145,6 +154,7 @@ public class R0926GuideArrow : MonoBehaviour
         shownLabel = null;
         arrowVis = 1f;
         pull = 0f; pulling = pullAway = false;   // 밀어 끝낸 판이 사라지는 중에 다시 안내해도 제자리에서
+        alignFor = null; alignAnchor = null; alignOffSince = -1f; alignNextAt = 0f; alignOff = 0f; alignCount = 0;
         R0926LiveGuide.Begin(gName, lat, lon, ArriveMeters, MaxGuideSeconds);   // 홈으로 나가도 아일랜드 · 잠금 화면에 (11-26 대표님 10번 ②)
         return true;
     }
@@ -262,6 +272,7 @@ public class R0926GuideArrow : MonoBehaviour
             if (now - nearSince >= ArriveHold) { Arrive(now); return; }
         }
         else nearSince = -1f;
+        CheckAlign(now, cam, haveLoc, lat, lon);
         if (rel != null)
         {
             angle = hasAngle ? Mathf.SmoothDampAngle(angle, rel.Value, ref angleVel, 0.18f, Mathf.Infinity, dt) : rel.Value;
@@ -443,6 +454,70 @@ public class R0926GuideArrow : MonoBehaviour
 
     private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 
+    // ── 어긋난 오브젝트 다시 맞추기 ─────────────────────────
+
+    private void CheckAlign(float now, Camera cam, bool haveLoc, double lat, double lon)
+    {
+        Target t = gTarget != null ? gTarget : held;   // 목록에서 고른 것 · 좌표로 안내하다 그 자리에서 찾은 것
+        if (t != alignFor)
+        {
+            alignFor = t;
+            alignAnchor = t != null ? t.GetComponentInParent<CustomARGeospatialCreatorAnchor>() : null;
+            alignOffSince = -1f;
+        }
+        if (!AlignOffNow(cam, haveLoc, lat, lon)) { alignOffSince = -1f; return; }
+        if (alignOffSince < 0f) alignOffSince = now;
+        if (now - alignOffSince < AlignHold || now < alignNextAt || alignCount >= AlignMax) return;
+        alignOffSince = -1f;
+        if (alignAnchor.Realign())
+        {
+            alignCount++;
+            alignNextAt = now + AlignCooldown;
+        }
+    }
+
+    // 화살표가 가리키는 좌표 방향과 오브젝트가 보이는 방향이 AlignOffDeg 넘게 다르다 (지금 방위 · 위치를 믿을 수 있을 때만)
+    private bool AlignOffNow(Camera cam, bool haveLoc, double lat, double lon)
+    {
+        var an = alignAnchor;
+        if (an == null || alignFor == null || cam == null || !haveLoc || !alignFor.isActiveAndEnabled || !alignFor.IsAnchorReady || !an.CanRealign) return false;
+#if !UNITY_EDITOR
+        if (!ArTracking()) return false;
+#endif
+        if (GeoHere.Meters(lat, lon, an.Latitude, an.Longitude) < AlignMinMeters) return false;   // 가까우면 GPS 가 흔들려 화살표 쪽이 더 틀릴 수 있다
+        float? heading = AlignHeading(cam);
+        if (heading == null) return false;
+        Vector3 v = an.transform.position - cam.transform.position;
+        v.y = 0f;
+        if (v.sqrMagnitude < 1f) return false;
+        double dx = (an.Longitude - lon) * System.Math.Cos(lat * System.Math.PI / 180.0), dy = an.Latitude - lat;
+        float bearing = (float)(System.Math.Atan2(dx, dy) * 180.0 / System.Math.PI);
+        float byCoords = Mathf.DeltaAngle(heading.Value, bearing);
+        float byObject = Vector3.SignedAngle(CamFlat(cam.transform.rotation), v, Vector3.up);
+        alignOff = Mathf.DeltaAngle(byCoords, byObject);
+        return Mathf.Abs(alignOff) >= AlignOffDeg;
+    }
+
+    // 다시 맞출 때 믿는 방위 — 지구 추적 방위가 AlignYawAcc 안 · 위치가 AlignPosAcc 안일 때만 (나침반은 쓰지 않는다 — 다시 놓아도 똑같이 틀린다)
+    private static float? AlignHeading(Camera cam)
+    {
+#if UNITY_EDITOR
+        return Heading(cam);
+#else
+        if (earth == null && Time.unscaledTime >= earthSearchAt)   // 화살표가 AR 오브젝트를 따라가는 동안은 Heading() 이 불리지 않는다 — 여기서도 찾는다
+        {
+            earthSearchAt = Time.unscaledTime + 5f;
+            earth = FindAnyObjectByType<AREarthManager>();
+        }
+        if (earth == null || earth.EarthTrackingState != TrackingState.Tracking) return null;
+        var pose = earth.CameraGeospatialPose;
+        if (pose.OrientationYawAccuracy > AlignYawAcc || pose.HorizontalAccuracy > AlignPosAcc) return null;
+        Vector3 v = CamFlat(pose.EunRotation);
+        if (v.sqrMagnitude < 0.0001f) return null;
+        return Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
+#endif
+    }
+
     // ── 방향 (R0926Notch 와 같은 셈) ─────────────────────────
 
     private static bool ArTracking()
@@ -507,6 +582,9 @@ public class R0926GuideArrow : MonoBehaviour
     public bool EditorHidden => group == null || !group.gameObject.activeSelf;
     public string EditorLabel => label != null ? label.text : null;
     public float EditorYaw => arrow != null ? arrow.Yaw : float.NaN;
+    public int EditorAlignCount => alignCount;
+    public float EditorAlignOff => alignOff;
+    public void EditorAlignNow() => alignNextAt = 0f;   // 30초 쉬기를 건너뛴다
     public bool EditorKnown => arrow != null && arrow.Known;
     public bool EditorHint => hintGroup != null && hintGroup.alpha > 0.9f;
     public bool EditorArrived => arrivedAt >= 0f;

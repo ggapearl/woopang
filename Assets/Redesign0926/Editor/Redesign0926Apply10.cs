@@ -320,7 +320,7 @@ namespace Redesign0926
                 SwitchRow(tg.gameObject, sy);
                 var own = tg.Find("Label");
                 if (own != null) { var ot = own.GetComponent<Text>(); if (ot != null) ot.enabled = false; }
-                var lb = P(lName);
+                var lb = P(lName) ?? tg.Find(lName);   // 두 번째 적용부터는 이미 토글 안에 있다
                 if (lb != null)
                 {
                     lb.SetParent(tg, false);
@@ -330,7 +330,7 @@ namespace Redesign0926
                     {
                         t.fontSize = 50; t.color = Ink; t.alignment = TextAnchor.MiddleLeft; t.fontStyle = FontStyle.Normal;
                         t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
-                        t.raycastTarget = true;
+                        SwitchLabelNoToggle(t);   // 12-06 글을 눌러도 안 바뀐다 — 스위치만
                         if (font != null) t.font = font;
                         EditorUtility.SetDirty(t);
                     }
@@ -403,7 +403,7 @@ namespace Redesign0926
             nrt.anchorMin = new Vector2(0, 0); nrt.anchorMax = new Vector2(1, 0.5f); nrt.pivot = new Vector2(0, 0.5f);
             nrt.offsetMin = new Vector2(36, 8); nrt.offsetMax = new Vector2(-420, 0);
 
-            // '여기로 옮기기' — 켜고 저장하면 지금 내 위치로 (기본 꺼짐 · 글자를 눌러도 켜진다)
+            // '여기로 옮기기' — 켜고 저장하면 지금 내 위치로 (기본 꺼짐 · 12-06 스위치를 눌러야만 켜진다 — 글은 누름을 받아 버린다)
             Toggle MoveSwitch(Transform parent)
             {
                 var s_mv = FindOrCreate(parent, "MoveHere0926");
@@ -411,10 +411,11 @@ namespace Redesign0926
                 var s_mrt = RT(s_mv);
                 s_mrt.anchorMin = new Vector2(1, 0); s_mrt.anchorMax = new Vector2(1, 1); s_mrt.pivot = new Vector2(1, 0.5f);
                 s_mrt.anchoredPosition = new Vector2(-28, 0); s_mrt.sizeDelta = new Vector2(380, 0);
-                Img(s_mv, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
+                Img(s_mv, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = false;
                 var s_sw = FindOrCreate(s_mv.transform, "Background");
                 var s_swImg = Img(s_sw, Spr("r0926_sw_off"), Color.white, Image.Type.Simple);
-                s_swImg.raycastTarget = false;
+                s_swImg.raycastTarget = true;
+                SwitchHitPad(s_sw.transform);
                 SetRect(RT(s_sw), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), Vector2.zero, new Vector2(132, 80));
                 var s_ck = FindOrCreate(s_sw.transform, "Checkmark");
                 var s_ckImg = Img(s_ck, Spr("r0926_sw_on"), Color.white, Image.Type.Simple);
@@ -425,6 +426,7 @@ namespace Redesign0926
                 s_mt.resizeTextForBestFit = true; s_mt.resizeTextMinSize = 24; s_mt.resizeTextMaxSize = 34;
                 var s_mlr = RT(s_mvl); s_mlr.anchorMin = Vector2.zero; s_mlr.anchorMax = Vector2.one; s_mlr.offsetMin = Vector2.zero; s_mlr.offsetMax = new Vector2(-152, 0);
                 Loc(s_mvl, "여기로 옮기기", "Move here", "ここに移動", "移到这里", "Mover aquí");
+                SwitchLabelNoToggle(s_mt);   // 아래 입력 칸이 대신 눌리지도 않게 누름은 글이 받아 버린다
                 var s_tg = Ensure<Toggle>(s_mv);
                 s_tg.targetGraphic = s_swImg; s_tg.graphic = s_ckImg;
                 s_tg.transition = Selectable.Transition.None;

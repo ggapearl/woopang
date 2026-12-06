@@ -414,10 +414,14 @@ namespace Redesign0926
             {
                 var label = Find(RgBack)?.Find("Label")?.GetComponent<Text>();
                 log.Add($"  창 제목 「{SheetTitle()}」 · 줄 「{(label != null ? label.text : "-")}」 · 스위치 {SwitchName()} · 목록 {ListRows().Count}줄 · 부름 {Calls("GET /api/regulars/user/" + SfMe + "?kind=places")}번");
+                var box = Find(RgBack + "/Public0926");
+                bool switchOnly = box != null && box.GetComponent<Button>() == null && box.GetComponent<R0926ClickSink>() != null
+                    && box.Find("Switch")?.GetComponent<Button>() != null;
+                log.Add($"  스위치만 버튼 {(switchOnly ? "예" : "아니오")} (칸 전체 버튼 없음 · 칸은 누름을 받아 버림)");
                 return label != null && label.text == "나의 등록장소" && SheetTitle() == "등록장소 1" && SwitchName() == "r0926_sw_off" && ListRows().Count == 1
-                    && Calls("GET /api/regulars/user/" + SfMe + "?kind=places") == 1;
-            }, "「나의 등록장소」 — 내가 올린 장소만 1줄 · 창 제목 「등록장소 1」 · 등록장소 공개 스위치(꺼짐)");
-            Do(() => Click(RgBack + "/Public0926"));
+                    && Calls("GET /api/regulars/user/" + SfMe + "?kind=places") == 1 && switchOnly;
+            }, "「나의 등록장소」 — 내가 올린 장소만 1줄 · 창 제목 「등록장소 1」 · 등록장소 공개 스위치(꺼짐) · 스위치만 버튼(12-06)");
+            Do(() => Click(RgBack + "/Public0926/Switch"));
             Wait(() => placesPub, 3f, "등록장소 공개 켜짐");
             Sleep(0.6f);
             Check(() =>
@@ -484,7 +488,7 @@ namespace Redesign0926
             float tqEnd = -1f;
             Vector3[] tqPrev = null;
             Do(() => { tqMoves.Clear(); tqFrames = 0; tqEnd = -1f; tqPrev = null; });
-            Do(() => Click(RgBack + "/Public0926"));
+            Do(() => Click(RgBack + "/Public0926/Switch"));
             Wait(() =>
             {
                 if (tqEnd < 0f) tqEnd = Time.unscaledTime + 1.6f;

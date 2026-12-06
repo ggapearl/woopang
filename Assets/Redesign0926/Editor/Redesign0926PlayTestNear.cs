@@ -849,26 +849,29 @@ namespace Redesign0926
             Do(() => NmButton("close").onClick.Invoke());
             Wait(closed, 2f, "닫힘");
 
-            // 4) 설정 줄 — 「앱 시작 시 근처 장소 보기」를 누르면 꺼지고 켜진다 (스위치 그림도)
+            // 4) 설정 줄 — 「앱 시작 시 근처 장소 보기」 스위치를 누르면 꺼지고 켜진다 (스위치 그림도).
+            //    줄(제목 · 설명 글)에는 버튼이 없다 — 밀다가 글이 눌려도 안 바뀐다 (12-06 대표님)
             Check(() =>
             {
                 var panel = UnityEngine.Object.FindAnyObjectByType<R0926SettingsPanel>(FindObjectsInactive.Include);
-                Button row = null;
+                Button swBtn = null;
                 foreach (var bt in UnityEngine.Object.FindObjectsByType<Button>(FindObjectsInactive.Include))
-                    if (bt.name == "RowNearStart") { row = bt; break; }
-                if (panel == null || row == null) { log.Add("  설정 화면 · 줄 없음"); return false; }
+                    if (bt.name == "Switch" && bt.transform.parent != null && bt.transform.parent.name == "RowNearStart") { swBtn = bt; break; }
+                if (panel == null || swBtn == null) { log.Add("  설정 화면 · 스위치 없음"); return false; }
+                var row = swBtn.transform.parent;
                 var sw = typeof(R0926SettingsPanel).GetField("nearStartSwitch", NmF)?.GetValue(panel) as Image;
                 var on = typeof(R0926SettingsPanel).GetField("switchOn", NmF)?.GetValue(panel) as Sprite;
                 var off = typeof(R0926SettingsPanel).GetField("switchOff", NmF)?.GetValue(panel) as Sprite;
-                var title = row.transform.Find("Title")?.GetComponent<Text>();
+                var title = row.Find("Title")?.GetComponent<Text>();
                 NmStartPref(true);
-                row.onClick.Invoke();
+                swBtn.onClick.Invoke();
                 bool offOk = !R0926PlaceSettings.NearOnStart && sw != null && sw.sprite == off;
-                row.onClick.Invoke();
+                swBtn.onClick.Invoke();
                 bool onOk = R0926PlaceSettings.NearOnStart && sw != null && sw.sprite == on;
-                log.Add($"  설정 줄 '{(title != null ? title.text : "-")}' · 한 번 누름 → {(offOk ? "꺼짐" : "?")} · 또 누름 → {(onOk ? "켜짐" : "?")}");
-                return offOk && onOk && sw.transform.IsChildOf(row.transform);
-            }, "설정 줄을 누르면 「앱 시작 시 근처 장소 보기」가 꺼지고 켜진다 (스위치 그림도)");
+                bool rowFree = row.GetComponent<Button>() == null;
+                log.Add($"  설정 줄 '{(title != null ? title.text : "-")}' · 스위치 한 번 → {(offOk ? "꺼짐" : "?")} · 또 → {(onOk ? "켜짐" : "?")} · 줄 버튼 {(rowFree ? "없음" : "있음 ✗")}");
+                return offOk && onOk && rowFree && sw != null && sw.transform == swBtn.transform;
+            }, "「앱 시작 시 근처 장소 보기」 스위치를 누르면 꺼지고 켜진다 · 줄 글은 눌러도 안 바뀐다");
             Do(NmFinish);
         }
 
