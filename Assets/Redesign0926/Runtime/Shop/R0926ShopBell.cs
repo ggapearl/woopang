@@ -39,7 +39,7 @@ public class R0926ShopBell : R0926ShopPage
         if (sheet == null)
         {
             Buzz();
-            R0926ShopApi.Info(R0926ShopApi.Str(o["call_no"]) + " 다 됐어요 — 받으러 오세요");
+            R0926ShopApi.Info(string.Format(L("{0} 다 됐어요 — 받으러 오세요", "{0} is ready — come pick it up", "{0} できあがりました — 受け取りに来てください", "{0} 已做好 — 请来取餐", "{0} está listo — ven a recogerlo"), R0926ShopApi.Str(o["call_no"])));
             return;
         }
         if (Showing && current.no == n)
@@ -70,16 +70,16 @@ public class R0926ShopBell : R0926ShopPage
 
         R0926ShopUI.Flex(R0926ShopUI.Space(Body, 0f));
         R0926ShopUI.Label(Body, R0926ShopApi.Str(order["shop"]["name"]), S.headSize, S.sub, TextAnchor.MiddleCenter);
-        R0926ShopUI.Label(Body, "준비됐어요!", S.bellTitleSize, S.ink, TextAnchor.MiddleCenter, true, FontStyle.Bold);
+        R0926ShopUI.Label(Body, L("준비됐어요!", "Ready!", "できました！", "已做好！", "¡Listo!"), S.bellTitleSize, S.ink, TextAnchor.MiddleCenter, true, FontStyle.Bold);
         var num = R0926ShopUI.Label(Body, R0926ShopApi.Str(order["call_no"]), S.bigNumSize, S.gold, TextAnchor.MiddleCenter, false, FontStyle.Bold);
         R0926ShopUI.Size(num, -1f, S.bigNumSize * 1.25f);
-        R0926ShopUI.Label(Body, "카운터에서 번호를 말해 주세요", S.bodySize, S.sub, TextAnchor.MiddleCenter);
+        R0926ShopUI.Label(Body, L("카운터에서 번호를 말해 주세요", "Tell the counter your number", "カウンターで番号をお伝えください", "请在柜台报出号码", "Di tu número en el mostrador"), S.bodySize, S.sub, TextAnchor.MiddleCenter);
         string items = Lines();
         if (!string.IsNullOrEmpty(items)) Small(Body, items).alignment = TextAnchor.MiddleCenter;
         R0926ShopUI.Flex(R0926ShopUI.Space(Body, 0f));
 
-        R0926ShopUI.Cta(Body, "받았어요", S.pink, Color.white, Received);
-        R0926ShopUI.Ghost(Body, "잠깐 멈추기", S.sub, Snooze);
+        R0926ShopUI.Cta(Body, L("받았어요", "Got it", "受け取りました", "已取餐", "Recibido"), S.pink, Color.white, Received);
+        R0926ShopUI.Ghost(Body, L("잠깐 멈추기", "Snooze", "一時停止", "暂停提醒", "Pausar"), S.sub, Snooze);
     }
 
     private string Lines()
@@ -89,8 +89,10 @@ public class R0926ShopBell : R0926ShopPage
         string first = R0926ShopApi.Str(arr[0]["name"]);
         int qty = 0;
         foreach (JSONNode it in arr) qty += Mathf.Max(1, it["qty"].AsInt);
-        return qty > 1 ? first + " 외 " + (qty - 1) + "개" : first;
+        return qty > 1 ? string.Format(L("{0} 외 {1}개", "{0} +{1} more", "{0} ほか{1}点", "{0} 等{1}件", "{0} +{1} más"), first, qty - 1) : first;
     }
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 
     protected override void Shown(bool first)
     {

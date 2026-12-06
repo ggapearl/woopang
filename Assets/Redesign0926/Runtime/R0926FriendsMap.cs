@@ -622,7 +622,8 @@ public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHa
             bool empty = loggedIn && sharing && friends.Count == 0;
             listHint.gameObject.SetActive(empty || !loggedIn || !sharing);
             listHint.text = empty && allFriends.Count > 0
-                ? "설정한 유효시간 안에 앱을 쓴 친구가 없어요."   // 설정 › 사용자 오브젝트 유효시간에 다 걸러졌다 (12-04 · 새 문구는 한국어만)
+                ? L("설정한 유효시간 안에 앱을 쓴 친구가 없어요.", "No friends used the app within your set time.", "設定した有効時間内にアプリを使った友だちはいません。",
+                    "在你设定的有效时间内没有好友使用应用。", "Ningún amigo usó la app en el tiempo que fijaste.")   // 설정 › 사용자 오브젝트 유효시간에 다 걸러졌다 (12-04)
                 : empty
                 ? L("맞팔 친구가 위치를 켜면 여기에 나와요.", "Mutual friends who share appear here.", "位置を共有した相互フォローの友だちがここに表示されます。", "开启共享的互关好友会显示在这里。", "Aquí aparecen tus amigos mutuos que comparten.")
                 : string.Format(L("맞팔 친구 {0}명", "{0} mutual friends", "相互フォロー {0}人", "互关好友 {0} 位", "{0} amigos mutuos"), mutual);
@@ -1183,8 +1184,10 @@ public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHa
             if (face != null) face.onClick.AddListener(() => PickFriend(id));
             pickRows.Add(go);
         }
-        if (clusterPickTitle != null)   // 새 문구 — 한국어만 (12-04 · 번역은 요청하실 때)
-            clusterPickTitle.text = "여기 모인 친구 " + members.Count + "명" + (members.Count > PickRows ? " · 최근 " + PickRows + "명" : "");
+        if (clusterPickTitle != null)
+            clusterPickTitle.text = members.Count > PickRows
+                ? string.Format(L("여기 모인 친구 {0}명 · 최근 {1}명", "{0} friends here · latest {1}", "ここに集まった友だち {0}人 · 最近の{1}人", "这里有{0}位好友 · 最近{1}位", "{0} amigos aquí · últimos {1}"), members.Count, PickRows)
+                : string.Format(L("여기 모인 친구 {0}명", "{0} friends here", "ここに集まった友だち {0}人", "这里有{0}位好友", "{0} amigos aquí"), members.Count);
         clusterPick.SetActive(true);
         LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)clusterPick.transform);
     }

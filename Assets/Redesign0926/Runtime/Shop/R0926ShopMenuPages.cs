@@ -5,6 +5,7 @@ using SimpleJSON;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
+using static R0926ShopPrepaid;
 
 // 메뉴판 · 장바구니 — 흐름 documents/woopang_next_flow.html B3 · B5 (테이블 QR 은 C1).
 // 12-06 대표님 「그냥 이 메뉴판 상태에서 그냥 '담기' 하면 되니까 해당 페이지는 삭제해줘」 — B4 메뉴 상세 화면 · 사진 화면을 없앴다.
@@ -52,7 +53,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         this.tableToken = tableToken;
     }
 
-    public override string Title => (Menu != null && !string.IsNullOrEmpty(Menu.shopName) ? Menu.shopName : fallbackName) + " 메뉴";
+    public override string Title => string.Format(L("{0} 메뉴", "{0} menu", "{0} メニュー", "{0} 菜单", "Menú de {0}"), Menu != null && !string.IsNullOrEmpty(Menu.shopName) ? Menu.shopName : fallbackName);
     public override string Right => Menu != null ? Menu.HowText() : "";
     /// <summary>장소 창 위로 아래에서 올라온다 (11-29 대표님) — 메뉴 상세 · 장바구니는 옆에서 밀려 들어온다</summary>
     public override bool Rises => true;
@@ -73,8 +74,8 @@ public class R0926ShopMenuPage : R0926ShopPage
 
         if (Menu == null)
         {
-            if (failed) Note(Body, failMessage, "다시 불러오기", () => { failed = false; asked = true; Load(); Rebuild(); });
-            else Note(Body, "메뉴를 불러오는 중이에요");
+            if (failed) Note(Body, failMessage, L("다시 불러오기", "Reload", "再読み込み", "重新加载", "Recargar"), () => { failed = false; asked = true; Load(); Rebuild(); });
+            else Note(Body, L("메뉴를 불러오는 중이에요", "Loading menu…", "メニューを読み込み中です", "正在加载菜单", "Cargando menú…"));
             return;
         }
 
@@ -168,7 +169,7 @@ public class R0926ShopMenuPage : R0926ShopPage
             if (R0926ShopApi.Preparing(code, j)) { R0926ShopApi.Toast(R0926ShopApi.PreparingText); Close(); return; }
             failed = true;
             string msg = j != null ? j["message"].Value : "";
-            failMessage = code == 0 ? R0926ShopApi.OfflineText : (!string.IsNullOrEmpty(msg) ? msg : "메뉴를 불러오지 못했어요");
+            failMessage = code == 0 ? R0926ShopApi.OfflineText : (!string.IsNullOrEmpty(msg) ? msg : L("메뉴를 불러오지 못했어요", "Couldn't load the menu", "メニューを読み込めませんでした", "无法加载菜单", "No se pudo cargar el menú"));
             Rebuild();
         });
     }
@@ -181,7 +182,7 @@ public class R0926ShopMenuPage : R0926ShopPage
             if (Menu.Item(ln.id) == null) names.Add(ln.name);
         if (names.Count == 0) return;
         var gone = R0926ShopCart.RemoveSoldout(names);
-        if (gone.Count > 0) R0926ShopApi.Info(string.Join(", ", gone) + " — 메뉴판에서 빠져 장바구니에서 뺐어요");
+        if (gone.Count > 0) R0926ShopApi.Info(string.Format(L("{0} — 메뉴판에서 빠져 장바구니에서 뺐어요", "{0} — no longer on the menu, removed from your cart", "{0} — メニューから外れたため、カートから削除しました", "{0} — 已从菜单下架，已移出购物车", "{0} — ya no está en el menú, lo quitamos del carrito"), string.Join(", ", gone)));
     }
 
     // ── 위 띠 ───────────────────────────────────────────
@@ -189,18 +190,20 @@ public class R0926ShopMenuPage : R0926ShopPage
     private void BuildBands()
     {
         if (Menu.HasTable)
-            TopBand((string.IsNullOrEmpty(Menu.tableLabel) ? "테이블" : Menu.tableLabel) + " · 자리로 가져다 드려요", S.gold, S.goldInk);
+            TopBand(string.Format(L("{0} · 자리로 가져다 드려요", "{0} · We'll bring it to you", "{0}・お席までお持ちします", "{0} · 送到座位", "{0} · Te lo llevamos"),
+                string.IsNullOrEmpty(Menu.tableLabel) ? L("테이블", "Table", "テーブル", "餐桌", "Mesa") : Menu.tableLabel), S.gold, S.goldInk);
         string warn = null;
-        if (Menu.offline) warn = R0926ShopApi.OfflineText + " — 전에 받아 둔 메뉴예요";
-        else if (Menu.state == "gone") warn = "지금은 주문을 받지 않는 가게예요";
-        else if (Menu.state == "paused") warn = "가게가 잠깐 주문을 멈췄어요 — 조금 뒤 다시 시도해 주세요";
+        if (Menu.offline) warn = string.Format(L("{0} — 전에 받아 둔 메뉴예요", "{0} — showing a saved menu", "{0} — 以前に保存したメニューです", "{0} — 这是之前保存的菜单", "{0} — es un menú guardado"), R0926ShopApi.OfflineText);
+        else if (Menu.state == "gone") warn = L("지금은 주문을 받지 않는 가게예요", "This store isn't taking orders now", "現在、注文を受け付けていないお店です", "该店目前不接单", "Esta tienda no acepta pedidos ahora");
+        else if (Menu.state == "paused") warn = L("가게가 잠깐 주문을 멈췄어요 — 조금 뒤 다시 시도해 주세요", "The store paused orders — please try again shortly", "お店が一時的に注文を停止しています — 少し後でもう一度お試しください", "店铺暂停接单 — 请稍后再试", "La tienda pausó los pedidos — inténtalo en un rato");
         else if (Menu.state == "closed" && Menu.gateOrder && Menu.orderOpen)
-            warn = Menu.HasTable ? "지금은 주문을 받지 않아요" : "지금은 영업 시간이 아니에요 — 예약 주문만 돼요";
-        else if (Menu.gateOrder && !Menu.orderOpen) warn = "지금은 주문을 받지 않는 가게예요 — 메뉴만 볼 수 있어요";
+            warn = Menu.HasTable ? L("지금은 주문을 받지 않아요", "Not taking orders right now", "現在、注文を受け付けていません", "目前不接单", "Ahora no se aceptan pedidos")
+                                 : L("지금은 영업 시간이 아니에요 — 예약 주문만 돼요", "Closed now — scheduled orders only", "現在は営業時間外です — 予約注文のみ可能です", "现在不在营业时间 — 仅可预约下单", "Ahora está cerrado — solo pedidos programados");
+        else if (Menu.gateOrder && !Menu.orderOpen) warn = L("지금은 주문을 받지 않는 가게예요 — 메뉴만 볼 수 있어요", "This store isn't taking orders — menu only", "現在、注文を受け付けていないお店です — メニューのみ見られます", "该店目前不接单 — 仅可查看菜单", "Esta tienda no acepta pedidos — solo puedes ver el menú");
         if (warn != null) TopBand(warn, S.yellowBox, S.yellowInk);
 
         var info = new List<string>();
-        if (Menu.prepMin > 0) info.Add("준비 약 " + Menu.prepMin + "분");
+        if (Menu.prepMin > 0) info.Add(string.Format(L("준비 약 {0}분", "Ready in ~{0} min", "準備 約{0}分", "准备约{0}分钟", "Listo en ~{0} min"), Menu.prepMin));
         if (!string.IsNullOrEmpty(Menu.hours)) info.Add(Menu.hours);
         if (info.Count > 0) Small(Body, string.Join(" · ", info));
     }
@@ -295,19 +298,19 @@ public class R0926ShopMenuPage : R0926ShopPage
         var place = R0926ShopWindow.Place(ShopId);
         string tel = place != null ? place.tel : null;
         var lines = new List<string>();
-        if (!string.IsNullOrEmpty(Menu.hours)) lines.Add("영업 시간  " + Menu.hours);
-        if (place != null && !string.IsNullOrEmpty(place.addr)) lines.Add("주소  " + place.addr);
+        if (!string.IsNullOrEmpty(Menu.hours)) lines.Add(string.Format(L("영업 시간  {0}", "Hours  {0}", "営業時間  {0}", "营业时间  {0}", "Horario  {0}"), Menu.hours));
+        if (place != null && !string.IsNullOrEmpty(place.addr)) lines.Add(string.Format(L("주소  {0}", "Address  {0}", "住所  {0}", "地址  {0}", "Dirección  {0}"), place.addr));
         string more = place != null ? StoreManager.Overview(place).Replace("\n\n", "\n").Trim() : "";
         if (lines.Count == 0 && string.IsNullOrEmpty(tel) && string.IsNullOrEmpty(more)) return;
 
         R0926ShopUI.Divider(Body);
         var box = R0926ShopUI.Make("StoreInfo", Body);
         R0926ShopUI.Column(box, S.rowGap * 0.6f, 0f, S.rowGap * 0.5f, 0f);
-        R0926ShopUI.Label(box, "가게 정보", S.subSize, S.sub, TextAnchor.UpperLeft, true, FontStyle.Bold);
+        R0926ShopUI.Label(box, L("가게 정보", "Store info", "お店の情報", "店铺信息", "Info de la tienda"), S.subSize, S.sub, TextAnchor.UpperLeft, true, FontStyle.Bold);
         foreach (var l in lines) Small(box, l);
         if (!string.IsNullOrEmpty(tel))
         {
-            var call = Small(box, "전화  " + tel + "  ›", S.violet);
+            var call = Small(box, string.Format(L("전화  {0}  ›", "Call  {0}  ›", "電話  {0}  ›", "电话  {0}  ›", "Llamar  {0}  ›"), tel), S.violet);
             call.raycastTarget = true;
             string digits = Digits(tel);
             R0926ShopUI.Tap(call, () => { if (digits.Length > 0) Application.OpenURL("tel:" + digits); });
@@ -345,7 +348,7 @@ public class R0926ShopMenuPage : R0926ShopPage
             foreach (var c in Menu.cats) if (c.Key == it.cat) { known = true; break; }
             if (!known) { loose = true; break; }
         }
-        if (loose) list.Add(new KeyValuePair<int, string>(int.MinValue, "그 밖의 메뉴"));
+        if (loose) list.Add(new KeyValuePair<int, string>(int.MinValue, L("그 밖의 메뉴", "Other", "その他のメニュー", "其他菜品", "Otros")));
         return list;
     }
 
@@ -441,7 +444,7 @@ public class R0926ShopMenuPage : R0926ShopPage
     private void BuildItems()
     {
         var cats = ShownCats();
-        if (Menu.items.Count == 0) { Note(Body, "아직 올린 메뉴가 없어요"); return; }
+        if (Menu.items.Count == 0) { Note(Body, L("아직 올린 메뉴가 없어요", "No menu items yet", "まだメニューがありません", "还没有上架菜品", "Aún no hay platos")); return; }
         bool canAdd = Block == null;   // 지금 담을 수 없는 가게(준비중 · 쉬는 중 · 끊김 · 메뉴만 보기)는 「담기」를 두지 않는다
         int real = 0;
         foreach (var c in cats) if (c.Key != int.MinValue) real++;
@@ -528,15 +531,15 @@ public class R0926ShopMenuPage : R0926ShopPage
         var price = R0926ShopUI.Make("Price", col);
         R0926ShopUI.Row(price, S.rowGap, 0f, 0f, TextAnchor.MiddleLeft);
         R0926ShopUI.Label(price, R0926ShopApi.Comma(it.price), S.priceSize, it.Soldout ? S.mute : S.ink, TextAnchor.MiddleLeft, false, FontStyle.Bold);
-        if (it.Soldout) R0926ShopUI.Label(price, "오늘 품절", S.smallSize, S.no, TextAnchor.MiddleLeft, false, FontStyle.Bold);
+        if (it.Soldout) R0926ShopUI.Label(price, L("오늘 품절", "Sold out today", "本日売り切れ", "今日售罄", "Agotado hoy"), S.smallSize, S.no, TextAnchor.MiddleLeft, false, FontStyle.Bold);
         int id = it.id;
         if (canAdd && !it.Soldout)
         {
             Button add = null;
-            add = R0926ShopUI.Pill(row, "담기", S.pink, Color.white, S.addH, S.addPad, S.subSize, () => QuickAdd(id, add));
+            add = R0926ShopUI.Pill(row, AddText, S.pink, Color.white, S.addH, S.addPad, S.subSize, () => QuickAdd(id, add));
             add.name = "Add";
             var label = add.GetComponentInChildren<Text>();
-            float w = label != null ? Mathf.Max(Wide(label, "담기"), Wide(label, Added)) + S.addPad * 2f : -1f;
+            float w = label != null ? Mathf.Max(Wide(label, AddText), Wide(label, Added)) + S.addPad * 2f : -1f;
             if (w > 0f) { var le = R0926ShopUI.Size(add, w, S.addH); le.minWidth = w; }   // 「담았어요」로 바뀌어도 줄이 흔들리지 않게
         }
         if (it.Soldout) row.gameObject.AddComponent<CanvasGroup>().alpha = 0.5f;
@@ -555,12 +558,13 @@ public class R0926ShopMenuPage : R0926ShopPage
     private static string Facts(R0926ShopItem it)
     {
         var bits = new List<string>();
-        if (!string.IsNullOrEmpty(it.allergy)) bits.Add("알레르기 " + it.allergy);
-        if (!string.IsNullOrEmpty(it.origin)) bits.Add("원산지 " + it.origin);
+        if (!string.IsNullOrEmpty(it.allergy)) bits.Add(string.Format(L("알레르기 {0}", "Allergens {0}", "アレルギー {0}", "过敏原 {0}", "Alérgenos {0}"), it.allergy));
+        if (!string.IsNullOrEmpty(it.origin)) bits.Add(string.Format(L("원산지 {0}", "Origin {0}", "原産地 {0}", "产地 {0}", "Origen {0}"), it.origin));
         return bits.Count > 0 ? string.Join(" · ", bits) : null;
     }
 
-    private const string Added = "담았어요";
+    private static string AddText => L("담기", "Add", "追加", "加入", "Añadir");
+    private static string Added => L("담았어요", "Added", "追加済み", "已加入", "Añadido");
 
     private static float Wide(Text t, string s)
     {
@@ -603,12 +607,18 @@ public class R0926ShopMenuPage : R0926ShopPage
         if (it.groups.Count > 0) { OptionSheet(it, btn); return; }
         if (R0926ShopCart.IsOther(ShopId))
         {
-            Host.Ask("장바구니에 " + (string.IsNullOrEmpty(R0926ShopCart.ShopName) ? "다른 가게" : R0926ShopCart.ShopName) + " 메뉴가 있어요. 비우고 담을까요?",
-                "한 번에 한 가게만 주문할 수 있어요", "비우고 담기", () => { R0926ShopCart.Clear(); AddOne(it, btn); }, "그대로 두기");
+            Host.Ask(OtherCartText(), OneShopText, EmptyAddText, () => { R0926ShopCart.Clear(); AddOne(it, btn); }, KeepText);
             return;
         }
         AddOne(it, btn);
     }
+
+    // 장바구니에 다른 가게 메뉴가 있을 때 묻는 글 (「담기」 · 옵션 창 「담기」가 같이 쓴다)
+    private static string OtherCartText() => string.Format(L("장바구니에 {0} 메뉴가 있어요. 비우고 담을까요?", "Your cart has items from {0}. Empty it and add this?", "カートに{0}のメニューがあります。空にして追加しますか？", "购物车里有{0}的菜品。清空后加入吗？", "Tu carrito tiene platos de {0}. ¿Vaciarlo y añadir este?"),
+        string.IsNullOrEmpty(R0926ShopCart.ShopName) ? L("다른 가게", "another store", "別のお店", "其他店铺", "otra tienda") : R0926ShopCart.ShopName);
+    private static string OneShopText => L("한 번에 한 가게만 주문할 수 있어요", "You can order from one store at a time", "一度に注文できるのは1店舗だけです", "一次只能在一家店铺下单", "Solo puedes pedir a una tienda a la vez");
+    private static string EmptyAddText => L("비우고 담기", "Empty & add", "空にして追加", "清空并加入", "Vaciar y añadir");
+    private static string KeepText => L("그대로 두기", "Keep it", "そのままにする", "保持不变", "Dejarlo así");
 
     private void AddOne(R0926ShopItem it, Button btn) => AddLine(new R0926ShopLine
     {
@@ -641,7 +651,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         }
         if (rt != null) rt.localScale = Vector3.one;
         yield return new WaitForSecondsRealtime(0.9f);
-        if (t != null) t.text = "담기";
+        if (t != null) t.text = AddText;
     }
 
     // ── 옵션 고르기 — 「담기」를 누르면 아래에서 올라오는 창 (12-06 대표님 「사진을 누르던 메뉴를 누르던 그 안에 페이지로 들어가는데 그냥 이 메뉴판 상태에서
@@ -695,7 +705,7 @@ public class R0926ShopMenuPage : R0926ShopPage
                 if (marks.TryGetValue(g.id, out var mk) && mk != null)
                 {
                     bool done = picked[g.id].Count >= g.min;
-                    mk.text = done ? "✓" : "골라 주세요";
+                    mk.text = done ? "✓" : L("골라 주세요", "Choose", "選んでください", "请选择", "Elige");
                     mk.color = done ? S.ok : S.pinkText;
                 }
             }
@@ -707,7 +717,8 @@ public class R0926ShopMenuPage : R0926ShopPage
             if (bg != null) bg.color = miss != null ? S.chipLine : S.pink;
             if (label != null)
             {
-                label.text = miss != null ? miss.name + Eul(miss.name) + " 골라 주세요" : "담기 · " + R0926ShopApi.Won(Unit() * qty);
+                label.text = miss != null ? string.Format(L("{0}" + Eul(miss.name) + " 골라 주세요", "Choose {0}", "{0}を選んでください", "请选择{0}", "Elige {0}"), miss.name)
+                                          : string.Format(L("담기 · {0}", "Add · {0}", "追加・{0}", "加入 · {0}", "Añadir · {0}"), R0926ShopApi.Won(Unit() * qty));
                 label.color = miss != null ? S.ink : Color.white;
             }
         }
@@ -715,7 +726,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         {
             var sel = picked[g.id];
             if (sel.Contains(o.id)) sel.Remove(o.id);
-            else if (o.soldout) { R0926ShopApi.Toast(o.name + " — 오늘 품절이에요"); return; }
+            else if (o.soldout) { R0926ShopApi.Toast(string.Format(L("{0} — 오늘 품절이에요", "{0} — sold out today", "{0} — 本日売り切れです", "{0} — 今日已售罄", "{0} — agotado hoy"), o.name)); return; }
             else if (g.Single) { sel.Clear(); sel.Add(o.id); }
             else if (sel.Count >= g.max) { if (cards.TryGetValue(g.id, out var full)) Run(R0926ShopUI.Shake(full)); return; }
             else sel.Add(o.id);
@@ -735,8 +746,7 @@ public class R0926ShopMenuPage : R0926ShopPage
             {
                 if (Closed || Host == null) return;
                 if (R0926ShopCart.IsOther(ShopId))
-                    Host.Ask("장바구니에 " + (string.IsNullOrEmpty(R0926ShopCart.ShopName) ? "다른 가게" : R0926ShopCart.ShopName) + " 메뉴가 있어요. 비우고 담을까요?",
-                        "한 번에 한 가게만 주문할 수 있어요", "비우고 담기", () => { R0926ShopCart.Clear(); AddLine(line, btn); }, "그대로 두기");
+                    Host.Ask(OtherCartText(), OneShopText, EmptyAddText, () => { R0926ShopCart.Clear(); AddLine(line, btn); }, KeepText);
                 else AddLine(line, btn);
             });
         }
@@ -776,7 +786,7 @@ public class R0926ShopMenuPage : R0926ShopPage
                 R0926ShopUI.Label(gh, g.name, S.bodySize, S.ink, TextAnchor.MiddleLeft, false, FontStyle.Bold);
                 if (g.Required)
                 {
-                    R0926ShopUI.Pill(gh, "필수", S.chipOn, S.chipOnInk, S.chipH * 0.62f, 20f, S.smallSize - 4, null);
+                    R0926ShopUI.Pill(gh, L("필수", "Required", "必須", "必选", "Requerido"), S.chipOn, S.chipOnInk, S.chipH * 0.62f, 20f, S.smallSize - 4, null);
                     R0926ShopUI.Flex(R0926ShopUI.Make("Space", gh));
                     marks[g.id] = R0926ShopUI.Label(gh, "", S.subSize, S.pinkText, TextAnchor.MiddleRight, false, FontStyle.Bold);
                 }
@@ -833,8 +843,16 @@ public class R0926ShopMenuPage : R0926ShopPage
         if (!Owner || Menu.items.Count == 0) return;
         int cats = 0;
         foreach (var c in ShownCats()) if (c.Key != int.MinValue) cats++;
-        Small(Body, "사장님만 보여요 — 메뉴를 꾸욱 누르면 편집 · 삭제 · 꾸욱 누른 채 위아래로 끌면 그 분류 안에서 순서를 바꿔요"
-            + (cats >= 2 ? " · 분류 이름 줄을 꾸욱 누른 채 끌면 분류 상자째 순서를 바꿔요" : ""), S.sub);
+        Small(Body, L("사장님만 보여요 — 메뉴를 꾸욱 누르면 편집 · 삭제 · 꾸욱 누른 채 위아래로 끌면 그 분류 안에서 순서를 바꿔요",
+                "Only you (owner) see this — press and hold an item to edit or delete · hold and drag up or down to reorder within its category",
+                "オーナーにだけ表示されます — メニューを長押しで編集・削除・長押ししたまま上下にドラッグでカテゴリ内の順番を変更",
+                "仅店主可见 — 长按菜品可编辑 · 删除 · 长按并上下拖动可在该分类内调整顺序",
+                "Solo lo ves tú (dueño) — mantén pulsado un plato para editar o borrar · mantén y arrastra arriba o abajo para reordenar en su categoría")
+            + (cats >= 2 ? L(" · 분류 이름 줄을 꾸욱 누른 채 끌면 분류 상자째 순서를 바꿔요",
+                " · hold a category name and drag to move the whole category",
+                "・カテゴリ名の行を長押ししたままドラッグでカテゴリごと順番を変更",
+                " · 长按分类名称行并拖动可整体调整分类顺序",
+                " · mantén el nombre de una categoría y arrastra para mover toda la categoría") : ""), S.sub);
     }
 
     // ── 사장님: 메뉴 줄 꾸욱 (12-06 대표님 「카테고리는 잘 이동이 되는데 여전히 각 카테고리에 있는 메뉴(ex. 아메리카노) 의 경우 꾸욱 눌러서 스와이프해서 옮길 수 있도록」).
@@ -1015,7 +1033,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         body["items"] = arr;
         Post("/api/shop/me/menu/order", body, (code, j) =>
         {
-            if (R0926ShopApi.Ok(code, j)) R0926ShopApi.Info("메뉴 순서를 바꿨어요");
+            if (R0926ShopApi.Ok(code, j)) R0926ShopApi.Info(L("메뉴 순서를 바꿨어요", "Menu order updated", "メニューの順番を変更しました", "已调整菜品顺序", "Orden del menú actualizado"));
             else R0926ShopApi.Warn(code, j);
             Reload();
         });
@@ -1029,13 +1047,13 @@ public class R0926ShopMenuPage : R0926ShopPage
         {
             R0926ShopUI.Space(m.Content, S.rowGap * 0.5f);
             R0926ShopUI.Label(m.Content, it.name, S.headSize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
-            Small(m.Content, "사장님만 보는 창이에요");
+            Small(m.Content, L("사장님만 보는 창이에요", "Only the owner sees this", "オーナーだけが見る画面です", "仅店主可见", "Solo el dueño ve esto"));
             R0926ShopUI.Space(m.Content, S.gap * 0.5f);
             var row = R0926ShopUI.Make("Buttons", m.Content);
             R0926ShopUI.Row(row, S.rowGap, 0f, 0f, TextAnchor.MiddleCenter).childForceExpandWidth = true;
-            R0926ShopUI.Cta(row, "편집", S.pink, Color.white, () => Host.CloseModal(m, () => EditItem(id))).name = "Edit";
-            R0926ShopUI.Ghost(row, "삭제", S.no, () => Host.CloseModal(m, () => AskDelete(id)), S.ctaH).name = "Delete";
-            R0926ShopUI.Ghost(row, "취소", S.sub, () => Host.CloseModal(m, null), S.ctaH).name = "Cancel";
+            R0926ShopUI.Cta(row, L("편집", "Edit", "編集", "编辑", "Editar"), S.pink, Color.white, () => Host.CloseModal(m, () => EditItem(id))).name = "Edit";
+            R0926ShopUI.Ghost(row, L("삭제", "Delete", "削除", "删除", "Borrar"), S.no, () => Host.CloseModal(m, () => AskDelete(id)), S.ctaH).name = "Delete";
+            R0926ShopUI.Ghost(row, L("취소", "Cancel", "キャンセル", "取消", "Cancelar"), S.sub, () => Host.CloseModal(m, null), S.ctaH).name = "Cancel";
         });
     }
 
@@ -1057,7 +1075,9 @@ public class R0926ShopMenuPage : R0926ShopPage
     {
         var it = Menu != null ? Menu.Item(id) : null;
         if (it == null || Host == null || Closed) return;
-        Host.Ask("「" + it.name + "」 메뉴를 지울까요?", "지우면 손님 메뉴판에서 바로 빠져요", "지우기", () => DeleteItem(id), danger: true);
+        Host.Ask(string.Format(L("「{0}」 메뉴를 지울까요?", "Delete \"{0}\"?", "「{0}」を削除しますか？", "要删除「{0}」吗？", "¿Borrar «{0}»?"), it.name),
+            L("지우면 손님 메뉴판에서 바로 빠져요", "It'll be removed from the customer menu right away", "削除するとお客様のメニューからすぐに消えます", "删除后将立即从顾客菜单中移除", "Se quitará al instante del menú de clientes"),
+            L("지우기", "Delete", "削除", "删除", "Borrar"), () => DeleteItem(id), danger: true);
     }
 
     private void DeleteItem(int id)
@@ -1065,7 +1085,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         if (Host == null || Closed) return;
         var body = new JSONObject();
         body["shop"] = ShopId;
-        Host.Busy("지우는 중…");
+        Host.Busy(L("지우는 중…", "Deleting…", "削除中…", "正在删除…", "Borrando…"));
         Host.StartCoroutine(R0926ShopApi.Delete("/api/shop/me/menu/" + id + "?shop=" + UnityWebRequest.EscapeURL(ShopId), body, (code, j) =>
         {
             if (Host != null) Host.Unbusy();
@@ -1074,8 +1094,11 @@ public class R0926ShopMenuPage : R0926ShopPage
             string e = R0926ShopApi.Error(j);
             if (code == 409 && (e == "ordered" || e == "coupon"))   // 주문 · 쿠폰 기록이 있는 메뉴는 지우지 않는다 — 숨기기로
             {
-                Host.Ask(e == "ordered" ? "주문된 적이 있는 메뉴라 지울 수 없어요" : "단골 혜택 쿠폰에 쓰는 메뉴라 지울 수 없어요",
-                    "대신 숨기면 손님 메뉴판에서 안 보여요 — 사장님 웹에서 다시 보이게 할 수 있어요", "숨기기", () => HideItem(id));
+                Host.Ask(e == "ordered"
+                        ? L("주문된 적이 있는 메뉴라 지울 수 없어요", "This item has been ordered before, so it can't be deleted", "注文されたことがあるメニューのため削除できません", "该菜品有订单记录，无法删除", "Este plato ya se ha pedido, no se puede borrar")
+                        : L("단골 혜택 쿠폰에 쓰는 메뉴라 지울 수 없어요", "This item is used in a regular coupon, so it can't be deleted", "常連特典クーポンで使われているメニューのため削除できません", "该菜品用于常客优惠券，无法删除", "Este plato se usa en un cupón habitual, no se puede borrar"),
+                    L("대신 숨기면 손님 메뉴판에서 안 보여요 — 사장님 웹에서 다시 보이게 할 수 있어요", "Hide it instead to remove it from the customer menu — you can show it again on the owner web", "代わりに非表示にするとお客様のメニューに表示されません — オーナー用ウェブで再表示できます", "改为隐藏后顾客菜单中将不显示 — 可在店主网页中重新显示", "Ocúltalo y no se verá en el menú de clientes — puedes volver a mostrarlo en la web del dueño"),
+                    L("숨기기", "Hide", "非表示", "隐藏", "Ocultar"), () => HideItem(id));
                 return;
             }
             R0926ShopApi.Warn(code, j);
@@ -1088,7 +1111,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         var body = new JSONObject();
         body["shop"] = ShopId;
         body["state"] = "hidden";
-        Host.Busy("숨기는 중…");
+        Host.Busy(L("숨기는 중…", "Hiding…", "非表示にしています…", "正在隐藏…", "Ocultando…"));
         Post("/api/shop/me/menu/" + id + "/state", body, (code, j) =>
         {
             if (Host != null) Host.Unbusy();
@@ -1101,7 +1124,7 @@ public class R0926ShopMenuPage : R0926ShopPage
     /// <summary>지웠다 · 숨겼다 — 메뉴판에서 바로 빼고, 판 번호가 바뀌었으니 서버에 다시 묻는다</summary>
     private void Gone(int id, string msg)
     {
-        R0926ShopApi.Info(string.IsNullOrEmpty(msg) ? "지웠어요" : msg);
+        R0926ShopApi.Info(string.IsNullOrEmpty(msg) ? L("지웠어요", "Deleted", "削除しました", "已删除", "Borrado") : msg);
         if (Menu != null) Menu.items.RemoveAll(x => x.id == id);
         Rebuild();
         Reload();
@@ -1308,7 +1331,7 @@ public class R0926ShopMenuPage : R0926ShopPage
         body["cats"] = arr;
         Post("/api/shop/me/menu/order", body, (code, j) =>
         {
-            if (R0926ShopApi.Ok(code, j)) R0926ShopApi.Info("분류 순서를 바꿨어요");
+            if (R0926ShopApi.Ok(code, j)) R0926ShopApi.Info(L("분류 순서를 바꿨어요", "Category order updated", "カテゴリの順番を変更しました", "已调整分类顺序", "Orden de categorías actualizado"));
             else R0926ShopApi.Warn(code, j);
             Reload();   // 판 번호가 바뀌었다 (못 했으면 서버 순서로 되돌아간다)
         });
@@ -1327,12 +1350,12 @@ public class R0926ShopMenuPage : R0926ShopPage
         R0926ShopUI.Row(band, S.gap, S.cardPad, 0f, TextAnchor.MiddleLeft);
         R0926ShopUI.Size(band, -1f, S.ctaH);
         R0926ShopUI.Flex(band);
-        var l = R0926ShopUI.Label(band, "담은 것 " + R0926ShopCart.Count + " · " + R0926ShopApi.Won(R0926ShopCart.Total), S.bodySize, Color.white, TextAnchor.MiddleLeft, false, FontStyle.Bold);
+        var l = R0926ShopUI.Label(band, string.Format(L("담은 것 {0} · {1}", "Cart {0} · {1}", "カート {0}・{1}", "已选 {0} · {1}", "Carrito {0} · {1}"), R0926ShopCart.Count, R0926ShopApi.Won(R0926ShopCart.Total)), S.bodySize, Color.white, TextAnchor.MiddleLeft, false, FontStyle.Bold);
         R0926ShopUI.Flex(l);
-        R0926ShopUI.Label(band, "주문하기 ›", S.ctaSize, Color.white, TextAnchor.MiddleRight, false, FontStyle.Bold);
+        R0926ShopUI.Label(band, L("주문하기 ›", "Order ›", "注文する ›", "去下单 ›", "Pedir ›"), S.ctaSize, Color.white, TextAnchor.MiddleRight, false, FontStyle.Bold);
         R0926ShopUI.Tap(band, OpenCart);
         // 「주문하기」 오른쪽 「취소」 — 담은 메뉴를 모두 뺀다 (한 번 묻는다 · 12-05 저녁 대표님 「'주문하기' 우측에 '취소' 버튼도 하나 만들어주고」)
-        var cancel = R0926ShopUI.Ghost(line, "취소", S.sub, AskEmpty, S.ctaH);
+        var cancel = R0926ShopUI.Ghost(line, L("취소", "Cancel", "キャンセル", "取消", "Cancelar"), S.sub, AskEmpty, S.ctaH);
         cancel.name = "Cancel";
         var ct = cancel.GetComponentInChildren<Text>();
         float w = (ct != null ? ct.preferredWidth : S.bodySize * 2f) + S.cardPad * 2f;
@@ -1342,7 +1365,8 @@ public class R0926ShopMenuPage : R0926ShopPage
     private void AskEmpty()
     {
         if (Host == null || Closed || !R0926ShopCart.For(ShopId)) return;
-        Host.Ask("담은 메뉴를 모두 뺄까요?", null, "모두 빼기", () => R0926ShopCart.Clear(), "그대로 두기");
+        Host.Ask(L("담은 메뉴를 모두 뺄까요?", "Remove everything from your cart?", "カートのメニューをすべて削除しますか？", "要清空购物车吗？", "¿Quitar todo del carrito?"), null,
+            L("모두 빼기", "Remove all", "すべて削除", "全部移除", "Quitar todo"), () => R0926ShopCart.Clear(), KeepText);
     }
 
     public void OpenCart()
@@ -1361,7 +1385,7 @@ public class R0926ShopCartPage : R0926ShopPage
 
     public R0926ShopCartPage(R0926ShopMenuPage menuPage) { this.menuPage = menuPage; }
 
-    public override string Title => "장바구니";
+    public override string Title => L("장바구니", "Cart", "カート", "购物车", "Carrito");
     public override string Right => R0926ShopCart.ShopName ?? "";
 
     protected override void Shown(bool first)
@@ -1382,7 +1406,7 @@ public class R0926ShopCartPage : R0926ShopPage
 
     protected override void Build()
     {
-        if (R0926ShopCart.Count == 0) { Note(Body, "장바구니가 비었어요"); return; }
+        if (R0926ShopCart.Count == 0) { Note(Body, L("장바구니가 비었어요", "Your cart is empty", "カートは空です", "购物车是空的", "Tu carrito está vacío")); return; }
 
         var card = R0926ShopUI.Card(Body, 0f);
         for (int i = 0; i < R0926ShopCart.Lines.Count; i++)
@@ -1393,15 +1417,15 @@ public class R0926ShopCartPage : R0926ShopPage
 
         long total = R0926ShopCart.Total;
         var sum = R0926ShopUI.Card(Body);
-        R0926ShopUI.Pair(sum, "메뉴 합계", R0926ShopApi.Won(total), S.subSize, S.sub, S.ink);
-        R0926ShopUI.Pair(sum, "수수료", "0원", S.subSize, S.sub, S.ink);
+        R0926ShopUI.Pair(sum, L("메뉴 합계", "Subtotal", "メニュー合計", "菜品合计", "Subtotal"), R0926ShopApi.Won(total), S.subSize, S.sub, S.ink);
+        R0926ShopUI.Pair(sum, L("수수료", "Fee", "手数料", "手续费", "Comisión"), R0926ShopApi.Won(0), S.subSize, S.sub, S.ink);
         R0926ShopUI.Divider(sum);
-        R0926ShopUI.Pair(sum, "내는 돈", R0926ShopApi.Won(total), S.bodySize, S.ink, S.ink, true);
-        Small(Body, "손님이 내는 돈 = 메뉴 값 그대로 · 단골 크레딧 · 쿠폰은 다음 화면에서");
+        R0926ShopUI.Pair(sum, L("내는 돈", "Total", "お支払い額", "应付金额", "Total"), R0926ShopApi.Won(total), S.bodySize, S.ink, S.ink, true);
+        Small(Body, L("손님이 내는 돈 = 메뉴 값 그대로 · 단골 크레딧 · 쿠폰은 다음 화면에서", "You pay the menu price as is · Regular credit and coupons on the next screen", "お支払い額 = メニュー価格そのまま・常連クレジット・クーポンは次の画面で", "应付金额 = 菜品原价 · 常客余额和优惠券在下一页使用", "Pagas el precio del menú tal cual · Crédito habitual y cupones en la siguiente pantalla"));
 
         var m = menuPage != null ? menuPage.Menu : null;
         bool table = m != null && m.HasTable && m.tableOpen;
-        R0926ShopUI.Cta(Bottom, table ? "주문 확인" : "받는 방법 고르기", S.pink, Color.white, () => Next(table));
+        R0926ShopUI.Cta(Bottom, table ? L("주문 확인", "Review order", "注文確認", "确认订单", "Revisar pedido") : L("받는 방법 고르기", "Choose how to get it", "受け取り方法を選ぶ", "选择取餐方式", "Elegir cómo recibir"), S.pink, Color.white, () => Next(table));
     }
 
     private void Line(Transform parent, int index, R0926ShopLine ln)

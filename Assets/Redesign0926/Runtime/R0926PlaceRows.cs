@@ -191,6 +191,7 @@ public class R0926PlaceRows : MonoBehaviour
     private readonly List<Row> rows = new List<Row>();
     private Dictionary<string, Sprite> kindIconMap;
     private const string KindIconPrefix = "r0926_f_";
+    private const string ShelterPhotoRes = "PublicIcons/woopang_app";   // 보호소 줄 사진 칸 — 우팡 앱 아이콘 (Resources · 로고를 바꾸면 이 그림도)
     private Dictionary<string, Sprite> catIconMap;
     /// <summary>애견동반 되는 장소의 이름 — 애견동반 칩과 같은 노랑 (10-27 대표님 「'애견동반' 의 경우 목록에서 글자색이 흰색으로 발생하지 않고 노란색으로」)</summary>
     public static readonly Color PetName = new Color32(0xFF, 0xC1, 0x07, 0xFF);
@@ -979,6 +980,9 @@ public class R0926PlaceRows : MonoBehaviour
     // 그 장소의 사진 — 오브젝트 앞면과 같은 것. "" 없음 · null 아직 모름 (AR 에 없는 우팡 장소 — 상세를 받아야 안다)
     private string PhotoKey(PlaceListManager.ListEntry e)
     {
+        // 애견동반 맨 위 보호소 줄은 우팡 앱 아이콘 — 노란 바탕 위 옅은 강아지 그림이 잘 안 보였다
+        // (12-06 대표님 「보호센터 나오는 우측 끝에 있는 강아지 모습 이거 잘 안보이는데 다른 거로 바꿔. 우팡앱 파비콘으로」)
+        if (e.kind == PlaceListManager.EntryKind.Shelter) return "res:" + ShelterPhotoRes;
         switch (e.data)
         {
             case PlaceData p: return PlacePhoto(p);

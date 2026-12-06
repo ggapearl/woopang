@@ -173,11 +173,13 @@ public static class R0926PlaceLink
         if (code == 401) yield break;   // 로그인이 끊겼다 — 다시 로그인하라는 안내는 R0926HuntApi(CheckUnauthorized)가 띄운다
         if (code != 200 || string.IsNullOrEmpty(url))
         {
-            Toast(false, code == 404 ? "공유할 수 없는 장소예요" : "링크를 만들지 못했어요 — 잠시 뒤 다시 해 주세요");
+            Toast(false, code == 404
+                ? R0926LocalizedText.Say("공유할 수 없는 장소예요", "This place can't be shared", "共有できない場所です", "无法分享此地点", "No se puede compartir este lugar")
+                : R0926LocalizedText.Say("링크를 만들지 못했어요 — 잠시 뒤 다시 해 주세요", "Couldn't create the link — try again later", "リンクを作成できませんでした — 少し後でもう一度お試しください", "无法生成链接 — 请稍后再试", "No se pudo crear el enlace — inténtalo más tarde"));
             yield break;
         }
         if (R0926Share.Text(string.IsNullOrEmpty(text) ? url : text + "\n" + url, chooserTitle)) yield break;
-        Toast(true, "링크를 복사했어요 — 붙여 넣어 보내 주세요");
+        Toast(true, R0926LocalizedText.Say("링크를 복사했어요 — 붙여 넣어 보내 주세요", "Link copied — paste it to share", "リンクをコピーしました — 貼り付けて送ってください", "链接已复制 — 粘贴后发送即可", "Enlace copiado — pégalo para compartir"));
     }
 
     // ── 받기 ─────────────────────────────────────────────────

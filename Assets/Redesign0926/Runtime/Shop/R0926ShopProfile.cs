@@ -2,6 +2,7 @@ using System.Collections;
 using SimpleJSON;
 using UnityEngine;
 using UnityEngine.UI;
+using static R0926ShopPrepaid;
 
 /// <summary>
 /// D5 프로필 「단골」 줄 — 내 프로필에서만, 단골 선결제를 한 가게가 있을 때만 (GET /api/prepaid/mine).
@@ -91,8 +92,8 @@ public class R0926ShopProfile : MonoBehaviour
         if (g != gen) yield break;
         if (!R0926ShopApi.Ok(code, j) || j["count"].AsInt <= 0) { data = null; Show(false); yield break; }   // 준비중 · 로그인 전 · 단골 가게 없음 — 줄 없이
         data = j;
-        if (label != null) label.text = "단골 가게 " + j["count"].AsInt + "곳";
-        if (value != null) value.text = "크레딧 " + R0926ShopPrepaid.Man(j["total"].AsLong) + " ›";
+        if (label != null) label.text = string.Format(L("단골 가게 {0}곳", "Regular stores · {0}", "常連のお店 {0}件", "常去店铺 {0}家", "Tiendas habituales · {0}"), j["count"].AsInt);
+        if (value != null) value.text = string.Format(L("크레딧 {0} ›", "Credit {0} ›", "クレジット {0} ›", "余额 {0} ›", "Crédito {0} ›"), R0926ShopPrepaid.Man(j["total"].AsLong));
         Show(true);
     }
 
@@ -118,7 +119,7 @@ public class R0926ShopRegularListPage : R0926ShopPage
 
     public R0926ShopRegularListPage(JSONNode data = null) { this.data = data; }
 
-    public override string Title => "단골 가게";
+    public override string Title => L("단골 가게", "Regular stores", "常連のお店", "常去店铺", "Tiendas habituales");
 
     private void Load()
     {
@@ -129,7 +130,7 @@ public class R0926ShopRegularListPage : R0926ShopPage
             loading = false;
             if (R0926ShopApi.Ok(code, j)) { data = j; Rebuild(); return; }
             if (code == 401) { Host?.NeedLogin(this, Load); return; }
-            R0926ShopApi.Warn(code, j, "단골 가게를 불러오지 못했어요");
+            R0926ShopApi.Warn(code, j, L("단골 가게를 불러오지 못했어요", "Couldn't load regular stores", "常連のお店を読み込めませんでした", "无法加载常去店铺", "No se pudieron cargar las tiendas habituales"));
             if (data == null) Close();
         });
     }
@@ -141,14 +142,14 @@ public class R0926ShopRegularListPage : R0926ShopPage
 
     protected override void Build()
     {
-        if (data == null) { Load(); Note(Body, "단골 가게를 불러오는 중이에요"); return; }
+        if (data == null) { Load(); Note(Body, L("단골 가게를 불러오는 중이에요", "Loading regular stores…", "常連のお店を読み込み中です", "正在加载常去店铺", "Cargando tiendas habituales…")); return; }
         var shops = R0926ShopApi.Arr(data["shops"]);
         var sum = R0926ShopUI.Card(Body);
-        R0926ShopUI.Label(sum, "단골 크레딧 합계", S.subSize, S.sub, TextAnchor.UpperLeft);
+        R0926ShopUI.Label(sum, L("단골 크레딧 합계", "Total regular credit", "常連クレジット合計", "常客余额合计", "Crédito habitual total"), S.subSize, S.sub, TextAnchor.UpperLeft);
         R0926ShopUI.Label(sum, R0926ShopApi.Won(data["total"].AsLong), S.titleSize, S.gold, TextAnchor.UpperLeft, false, FontStyle.Bold);
-        Small(sum, "가게마다 그 가게에서만 써요 — 다른 가게 · 현금으로 바꿀 수 없어요");
+        Small(sum, L("가게마다 그 가게에서만 써요 — 다른 가게 · 현금으로 바꿀 수 없어요", "Each credit works only at its store — can't be moved to other stores or cashed out", "各お店のクレジットはそのお店でのみ使えます — 他のお店や現金には換えられません", "每家店的余额仅限该店使用 — 不能转到其他店铺或兑换现金", "Cada crédito solo vale en su tienda — no se pasa a otras ni se cambia por dinero"));
 
-        if (shops.Count == 0) { Note(Body, "아직 단골 가게가 없어요"); return; }
+        if (shops.Count == 0) { Note(Body, L("아직 단골 가게가 없어요", "No regular stores yet", "まだ常連のお店がありません", "还没有常去店铺", "Aún no tienes tiendas habituales")); return; }
         var list = R0926ShopUI.Card(Body);
         for (int i = 0; i < shops.Count; i++)
         {
@@ -171,8 +172,8 @@ public class R0926ShopRegularListPage : R0926ShopPage
 
         int coupons = s["coupons"].AsInt, later = s["monthly_left"].AsInt;
         var titles = R0926ShopApi.Strings(s["coupon_titles"]);
-        string sub = coupons > 0 ? "쿠폰 " + coupons + "장" + (titles.Count > 0 ? " · " + string.Join(" · ", titles) : "") : "쿠폰 없음";
-        if (later > 0) sub += " · 다음 달부터 " + later + "장 더";
+        string sub = coupons > 0 ? string.Format(L("쿠폰 {0}장", "Coupons {0}", "クーポン {0}枚", "优惠券 {0}张", "Cupones {0}"), coupons) + (titles.Count > 0 ? " · " + string.Join(" · ", titles) : "") : L("쿠폰 없음", "No coupons", "クーポンなし", "无优惠券", "Sin cupones");
+        if (later > 0) sub += string.Format(L(" · 다음 달부터 {0}장 더", " · +{0} from next month", " · 来月から{0}枚追加", " · 下月起再加{0}张", " · +{0} desde el próximo mes"), later);
         Small(row, sub);
         R0926ShopUI.Tap(row, () => Host?.Push(new R0926ShopRegularPage(id, name)));
     }

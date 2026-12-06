@@ -14,9 +14,9 @@ using UnityEngine.Networking;
 /// </summary>
 public static class R0926ShopApi
 {
-    public const string PreparingText = "서비스 준비중입니다";
-    public const string OfflineText = "인터넷 연결을 확인해 주세요";
-    public const string RetryText = "잠시 뒤 다시 해 주세요";
+    public static string PreparingText => L("서비스 준비중입니다", "Coming soon", "サービス準備中です", "服务筹备中", "Próximamente");
+    public static string OfflineText => L("인터넷 연결을 확인해 주세요", "Check your internet connection", "インターネット接続を確認してください", "请检查网络连接", "Revisa tu conexión a internet");
+    public static string RetryText => L("잠시 뒤 다시 해 주세요", "Please try again shortly", "しばらくしてからもう一度お試しください", "请稍后再试", "Inténtalo de nuevo en un momento");
 
 #if UNITY_EDITOR
     /// <summary>
@@ -123,7 +123,7 @@ public static class R0926ShopApi
     private static readonly CultureInfo Num = CultureInfo.InvariantCulture;
 
     /// <summary>12,600원</summary>
-    public static string Won(long v) => v.ToString("#,0", Num) + "원";
+    public static string Won(long v) => string.Format(L("{0}원", "₩{0}", "{0}ウォン", "{0}韩元", "₩{0}"), Comma(v));
 
     /// <summary>12,600 (원 없이)</summary>
     public static string Comma(long v) => v.ToString("#,0", Num);
@@ -180,4 +180,6 @@ public static class R0926ShopApi
         foreach (char c in tail) sb.Append(char.IsLetterOrDigit(c) || c == '.' || c == '-' ? c : '_');
         return sb.ToString();
     }
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 }

@@ -163,10 +163,10 @@ public class R0926ShopMenu
     public string OrderBlock()
     {
         if (offline) return R0926ShopApi.OfflineText;
-        if (state == "gone") return "지금은 주문을 받지 않는 가게예요";
-        if (state == "paused") return "가게가 잠깐 주문을 멈췄어요 — 조금 뒤 다시 시도해 주세요";
+        if (state == "gone") return NotTaking;
+        if (state == "paused") return L("가게가 잠깐 주문을 멈췄어요 — 조금 뒤 다시 시도해 주세요", "The store paused orders — try again soon", "お店が一時的に注文を止めています — 少し後でもう一度お試しください", "店铺暂停接单 — 请稍后再试", "La tienda pausó los pedidos — inténtalo pronto");
         if (!gateOrder) return R0926ShopApi.PreparingText;
-        if (!orderOpen) return "지금은 주문을 받지 않는 가게예요";
+        if (!orderOpen) return NotTaking;
         if (HasTable && !tableOpen) return R0926ShopApi.PreparingText;
         return null;
     }
@@ -175,10 +175,14 @@ public class R0926ShopMenu
     public string HowText()
     {
         var bits = new List<string>();
-        if (howBell || tableOpen) bits.Add("매장");
-        if (howTakeout) bits.Add("포장");
+        if (howBell || tableOpen) bits.Add(L("매장", "Dine-in", "店内", "堂食", "En local"));
+        if (howTakeout) bits.Add(L("포장", "Takeout", "持ち帰り", "外带", "Para llevar"));
         return string.Join(" · ", bits);
     }
+
+    private static string NotTaking => L("지금은 주문을 받지 않는 가게예요", "This store isn't taking orders now", "現在このお店は注文を受け付けていません", "该店铺目前不接受订单", "Esta tienda no acepta pedidos ahora");
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 
     /// <param name="head">이번 대답 (머리)</param>
     /// <param name="body">분류 · 메뉴가 든 대답 — 판이 같으면 기기에 둔 것</param>
@@ -534,9 +538,11 @@ public static class R0926ShopCart
         var bits = new List<string>();
         for (int i = 0; i < Lines.Count && i < show; i++) bits.Add(Lines[i].name + " " + Lines[i].qty);
         string s = string.Join(" · ", bits);
-        if (Lines.Count > show) s += " 외 " + (Lines.Count - show) + "개";
+        if (Lines.Count > show) s += string.Format(L(" 외 {0}개", " +{0} more", " ほか{0}件", " 等{0}项", " +{0} más"), Lines.Count - show);
         return s;
     }
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 
     /// <summary>같은 걸로 다시 (B11) — 끝난 주문의 줄을 그대로 담는다 (값은 주문할 때 서버가 다시 본다)</summary>
     public static void FromOrder(JSONNode order)

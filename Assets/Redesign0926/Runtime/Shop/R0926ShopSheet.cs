@@ -589,6 +589,7 @@ public class R0926ShopSheet : MonoBehaviour
     /// <summary>확인 창 — [cancel][ok]. cancel 이 비면 단추 하나. 바깥 · 뒤로가기 = 취소</summary>
     public R0926ShopModal Ask(string title, string body, string ok, Action onOk, string cancel = "취소", Action onCancel = null, bool danger = false)
     {
+        if (cancel == "취소") cancel = L("취소", "Cancel", "キャンセル", "取消", "Cancelar");   // 기본값은 상수여야 해서 여기서 기기 언어로
         return OpenSheet(m =>
         {
             R0926ShopUI.Space(m.Content, S.rowGap);
@@ -642,7 +643,7 @@ public class R0926ShopSheet : MonoBehaviour
         R0926ShopUI.Stretch(frame);
         R0926ShopUI.Box(frame, Opaque(S.card), S.cardRadius, true);
         frame.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-        var wait = R0926ShopUI.Label(frame, "사진을 불러오는 중…", S.subSize, S.sub, TextAnchor.MiddleCenter, false);
+        var wait = R0926ShopUI.Label(frame, L("사진을 불러오는 중…", "Loading photo…", "写真を読み込み中…", "正在加载照片…", "Cargando foto…"), S.subSize, S.sub, TextAnchor.MiddleCenter, false);
         R0926ShopUI.Stretch((RectTransform)wait.transform);
         var pic = R0926ShopUI.Make("Pic", frame);
         R0926ShopUI.Stretch(pic);
@@ -699,7 +700,7 @@ public class R0926ShopSheet : MonoBehaviour
         Texture2D tex = null;
         yield return R0926ShopUI.Load(url, textures, t => tex = t);
         if (holder == null || raw == null) yield break;
-        if (tex == null) { if (wait != null) wait.text = "사진을 불러오지 못했어요"; yield break; }
+        if (tex == null) { if (wait != null) wait.text = L("사진을 불러오지 못했어요", "Couldn't load the photo", "写真を読み込めませんでした", "无法加载照片", "No se pudo cargar la foto"); yield break; }
         float aspect = tex.height > 0 ? tex.width / (float)tex.height : 1f;
         float w = maxW, h = w / aspect;
         if (h > maxH) { h = maxH; w = h * aspect; }
@@ -785,6 +786,8 @@ public class R0926ShopSheet : MonoBehaviour
     {
         if (busy != null) busy.Hide();
     }
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 }
 
 /// <summary>아래 시트 하나 — Content 에 채운다</summary>

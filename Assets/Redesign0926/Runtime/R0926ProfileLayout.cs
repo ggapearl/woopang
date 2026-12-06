@@ -326,7 +326,7 @@ public class R0926ProfileLayout : MonoBehaviour
             if (k < 0) continue;
             string num = t.text.Substring(0, k).Trim(), label = t.text.Substring(k + 1).Trim();
             t.supportRichText = true;
-            t.text = "<size=" + countSize + "><b>" + num + "</b></size>\n<size=" + labelSize + "><color=#8C959D>" + label + "</color></size>";
+            t.text = R0926StatLabel.Make(t, num, label, countSize, labelSize);   // 칸보다 긴 이름(Seguidores 등)은 글씨만 줄인다 (12-06)
         }
     }
 }

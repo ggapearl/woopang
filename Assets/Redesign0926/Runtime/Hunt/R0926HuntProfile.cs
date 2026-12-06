@@ -280,14 +280,14 @@ public class R0926HuntProfile : MonoBehaviour
     {
         if (column != null && !column.gameObject.activeSelf) column.gameObject.SetActive(true);
         if (columnMain == null) return;
-        string t = "<size=88><b>" + hosted + "</b></size>\n<size=46><color=" + MutedHex + ">보물찾기</color></size>";
+        string t = R0926StatLabel.Make(columnMain, hosted.ToString(), T("보물찾기", "Hunts", "宝探し", "寻宝", "Tesoros"), 88, 46, MutedHex);   // 짧은 이름 · 칸보다 길면 글씨만 줄인다 (12-06)
         if (columnMain.text != t) columnMain.text = t;
     }
 
     private void OnColumn()
     {
         if (hasMore) { Expand(!expanded); return; }
-        if (data != null && ToastManager.Instance != null) ToastManager.Instance.ShowInfo("아직 주최한 보물찾기가 없어요");
+        if (data != null && ToastManager.Instance != null) ToastManager.Instance.ShowInfo(T("아직 주최한 보물찾기가 없어요", "No hosted treasure hunts yet", "まだ主催した宝探しはありません", "还没有主办过寻宝", "Aún no hay búsquedas del tesoro organizadas"));
     }
 
     private void Expand(bool on, bool instant = false)

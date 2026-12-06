@@ -160,7 +160,7 @@ public partial class R0926FriendsMap
         if ((at - c).magnitude > LocateCenterTol || zoom < FocusZoom * 0.98) return false;
         if (!headingOk)
         {
-            if (ToastManager.Instance != null) ToastManager.Instance.ShowInfo("이 기기에선 방향을 읽을 수 없어요");
+            if (ToastManager.Instance != null) ToastManager.Instance.ShowInfo(L("이 기기에선 방향을 읽을 수 없어요", "Can't read direction on this device", "この端末では向きを読み取れません", "此设备无法读取方向", "Este dispositivo no puede leer la dirección"));
             return true;
         }
         headingUp = true;

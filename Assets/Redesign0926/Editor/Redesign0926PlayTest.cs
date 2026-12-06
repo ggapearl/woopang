@@ -239,7 +239,7 @@ namespace Redesign0926
             else if (mode == "filter3d") PlanFilter3D();
             else if (mode == "stores") PlanStores();   // 11-20 N8a 근처 가게 (가짜 가게 서버 5795)
             else if (mode == "regbadge") PlanRegBadge();   // 12-05 단골 배지 A안 — 상세 이름 오른쪽 · AR 오브젝트 위 (핀치 줌 같이) · ⋯ 「단골등록」 시트 그대로 · 빨간 하트 · +1 톡 · 내가 올린 장소도
-            else if (mode == "regulars") PlanRegulars();   // 12-03 단골가게 — 「단골등록」 ↔ 「등록해제」 칸 · 프로필 줄 · 「ㅇㅇㅇ님의 단골가게」 목록 · 지도 핀 · 돌아가기 · 공개 스위치
+            else if (mode == "regulars" || mode.StartsWith("regulars_")) PlanRegulars();   // 12-03 단골가게 — 「단골등록」 ↔ 「등록해제」 칸 · 프로필 줄 · 「ㅇㅇㅇ님의 단골가게」 목록 · 지도 핀 · 돌아가기 · 공개 스위치
             else if (mode == "maproute") PlanMapRoute();   // 12-04 지도 개선 3차 5 — 지도 위 길안내 점선 · 「거리 · 걸어서 n분」 · 과녁 점 · 화면 밖 자르기 · 먼 곳은 거리만
             else if (mode == "mapspin") PlanMapSpin();     // 12-04 지도 개선 3차 7 — 「내 위치」 한 번 더 → 보는 방향이 위 · 핀 · 점선 · 바탕 같은 자리 · 따라가기 · 끌면 북쪽
             else if (mode == "mapplaces") PlanMapPlaces();   // 12-04 지도 개선 2차 — 칩 7개 · 지도 위 장소 핀 · 묶음 · 한 건물 고르는 창 · 「두 번 누른 창」 · 「더 확대하면」 (가짜 서버)
@@ -25417,6 +25417,7 @@ namespace Redesign0926
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("lang_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(5); StashLogin(); }   // 기기 언어를 바꿔 켠다
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("storeshots_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(11); StashLogin(); }
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("guidecards_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(11); StashLogin(); }
+                    if (pl.Length > 1 && pl[1].Trim().StartsWith("regulars_")) AppLanguage.EditorOverride = pl[1].Trim().Substring(9);   // 12-06 프로필 숫자 줄을 다른 언어로 (regulars_en)
                     RestoreWoopangPrefs();   // 지난 시험이 스크립트 다시 읽기로 끊겨 못 되돌린 것
                     RestoreSkyPrefs();
                     NmFinish();

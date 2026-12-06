@@ -530,7 +530,7 @@ public class R0926SkyPages : MonoBehaviour
                      : n.live ? L("진행 중", "On now", "開催中", "进行中", "En curso")
                      : Starts(n.startsAt);
         string more = n.prize.Length > 0 ? L("선물 ", "Prize: ", "景品 ", "奖品 ", "Premio: ") + n.prize
-                    : n.maxPlayers > 0 ? n.players + "/" + n.maxPlayers + L("명", "", "人", "人", "")
+                    : n.maxPlayers > 0 ? string.Format(L("{0}/{1}명", "{0}/{1} joined", "{0}/{1}人", "{0}/{1}人", "{0}/{1} participan"), n.players, n.maxPlayers)
                     : n.players > 0 ? string.Format(L("{0}명 참가", "{0} joined", "{0}人参加", "{0}人参加", "{0} participan"), n.players) : "";
         string s = n.official ? L("공식", "Official", "公式", "官方", "Oficial") + " · " + state : state;
         return more.Length > 0 ? s + " · " + more : s;

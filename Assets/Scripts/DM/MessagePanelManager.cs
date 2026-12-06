@@ -1308,13 +1308,13 @@ public class MessagePanelManager : MonoBehaviour
                     {
                         placeholderText.text = LocalizationManager.Instance != null
                             ? LocalizationManager.Instance.GetText("message_placeholder")
-                            : "메시지 입력...";
+                            : R0926LocalizedText.Say("메시지 입력...", "Enter message...", "メッセージを入力...", "输入消息...", "Escribir mensaje...");
                     }
                     else
                     {
                         placeholderText.text = LocalizationManager.Instance != null
                             ? LocalizationManager.Instance.GetText("chat_readonly_placeholder")
-                            : "대화를 할 수 없는 채팅방입니다";
+                            : R0926LocalizedText.Say("대화를 할 수 없는 채팅방입니다", "This chat room is not available for conversation", "会話ができないチャットルームです", "此聊天室无法进行对话", "Esta sala de chat no está disponible para conversación");
                     }
                 }
             }
@@ -5102,7 +5102,9 @@ public class MessagePanelManager : MonoBehaviour
                 return localizedMsg;
             }
         }
-        return emptyInboxMessage; // fallback
+        return R0926LocalizedText.Say(emptyInboxMessage, "No conversations yet.\nFollow friends nearby\nto start chatting\u2665",
+            "まだ会話がありません。\n近くの友達をフォローして\n会話を始めましょう\u2665", "还没有对话。\n关注附近的朋友\n开始聊天吧\u2665",
+            "Aún no hay conversaciones.\nSigue a amigos cercanos\npara empezar a chatear\u2665"); // fallback
     }
 
     /// <summary>
@@ -5120,7 +5122,8 @@ public class MessagePanelManager : MonoBehaviour
         if (!show || chatMessageContent == null) return;
 
         // 다국어 메시지 가져오기
-        string message = emptyChatMessage;
+        string message = R0926LocalizedText.Say(emptyChatMessage, "No messages yet.\nSend your first message!",
+            "まだメッセージがありません。\n最初のメッセージを送ってみましょう！", "暂无消息。\n发送您的第一条消息吧！", "Aún no hay mensajes.\n¡Envía tu primer mensaje!");
         if (LocalizationManager.Instance != null)
         {
             string localizedMsg = LocalizationManager.Instance.GetText("empty_chat_message");
@@ -5555,8 +5558,8 @@ public class MessagePanelManager : MonoBehaviour
     public void ShowUploadCompleteAndClose(string locationName = "")
     {
         string message = string.IsNullOrEmpty(locationName)
-            ? "큐브가 승인되었습니다!"
-            : $"'{locationName}' 큐브가 승인되었습니다!";
+            ? R0926LocalizedText.Say("큐브가 승인되었습니다!", "Cube approved!", "キューブが承認されました！", "方块已通过审核！", "¡Cubo aprobado!")
+            : string.Format(R0926LocalizedText.Say("'{0}' 큐브가 승인되었습니다!", "'{0}' cube approved!", "「{0}」のキューブが承認されました！", "“{0}”方块已通过审核！", "¡Cubo '{0}' aprobado!"), locationName);
 
         // CubeUploadManager의 WarningText로 토스트 표시
         var uploadManager = FindFirstObjectByType<CubeUploadManager>();

@@ -330,26 +330,26 @@ public class P2PUserFilterPanel : MonoBehaviour
             p2pUserToggle.SetIsOnWithoutNotify(true);
 
         Color bgColor = followingColor;
-        string label = followingLabel;
+        string label = FollowingText();
 
         switch (currentMode)
         {
             case UserFilterMode.FollowingOnly:
                 // 팔로잉 - 핑크색
                 bgColor = followingColor;
-                label = followingLabel;
+                label = FollowingText();
                 break;
 
             case UserFilterMode.All:
                 // 전체 - 흰색
                 bgColor = allColor;
-                label = allLabel;
+                label = R0926LocalizedText.Say(allLabel, "P2P (All)", "P2P(全員)", "P2P(全部)", "P2P (Todos)");
                 break;
 
             case UserFilterMode.None:
                 // 제외 - 회색
                 bgColor = noneColor;
-                label = noneLabel;
+                label = R0926LocalizedText.Say(noneLabel, "P2P (Exclude)", "P2P(除外)", "P2P(排除)", "P2P (Excluir)");
                 break;
         }
 
@@ -365,6 +365,9 @@ public class P2PUserFilterPanel : MonoBehaviour
         if (legacyLabelText != null)
             legacyLabelText.text = label;
     }
+
+    // 한국어는 Inspector 값 그대로 · 다른 언어는 번역
+    private string FollowingText() => R0926LocalizedText.Say(followingLabel, "P2P (Following)", "P2P(フォロー中)", "P2P(关注)", "P2P (Siguiendo)");
 
     private void ApplyFilterMode()
     {

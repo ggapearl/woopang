@@ -22,7 +22,11 @@ public class R0926PetButton : MonoBehaviour
 
     private void Paint()
     {
-        if (label != null) label.text = R0926PetGate.Verified ? after : before;
+        // 한국어는 Inspector 값 그대로 · 다른 언어는 기기 언어로 (12-06)
+        if (label != null)
+            label.text = R0926PetGate.Verified
+                ? R0926LocalizedText.Say(after, "My pet", "マイペット", "我的宠物", "Mi mascota")
+                : R0926LocalizedText.Say(before, "Verify pet", "ペット認証", "宠物认证", "Verificar mascota");
     }
 
     public void Click()

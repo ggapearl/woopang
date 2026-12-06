@@ -160,7 +160,7 @@ public class R0926ShopOrders : MonoBehaviour
             bool fresh = was != "ready" && (prev != null || Recent(o["ready_at"], S.bellAgainAfter));
             bool again = was == "ready" && calls > before;
             if (!fresh && !again) return;
-            if (table) { R0926ShopApi.Info(call + " 곧 가져다 드려요"); return; }
+            if (table) { R0926ShopApi.Info(string.Format(L("{0} 곧 가져다 드려요", "{0} On its way to you", "{0} まもなくお持ちします", "{0} 马上为您送到", "{0} Ya va en camino"), call)); return; }
             Ring(no, o);
             return;
         }
@@ -169,12 +169,12 @@ public class R0926ShopOrders : MonoBehaviour
         switch (st)
         {
             case "accepted":
-                R0926ShopApi.Info(call + " 사장님이 주문을 받았어요");
+                R0926ShopApi.Info(string.Format(L("{0} 사장님이 주문을 받았어요", "{0} The owner accepted your order", "{0} 店主が注文を受け付けました", "{0} 店主已接单", "{0} El dueño aceptó tu pedido"), call));
                 break;
             case "rejected":
             case "expired":
                 string why = R0926ShopApi.Str(o["reject_reason"]);
-                R0926ShopApi.Toast(call + " 주문이 취소됐어요" + (string.IsNullOrEmpty(why) ? "" : " — " + why));
+                R0926ShopApi.Toast(string.Format(L("{0} 주문이 취소됐어요", "{0} Your order was canceled", "{0} 注文がキャンセルされました", "{0} 订单已取消", "{0} Tu pedido fue cancelado"), call) + (string.IsNullOrEmpty(why) ? "" : " — " + why));
                 R0926ShopBell.StopFor(no);
                 break;
             case "done":
@@ -361,15 +361,21 @@ public class R0926ShopOrders : MonoBehaviour
     {
         switch (R0926ShopApi.Str(o["status"]))
         {
-            case "created": return "결제 기다리는 중";
-            case "paid": return "확인 기다리는 중";
+            case "created": return L("결제 기다리는 중", "Awaiting payment", "お支払い待ち", "等待付款", "Esperando pago");
+            case "paid": return L("확인 기다리는 중", "Awaiting confirmation", "確認待ち", "等待确认", "Esperando confirmación");
             case "accepted":
                 string eta = R0926ShopApi.Hm(R0926ShopApi.Str(o["ready_eta"]));
-                return string.IsNullOrEmpty(eta) ? "만드는 중" : "만드는 중 · " + eta + "쯤";
-            case "ready": return R0926ShopApi.Str(o["how"]) == "table" ? "곧 가져다 드려요" : "다 됐어요";
+                return string.IsNullOrEmpty(eta)
+                    ? L("만드는 중", "Preparing", "調理中", "制作中", "Preparando")
+                    : string.Format(L("만드는 중 · {0}쯤", "Preparing · ~{0}", "調理中 · {0}頃", "制作中 · 约{0}", "Preparando · ~{0}"), eta);
+            case "ready": return R0926ShopApi.Str(o["how"]) == "table"
+                    ? L("곧 가져다 드려요", "On its way", "まもなくお持ちします", "马上送到", "En camino")
+                    : L("다 됐어요", "Ready", "できあがりました", "已做好", "Listo");
             default: return "";
         }
     }
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 
     private bool PillHidden()
     {

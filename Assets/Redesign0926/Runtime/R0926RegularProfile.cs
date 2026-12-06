@@ -112,8 +112,8 @@ public class R0926RegularProfile : MonoBehaviour
 
     private void Write()
     {
-        Paint(placesText, places, R0926Regulars.PlacesWord);
-        Paint(regularText, regular, R0926Regulars.RegularWord);
+        Paint(placesText, places, R0926Regulars.PlacesStatWord);     // 짧은 이름 — 다섯 칸에 겹치지 않게 (12-06)
+        Paint(regularText, regular, R0926Regulars.RegularStatWord);
     }
 
     // 숫자 + 이름 — 팔로잉 · 팔로워 칸과 같은 크기 · 색. 볼 수 없으면 「-」
@@ -121,7 +121,7 @@ public class R0926RegularProfile : MonoBehaviour
     {
         if (t == null) return;
         string n = !asked ? "0" : p.visible ? p.count.ToString() : "-";
-        string s = "<size=88><b>" + n + "</b></size>\n<size=46><color=" + MutedHex + ">" + word + "</color></size>";
+        string s = R0926StatLabel.Make(t, n, word, 88, 46, MutedHex);   // 칸보다 긴 이름은 글씨만 줄인다
         if (t.text != s) t.text = s;
     }
 

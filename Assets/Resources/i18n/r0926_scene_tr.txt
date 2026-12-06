@@ -1,0 +1,131 @@
+# 씬 고정 글자 번역표 (R0926Tr) — ko\ten\tja\tzh\tes · 글자 속 줄바꿈은 \n · 만드는 곳: scratchpad make_scene_tr.py (12-06)
+이곳에 오브젝트를 추가하시겠습니까?	Add an object here?	ここにオブジェクトを追加しますか？	要在这里添加对象吗？	¿Añadir un objeto aquí?
+이 장소를 숨겼어요	Place hidden	このスポットを非表示にしました	已隐藏此地点	Lugar ocultado
+위 내용을 확인했고 지킬게요	I've read this and will follow it	上記を確認し、守ります	我已阅读并会遵守	He leído esto y lo cumpliré
+터미널, 공항	Terminals, airports	ターミナル・空港	客运站、机场	Terminales, aeropuertos
+가게	Stores	お店	店铺	Tiendas
+파일추가	Add file	ファイル追加	添加文件	Añadir archivo
+메시지 입력...	Type a message...	メッセージを入力...	输入消息...	Escribe un mensaje...
+친구 지도	Friend map	友だちマップ	好友地图	Mapa de amigos
+지하철	Subway	地下鉄	地铁	Metro
+둘 다 고를 수 있어요 · 둘 다 끄면 기본 모양	You can pick both · both off = default	両方選べます・両方オフで基本の見た目	可同时选择 · 都关闭则为默认样式	Puedes elegir ambos · sin ninguno = básico
+전체	All	すべて	全部	Todo
+아이디 검색..	Search ID..	IDを検索..	搜索ID..	Buscar ID..
+신고하기	Report	報告する	举报	Denunciar
+근처 보물찾기	Nearby treasure hunts	近くの宝探し	附近的寻宝	Tesoros cercanos
+확인	OK	OK	确定	Aceptar
+상품	Prize	賞品	奖品	Premio
+3D 모델 지우기	Remove 3D model	3Dモデルを削除	删除3D模型	Quitar modelo 3D
+로그인하면 보물찾기 설정을 바꿀 수 있어요	Sign in to change treasure hunt settings	ログインすると宝探しの設定を変更できます	登录后可更改寻宝设置	Inicia sesión para cambiar estos ajustes
+물방울 모드	Droplet mode	しずくモード	水滴模式	Modo gota
+단골가게	Favorites	常連のお店	常去店铺	Favoritos
+공공기관	Public orgs	公共機関	公共机构	Organismos
+인증 완료!	Verified!	認証完了！	认证完成！	¡Verificado!
+다음	Next	次へ	下一步	Siguiente
+언론사 라이브	News live	ニュースライブ	新闻直播	Noticias en vivo
+광고 문의	Ad inquiry	広告のお問い合わせ	广告咨询	Anunciarse
+근처 핫플	Hot spots nearby	近くの人気スポット	附近热门	Lugares de moda
+Wi-Fi나 모바일 데이터가 켜져 있는지 확인해 주세요 (설정 › 네트워크 및 인터넷). 주변 장소와 메시지를 불러오지 못합니다.	Check that Wi-Fi or mobile data is on (Settings › Network & internet). Nearby places and messages can't load.	Wi-Fiまたはモバイルデータがオンか確認してください（設定 › ネットワークとインターネット）。周辺のスポットとメッセージを読み込めません。	请检查 Wi-Fi 或移动数据是否已开启（设置 › 网络和互联网）。无法加载附近地点和消息。	Comprueba que el Wi-Fi o los datos móviles estén activados (Ajustes › Redes e internet). No se pueden cargar lugares ni mensajes.
+로딩중입니다..	Loading..	読み込み中..	加载中..	Cargando..
+공공데이터	Public data	公共データ	公共数据	Público
+이 자리에 가게를 알려 보세요	Promote your store here	ここでお店を紹介しませんか	在这里推广您的店铺	Promociona tu tienda aquí
+살	yrs	歳	岁	años
+다시 찍기	Retake	撮り直す	重拍	Repetir
+팔로우	Follow	フォロー	关注	Seguir
+다시 인증하기	Verify again	もう一度認証する	重新认证	Verificar de nuevo
+카테고리	Category	カテゴリ	类别	Categoría
+3D 보기	View 3D	3Dで見る	查看3D	Ver en 3D
+단골 가게	Favorite stores	常連のお店	常去店铺	Tiendas favoritas
+단골등록	Add favorite	常連登録	设为常去	Añadir favorito
+가게등록	Register store	お店登録	登记店铺	Registrar tienda
+나중에	Later	後で	稍后	Más tarde
+네모 안에 우리 아이가 보이게 비춰 주세요	Keep your pet inside the frame	枠の中にうちの子が映るようにしてください	请让宠物出现在方框内	Mantén a tu mascota en el marco
+카페	Cafés	カフェ	咖啡馆	Cafés
+주변에서 N개의 오브젝트를 발견하였습니다. 	Found N objects nearby.	周辺でN個のオブジェクトが見つかりました。	在附近发现了N个对象。	Se encontraron N objetos cerca.
+아직 찾은 사람이 없어요	No one has found it yet	まだ見つけた人はいません	还没有人找到	Nadie lo ha encontrado aún
+보물을 숨기기 전에 꼭 읽어 주세요	Please read before hiding a treasure	宝を隠す前に必ずお読みください	藏宝前请务必阅读	Lee esto antes de esconder un tesoro
+주최자 신고	Report host	主催者を報告	举报主办者	Denunciar al organizador
+로그인이 필요한 기능입니다.\n로그인 하시겠습니까?	This feature requires signing in.\nWould you like to sign in?	ログインが必要な機能です。\nログインしますか？	此功能需要登录。\n要登录吗？	Esta función requiere iniciar sesión.\n¿Quieres iniciar sesión?
+랜드마크	Landmarks	ランドマーク	地标	Monumentos
+불러오는 중…	Loading…	読み込み中…	加载中…	Cargando…
+우리 아이를 네모 안에 비춰 주세요	Point the camera at your pet	枠の中にうちの子を映してください	请把宠物对准方框	Enfoca a tu mascota en el marco
+장소 추가	Add place	スポットを追加	添加地点	Añadir lugar
+반려동물 인증	Pet verification	ペット認証	宠物认证	Verificar mascota
+새 버전이 나왔어요	A new version is available	新しいバージョンが出ました	新版本已发布	Hay una nueva versión
+여아	Girl	女の子	女孩	Hembra
+남아	Boy	男の子	男孩	Macho
+이름	Name	名前	名称	Nombre
+3D 보기 (다운로드 필요)	View 3D (download needed)	3Dで見る（ダウンロードが必要）	查看3D（需下载）	Ver en 3D (requiere descarga)
+화장실	Restrooms	トイレ	洗手间	Baños
+보물찾기	Treasure hunt	宝探し	寻宝	Caza del tesoro
+분류 선택	Choose category	分類を選択	选择分类	Elegir categoría
+차단 해제	Unblock	ブロック解除	取消屏蔽	Desbloquear
+P2P 사용자	P2P users	P2Pユーザー	P2P 用户	Usuarios P2P
+프로필 편집 (웹)	Edit profile (web)	プロフィール編集（Web）	编辑资料（网页）	Editar perfil (web)
+인증하기	Verify	認証する	去认证	Verificar
+좌표	Coordinates	座標	坐标	Coordenadas
+<color=#FFD43B>1</color>    카메라로 우리 아이 비추기\n<color=#FFD43B>2</color>    이름 · 나이 · 성별 · 에피소드 쓰기\n<color=#FFD43B>3</color>    추가 · 보물찾기 · 메세지 열림	<color=#FFD43B>1</color>    Show your pet to the camera\n<color=#FFD43B>2</color>    Write name · age · gender · story\n<color=#FFD43B>3</color>    Unlock Add · Treasure hunt · Messages	<color=#FFD43B>1</color>    カメラでうちの子を映す\n<color=#FFD43B>2</color>    名前・年齢・性別・エピソードを書く\n<color=#FFD43B>3</color>    追加・宝探し・メッセージが使える	<color=#FFD43B>1</color>    用相机对准宠物\n<color=#FFD43B>2</color>    填写名字 · 年龄 · 性别 · 故事\n<color=#FFD43B>3</color>    开启 添加 · 寻宝 · 消息	<color=#FFD43B>1</color>    Muestra tu mascota a la cámara\n<color=#FFD43B>2</color>    Escribe nombre · edad · sexo · historia\n<color=#FFD43B>3</color>    Se abren Añadir · Tesoros · Mensajes
+더 확대하면 장소가 보여요	Zoom in to see places	拡大するとスポットが表示されます	放大后可看到地点	Acerca el mapa para ver lugares
+준비 중...	Preparing...	準備中...	准备中...	Preparando...
+장소	Place	スポット	地点	Lugar
+남기기	Post	投稿	发表	Publicar
+더 보기	See more	もっと見る	查看更多	Ver más
+이제 추가 · 보물찾기 · 메세지를\n모두 쓸 수 있어요.\n프로필 아이디 옆에 노란 인장이 붙어요	You can now use Add · Treasure hunt ·\nMessages.\nA yellow seal appears next to your ID	これで 追加・宝探し・メッセージを\nすべて使えます。\nプロフィールIDの横に黄色い印が付きます	现在可以使用 添加 · 寻宝 · 消息\n全部功能了。\n个人资料ID旁会显示黄色印章	Ya puedes usar Añadir · Tesoros ·\nMensajes.\nTu ID mostrará un sello amarillo
+저장하기	Save	保存する	保存	Guardar
+＋ 상품 사진 (쿠폰·QR)	＋ Prize photo (coupon·QR)	＋ 賞品の写真（クーポン・QR）	＋ 奖品照片（优惠券·QR）	＋ Foto del premio (cupón·QR)
+근처 축제	Festivals nearby	近くのお祭り	附近节庆	Festivales cerca
+나의 반려동물	My pet	マイペット	我的宠物	Mi mascota
+샵	Shops	ショップ	商店	Tiendas
+우팡 장소	Woopang places	ウーパンのスポット	Woopang 地点	Lugares Woopang
+강아지	Dog	犬	狗狗	Perro
+아직 댓글이 없습니다. 첫 댓글을 남겨보세요!	No comments yet. Be the first to comment!	まだコメントはありません。最初のコメントを残しましょう！	还没有评论。来发表第一条评论吧！	Aún no hay comentarios. ¡Sé el primero!
+프로필	Profile	プロフィール	个人资料	Perfil
+동네 반경 안의 우팡 사용자에게만 보여요	Shown only to Woopang users nearby	近所のウーパンユーザーだけに表示されます	仅向附近的 Woopang 用户显示	Solo lo ven usuarios cercanos de Woopang
+로그아웃 하시겠습니까?	Log out?	ログアウトしますか？	要退出登录吗？	¿Cerrar sesión?
+단골 되기	Become a regular	常連になる	成为常客	Hazte cliente
+근처에 열린 보물찾기가 없어요 — 첫 보물을 숨겨 보세요	No treasure hunts nearby — hide the first one	近くに宝探しはありません — 最初の宝を隠してみましょう	附近没有寻宝 — 来藏第一个宝吧	No hay búsquedas cerca — esconde el primer tesoro
+숨긴 장소 없음	No hidden places	非表示のスポットなし	没有隐藏的地点	No hay lugares ocultos
+네온 모드	Neon mode	ネオンモード	霓虹模式	Modo neón
+앨범에서 사진 고르기	Choose from album	アルバムから選ぶ	从相册选择	Elegir del álbum
+보내기	Send	送る	发送	Enviar
+주변 콘텐츠를 보려면\n위치 접근 권한이 필요합니다.\n설정에서 허용해 주세요.	To see nearby content,\nlocation access is required.\nPlease allow it in Settings.	周辺のコンテンツを見るには\n位置情報へのアクセスが必要です。\n設定で許可してください。	要查看附近内容，\n需要位置访问权限。\n请在设置中允许。	Para ver contenido cercano,\nse necesita acceso a la ubicación.\nPermítelo en Ajustes.
+새 메시지	New message	新しいメッセージ	新消息	Nuevo mensaje
+로그아웃	Logout	ログアウト	退出登录	Cerrar sesión
+차단	Block	ブロック	屏蔽	Bloquear
+두 번 톡톡 누르면 자세히 볼 수 있어요	Double-tap to see details	2回タップすると詳しく見られます	双击查看详情	Toca dos veces para ver detalles
+인증 완료	Complete verification	認証を完了	完成认证	Completar verificación
+숙소	Stays	宿泊	住宿	Alojamiento
+아직 참여한 보물찾기가 없어요	You haven't joined a treasure hunt yet	参加した宝探しはまだありません	还没有参加过寻宝	Aún no te has unido a ninguna
+되돌리기	Undo	元に戻す	撤销	Deshacer
+친구	Friends	友だち	好友	Amigos
+누르면 안내를 끝내요	Tap to end guidance	タップで案内を終了	点击结束导航	Toca para terminar la guía
+스포츠	Sports	スポーツ	运动	Deportes
+공원	Parks	公園	公园	Parques
+QR 을 찍으면 내 프로필로 와요	Scan the QR to open my profile	QRを読み取るとプロフィールが開きます	扫描二维码打开我的资料	Escanea el QR para ver mi perfil
+찾은 사람	Finders	見つけた人	找到的人	Encontrado por
+근처 친구	Friends nearby	近くの友だち	附近好友	Amigos cerca
+삭제	Delete	削除	删除	Eliminar
+취소	Cancel	キャンセル	取消	Cancelar
+우리 아이 소개	About your pet	うちの子紹介	介绍我的宠物	Tu mascota
+인터넷에 연결되어 있지 않아요	You're not connected to the internet	インターネットに接続されていません	未连接到互联网	No tienes conexión a internet
+메뉴 · 주문	Menu · Order	メニュー・注文	菜单 · 点单	Menú · Pedir
+교통	Transit	交通	交通	Transporte
+숨기기	Hide	隠す	隐藏	Esconder
+디스플레이 선택	Display style	表示スタイル	显示样式	Estilo de pantalla
+건너뛰기	Skip	スキップ	跳过	Omitir
+애견동반	Pet-friendly	ペット同伴	可带宠物	Con mascotas
+음식점	Restaurants	飲食店	餐厅	Restaurantes
+나	Me	自分	我	Yo
+창 배경 진하기	Window opacity	ウィンドウの濃さ	窗口背景浓度	Opacidad de ventana
+진할수록 뒤 화면이 덜 비쳐요	Higher means less see-through	濃いほど後ろが透けにくくなります	越浓，背后越不透明	Más alto, menos transparente
+사용가이드	User guide	使い方ガイド	使用指南	Guía de uso
+고양이	Cat	猫	猫咪	Gato
+우리 아이 이름	Your pet's name	うちの子の名前	宠物的名字	Nombre de tu mascota
+성별	Gender	性別	性别	Sexo
+나이	Age	年齢	年龄	Edad
+숫자	Number	数字	数字	Número
+반려동물과의 에피소드	A story with your pet	ペットとのエピソード	与宠物的故事	Una historia con tu mascota
+우리 아이와 있었던 일을 10자 이상 써 주세요	Tell us something that happened with your pet (10+ characters)	うちの子との出来事を10文字以上書いてください	写下与宠物的故事（至少10个字）	Cuenta algo que viviste con tu mascota (mín. 10 caracteres)
+0자 · 10자 이상 써 주세요	0 chars · min 10	0文字 · 10文字以上書いてください	0字 · 请至少写10字	0 caracteres · mín. 10
+링크드인	LinkedIn	LinkedIn	领英	LinkedIn
+아이디 또는 프로필 주소	ID or profile URL	IDまたはプロフィールURL	ID 或个人主页链接	ID o enlace del perfil

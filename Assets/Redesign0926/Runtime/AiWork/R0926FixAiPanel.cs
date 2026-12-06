@@ -188,8 +188,8 @@ public class R0926FixAiPanel : MonoBehaviour
         ShowView(true);
         ShowCurrent();
         if (status != null && !working)
-            status.text = only3d ? R0926LocalizedText.Say("3D 캐릭터를 누르면 바로 만들어요", "3D 캐릭터를 누르면 바로 만들어요", "3D 캐릭터를 누르면 바로 만들어요",
-                    "3D 캐릭터를 누르면 바로 만들어요", "3D 캐릭터를 누르면 바로 만들어요")
+            status.text = only3d ? R0926LocalizedText.Say("3D 캐릭터를 누르면 바로 만들어요", "Tap 3D character to make one now", "3Dキャラを押すとすぐ作ります",
+                    "点3D角色立即生成", "Toca Personaje 3D para crearlo")
                 : manager.AiSource == null && !manager.AiOn
                 ? R0926LocalizedText.Say("로고 사진이 없어요 — 3D 캐릭터는 사진 없이도 만들어요", "No logo photo — a 3D character needs none",
                     "ロゴ写真がありません — 3Dキャラは写真なしで作れます", "没有标志照片 — 3D角色不需要照片", "Sin foto de logo — el personaje 3D no la necesita")

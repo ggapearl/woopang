@@ -450,14 +450,16 @@ public class R0926HuntPush : MonoBehaviour
         {
             // 로그인이 끊겼다 — 다시 로그인하라는 안내는 R0926HuntApi(CheckUnauthorized)가 띄운다.
             // 로그인 전처럼 기다리게 두면 앱은 아직 로그인된 줄 알아 Update 가 곧바로 다시 불러 돈다
-            if (ToastManager.Instance != null) ToastManager.Instance.ShowError("로그인이 끊겼어요 — 다시 로그인한 뒤 링크를 눌러 주세요");
+            if (ToastManager.Instance != null) ToastManager.Instance.ShowError(L("로그인이 끊겼어요 — 다시 로그인한 뒤 링크를 눌러 주세요", "You were signed out — sign in, then tap the link again", "ログインが切れました — もう一度ログインしてからリンクをタップしてください", "登录已失效 — 请重新登录后再点击链接", "Se cerró tu sesión — inicia sesión y vuelve a tocar el enlace"));
             yield break;
         }
         string uid = j != null ? (string)j["user_id"] : null;
         if (code != 200 || string.IsNullOrEmpty(uid))
         {
             if (ToastManager.Instance != null)
-                ToastManager.Instance.ShowError(code == 404 ? "링크를 찾을 수 없어요 — 지워졌거나 열 수 없는 프로필이에요" : "프로필을 열지 못했어요 — 잠시 뒤 다시 해 주세요");
+                ToastManager.Instance.ShowError(code == 404
+                    ? L("링크를 찾을 수 없어요 — 지워졌거나 열 수 없는 프로필이에요", "Link not found — the profile was removed or can't be opened", "リンクが見つかりません — 削除されたか、開けないプロフィールです", "找不到链接 — 该个人资料已删除或无法打开", "Enlace no encontrado — el perfil se eliminó o no se puede abrir")
+                    : L("프로필을 열지 못했어요 — 잠시 뒤 다시 해 주세요", "Couldn't open the profile — try again shortly", "プロフィールを開けませんでした — 少ししてからもう一度お試しください", "无法打开个人资料 — 请稍后再试", "No se pudo abrir el perfil — inténtalo de nuevo en breve"));
             yield break;
         }
         if (FollowManager.Instance != null) FollowManager.Instance.CloseAway();
@@ -482,7 +484,9 @@ public class R0926HuntPush : MonoBehaviour
         if (place == null)
         {
             if (ToastManager.Instance != null)
-                ToastManager.Instance.ShowError(code == 404 ? "링크를 찾을 수 없어요 — 지워졌거나 열 수 없는 장소예요" : "장소를 열지 못했어요 — 잠시 뒤 다시 해 주세요");
+                ToastManager.Instance.ShowError(code == 404
+                    ? L("링크를 찾을 수 없어요 — 지워졌거나 열 수 없는 장소예요", "Link not found — the place was removed or can't be opened", "リンクが見つかりません — 削除されたか、開けない場所です", "找不到链接 — 该地点已删除或无法打开", "Enlace no encontrado — el lugar se eliminó o no se puede abrir")
+                    : PlaceRetryText);
             yield break;
         }
         object data = null;
@@ -490,7 +494,9 @@ public class R0926HuntPush : MonoBehaviour
         if (!inAR) yield return R0926PlaceLink.Fetch(place, d => data = d);
         if (data == null && !inAR)
         {
-            if (ToastManager.Instance != null) ToastManager.Instance.ShowError(code == 200 ? "장소를 열지 못했어요 — 지워졌거나 잠시 열 수 없는 장소예요" : "장소를 열지 못했어요 — 잠시 뒤 다시 해 주세요");
+            if (ToastManager.Instance != null) ToastManager.Instance.ShowError(code == 200
+                ? L("장소를 열지 못했어요 — 지워졌거나 잠시 열 수 없는 장소예요", "Couldn't open the place — it was removed or is unavailable", "場所を開けませんでした — 削除されたか、今は開けない場所です", "无法打开该地点 — 已被删除或暂时无法打开", "No se pudo abrir el lugar — se eliminó o no está disponible")
+                : PlaceRetryText);
             yield break;
         }
         if (FollowManager.Instance != null) FollowManager.Instance.CloseAway();
@@ -499,8 +505,10 @@ public class R0926HuntPush : MonoBehaviour
         yield return CloseCovering(false);
         bool ok = false;
         yield return R0926PlaceLink.Show(place, data, r => ok = r);
-        if (!ok && ToastManager.Instance != null) ToastManager.Instance.ShowError("장소를 열지 못했어요 — 잠시 뒤 다시 해 주세요");
+        if (!ok && ToastManager.Instance != null) ToastManager.Instance.ShowError(PlaceRetryText);
     }
+
+    private static string PlaceRetryText => L("장소를 열지 못했어요 — 잠시 뒤 다시 해 주세요", "Couldn't open the place — try again shortly", "場所を開けませんでした — 少ししてからもう一度お試しください", "无法打开该地点 — 请稍后再试", "No se pudo abrir el lugar — inténtalo de nuevo en breve");
 
     // 로그인 전(또는 로그인이 끊김) — 로그인 안내를 띄우고 토큰을 들고 기다린다 (Update 가 로그인되면 이어서 연다)
     private static void WaitLogin(string token)
@@ -526,4 +534,6 @@ public class R0926HuntPush : MonoBehaviour
             if (back.Top == top) yield break;
         }
     }
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 }

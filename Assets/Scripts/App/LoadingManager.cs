@@ -821,7 +821,9 @@ public class LoadingManager : MonoBehaviour
     
     public void ShowARLoading(System.Action arWork, string message = "")
     {
-        string displayMessage = string.IsNullOrEmpty(message) ? "AR 오브젝트 처리 중.." : message;
+        string displayMessage = string.IsNullOrEmpty(message)
+            ? L("AR 오브젝트 처리 중..", "Processing AR objects..", "ARオブジェクト処理中..", "正在处理AR对象..", "Procesando objetos AR..")
+            : message;
 
         if (enableAREnvironmentDetection)
         {
@@ -1486,7 +1488,7 @@ public class LoadingManager : MonoBehaviour
             return messages[issue]["en"];
         }
         
-        return "AR 환경을 확인해주세요.";
+        return L("AR 환경을 확인해주세요.", "Please check your AR environment.", "AR環境を確認してください。", "请检查AR环境。", "Revisa tu entorno AR.");
     }
     
     void ShowAREnvironmentGuidance(string message, AREnvironmentIssue issue)
@@ -2095,17 +2097,17 @@ public class LoadingManager : MonoBehaviour
     
     public void LoadARObject(System.Action action) 
     { 
-        ShowARLoading(action, "AR 오브젝트 로딩 중.."); 
+        ShowARLoading(action, L("AR 오브젝트 로딩 중..", "Loading AR objects..", "ARオブジェクト読み込み中..", "正在加载AR对象..", "Cargando objetos AR..")); 
     }
     
     public void PlaceARModel(System.Action action) 
     { 
-        ShowARLoading(action, "AR 모델 배치 중.."); 
+        ShowARLoading(action, L("AR 모델 배치 중..", "Placing AR model..", "ARモデル配置中..", "正在放置AR模型..", "Colocando modelo AR..")); 
     }
     
     public void CreateARAnchors(System.Action action) 
     { 
-        ShowARLoading(action, "AR 앵커 생성 중.."); 
+        ShowARLoading(action, L("AR 앵커 생성 중..", "Creating AR anchors..", "ARアンカー作成中..", "正在创建AR锚点..", "Creando anclas AR..")); 
     }
     
     public bool IsDataManagerLoading()
@@ -2113,9 +2115,10 @@ public class LoadingManager : MonoBehaviour
         return dataManager != null && !dataManager.IsDataLoaded();
     }
     
-    public void ShowDataManagerLoading(string operation = "데이터 처리 중..")
+    public void ShowDataManagerLoading(string operation = null)
     {
         if (dataManager == null) return;
+        operation ??= L("데이터 처리 중..", "Processing data..", "データ処理中..", "正在处理数据..", "Procesando datos..");
 
         ShowARLoading(() => { }, operation);
     }
@@ -2273,4 +2276,6 @@ public class LoadingManager : MonoBehaviour
     {
         StartCoroutine(HandleBackgroundRecovery());
     }
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 }

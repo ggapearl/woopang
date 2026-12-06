@@ -433,15 +433,21 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         var tm = ToastManager.Instance;
         if (!R0926SkySettings.Enabled)
         {
-            const string off = "하늘 화면이 꺼져 있어요 · 목록 ▸ 설정에서 켤 수 있어요";
-            if (tm != null) tm.Show(L(off, off, off, off, off));
+            if (tm != null) tm.Show(L("하늘 화면이 꺼져 있어요 · 목록 ▸ 설정에서 켤 수 있어요",
+                                      "Sky is off · turn it on in List ▸ Settings",
+                                      "空の画面がオフです · リスト ▸ 設定でオンにできます",
+                                      "天空画面已关闭 · 可在列表 ▸ 设置中开启",
+                                      "El cielo está desactivado · actívalo en Lista ▸ Ajustes"));
             return false;
         }
         if (sky.PinnedTop) return false;
         if (!sky.Ready)
         {
-            const string wait = "하늘 정보를 불러오는 중이에요 · 잠시 뒤 다시 밀어 보세요";
-            if (tm != null) tm.Show(L(wait, wait, wait, wait, wait));
+            if (tm != null) tm.Show(L("하늘 정보를 불러오는 중이에요 · 잠시 뒤 다시 밀어 보세요",
+                                      "Loading the sky · swipe again in a moment",
+                                      "空の情報を読み込み中です · 少し後でもう一度スワイプしてください",
+                                      "正在加载天空信息 · 请稍后再滑动",
+                                      "Cargando el cielo · desliza de nuevo en un momento"));
             return false;
         }
         if (!sky.ShowAtTop()) return false;
@@ -1806,7 +1812,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
     {
         var it = headItem ?? current;
         if (!ShareRef(it, out var r) || R0926PlaceLink.Sharing) return;
-        StartCoroutine(R0926PlaceLink.Share(r, shareTitle));
+        StartCoroutine(R0926PlaceLink.Share(r, L(shareTitle, "Share place link", "場所のリンクを共有", "分享地点链接", "Compartir enlace del lugar")));
     }
 
     // 무엇을 공유하나 — 「근처 장소」는 목록 줄의 원본 자료, 「발견한 장소」는 AR 물체의 열쇠 · Target. 사람 · 보물상자는 공유하지 않는다

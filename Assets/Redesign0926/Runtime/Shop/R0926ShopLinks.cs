@@ -227,7 +227,7 @@ public class R0926ShopLinks : MonoBehaviour
         long code = 0;
         JSONNode j = null;
         yield return R0926ShopApi.Get("/api/shop/table/" + UnityWebRequest.EscapeURL(token), (c, r) => { code = c; j = r; });
-        if (!R0926ShopApi.Ok(code, j)) { R0926ShopApi.Warn(code, j, "이 QR은 더 이상 쓰지 않아요"); yield break; }
+        if (!R0926ShopApi.Ok(code, j)) { R0926ShopApi.Warn(code, j, L("이 QR은 더 이상 쓰지 않아요", "This QR code is no longer in use", "このQRコードは現在使われていません", "此二维码已停用", "Este código QR ya no se usa")); yield break; }
         var sheet = R0926ShopSheet.I;
         if (sheet == null) yield break;
         DoubleTap3D.CloseShown();
@@ -253,11 +253,13 @@ public class R0926ShopLinks : MonoBehaviour
         long code = 0;
         JSONNode j = null;
         yield return R0926ShopApi.Get("/api/shop/orders/" + UnityWebRequest.EscapeURL(no), (c, r) => { code = c; j = r; });
-        if (!R0926ShopApi.Ok(code, j)) { R0926ShopApi.Warn(code, j, "주문을 불러오지 못했어요"); yield break; }
+        if (!R0926ShopApi.Ok(code, j)) { R0926ShopApi.Warn(code, j, L("주문을 불러오지 못했어요", "Couldn't load the order", "注文を読み込めませんでした", "无法加载订单", "No se pudo cargar el pedido")); yield break; }
         R0926ShopOrders.Track(j["order"]);
         var sheet = R0926ShopSheet.I;
         if (sheet == null) yield break;
         DoubleTap3D.CloseShown();
         R0926ShopOrderPage.Show(sheet, j);
     }
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 }

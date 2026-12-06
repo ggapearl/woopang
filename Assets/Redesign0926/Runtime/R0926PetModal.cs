@@ -153,12 +153,26 @@ public class R0926PetModal : MonoBehaviour
         if (why == R0926PetGate.Reason.Profile && R0926PetGate.Verified) { OpenMyPet(); return; }
         reason = why;
         bool loggedIn = R0926PetGate.LoggedIn;
-        if (introTitle != null) introTitle.text = why == R0926PetGate.Reason.Blocked ? "반려동물 인증해야 사용 가능해요" : "반려동물 인증";
+        if (introTitle != null)
+            introTitle.text = why == R0926PetGate.Reason.Blocked
+                ? L("반려동물 인증해야 사용 가능해요", "Pet verification required", "ペット認証が必要です", "需要宠物认证", "Verifica tu mascota primero")
+                : L("반려동물 인증", "Pet verification", "ペット認証", "宠物认证", "Verificación de mascota");
         if (introBody != null)
             introBody.text = why == R0926PetGate.Reason.Blocked
-                ? "추가 · 보물찾기 · 메세지는\n반려동물 인증 후에 쓸 수 있어요.\n카메라로 우리 아이를 비추면 바로 인증돼요."
-                : "우팡은 반려인과 반려동물이 함께하는 공간이에요.\n카메라로 우리 아이를 비추면 바로 인증되고\n추가 · 보물찾기 · 메세지가 열려요.";
-        if (goLabel != null) goLabel.text = loggedIn ? "인증하기" : "로그인하고 인증하기";
+                ? L("추가 · 보물찾기 · 메세지는\n반려동물 인증 후에 쓸 수 있어요.\n카메라로 우리 아이를 비추면 바로 인증돼요.",
+                    "Add · Treasure hunt · Messages\nopen after pet verification.\nPoint your camera at your pet to verify.",
+                    "追加・宝探し・メッセージは\nペット認証後に使えます。\nカメラでペットを映すとすぐ認証されます。",
+                    "添加 · 寻宝 · 消息\n需完成宠物认证后才能使用。\n用相机对准你的宠物即可认证。",
+                    "Añadir · Búsqueda del tesoro · Mensajes\nse activan al verificar tu mascota.\nApunta la cámara a tu mascota y listo.")
+                : L("우팡은 반려인과 반려동물이 함께하는 공간이에요.\n카메라로 우리 아이를 비추면 바로 인증되고\n추가 · 보물찾기 · 메세지가 열려요.",
+                    "Woopang is a space for pets and their people.\nPoint your camera at your pet to verify\nand unlock Add · Treasure hunt · Messages.",
+                    "ウーパンはペットと飼い主が一緒に過ごす場所です。\nカメラでペットを映すとすぐ認証され\n追加・宝探し・メッセージが使えます。",
+                    "Woopang 是宠物和主人共同的空间。\n用相机对准你的宠物即可完成认证\n并解锁添加 · 寻宝 · 消息。",
+                    "Woopang es un espacio para mascotas y sus dueños.\nApunta la cámara a tu mascota para verificarla\ny desbloquea Añadir · Búsqueda del tesoro · Mensajes.");
+        if (goLabel != null)
+            goLabel.text = loggedIn
+                ? L("인증하기", "Verify", "認証する", "去认证", "Verificar")
+                : L("로그인하고 인증하기", "Sign in & verify", "ログインして認証", "登录并认证", "Entra y verifica");
         ClearForm();
         Show(Step.Intro);
     }
@@ -210,7 +224,9 @@ public class R0926PetModal : MonoBehaviour
         var pet = code == 200 && j != null ? j["pet"] : null;
         if (pet == null || pet.IsNull || Str(pet["name"]).Length == 0)
         {
-            Toast(code == 404 ? "반려동물 카드가 아직 없어요" : "반려동물 카드를 불러오지 못했어요");
+            Toast(code == 404
+                ? L("반려동물 카드가 아직 없어요", "No pet card yet", "ペットカードはまだありません", "还没有宠物卡片", "Aún no hay tarjeta de mascota")
+                : L("반려동물 카드를 불러오지 못했어요", "Couldn't load the pet card", "ペットカードを読み込めませんでした", "无法加载宠物卡片", "No se pudo cargar la tarjeta de mascota"));
             yield break;
         }
         if (Showing && step != Step.MyPet) yield break;   // 그사이 인증 창이 떴다 — 덮지 않는다
@@ -225,7 +241,11 @@ public class R0926PetModal : MonoBehaviour
         Feedback();
         bool hint = step == Step.Intro && reason == R0926PetGate.Reason.Auto;
         Close();
-        if (hint) Toast("추가 · 보물찾기 · 메세지는 반려동물 인증 후에 쓸 수 있어요");
+        if (hint) Toast(L("추가 · 보물찾기 · 메세지는 반려동물 인증 후에 쓸 수 있어요",
+            "Add · Treasure hunt · Messages open after pet verification",
+            "追加・宝探し・メッセージはペット認証後に使えます",
+            "添加 · 寻宝 · 消息需完成宠物认证后才能使用",
+            "Añadir · Búsqueda del tesoro · Mensajes se activan al verificar tu mascota"));
     }
 
     public void Close()
@@ -285,7 +305,7 @@ public class R0926PetModal : MonoBehaviour
     {
         if (!PendingAfterLogin) { pendingLogin = false; return; }
         pendingLogin = false;
-        if (R0926PetGate.Verified) { Toast("이미 반려동물 인증을 마친 계정이에요"); return; }
+        if (R0926PetGate.Verified) { Toast(L("이미 반려동물 인증을 마친 계정이에요", "This account is already pet-verified", "このアカウントはペット認証済みです", "该账号已完成宠物认证", "Esta cuenta ya verificó su mascota")); return; }
         StartScan();
     }
 
@@ -304,8 +324,10 @@ public class R0926PetModal : MonoBehaviour
         if (freeze != null) { freeze.texture = null; freeze.gameObject.SetActive(false); }
         if (flash != null) { var c = flash.color; c.a = 0f; flash.color = c; }
         if (deco != null) deco.alpha = 1f;
-        Status("네모 안에 우리 아이가 보이게 비춰 주세요");
+        Status(FrameHint());
     }
+
+    private static string FrameHint() => L("네모 안에 우리 아이가 보이게 비춰 주세요", "Fit your pet inside the frame", "枠の中にペットが映るようにしてください", "请让宠物出现在框内", "Encuadra a tu mascota en el marco");
 
     private IEnumerator ScanJob(int s)
     {
@@ -326,7 +348,7 @@ public class R0926PetModal : MonoBehaviour
             while (!back)
             {
                 if (s != session) yield break;
-                if (Time.unscaledTime - sent > 3f && hits == 0) Status("알아보는 준비를 하고 있어요 …");
+                if (Time.unscaledTime - sent > 3f && hits == 0) Status(L("알아보는 준비를 하고 있어요 …", "Getting ready to recognize …", "認識の準備をしています …", "正在准备识别 …", "Preparando el reconocimiento …"));
                 yield return null;
             }
             if (s != session || step != Step.Scan) yield break;
@@ -339,16 +361,18 @@ public class R0926PetModal : MonoBehaviour
                 last = pet;
                 hitLook = true;
                 if (hits >= needHits) { yield return Capture(s, pet); yield break; }
-                Status((pet == "dog" ? "강아지" : "고양이") + " 같아요 — 그대로 잠깐만요");
+                Status(pet == "dog"
+                    ? L("강아지 같아요 — 그대로 잠깐만요", "Looks like a dog — hold still", "犬のようです — そのままお待ちください", "看起来是狗狗 — 请保持不动", "Parece un perro — no te muevas")
+                    : L("고양이 같아요 — 그대로 잠깐만요", "Looks like a cat — hold still", "猫のようです — そのままお待ちください", "看起来是猫咪 — 请保持不动", "Parece un gato — no te muevas"));
             }
             else
             {
                 hits = 0;
                 hitLook = false;
-                if (code == 503) Status("잠시 뒤 다시 비춰 주세요");
-                else if (code == 0) Status("인터넷 연결을 확인해 주세요");
-                else if (Time.unscaledTime - began > hintAfter) Status("밝은 곳에서 얼굴과 몸이 네모 안에 다 들어오게 비춰 주세요");
-                else Status("네모 안에 우리 아이가 보이게 비춰 주세요");
+                if (code == 503) Status(L("잠시 뒤 다시 비춰 주세요", "Try again in a moment", "少し待ってからもう一度映してください", "请稍后再试", "Inténtalo en un momento"));
+                else if (code == 0) Status(NetHint());
+                else if (Time.unscaledTime - began > hintAfter) Status(L("밝은 곳에서 얼굴과 몸이 네모 안에 다 들어오게 비춰 주세요", "In good light, fit your pet's face and body in the frame", "明るい場所で顔と体が枠に収まるように映してください", "请在明亮处让宠物的脸和身体都进入框内", "Con buena luz, encuadra cara y cuerpo de tu mascota"));
+                else Status(FrameHint());
             }
             yield return new WaitForSecondsRealtime(scanGap);
         }
@@ -365,7 +389,7 @@ public class R0926PetModal : MonoBehaviour
         if (big == null) { StartCoroutine(ScanJob(s)); yield break; }
         flashT0 = Time.unscaledTime;
         if (freeze != null && tex != null) { freeze.texture = tex; freeze.gameObject.SetActive(true); }
-        Status("확인하고 있어요 …");
+        Status(L("확인하고 있어요 …", "Checking …", "確認しています …", "正在确认 …", "Comprobando …"));
 
         long code = 0; JSONNode j = null;
         yield return Ask(ScanPath, big, null, 15, (c, n) => { code = c; j = n; });
@@ -376,7 +400,7 @@ public class R0926PetModal : MonoBehaviour
         {
             if (tex != null) Destroy(tex);
             ResetScan();
-            Status("다시 비춰 주세요 — 우리 아이가 네모 안에 잘 보이게");
+            Status(L("다시 비춰 주세요 — 우리 아이가 네모 안에 잘 보이게", "Try again — keep your pet clearly in the frame", "もう一度映してください — ペットが枠の中によく見えるように", "请重新对准 — 让宠物清楚地出现在框内", "Otra vez — que tu mascota se vea bien en el marco"));
             StartCoroutine(ScanJob(s));
             yield break;
         }
@@ -384,7 +408,9 @@ public class R0926PetModal : MonoBehaviour
         photoJpg = big;
         if (photoTex != null && photoTex != tex) Destroy(photoTex);
         photoTex = tex;
-        Status((sure == "dog" ? "강아지" : "고양이") + "를 찾았어요!");
+        Status(sure == "dog"
+            ? L("강아지를 찾았어요!", "Found a dog!", "犬を見つけました！", "找到狗狗了！", "¡Encontré un perro!")
+            : L("고양이를 찾았어요!", "Found a cat!", "猫を見つけました！", "找到猫咪了！", "¡Encontré un gato!"));
         yield return new WaitForSecondsRealtime(0.7f);
         if (s != session) yield break;
         ShowForm();
@@ -476,7 +502,12 @@ public class R0926PetModal : MonoBehaviour
         Show(Step.Form);
         saving = false;
         if (formPhoto != null) formPhoto.texture = photoTex;
-        if (speciesLabel != null) speciesLabel.text = species == "cat" ? "고양이" : "강아지";
+        if (speciesLabel != null) speciesLabel.text = SpeciesName(species);
+        // 에디터가 한글로 구워 둔 칸 — 기기 언어로 (12-06)
+        if (genderLabels != null)
+            for (int i = 0; i < genderLabels.Length && i < 2; i++)
+                if (genderLabels[i] != null) genderLabels[i].text = GenderName(i == 1);
+        if (saveLabel != null) saveLabel.text = SaveWord();
         // 다시 찍어 온 거면 쓰던 칸은 그대로 — 처음이면 비운 채로
         if (formGroup != null) { formGroup.interactable = true; formGroup.alpha = 1f; }
         Say("");
@@ -532,7 +563,9 @@ public class R0926PetModal : MonoBehaviour
             if (episodeCount != null && episodeInput != null)
             {
                 int n = Letters(episodeInput.text);
-                episodeCount.text = n < EpisodeMin ? $"{n}자 · {EpisodeMin}자 이상 써 주세요" : $"{n} / {EpisodeMax}";
+                episodeCount.text = n < EpisodeMin
+                    ? string.Format(L("{0}자 · {1}자 이상 써 주세요", "{0} chars · min {1}", "{0}文字 · {1}文字以上書いてください", "{0}字 · 请至少写{1}字", "{0} caracteres · mín. {1}"), n, EpisodeMin)
+                    : $"{n} / {EpisodeMax}";
                 episodeCount.color = n < EpisodeMin && n > 0 ? Warn : InkOff;
             }
         }
@@ -549,12 +582,12 @@ public class R0926PetModal : MonoBehaviour
         string name = nameInput != null ? nameInput.text.Trim() : "";
         string ageText = ageInput != null ? ageInput.text.Trim() : "";
         string episode = episodeInput != null ? episodeInput.text.Trim() : "";
-        if (name.Length == 0) { Say("이름을 써 주세요", nameInput); return; }
-        if (name.Length > NameMax) { Say($"이름은 {NameMax}자까지 쓸 수 있어요", nameInput); return; }
-        if (!int.TryParse(ageText, out int age) || age < 0 || age > AgeMax) { Say($"나이를 숫자로 써 주세요 (0~{AgeMax}살)", ageInput); return; }
-        if (gender < 0) { Say("성별을 골라 주세요"); return; }
-        if (Letters(episode) < EpisodeMin) { Say($"에피소드를 {EpisodeMin}자 이상 써 주세요", episodeInput); return; }
-        if (episode.Length > EpisodeMax) { Say($"에피소드는 {EpisodeMax}자까지 쓸 수 있어요", episodeInput); return; }
+        if (name.Length == 0) { Say(L("이름을 써 주세요", "Enter a name", "名前を入力してください", "请输入名字", "Escribe un nombre"), nameInput); return; }
+        if (name.Length > NameMax) { Say(string.Format(L("이름은 {0}자까지 쓸 수 있어요", "Name can be up to {0} characters", "名前は{0}文字までです", "名字最多{0}个字", "El nombre admite hasta {0} caracteres"), NameMax), nameInput); return; }
+        if (!int.TryParse(ageText, out int age) || age < 0 || age > AgeMax) { Say(string.Format(L("나이를 숫자로 써 주세요 (0~{0}살)", "Enter age as a number (0–{0})", "年齢を数字で入力してください (0~{0}歳)", "请用数字填写年龄 (0~{0}岁)", "Escribe la edad en números (0–{0})"), AgeMax), ageInput); return; }
+        if (gender < 0) { Say(L("성별을 골라 주세요", "Choose a gender", "性別を選んでください", "请选择性别", "Elige el sexo")); return; }
+        if (Letters(episode) < EpisodeMin) { Say(string.Format(L("에피소드를 {0}자 이상 써 주세요", "Write at least {0} characters for the story", "エピソードを{0}文字以上書いてください", "请至少写{0}字的小故事", "Escribe al menos {0} caracteres en la historia"), EpisodeMin), episodeInput); return; }
+        if (episode.Length > EpisodeMax) { Say(string.Format(L("에피소드는 {0}자까지 쓸 수 있어요", "Story can be up to {0} characters", "エピソードは{0}文字までです", "小故事最多{0}字", "La historia admite hasta {0} caracteres"), EpisodeMax), episodeInput); return; }
         if (photoJpg == null) { StartScan(); return; }
         var fields = new Dictionary<string, string>
         {
@@ -567,14 +600,14 @@ public class R0926PetModal : MonoBehaviour
     {
         saving = true;
         if (formGroup != null) formGroup.interactable = false;
-        if (saveLabel != null) saveLabel.text = "인증하는 중 …";
+        if (saveLabel != null) saveLabel.text = L("인증하는 중 …", "Verifying …", "認証中 …", "认证中 …", "Verificando …");
         Say("");
         long code = 0; JSONNode j = null;
         yield return Ask(VerifyPath, photoJpg, fields, 60, (c, n) => { code = c; j = n; });
         if (s != session) yield break;
         saving = false;
         if (formGroup != null) formGroup.interactable = true;
-        if (saveLabel != null) saveLabel.text = "인증 완료";
+        if (saveLabel != null) saveLabel.text = SaveWord();
         if (code == 401) { NeedLogin(); yield break; }
         if (code == 200 && j["ok"].AsBool && j["verified"].AsBool)
         {
@@ -588,13 +621,13 @@ public class R0926PetModal : MonoBehaviour
         {
             // 사진이 문제 — 스캐너로 돌아가 다시 (쓴 칸은 그대로 둔다)
             StartScan();
-            Status(msg.Length > 0 ? msg : "다시 비춰 주세요");
+            Status(msg.Length > 0 ? msg : L("다시 비춰 주세요", "Try again", "もう一度映してください", "请重新对准", "Inténtalo otra vez"));
             yield break;
         }
         InputField at = err == "name" ? nameInput : err == "age" ? ageInput : err == "episode" ? episodeInput : null;
-        if (code == 0) msg = "인터넷 연결을 확인해 주세요";
-        else if (code == 503 && msg.Length == 0) msg = "잠시 뒤 다시 해 주세요";
-        else if (msg.Length == 0) msg = "잠시 뒤 다시 해 주세요";
+        if (code == 0) msg = NetHint();
+        else if (code == 503 && msg.Length == 0) msg = LaterHint();
+        else if (msg.Length == 0) msg = LaterHint();
         Say(msg, at);
     }
 
@@ -651,12 +684,15 @@ public class R0926PetModal : MonoBehaviour
     {
         if (p == null) return;
         bool mine = string.IsNullOrEmpty(owner);
-        string sp = Str(p["species"]) == "cat" ? "고양이" : "강아지";
-        string gd = Str(p["gender"]) == "female" ? "여아" : "남아";
-        if (myTitle != null) myTitle.text = mine ? "나의 반려동물" : username.Length > 0 ? username + "님의 반려동물" : "반려동물 카드";
+        string sp = SpeciesName(Str(p["species"]));
+        string gd = GenderName(Str(p["gender"]) == "female");
+        if (myTitle != null)
+            myTitle.text = mine ? L("나의 반려동물", "My pet", "マイペット", "我的宠物", "Mi mascota")
+                : username.Length > 0 ? string.Format(L("{0}님의 반려동물", "{0}'s pet", "{0}さんのペット", "{0}的宠物", "Mascota de {0}"), username)
+                : L("반려동물 카드", "Pet card", "ペットカード", "宠物卡片", "Tarjeta de mascota");
         if (mineOnly != null) foreach (var g in mineOnly) if (g != null && g.activeSelf != mine) g.SetActive(mine);
         if (myName != null) myName.text = Str(p["name"]);
-        if (myFacts != null) myFacts.text = $"{sp} · {p["age"].AsInt}살 · {gd}";
+        if (myFacts != null) myFacts.text = string.Format(L("{0} · {1}살 · {2}", "{0} · {1} yrs · {2}", "{0} · {1}歳 · {2}", "{0} · {1}岁 · {2}", "{0} · {1} años · {2}"), sp, p["age"].AsInt, gd);
         if (myEpisode != null) myEpisode.text = Str(p["episode"]);
         if (myScroll != null) myScroll.verticalNormalizedPosition = 1f;
         if (photoFor != owner && myPhotoTex != null) { Destroy(myPhotoTex); myPhotoTex = null; }   // 다른 사람 아이 사진이 잠깐 비치지 않게
@@ -676,7 +712,7 @@ public class R0926PetModal : MonoBehaviour
             myQr.texture = have ? qrTex : null;
             myQr.color = have ? Color.white : new Color(0, 0, 0, 0.06f);
         }
-        if (myQrNote != null) myQrNote.text = "QR 을 찍으면 내 프로필로 와요";
+        if (myQrNote != null) myQrNote.text = L("QR 을 찍으면 내 프로필로 와요", "Scan the QR to open my profile", "QRを読み取るとプロフィールが開きます", "扫描二维码即可打开我的主页", "Escanea el QR para ver mi perfil");
         if (qrTex == null || qrFor != uid) StartCoroutine(LoadQr(session, uid));
     }
 
@@ -707,7 +743,7 @@ public class R0926PetModal : MonoBehaviour
             yield return R0926HuntApi.Post("/api/profile/share", new JSONObject(), (c, n) => { code = c; j = n; });
         if (s != session) yield break;
         string url = code == 200 && j != null ? Str(j["qr"]) : "";
-        if (url.Length == 0) { if (myQrNote != null) myQrNote.text = "QR 을 아직 못 만들었어요 — 잠시 뒤 다시 열어 주세요"; yield break; }
+        if (url.Length == 0) { if (myQrNote != null) myQrNote.text = L("QR 을 아직 못 만들었어요 — 잠시 뒤 다시 열어 주세요", "QR not ready yet — reopen in a moment", "QRをまだ作れていません — 少し後で開き直してください", "二维码尚未生成 — 请稍后再打开", "El QR aún no está listo — reabre en un momento"); yield break; }
         Texture2D t = null;
 #if UNITY_EDITOR
         if (EditorQr != null) { t = new Texture2D(2, 2); t.LoadImage(EditorQr()); }
@@ -877,6 +913,23 @@ public class R0926PetModal : MonoBehaviour
     }
 
     private static string Str(JSONNode n) => n == null || n.IsNull ? "" : n.Value;
+
+    // 기기 언어 문구 — 이 파일의 Say(안내 줄)와 이름이 겹치지 않게 L
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
+
+    private static string SpeciesName(string sp) => sp == "cat"
+        ? L("고양이", "Cat", "猫", "猫咪", "Gato")
+        : L("강아지", "Dog", "犬", "狗狗", "Perro");
+
+    private static string GenderName(bool female) => female
+        ? L("여아", "Female", "女の子", "女孩", "Hembra")
+        : L("남아", "Male", "男の子", "男孩", "Macho");
+
+    private static string SaveWord() => L("인증 완료", "Finish", "認証を完了", "完成认证", "Finalizar");
+
+    private static string NetHint() => L("인터넷 연결을 확인해 주세요", "Check your internet connection", "インターネット接続を確認してください", "请检查网络连接", "Revisa tu conexión a internet");
+
+    private static string LaterHint() => L("잠시 뒤 다시 해 주세요", "Please try again later", "しばらくしてからもう一度お試しください", "请稍后再试", "Inténtalo más tarde");
 
     private static void Feedback()
     {

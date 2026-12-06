@@ -418,9 +418,10 @@ public class R0926SkyWeather : MonoBehaviour
                 "Pinned to the top · Swipe up to tuck it into the notch, down to put it away",
                 "上に固定しました · 上にスワイプでノッチへ、下にスワイプで閉じます", "已固定在顶部 · 向上滑动收进刘海，向下滑动收起",
                 "Fijado arriba · Desliza hacia arriba para guardarlo en la muesca, hacia abajo para quitarlo")
-            : L(lang, "위쪽에 고정했어요 · 위로 밀면 접히고, 아래로 밀면 사라져요", "위쪽에 고정했어요 · 위로 밀면 접히고, 아래로 밀면 사라져요",
-                "위쪽에 고정했어요 · 위로 밀면 접히고, 아래로 밀면 사라져요", "위쪽에 고정했어요 · 위로 밀면 접히고, 아래로 밀면 사라져요",
-                "위쪽에 고정했어요 · 위로 밀면 접히고, 아래로 밀면 사라져요"));
+            : L(lang, "위쪽에 고정했어요 · 위로 밀면 접히고, 아래로 밀면 사라져요",
+                "Pinned to the top · Swipe up to fold it, down to put it away",
+                "上に固定しました · 上にスワイプで折りたたみ、下にスワイプで閉じます", "已固定在顶部 · 向上滑动折叠，向下滑动收起",
+                "Fijado arriba · Desliza hacia arriba para plegarlo, hacia abajo para quitarlo"));
     }
 
     /// <summary>노치에서 폈는지 — 한 번 읽으면 지운다 (R0926SkyPages 가 날씨 장부터 보이게)</summary>

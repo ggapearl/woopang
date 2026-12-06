@@ -123,7 +123,7 @@ public class R0926ShopWindow : MonoBehaviour
     {
         var s = Place(id);
         MonoBehaviour host = I != null ? (MonoBehaviour)I : R0926ShopSheet.I;
-        if (s == null || host == null) { R0926ShopApi.Toast("가게 창을 열지 못했어요 — 화면에서 가게를 두 번 눌러 주세요"); return; }
+        if (s == null || host == null) { R0926ShopApi.Toast(L("가게 창을 열지 못했어요 — 화면에서 가게를 두 번 눌러 주세요", "Couldn't open the store — double-tap the store on screen", "お店の画面を開けませんでした — 画面でお店をダブルタップしてください", "无法打开店铺窗口 — 请在画面中双击该店铺", "No se pudo abrir la tienda — toca dos veces la tienda en pantalla")); return; }
         host.StartCoroutine(OpenRoutine(s));
     }
 
@@ -135,7 +135,7 @@ public class R0926ShopWindow : MonoBehaviour
         float until = Time.unscaledTime + 2f;
         while (dt != null && !dt.IsReady && Time.unscaledTime < until) yield return null;   // 처음 만든 대리 오브젝트는 한 프레임 뒤에 준비된다
         bool ok = dt != null && dt.IsReady && R0926PlaceInfo.Fill(dt, s) && dt.OpenInfo();
-        if (!ok) R0926ShopApi.Toast("가게 창을 열지 못했어요");
+        if (!ok) R0926ShopApi.Toast(L("가게 창을 열지 못했어요", "Couldn't open the store", "お店の画面を開けませんでした", "无法打开店铺窗口", "No se pudo abrir la tienda"));
     }
 
     /// <summary>두 지점 사이 거리(m)</summary>
@@ -323,15 +323,15 @@ public class R0926ShopWindow : MonoBehaviour
         if (menuPill != null)
         {
             menuPill.gameObject.SetActive(menu);
-            if (menu) Paint(menuBg, menuText, "메뉴 · 주문", S.pink, Color.white);   // 앱 강조 분홍 (12-05 저녁 대표님 「'메뉴 / 주문' 버튼 … 핑크색(현재 많이 사용하고 있는 하이라이트 색)」)
+            if (menu) Paint(menuBg, menuText, L("메뉴 · 주문", "Menu · Order", "メニュー・注文", "菜单 · 下单", "Menú · Pedir"), S.pink, Color.white);   // 앱 강조 분홍 (12-05 저녁 대표님 「'메뉴 / 주문' 버튼 … 핑크색(현재 많이 사용하고 있는 하이라이트 색)」)
         }
         if (prepaidPill != null)
         {
             prepaidPill.gameObject.SetActive(prepaid);
             if (prepaid)
             {
-                if (regular) Paint(prepaidBg, prepaidText, string.IsNullOrEmpty(s.regularLabel) ? "단골" : s.regularLabel, S.pink, Color.white);
-                else Paint(prepaidBg, prepaidText, "단골 되기", S.gold, S.goldInk);
+                if (regular) Paint(prepaidBg, prepaidText, string.IsNullOrEmpty(s.regularLabel) ? L("단골", "Regular", "常連", "常客", "Habitual") : s.regularLabel, S.pink, Color.white);
+                else Paint(prepaidBg, prepaidText, L("단골 되기", "Be a regular", "常連になる", "成为常客", "Hazte habitual"), S.gold, S.goldInk);
             }
         }
         if (pills == null) return;
@@ -547,10 +547,10 @@ public class R0926ShopWindow : MonoBehaviour
             string text;
             switch (claim)   // 칸 글자는 짧게 — 「등록된 가게」를 누르면 문의 안내가 뜬다 (OnOwner)
             {
-                case "mine": text = "내 가게"; break;
-                case "taken": text = "등록된 가게"; break;
-                case "pending": text = "확인 중"; break;
-                default: text = "가게등록"; break;
+                case "mine": text = L("내 가게", "My store", "マイショップ", "我的店铺", "Mi tienda"); break;
+                case "taken": text = L("등록된 가게", "Registered", "登録済み", "已登记", "Registrada"); break;
+                case "pending": text = L("확인 중", "Reviewing", "確認中", "审核中", "En revisión"); break;
+                default: text = L("가게등록", "Add store", "お店登録", "店铺登记", "Registrar"); break;
             }
             if (ownerText != null && ownerText.text != text)
             {
@@ -655,9 +655,11 @@ public class R0926ShopWindow : MonoBehaviour
         var s = Current;
         if (s == null) { Ask(id, true); R0926ShopApi.Toast(R0926ShopApi.RetryText); return; }   // 가게 요약을 아직 못 받았다
         string claim = s.claim;
-        if (claim == "taken") { R0926ShopApi.Info("이미 사장님이 등록한 가게예요 — 내 가게가 맞다면 우팡 메시지로 문의해 주세요"); return; }
+        if (claim == "taken") { R0926ShopApi.Info(L("이미 사장님이 등록한 가게예요 — 내 가게가 맞다면 우팡 메시지로 문의해 주세요", "An owner already registered this store — if it's yours, contact us in Woopang Messages", "すでにオーナーが登録したお店です — ご自身のお店ならウーパンのメッセージでお問い合わせください", "该店铺已由店主登记 — 如果是你的店铺，请通过 Woopang 消息联系我们", "Esta tienda ya la registró su dueño — si es tuya, escríbenos en Mensajes de Woopang")); return; }
         if (!s.gateOwner) { R0926ShopApi.Toast(R0926ShopApi.PreparingText); return; }
         if (moreCancel != null) moreCancel.onClick.Invoke();   // ⋯ 시트를 닫고
         OwnerWeb(claim == "mine" ? "/shop" : "/shop/claim?store=" + UnityEngine.Networking.UnityWebRequest.EscapeURL(id));
     }
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 }

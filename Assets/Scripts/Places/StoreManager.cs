@@ -513,7 +513,12 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
                 ? R0926LocalizedText.Say("한국관광공사", "Korea Tourism Organization", "韓国観光公社", "韩国观光公社", "Organización de Turismo de Corea")
                 : s.photo_credit);
         }
-        if (!string.IsNullOrEmpty(s.tel)) sb.Append("\n전화: 행정안전부 지방행정 인허가 정보");   // 출처 표시 (11-27 · 새 글은 한국어만)
+        if (!string.IsNullOrEmpty(s.tel)) sb.Append(R0926LocalizedText.Say(   // 출처 표시 (11-27)
+            "\n전화: 행정안전부 지방행정 인허가 정보",
+            "\nPhone: MOIS local licensing data",
+            "\n電話: 行政安全部 地方行政許認可情報",
+            "\n电话: 行政安全部 地方行政许可信息",
+            "\nTeléfono: datos de licencias locales del MOIS"));
         return sb.ToString();
     }
 

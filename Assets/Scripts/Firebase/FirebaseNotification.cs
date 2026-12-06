@@ -672,9 +672,10 @@ public class FirebaseNotification : MonoBehaviour
         AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel()
         {
             Id = "woopang_order_call",
-            Name = "주문 호출",
+            Name = R0926LocalizedText.Say("주문 호출", "Order calls", "注文の呼び出し", "订单呼叫", "Avisos de pedido"),
             Importance = Importance.High,
-            Description = "주문한 음식이 준비됐을 때 · 새 주문이 들어왔을 때",
+            Description = R0926LocalizedText.Say("주문한 음식이 준비됐을 때 · 새 주문이 들어왔을 때", "When your order is ready · when a new order comes in",
+                "注文した料理ができた時 · 新しい注文が入った時", "所点餐品备好时 · 有新订单时", "Cuando tu pedido esté listo · cuando llegue un pedido nuevo"),
             EnableVibration = true,
             VibrationPattern = new long[] { 0, 800, 400, 800, 400, 800 },
         });

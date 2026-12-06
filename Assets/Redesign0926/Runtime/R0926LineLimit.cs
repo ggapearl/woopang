@@ -42,7 +42,10 @@ public class R0926LineLimit : MonoBehaviour
     {
         if (Time.unscaledTime - saidAt < 2.5f || string.IsNullOrEmpty(fullText)) return;
         saidAt = Time.unscaledTime;
-        if (ToastManager.Instance != null) ToastManager.Instance.ShowInfo(fullText);
+        if (ToastManager.Instance != null)
+            ToastManager.Instance.ShowInfo(R0926LocalizedText.Say(fullText,
+                string.Format("Up to {0} lines", maxLines), string.Format("{0}行まで入力できます", maxLines),
+                string.Format("最多可输入{0}行", maxLines), string.Format("Hasta {0} líneas", maxLines)));
     }
 
     private void Awake()

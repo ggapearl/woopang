@@ -161,7 +161,7 @@ public partial class R0926FriendsMap
         return true;
     }
 
-    /// <summary>「320m · 걸어서 5분」 · 「1.2km · 걸어서 17분」 · 「2시간 5분」 · 30km 넘으면 거리만 (새 문구 — 한국어만, 12-04)</summary>
+    /// <summary>「320m · 걸어서 5분」 · 「1.2km · 걸어서 17분」 · 「2시간 5분」 · 30km 넘으면 거리만 (12-04 · 12-06 기기 언어로)</summary>
     public static string RouteText(double meters)
     {
         long r10 = (long)Math.Round(meters / 10.0) * 10;
@@ -170,8 +170,10 @@ public partial class R0926FriendsMap
                  : Math.Round(meters / 1000.0).ToString("N0", CultureInfo.InvariantCulture) + "km";
         if (meters > WalkLabelMaxMeters) return d;
         int min = Math.Max(1, (int)Math.Ceiling(meters / WalkMetersPerMinute));
-        string w = min < 60 ? min + "분" : min / 60 + "시간" + (min % 60 > 0 ? " " + min % 60 + "분" : "");
-        return d + " · 걸어서 " + w;
+        string w = min < 60 ? string.Format(L("{0}분", "{0} min", "{0}分", "{0}分钟", "{0} min"), min)
+                 : min % 60 > 0 ? string.Format(L("{0}시간 {1}분", "{0} h {1} min", "{0}時間{1}分", "{0}小时{1}分钟", "{0} h {1} min"), min / 60, min % 60)
+                 : string.Format(L("{0}시간", "{0} h", "{0}時間", "{0}小时", "{0} h"), min / 60);
+        return string.Format(L("{0} · 걸어서 {1}", "{0} · {1} walk", "{0} · 徒歩{1}", "{0} · 步行{1}", "{0} · {1} a pie"), d, w);
     }
 
 #if UNITY_EDITOR

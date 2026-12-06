@@ -32,14 +32,16 @@ public static class FacilityInfo
     {
         if (f == null) return null;
         var sb = new System.Text.StringBuilder();
-        if (f.lines != null && f.lines.Count > 0) sb.Append("노선: ").Append(string.Join(" · ", f.lines));
-        if (!string.IsNullOrEmpty(f.exits)) sb.Append(sb.Length > 0 ? "\n" : "").Append("출구: ").Append(f.exits);
+        if (f.lines != null && f.lines.Count > 0) sb.Append(L("노선: ", "Lines: ", "路線: ", "线路: ", "Líneas: ")).Append(string.Join(" · ", f.lines));
+        if (!string.IsNullOrEmpty(f.exits)) sb.Append(sb.Length > 0 ? "\n" : "").Append(L("출구: ", "Exits: ", "出口: ", "出口: ", "Salidas: ")).Append(f.exits);
         if (sb.Length == 0) return null;
-        sb.Append("\n출처: 국토교통부 TAGO 지하철정보");
+        sb.Append(L("\n출처: 국토교통부 TAGO 지하철정보", "\nSource: MOLIT TAGO subway data", "\n出典: 国土交通部 TAGO 地下鉄情報", "\n来源: 国土交通部 TAGO 地铁信息", "\nFuente: datos de metro TAGO (MOLIT)"));
         return sb.ToString();
     }
 
     /// <summary>정보 창 사진 — 첫차·막차 · 출구 안내 카드 (없으면 빈 목록)</summary>
     public static List<string> Photos(FacilityData f) =>
         f?.photos == null ? new List<string>() : f.photos.FindAll(u => !string.IsNullOrEmpty(u));
+
+    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 }

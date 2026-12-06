@@ -162,7 +162,7 @@ public class R0926RegularView : MonoBehaviour
         {
             if (shown == v) pending = null;
             if (now != want) return;   // 못 바꿨다 — 안내는 R0926Regulars 가 했다
-            if (places) R0926ShopApi.Info(now ? "팔로워가 내 등록장소를 볼 수 있어요" : R0926Regulars.L("이제 나만 볼 수 있어요", "Only you can see them now", "自分だけが見られるようになりました", "现在只有你能看到", "Ahora solo tú puedes verlos"));
+            if (places) R0926ShopApi.Info(now ? R0926Regulars.L("팔로워가 내 등록장소를 볼 수 있어요", "Your followers can now see your places", "フォロワーが登録した場所を見られるようになりました", "关注者现在可以看到你的地点", "Tus seguidores ya pueden ver tus lugares") : R0926Regulars.L("이제 나만 볼 수 있어요", "Only you can see them now", "自分だけが見られるようになりました", "现在只有你能看到", "Ahora solo tú puedes verlos"));
             else R0926ShopApi.Info(now
                 ? R0926Regulars.L("팔로워가 내 단골가게를 볼 수 있어요", "Your followers can now see your favorite places", "フォロワーが常連のお店を見られるようになりました", "关注者现在可以看到你的常去店铺", "Tus seguidores ya pueden ver tus favoritos")
                 : R0926Regulars.L("이제 나만 볼 수 있어요", "Only you can see them now", "自分だけが見られるようになりました", "现在只有你能看到", "Ahora solo tú puedes verlos"));

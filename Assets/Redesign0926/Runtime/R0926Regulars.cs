@@ -158,12 +158,15 @@ public class R0926Regulars : MonoBehaviour
     public static string ViewTitle =>
         view == null ? "" : view.self || string.IsNullOrEmpty(view.ownerName) ? MyTitle : string.Format(OwnerTitleFormat, view.ownerName);
 
-    public static string MyTitle => ViewPlaces ? "나의 등록장소" : L("나의 단골가게", "My favorite places", "私の常連のお店", "我的常去店铺", "Mis favoritos");
-    public static string OwnerTitleFormat => ViewPlaces ? "{0}님의 등록장소" : L("{0}님의 단골가게", "{0}'s favorite places", "{0}さんの常連のお店", "{0}的常去店铺", "Favoritos de {0}");
+    public static string MyTitle => ViewPlaces ? L("나의 등록장소", "My places", "登録した場所", "我的地点", "Mis lugares") : L("나의 단골가게", "My favorite places", "私の常連のお店", "我的常去店铺", "Mis favoritos");
+    public static string OwnerTitleFormat => ViewPlaces ? L("{0}님의 등록장소", "{0}'s places", "{0}さんの登録した場所", "{0}的地点", "Lugares de {0}") : L("{0}님의 단골가게", "{0}'s favorite places", "{0}さんの常連のお店", "{0}的常去店铺", "Favoritos de {0}");
     public static string Word => ViewPlaces ? PlacesWord : RegularWord;
     public static string RegularWord => L("단골가게", "Favorite places", "常連のお店", "常去店铺", "Favoritos");
-    public const string PlacesWord = "등록장소";
-    public static string EmptyText => ViewPlaces ? "아직 등록한 장소가 없어요" : L("아직 단골가게가 없어요", "No favorite places yet", "常連のお店はまだありません", "还没有常去店铺", "Aún no hay favoritos");
+    public static string PlacesWord => L("등록장소", "My places", "登録した場所", "我的地点", "Mis lugares");
+    /// <summary>프로필 숫자 줄의 짧은 이름 — 다섯 칸(각 200)에 겹치지 않게 (12-06 대표님 「단골가게 favorite places 이렇게 나오다 보니 너무 길어서 텍스트가 겹쳐서」)</summary>
+    public static string PlacesStatWord => L("등록장소", "Places", "登録場所", "地点", "Lugares");
+    public static string RegularStatWord => L("단골가게", "Favorites", "常連店", "常去店", "Favoritos");
+    public static string EmptyText => ViewPlaces ? L("아직 등록한 장소가 없어요", "No places yet", "登録した場所はまだありません", "还没有登记的地点", "Aún no hay lugares") : L("아직 단골가게가 없어요", "No favorite places yet", "常連のお店はまだありません", "还没有常去店铺", "Aún no hay favoritos");
     public static string CountText(int n) => string.Format(L("{0}곳", "{0}", "{0}件", "{0}家", "{0}"), n);
     public static string NearestText => L("가까운 순", "Nearest first", "近い順", "由近到远", "Más cercanos primero");
 
@@ -423,8 +426,12 @@ public class R0926Regulars : MonoBehaviour
     /// <summary>볼 수 없는 목록을 눌렀을 때 — 공개 안 함 · 팔로우하면 볼 수 있음</summary>
     public static void SayHidden(string why, bool places)
     {
-        string word = places ? PlacesWord : RegularWord;
-        R0926ShopApi.Info(why == "follow" ? "팔로우하면 " + word + "를 볼 수 있어요" : word + "를 공개하지 않았어요");
+        string msg = why == "follow"
+            ? (places ? L("팔로우하면 등록장소를 볼 수 있어요", "Follow to see their places", "フォローすると登録した場所を見られます", "关注后可查看其地点", "Sigue para ver sus lugares")
+                      : L("팔로우하면 단골가게를 볼 수 있어요", "Follow to see their favorites", "フォローすると常連のお店を見られます", "关注后可查看其常去店铺", "Sigue para ver sus favoritos"))
+            : (places ? L("등록장소를 공개하지 않았어요", "Their places are private", "登録した場所は非公開です", "其地点未公开", "Sus lugares son privados")
+                      : L("단골가게를 공개하지 않았어요", "Their favorites are private", "常連のお店は非公開です", "其常去店铺未公开", "Sus favoritos son privados"));
+        R0926ShopApi.Info(msg);
     }
 
     // ============================================================

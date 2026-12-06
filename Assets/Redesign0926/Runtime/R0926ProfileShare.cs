@@ -79,11 +79,14 @@ public class R0926ProfileShare : MonoBehaviour
         string text = j != null ? (string)j["text"] : null;
         if (code != 200 || string.IsNullOrEmpty(url))
         {
-            if (ToastManager.Instance != null) ToastManager.Instance.ShowError("링크를 만들지 못했어요 — 잠시 뒤 다시 해 주세요");
+            if (ToastManager.Instance != null) ToastManager.Instance.ShowError(R0926LocalizedText.Say("링크를 만들지 못했어요 — 잠시 뒤 다시 해 주세요",
+                "Couldn't create the link — try again later", "リンクを作成できませんでした — しばらくしてからお試しください", "无法生成链接 — 请稍后再试", "No se pudo crear el enlace — inténtalo más tarde"));
             return;
         }
         // 글 + 링크 — 카톡은 링크의 미리보기 카드를 붙인다
-        if (R0926Share.Text(string.IsNullOrEmpty(text) ? url : text + "\n" + url, chooserTitle)) return;
-        if (ToastManager.Instance != null) ToastManager.Instance.ShowSuccess("링크를 복사했어요 — 붙여 넣어 보내 주세요");
+        string title = R0926LocalizedText.Say(chooserTitle, "Share profile link", "プロフィールリンクを共有", "分享主页链接", "Compartir enlace del perfil");
+        if (R0926Share.Text(string.IsNullOrEmpty(text) ? url : text + "\n" + url, title)) return;
+        if (ToastManager.Instance != null) ToastManager.Instance.ShowSuccess(R0926LocalizedText.Say("링크를 복사했어요 — 붙여 넣어 보내 주세요",
+            "Link copied — paste it to share", "リンクをコピーしました — 貼り付けて送ってください", "链接已复制 — 粘贴即可发送", "Enlace copiado — pégalo para compartir"));
     }
 }

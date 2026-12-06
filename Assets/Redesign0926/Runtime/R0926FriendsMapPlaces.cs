@@ -28,8 +28,18 @@ public partial class R0926FriendsMap
     // 서버(map_places.MAX_SPAN)와 같은 값 — 이보다 넓게 보면 그 종류는 오지 않는다 (위도 폭 · 경도 폭×cos 중 큰 것)
     private const double SpanStores = 0.06, SpanOthers = 0.5;
 
-    // 새 문구 — 한국어만 (12-04 · 번역은 요청하실 때)
-    private static readonly string[] ChipWords = { "친구", "우팡 장소", "가게", "공공데이터", "공공기관", "교통", "보물찾기" };
+    // 칩 이름 ko/en/ja/zh/es (12-06 기기 언어로)
+    private static readonly string[][] ChipWords =
+    {
+        new[] { "친구", "Friends", "友だち", "好友", "Amigos" },
+        new[] { "우팡 장소", "Woopang places", "ウーパンの場所", "Woopang 地点", "Lugares Woopang" },
+        new[] { "가게", "Stores", "お店", "店铺", "Tiendas" },
+        new[] { "공공데이터", "Public data", "公共データ", "公共数据", "Datos públicos" },
+        new[] { "공공기관", "Public orgs", "公共機関", "公共机构", "Organismos" },
+        new[] { "교통", "Transit", "交通", "交通", "Transporte" },
+        new[] { "보물찾기", "Treasure hunt", "宝探し", "寻宝", "Búsqueda del tesoro" },
+    };
+    private static string ChipWord(int i) { var w = ChipWords[i]; return L(w[0], w[1], w[2], w[3], w[4]); }
     private static readonly Color[] ChipColors =
     {
         new Color(0.914f, 0.325f, 0.514f),   // 친구 — 분홍 (목록의 사람 칩)
@@ -200,7 +210,7 @@ public partial class R0926FriendsMap
             var label = b.transform.Find("Label")?.GetComponent<Text>();
             if (label != null)
             {
-                label.text = ChipWords[i];
+                label.text = ChipWord(i);
                 label.color = on ? Color.white : new Color(0.91f, 0.93f, 0.945f, 0.55f);
             }
             var icon = b.transform.Find("Icon")?.GetComponent<Image>();
@@ -233,13 +243,13 @@ public partial class R0926FriendsMap
         if (hb.anchoredPosition.y != y) hb.anchoredPosition = new Vector2(hb.anchoredPosition.x, y);
     }
 
-    // 지금 보는 넓이에서 서버가 주지 않는 켜진 칩 — 새 문구라 한국어만
+    // 지금 보는 넓이에서 서버가 주지 않는 켜진 칩
     private string PlaceHintText()
     {
         if (!HasPlaceLayer || viewport.rect.width < 1f) return null;
         double span = ViewSpan(out _, out _, out _, out _);
-        if (span > SpanOthers) return "더 확대하면 장소가 보여요";
-        if (ChipOn(MapChip.Stores) && span > SpanStores) return "더 확대하면 가게도 보여요";
+        if (span > SpanOthers) return L("더 확대하면 장소가 보여요", "Zoom in to see places", "拡大すると場所が表示されます", "放大后可查看地点", "Acerca para ver lugares");
+        if (ChipOn(MapChip.Stores) && span > SpanStores) return L("더 확대하면 가게도 보여요", "Zoom in to see stores too", "拡大するとお店も表示されます", "放大后也可查看店铺", "Acerca para ver también tiendas");
         return null;
     }
 
@@ -598,7 +608,7 @@ public partial class R0926FriendsMap
         for (int i = start; i < end; i++)
         {
             var p = members[i];
-            var go = PickRow("PickPlace_" + p.kind + ":" + p.id, p.name, ChipWords[p.chip] + (me != Vector2.zero ? " · " + Dist(KmTo(me, p.lat, p.lon), true) : ""));
+            var go = PickRow("PickPlace_" + p.kind + ":" + p.id, p.name, ChipWord(p.chip) + (me != Vector2.zero ? " · " + Dist(KmTo(me, p.lat, p.lon), true) : ""));
             var icon = go.transform.Find("RegularIcon");
             if (icon != null)
             {
@@ -617,11 +627,11 @@ public partial class R0926FriendsMap
         if (pages > 1)
         {
             int next = page + 1;
-            var go = PickRow("PickPlaceMore", "다음 곳 보기 ›", (start + 1) + "–" + end + " / " + total);
+            var go = PickRow("PickPlaceMore", L("다음 곳 보기 ›", "See more ›", "次を見る ›", "查看更多 ›", "Ver más ›"), (start + 1) + "–" + end + " / " + total);
             var btn = go.GetComponent<Button>();
             if (btn != null) btn.onClick.AddListener(() => ShowPlacePick(members, next));
         }
-        if (clusterPickTitle != null) clusterPickTitle.text = "여기 모인 장소 " + total + "곳";   // 새 문구 — 한국어만
+        if (clusterPickTitle != null) clusterPickTitle.text = string.Format(L("여기 모인 장소 {0}곳", "{0} places here", "ここに集まった場所 {0}件", "这里有{0}个地点", "{0} lugares aquí"), total);
         clusterPick.SetActive(true);
         LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)clusterPick.transform);
     }

@@ -484,7 +484,8 @@ public static class R0926AiJobs
             }
             if (Refused(code))   // 서버가 받지 않았다 (요청 · 하루 횟수 · 크기) — 다시 보내도 같다
             {
-                e.error = d != null && !string.IsNullOrEmpty(d.error) ? d.error : "받지 않았어요 (" + code + ")";
+                e.error = d != null && !string.IsNullOrEmpty(d.error) ? d.error
+                    : string.Format(R0926LocalizedText.Say("받지 않았어요 ({0})", "Not accepted ({0})", "受け付けられませんでした ({0})", "未被接受 ({0})", "No se aceptó ({0})"), code);
                 Mark(e, State.Failed);
                 yield break;
             }
@@ -509,7 +510,7 @@ public static class R0926AiJobs
             }
             else if (req.responseCode == 404)
             {
-                e.error = "서버에 작업이 없어요";
+                e.error = R0926LocalizedText.Say("서버에 작업이 없어요", "This job isn't on the server", "サーバーに作業がありません", "服务器上没有此任务", "Esta tarea no está en el servidor");
                 Mark(e, State.Failed);
             }
             else LoginManager.CheckUnauthorized(req);   // 끊김은 다음 차례에 다시
