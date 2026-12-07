@@ -13,7 +13,11 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 171;  // v171: 12-06 앱 전체 스위치 — 장소 올리기·고치기(반려동물·화장실·인스타·여기로 옮기기)·단골 「팔로워에게 공개」도 스위치만 버튼 · 글은 누름을 받아 버림(R0926ClickSink) · 친구 지도 스위치 둘레 여유 칸
+        public const int Version = 175;  // v175: 12-07 대표님 — 인터넷 안내 상자 220 → 글에 맞춰 160 · 112 (R0926NetworkBanner Arrange · 「다시 연결됐어요」 가 큰 상자 왼쪽 위에 작게 있던 것)
+        // v174: 12-07 대표님 — 설정 맨 아래 버전 'ver.1.2.82' 만 ('dev.sigorpd & ' 뺌 · R0926AppInfo.devMark 비움)
+        // v173: 12-07 대표님 — 사진을 자르는 원 Knob → r0926_circle 남은 곳 모두(대화방 상대 · 관리자 말풍선 · 알림 배너 · 메세지 WOOPANG 줄 + 테두리 · 코드가 만드는 칸 ProfileManager.avatarCircle — ApplyAvatarCircles) · 스캐너 훑는 빛 1.8 → 3.6초
+        // v172: 12-07 대표님 — 메세지 줄 사진을 도크 프로필처럼(자르는 원 r0926_circle · 얇은 테 Ring0926 = 상대방 위치 공개 범위 색 · 전체공개면 숨 — ApplyFollow ConvAvatarRing) · WOOPANG 줄 사진 = 앱 아이콘(r0926_woopang_avatar · ApplyAvatarGloss) · 반려동물 스캐너 꺾쇠 틀(r0926_scan_frame 9분할 · 흰/회/노랑/녹색 · 그림자 — 예전 모서리 넷은 곡선이 어긋나 끔) · 찍는 요령 한 줄 (ApplyPetModal)
+        // v171: 12-06 앱 전체 스위치 — 장소 올리기·고치기(반려동물·화장실·인스타·여기로 옮기기)·단골 「팔로워에게 공개」도 스위치만 버튼 · 글은 누름을 받아 버림(R0926ClickSink) · 친구 지도 스위치 둘레 여유 칸
         // v170: 12-06 설정 줄 — 스위치(둘레 여유 칸 포함)만 버튼 · 제목 · 설명 글을 눌러도 안 바뀐다 · 미끄러지던 목록을 멈춘 누름은 무시 (효딩쓰 통해 대표님). v169: 12-06 프로필 사진 왼쪽 위 빛 (r0926_avatar_gloss — 도크 · 프로필 창 · 목록 사진). v168: 12-06 가게 — 안내 띠(바탕을 레이아웃에서 빼 · 글자 46) · 메뉴 상세 화면 없앰(옵션은 담기 아래 창) · 메뉴 줄 끌어 순서 · 매장 먼저 · 시간 바퀴 (스타일 새 칸 저장)
         // v167: 12-06 상세 이름 옆 배지 inkDropK 0.07 → 0.02 (적용 화면에서 배지가 글자보다 3px 아래였다)
         // v166: 12-06 단골 배지 2차 — 숫자 주아 · 그림자 없음 · 하트 가운데 + 2.5% (R0926RegularBadge numFont · numLiftK · numInkK) · 상세 이름 옆 배지를 글자 가운데 높이로 (R0926RegularNameBadge inkDropK 0.07)
@@ -183,6 +187,7 @@ namespace Redesign0926
             ApplyPetGate(root, log);            // 반려동물 인증 잇기 — 도크 덮개 · 프로필 배지 · 아이디 옆 인장 (프로필 배치 · 도크 · 프로필 편집이 다 정해진 뒤에)
             ApplyComment1205(root, log);        // 댓글 미리보기 하트 자리 · 댓글 창 빈 안내 (v153) — 상세 배치(ApplyDetailLift) · 글자 크기(ApplyReadable)가 다 정해진 뒤에
             ApplyAvatarGloss(log);              // 프로필 사진 왼쪽 위 빛 (v169) — 도크 · 프로필 창 사진 위 (3D 모델 자리가 정해진 뒤에)
+            ApplyAvatarCircles(root, log);      // 사진을 자르는 원 Knob → r0926_circle (v173 · 말풍선 · 알림 배너 · WOOPANG 줄 — ApplyFollow)
             ApplyRegularBadge(root, log);       // 단골 배지 — AR 오브젝트 위 · 상세 이름 오른쪽 (v156) — 이름 글꼴 · 가게(Shop0926)가 다 정해진 뒤에
             CloseStartPanels(root, log);
 
@@ -1006,6 +1011,7 @@ namespace Redesign0926
                                : file == "r0926_card" ? new Vector4(150, 150, 150, 150)
                                : file == "r0926_dock_lit_line" || file == "r0926_dock_lit_glow" ? new Vector4(176, 176, 176, 176)   // 하단탭 테두리 불빛 — 반지름 112 + 번짐 여백 64 (가운데 2px 만 늘어난다)
                                : file == "r0926_notch" ? new Vector4(64, 40, 64, 24)   // 노치 — 어깨 24 + 아래 모서리 40
+                               : file == "r0926_scan_frame" ? new Vector4(240, 240, 240, 240)   // 반려동물 스캐너 꺾쇠 틀 — 모서리 칸 240 (가운데 4px 은 비어 늘어난다 · 12-07)
                                : Vector4.zero;
                 bool dirty = ti.textureType != TextureImporterType.Sprite || ti.mipmapEnabled
                              || ti.spriteBorder != border || ti.textureCompression != TextureImporterCompression.Uncompressed

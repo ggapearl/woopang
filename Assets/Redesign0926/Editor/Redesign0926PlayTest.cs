@@ -114,6 +114,7 @@ namespace Redesign0926
             else if (mode == "caret") PlanCaret();
             else if (mode == "store3") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; PlanStore3(); }
             else if (mode == "sky") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; PlanSky(); }
+            else if (mode == "skyshot") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; skyShotJson = lines.Length > 3 ? lines[3].Trim() : ""; PlanSkyShot(); }   // 12-07 실제 올린 하늘 장소를 올려다보는 캡처 (4번째 줄 = /locations_detail JSON)
             else if (mode == "skyland") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; PlanSkyLandmark(); }   // 11-30 하늘 랜드마크 — 500m 밖 · 최소 크기 · 누르기 · 배분 · 명암/빛무리 (기기 안에서만)
             else if (mode == "credits") { storeSrc = ""; PlanCredits(); }
             else if (mode == "skypages")
@@ -197,6 +198,7 @@ namespace Redesign0926
             else if (mode == "foundfade") PlanFoundFade();
             else if (mode == "foundglow") PlanFoundGlow();   // 12-05 「발견한 장소」 B안 (빛살 · 별빛 · 금빛 꼬리표 · 남은 시간 막대 · 올라오기)
             else if (mode == "officialbadge") PlanOfficialBadge();
+            else if (mode == "dmscan1207") PlanDmScan1207();   // 12-07 메세지 줄 사진 테두리(상대방 공개 범위 색) · WOOPANG 앱 아이콘 · 반려동물 스캐너 꺾쇠 틀 흰/회/노랑/녹색
             else if (mode == "blocked") PlanBlocked();
             else if (mode == "chatreport") PlanChatReport();   // 12-03 대화방 '···' 신고하기 → 사유 시트 · 차단하기 → 한 번 더 눌러 확인   // 12-03 프로필 편집 › 차단한 친구 (차단 해제 → 팔로우 · 다시 들어오면 빠짐) · 전화번호 칸 없음   // 12-03 우팡 공식 배지 — 메세지 목록 · 검색 줄 · 어디서 연 woopang 방이든 이름 옆 같은 배지   // 12-03 「발견한 장소」 5초 뒤 아래로 사라짐 · 만지는 동안 멈춤 · 4m 밖에 나갔다 오면 다시   // 12-03 보물찾기 창 안의 아래 쪽 (주최수칙 보기 · 머리 줄 · 밀어서 뒤로 · 왼쪽 → 메세지 · 숨기기 초안 · 참여한/주최한) (가짜 서버)
             else if (mode == "dockfast") PlanDockFast();   // 12-01 도크 칸이 창이 닫히는 동안 바로 바뀌는지 (X ↔ 칸 버튼 · 시트 일찍 닫힘 · 내 프로필 바로 열기)
@@ -15244,7 +15246,7 @@ namespace Redesign0926
                 Transform vf = null;
                 foreach (var t in CanvasRoot().GetComponentsInChildren<Transform>(true)) if (t.name == "VersionFooter") { vf = t; break; }
                 var vt = vf != null ? vf.GetComponentInChildren<Text>(true) : null;
-                log.Add((vt != null && vt.text == "dev.sigorpd & ver." + Application.version ? "PASS " : "FAIL ") + "설정 맨 아래 버전 'dev.sigorpd & ver.…' (12-03): " + (vt != null ? "'" + vt.text + "' fs" + vt.fontSize : "없음"));
+                log.Add((vt != null && vt.text == "ver." + Application.version ? "PASS " : "FAIL ") + "설정 맨 아래 버전 'ver.…' 만 (12-07 — 12-03 의 'dev.sigorpd & ' 뺌): " + (vt != null ? "'" + vt.text + "' fs" + vt.fontSize : "없음"));
                 var sp = UnityEngine.Object.FindAnyObjectByType<R0926SettingsPanel>(FindObjectsInactive.Include);
                 log.Add("  처음 fps " + Application.targetFrameRate + " (저장 " + R0926FrameRate.Fps + ")");
             });
@@ -15557,7 +15559,7 @@ namespace Redesign0926
             var vt = ver.GetComponentInChildren<Text>();
             Rect v = ScreenRect(ver), c = ScreenRect(cp), w = ScreenRect(vp);
             log.Add($"  {when}: 버전 '{vt?.text}' {v.yMin:0}~{v.yMax:0} · 저작권 {c.yMin:0}~{c.yMax:0} '{(img != null && img.sprite != null ? img.sprite.name : "-")}' · 보이는 칸 {w.yMin:0}~{w.yMax:0}");
-            return img != null && img.sprite != null && img.sprite.name == "r0926_copyright" && vt != null && vt.text == "dev.sigorpd & ver." + Application.version
+            return img != null && img.sprite != null && img.sprite.name == "r0926_copyright" && vt != null && vt.text == "ver." + Application.version
                 && v.yMin >= c.yMax - 1f && c.yMin >= w.yMin - 1f && v.yMax <= w.yMax + 1f && c.yMin >= -1f;
         }
 
@@ -25416,7 +25418,8 @@ namespace Redesign0926
                     if (pl.Length > 1 && pl[1].Trim() == "dockfast") StashLogin();   // 같은 이유 (도크 칸 빨리 바뀌기 — 메세지 · 프로필)
                     if (pl.Length > 1 && pl[1].Trim() == "placeshare") StashLogin();   // 시험 아이디로 공유 · 로그인 전 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "profileshare") StashLogin();   // 시험 아이디로 내 프로필 · 링크 — 저장된 로그인은 덜어 둔다
-                    if (pl.Length > 1 && pl[1].Trim() == "petgate") StashLogin();   // 시험 아이디(숫자)로 인증 — 저장된 로그인은 덜어 둔다
+                    if (pl.Length > 1 && pl[1].Trim() == "petgate") StashLogin();
+                    if (pl.Length > 1 && pl[1].Trim() == "dmscan1207") StashLogin();   // 시험 아이디로 메세지 · 스캐너 — 저장된 로그인은 덜어 둔다   // 시험 아이디(숫자)로 인증 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("lang_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(5); StashLogin(); }   // 기기 언어를 바꿔 켠다
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("storeshots_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(11); StashLogin(); }
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("guidecards_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(11); StashLogin(); }

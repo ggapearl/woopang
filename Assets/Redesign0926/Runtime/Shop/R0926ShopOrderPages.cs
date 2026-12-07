@@ -822,6 +822,8 @@ public class R0926ShopOrderPage : R0926ShopPage
         string payText = R0926ShopApi.Str(order["pay_text"]);
         if (!closedState && counterOrder && !string.IsNullOrEmpty(payText) && !order["counter_paid"].AsBool)
             Band(Body, payText, S.yellowBox, S.yellowInk);   // 「카운터에서 8,000원 내 주세요」
+        // 계좌이체 — 사장님이 「주문할 때 계좌 보여 주기」를 켠 가게만 서버가 싣는다 (12-07 대표님 「계좌번호는 주문시 노출해서 이체도 가능할 수 있도록」)
+        if (!closedState && R0926ShopApi.Obj(order["bank"])) BankCard(order["bank"]);
 
         if (closedState) ClosedBand();
         else Steps(st, table);
@@ -892,6 +894,22 @@ public class R0926ShopOrderPage : R0926ShopPage
             Small(Body, order["pay_first"].AsBool ? R0926ShopOrderText.Ko("카운터에서 결제하면 사장님이 받아 만들기 시작해요 — 30분 안에 결제하지 않으면 주문이 닫혀요")
                                                   : R0926ShopOrderText.Ko("사장님이 정해진 시간 안에 받지 않으면 자동으로 취소돼요"));
         else if (st == "paid") Small(Body, L("사장님이 정해진 시간 안에 받지 않으면 자동으로 취소되고 전액 돌려드려요", "If the owner doesn't accept in time, it's canceled and fully refunded", "店主が時間内に受け付けない場合は自動でキャンセルされ、全額返金します", "若店主未在规定时间内接单，将自动取消并全额退款", "Si el dueño no acepta a tiempo, se cancela y te devolvemos todo"));
+    }
+
+    private void BankCard(JSONNode bank)
+    {
+        string acc = R0926ShopApi.Str(bank["account"]);
+        var card = R0926ShopUI.Card(Body);
+        R0926ShopUI.Label(card, R0926ShopOrderText.Ko("계좌이체로도 낼 수 있어요"), S.subSize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
+        R0926ShopUI.Pair(card, R0926ShopApi.Str(bank["name"]), acc, S.subSize, S.sub, S.ink, true);
+        R0926ShopUI.Pair(card, R0926ShopOrderText.Ko("예금주"), R0926ShopApi.Str(bank["holder"]), S.smallSize, S.sub, S.ink);
+        R0926ShopUI.Pair(card, R0926ShopOrderText.Ko("보낼 돈"), R0926ShopApi.Won(bank["amount"].AsLong), S.smallSize, S.sub, S.ink);
+        Small(card, R0926ShopOrderText.Ko("이체했으면 가게에서 주문 번호를 말해 주세요 — 사장님이 확인해요"));
+        R0926ShopUI.Ghost(card, R0926ShopOrderText.Ko("계좌번호 복사"), S.ink, () =>
+        {
+            GUIUtility.systemCopyBuffer = acc;
+            R0926ShopApi.Toast(R0926ShopOrderText.Ko("계좌번호를 복사했어요"));
+        });
     }
 
     private void ClosedBand()

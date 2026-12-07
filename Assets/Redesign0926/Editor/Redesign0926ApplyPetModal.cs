@@ -19,6 +19,7 @@ namespace Redesign0926
         private static readonly Color PetShade = new Color(0f, 0f, 0f, 0.62f);            // 스캐너 네모 밖
         private static readonly Color PetWarn = new Color(1f, 0.55f, 0.66f, 1f);
         private const float PetDialogSide = 52f;
+        private const float ScanFrameOut = 40f;   // 꺾쇠 틀이 네모보다 사방으로 큰 만큼 — r0926_scan_frame 의 E (그림자 자리)
 
         private static string[] K(string ko) => new[] { ko, ko, ko, ko, ko };
 
@@ -97,7 +98,7 @@ namespace Redesign0926
             }
             var window = FindOrCreate(scan.transform, "Window0926");
             window.transform.SetAsLastSibling();
-            SetRect(RT(window), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 100), new Vector2(1000, 1000));
+            SetRect(RT(window), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 100), new Vector2(1240, 1240));
             var freezeGo = FindOrCreate(window.transform, "Freeze0926");
             freezeGo.transform.SetSiblingIndex(0);
             Stretch(RT(freezeGo));
@@ -114,7 +115,20 @@ namespace Redesign0926
             Stretch(RT(deco));
             var decoGroup = Ensure<CanvasGroup>(deco);
             decoGroup.blocksRaycasts = false; decoGroup.interactable = false; decoGroup.alpha = 1f;
-            var clip = FindOrCreate(deco.transform, "Clip0926");
+            // 12-07 — 가림 칸 이름이 「Clip0926」이면 Apply 맨 앞 Unwrap0930(창 틀 벗기기)이 속을 꺼내, 훑는 빛이 가림 밖으로 빠지고 Apply 마다 하나씩 쌓였다
+            // (45개 · 잘리지 않은 금색 막대가 네모 위 제목 뒤에 보였다 — 대표님 「QR 화면의 외곽이 조금씩 어긋나」). 이름을 따로 두고, 빠져나와 쌓인 것은 지운다
+            var clipT = deco.transform.Find("ScanClip0926") ?? deco.transform.Find("Clip0926");
+            var clip = clipT != null ? clipT.gameObject : NewUI("ScanClip0926", deco.transform);
+            clip.name = "ScanClip0926";
+            int strays = 0;
+            for (int i = deco.transform.childCount - 1; i >= 0; i--)
+            {
+                var k = deco.transform.GetChild(i);
+                if (k.name != "Sweep0926") continue;
+                Object.DestroyImmediate(k.gameObject);
+                strays++;
+            }
+            if (strays > 0) log.Add("반려동물 스캐너: 가림 밖으로 빠져 쌓인 훑는 빛 " + strays + "개 지움");
             Stretch(RT(clip));
             Ensure<RectMask2D>(clip);
             var sweep = FindOrCreate(clip.transform, "Sweep0926");
@@ -137,14 +151,33 @@ namespace Redesign0926
                 cornerImgs[i] = Img(c, Spr("r0926_scan_corner"), PetGold, Image.Type.Simple);
                 cornerImgs[i].raycastTarget = false;
                 corners[i] = RT(c);
+                c.SetActive(false);   // 12-07 — 꺾쇠 그림의 곡선이 직선 팔보다 안쪽으로 밀려 계단처럼 보였다 (대표님 「외곽이 조금씩 어긋나」) → 아래 Frame0926 이 대신 (지우지 않고 끈다)
             }
+            // 꺾쇠 틀 — 인디케이터 박스처럼 흰 꺾쇠 + 둘레 옅은 그림자 (12-07 대표님 「우리가 인디케이터 있는 모습처럼 … 흰색 인디케이터로 있다가, 잘 안될 때는 회색,
+            // 애매할 때 노란색, 잘됐을 때 파스텔 짙은 녹색」). 9분할 한 장 — 곡선이 네모 구멍(모서리 반지름 60)과 같은 중심이라 어긋나지 않고, 네모 크기가 바뀌어도 꺾쇠는 그대로.
+            // 그림 1px = 1 단위 · 네모보다 사방 40 크게(그림자 자리) — 그림을 만드는 스크립트: woopang-app/mockups/메시지사진_스캔틀_1207/make_sprites.py
+            var frameGo = FindOrCreate(deco.transform, "Frame0926");
+            frameGo.transform.SetAsLastSibling();   // 훑는 빛 위
+            frameGo.transform.localScale = Vector3.one;
+            var frt = RT(frameGo);
+            frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.pivot = new Vector2(0.5f, 0.5f);
+            frt.offsetMin = new Vector2(-ScanFrameOut, -ScanFrameOut); frt.offsetMax = new Vector2(ScanFrameOut, ScanFrameOut);
+            var frameImg = Img(frameGo, Spr("r0926_scan_frame"), Color.white, Image.Type.Sliced, 1f);
+            frameImg.raycastTarget = false;
+            frameImg.fillCenter = true;
             var flash = FindOrCreate(window.transform, "Flash0926");
             flash.transform.SetSiblingIndex(3);
             Stretch(RT(flash));
             var flashImg = Img(flash, null, new Color(1, 1, 1, 0), Image.Type.Simple);
             flashImg.raycastTarget = false;
             var scanTitle = PetText(window.transform, "Title0926", "우리 아이를 네모 안에 비춰 주세요", 54, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
-            SetRect(scanTitle.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(1300, 100));
+            SetRect(scanTitle.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(0, 124), new Vector2(1300, 100));
+            // 찍는 요령 한 줄 — 제목 아래 · 네모 위 (12-07 「강아지를 어떻게 찍어라 등의 간단한 안내」 · 글은 R0926PetModal.GuideLine)
+            var guideText = PetText(window.transform, "Guide0926", "밝은 곳에서 · 얼굴이 정면으로 · 몸까지 네모 안에", 40, new Color(1f, 1f, 1f, 0.78f), TextAnchor.MiddleCenter, FontStyle.Normal);
+            SetRect(guideText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0), new Vector2(0, 52), new Vector2(1300, 64));
+            guideText.resizeTextForBestFit = true; guideText.resizeTextMinSize = 30; guideText.resizeTextMaxSize = 40;
+            guideText.verticalOverflow = VerticalWrapMode.Truncate;
+            guideText.raycastTarget = false;
             var status = FindOrCreate(window.transform, "Status0926");
             SetRect(RT(status), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(1300, 116));
             Img(status, Spr("r0926_pill"), new Color(0, 0, 0, 0.55f), Image.Type.Sliced, 64f / 58f).raycastTarget = false;
@@ -365,6 +398,11 @@ namespace Redesign0926
             SetArray(so.FindProperty("corners"), corners[0], corners[1], corners[2], corners[3]);
             SetArray(so.FindProperty("cornerImages"), cornerImgs[0], cornerImgs[1], cornerImgs[2], cornerImgs[3]);
             S("freeze", freeze); S("flash", flashImg); S("scanStatus", statusText);
+            S("frame", frameImg); S("guide", guideText);
+            so.FindProperty("windowReserve").floatValue = 760f;
+            so.FindProperty("sweepSeconds").floatValue = 3.6f;      // 12-07 대표님 「위아래 왔다갔다하는 애니메이션 천천히」 — 1.8 → 3.6 초
+            so.FindProperty("windowMax").floatValue = 1240f;        // 12-07 대표님 「스캐너 사이즈 더 크면」 — 1000 → 1240
+            so.FindProperty("windowSideMargin").floatValue = 80f;   // 120 → 80 (꺾쇠 틀 40 + 바깥 40)   // 제목 위로 요령 한 줄이 늘어 — 가로 화면에서 제목이 위 끝에 닿지 않게 (620 → 760)
             S("form", form); S("formGroup", formGroup); S("formScroll", fScroll); S("formPhoto", formPhoto); S("speciesLabel", speciesText);
             S("nameInput", nameIn); S("ageInput", ageIn); S("episodeInput", epIn); S("genderArea", RT(gRow));
             SetArray(so.FindProperty("genderChips"), chips[0], chips[1]);

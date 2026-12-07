@@ -43,6 +43,10 @@ public class MessagePanelManager : MonoBehaviour
     public GameObject adminMessageBubblePrefab;
     [Tooltip("시스템 메시지 아바타 스프라이트 (WOOPANG 로고)")]
     public Sprite systemAvatarSprite;
+    [Tooltip("대화 목록 WOOPANG 줄 사진 — 앱 아이콘 C안 (r0926_woopang_avatar · 12-07 대표님 「우팡앱 파비콘 사용하면 돼」). 비면 이름 색 원")]
+    public Sprite woopangAvatarSprite;
+    [Tooltip("대화 줄 사진 테두리 — 공개 범위를 모를 때(검색 결과 · 우팡 공식) 옅은 흰 테 (12-07)")]
+    public Color avatarRingUnknown = new Color(1f, 1f, 1f, 0.5f);
     public InputField chatInput;
     public Button sendButton;
     [Tooltip("시스템 알림에서 숨길 입력 영역 (전체 InputArea GameObject)")]
@@ -1567,7 +1571,8 @@ public class MessagePanelManager : MonoBehaviour
                                 avatarUrl = conv.partner_avatar_url,
                                 lastMessage = conv.last_message,
                                 lastMessageTime = conv.last_message_time,
-                                unreadCount = unread
+                                unreadCount = unread,
+                                visibilityMode = conv.partner_visibility
                             });
                             adjustedTotalUnread += unread;
                         }
@@ -2340,6 +2345,11 @@ public class MessagePanelManager : MonoBehaviour
         if (titleText != null)
             titleText.text = "WOOPANG";
 
+        // 사진 — 앱 아이콘 (12-07 대표님 「우팡앱의 경우 사진이 아예 발생않는데 이거 우팡앱 파비콘 사용하면 돼」 — 금색으로 칠한 로고가 올리브색 원으로 보였다) · 옅은 흰 테
+        Transform avatar = searchRoot.Find("Avatar");
+        if (avatar != null && woopangAvatarSprite != null) ProfileManager.ShowFixedAvatar(avatar, woopangAvatarSprite);
+        PaintAvatarRing(item, null);
+
         Text previewText = searchRoot.Find("PreviewText")?.GetComponent<Text>();
         if (previewText != null)
         {
@@ -2470,11 +2480,15 @@ public class MessagePanelManager : MonoBehaviour
         }
 
         // 아바타 (Content 아래에 있음) - 중앙 캐시 시스템 사용
+        // 우팡 공식 계정은 앱 아이콘 (12-07 — 사진이 없어 이름 색 원이 떴다) · 테두리는 도크 프로필처럼 그 사람의 위치 공개 범위 색
+        bool official = IsWoopang(conv);
         Transform avatarTransform = item.transform.Find("Content/Avatar");
         if (avatarTransform != null)
         {
-            ProfileManager.LoadAvatarWithMaskAsync(conv.userId, conv.avatarUrl, avatarTransform, conv.username);
+            if (official && woopangAvatarSprite != null) ProfileManager.ShowFixedAvatar(avatarTransform, woopangAvatarSprite);
+            else ProfileManager.LoadAvatarWithMaskAsync(conv.userId, conv.avatarUrl, avatarTransform, conv.username);
         }
+        PaintAvatarRing(item, official ? null : conv.visibilityMode);
 
         // 클릭 이벤트 (Content 영역에)
         Transform contentArea = item.transform.Find("Content");
@@ -2492,6 +2506,18 @@ public class MessagePanelManager : MonoBehaviour
             // WOOPANG 이면 isAdmin=true (타이틀 색상 및 입력창 처리)
             btn.onClick.AddListener(() => OpenChatRoom(conv.userId, conv.username, conv.avatarUrl, IsWoopang(conv)));
         }
+    }
+
+    /// <summary>
+    /// 대화 줄 사진 테두리 (Content/Ring0926 — 도크 프로필과 같은 얇은 선 + 옅은 빛, 12-07 대표님 「우측하단 동그라미 프로필 발생하는 것처럼」).
+    /// 선이 사진 가장자리를 덮어 원을 자른 자리의 계단을 가린다. 색 = 상대방 위치 공개 범위(분홍 전체공개 · 금색 팔로잉 · 회색 비공개, 분홍이면 숨 — R0926AvatarPulse).
+    /// 모르면(검색 결과 · 우팡 공식 · 알림으로 막 생긴 줄) 옅은 흰 테
+    /// </summary>
+    private void PaintAvatarRing(GameObject item, string visibilityMode)
+    {
+        var ring = item != null ? item.transform.Find("Content/Ring0926")?.GetComponent<R0926PulseRing>() : null;
+        if (ring == null) return;
+        ring.color = string.IsNullOrEmpty(visibilityMode) ? avatarRingUnknown : ProfileManager.OutlineColor(visibilityMode);
     }
 
     #endregion
@@ -4439,6 +4465,7 @@ public class MessagePanelManager : MonoBehaviour
         // 아바타 — 누르면 그 사람 프로필
         Transform avatarTransform = item.transform.Find("Content/Avatar");
         Transform pill = item.transform.Find("Content/" + R0926FollowPill.Name);
+        PaintAvatarRing(item, null);   // 검색 결과는 공개 범위를 모른다 — 옅은 흰 테 (사진 가장자리만 매끈하게)
         if (avatarTransform != null)
         {
             ProfileManager.LoadAvatarWithMaskAsync(user.id, user.avatar_url, avatarTransform, user.username);
@@ -5172,7 +5199,7 @@ public class MessagePanelManager : MonoBehaviour
         if (containerImageWasNull)
         {
             containerImage = avatarContainer.gameObject.AddComponent<Image>();
-            containerImage.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd");
+            containerImage.sprite = ProfileManager.AvatarCircle != null ? ProfileManager.AvatarCircle : Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd");   // 큰 원 그림 (12-07)
             containerImage.type = Image.Type.Simple;
             containerImage.preserveAspect = true;
         }
@@ -5596,6 +5623,7 @@ public class ConversationSummary
     public string lastMessage;
     public string lastMessageTime;
     public int unreadCount;
+    public string visibilityMode;   // 상대방 위치 공개 범위 public · followingonly · private — 사진 테두리 색 (12-07). 비었으면 모름
 
     // 시스템 메시지 (위치 알림, 관리자 메시지 등) 구분용
     public bool isSystemMessage;    // true면 어두운 배경
@@ -5736,6 +5764,7 @@ public class DMConversationItem
     public string partner_username;
     public string partner_avatar_url;
     public int unread_count;
+    public string partner_visibility;   // 12-07 — 서버 user_sessions.visibility_mode (없으면 private)
 }
 
 [Serializable]

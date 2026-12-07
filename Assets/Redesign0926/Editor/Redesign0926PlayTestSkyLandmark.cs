@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace Redesign0926
@@ -189,5 +191,125 @@ namespace Redesign0926
         }
 
         private static bool skyAllocOk;
+    }
+
+    /// <summary>
+    /// 12-07 하늘 랜드마크 「올려다보는」 캡처 — 대표님 「하늘 바라보는 느낌으로 캡쳐해서 보내줘」.
+    ///  · 4번째 줄 = 운영 서버 /locations_detail 응답 JSON 파일 (실제 올린 장소 그대로 — 이름 · 대표 사진 · 사이즈 · sky).
+    ///  · 둘레의 사진 상자 하나에 그 장소의 값을 넣고(ApplyFreshPlaces — 앱이 새 값을 받을 때와 같은 길) 편집기 사용자 자리에서
+    ///    북동쪽 250m · 600m · 1.5km 에 두고, 땅 위 약 200m(우팡M 하늘 버튼과 같은 식)로 띄워 카메라를 올려 찍는다.
+    /// 운영 서버에 쓰지 않는다 — 사진만 받아 온다. 고친 값은 편집기 안에서만이고 끝나면 원래 장소로 되돌린다.
+    /// </summary>
+    public static partial class Redesign0926PlayTest
+    {
+        private static string skyShotJson;
+
+        private static void PlanSkyShot()
+        {
+            const System.Reflection.BindingFlags PF = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            const double UserLat = 36.6361, UserLon = 126.8280;   // CustomARGeospatialCreatorAnchor.EditorPlace 의 편집기 사용자 자리
+            const double Bearing = 32.0;                           // 북동쪽 — 상자 두 옆면과 밑면이 함께 보이게
+            var privateNames = new HashSet<string> { "집", "우팡이네집", "엄빠집", "우팡이똥샷", "우팡이똥꼬샷" };
+            Func<PlaceData, PlaceData> copy = pd => (PlaceData)typeof(object).GetMethod("MemberwiseClone", PF).Invoke(pd, null);
+            Func<GameObject, Transform> boxOf = g => g != null ? g.GetComponentInChildren<DoubleTap3D>(true)?.transform : null;
+
+            PlaceData real = null;
+            int id = -1, applied = -1;
+            GameObject go = null;
+            Transform box = null;
+            PlaceData orig = null;
+            R0926SkyLandmark sky = null;
+            Func<Vector3> center = () => box.TransformPoint(box.GetComponent<MeshFilter>().sharedMesh.bounds.center);
+            Action<double> place = meters =>
+            {
+                var p = copy(real);
+                p.id = orig.id;
+                p.sky = true;
+                double r = Bearing * Math.PI / 180.0;
+                p.latitude = UserLat + meters * Math.Cos(r) / 111319.9;
+                p.longitude = UserLon + meters * Math.Sin(r) / (111319.9 * Math.Cos(UserLat * Math.PI / 180.0));
+                p.altitude = orig.altitude + (real.altitude - GroundOf(real));   // 땅 위 높이는 실제 장소와 같게
+                applied = DataManager.Instance.ApplyFreshPlaces(new List<PlaceData> { p });
+            };
+            Action aim = () =>
+            {
+                var cam = Camera.main;
+                if (cam == null || box == null) return;
+                foreach (var bh in cam.GetComponents<Behaviour>()) if (bh.GetType().Name.Contains("PoseDriver")) bh.enabled = false;
+                var look = Quaternion.LookRotation(center() - cam.transform.position, Vector3.up);
+                cam.transform.rotation = look * Quaternion.Euler(6f, 0f, 0f);   // 상자가 화면 가운데보다 조금 위에 — 고개를 든 느낌
+            };
+            Func<string> state = () =>
+            {
+                var cam = Camera.main;
+                Vector3 d = center() - cam.transform.position;
+                float elev = Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
+                return $"거리 {d.magnitude:0}m · 올려다보는 각도 {elev:0}° · 그리는 배율 {(sky != null ? sky.LastBoost : 0f):0.00}";
+            };
+            Func<bool> photoLoaded = () =>
+            {
+                var idc = go.GetComponentInChildren<ImageDisplayController>(true);
+                if (idc == null) return false;
+                var t = typeof(ImageDisplayController);
+                return t.GetField("baseMapTexture", PF)?.GetValue(idc) is Texture2D tex && tex != null
+                    && (t.GetField("baseMapUrl", PF)?.GetValue(idc) as string ?? "").Contains(real.main_photo.Replace("\\", "/"));
+            };
+
+            Do(() =>
+            {
+                real = JsonConvert.DeserializeObject<List<PlaceData>>(File.ReadAllText(skyShotJson))[0];
+                log.Add($"  실제 장소 {real.id} 「{real.name}」 · 사이즈 {real.model_scale:0.##} · 고도 {real.altitude:0.#} · sky {real.sky}");
+                Backdrop("bg_sky.png");
+                DeviceFov();
+            });
+            Wait(() => !BootOverlay.Showing, 25f, "시작화면 끝");
+            Do(() => { if (Active("LoginPromptPanel")) BackNow(); });
+            Do(() =>
+            {
+                var g = UnityEngine.Object.FindAnyObjectByType<FirstTimeGuide>(FindObjectsInactive.Include);
+                if (g != null && g.Showing) UnityEngine.Object.FindAnyObjectByType<R0926GuideOverlay>(FindObjectsInactive.Include)?.Skip();
+            });
+            Wait(() =>
+            {
+                var dm = DataManager.Instance;
+                if (dm?.GetSpawnedObjects() == null) return false;
+                foreach (var kv in dm.GetSpawnedObjects())
+                {
+                    if (kv.Value == null || !kv.Value.activeInHierarchy || boxOf(kv.Value) == null || boxOf(kv.Value) == kv.Value.transform) continue;
+                    if (!dm.GetPlaceDataMap().TryGetValue(kv.Key, out var pd) || pd.model_type == "custom" || privateNames.Contains(pd.name?.Trim() ?? "")) continue;
+                    if (boxOf(kv.Value).GetComponent<MeshFilter>() == null) continue;
+                    id = kv.Key; go = kv.Value; orig = pd; box = boxOf(go);
+                    return true;
+                }
+                return false;
+            }, 40f, "우팡 장소 사진 상자");
+            Sleep(1f);
+            Do(() =>
+            {
+                foreach (var t in UnityEngine.Object.FindObjectsByType<Target>(FindObjectsInactive.Exclude)) if (t.transform.root != go.transform.root) t.gameObject.SetActive(false);
+                HideAddressLine();
+                place(600);
+            });
+            Wait(photoLoaded, 20f, "대표 사진 받음");
+
+            foreach (var m in new[] { 250.0, 600.0, 1500.0 })
+            {
+                double meters = m;
+                Do(() => place(meters));
+                Sleep(1.6f);
+                Do(() => { sky = go.GetComponent<R0926SkyLandmark>(); DataManager.Instance.UpdateDistanceFilter(500f, (float)UserLat, (float)UserLon); aim(); });
+                Sleep(1.2f);
+                Do(aim);
+                Sleep(0.4f);
+                Do(() => log.Add($"  {meters:0}m: " + state()));
+                Check(() => go.activeInHierarchy && box.GetComponent<MeshRenderer>().enabled && sky != null && sky.enabled, $"{meters:0}m — 하늘 상자가 보인다");
+                Shot($"skyshot_{meters:0}m");
+            }
+
+            Do(() => DataManager.Instance.ApplyFreshPlaces(new List<PlaceData> { orig }));
+        }
+
+        // 실제 장소의 땅 높이 — 우팡M 하늘 버튼 식(고도 = 땅 + 200 − 사이즈 + 1)을 거꾸로
+        private static double GroundOf(PlaceData p) => p.sky ? p.altitude - (200.0 - p.model_scale + 1.0) : p.altitude;
     }
 }

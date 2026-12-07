@@ -521,11 +521,15 @@ namespace Redesign0926
             bool ok = Mathf.Abs(sh[0].yMin - r.yMax) < 1.5f && Mathf.Abs(sh[1].yMax - r.yMin) < 1.5f
                       && Mathf.Abs(sh[2].xMax - r.xMin) < 1.5f && Mathf.Abs(sh[3].xMin - r.xMax) < 1.5f
                       && Mathf.Abs(sh[2].yMin - r.yMin) < 1.5f && Mathf.Abs(sh[2].yMax - r.yMax) < 1.5f;
-            int corners = 0;
+            // 12-07 — 모서리 넷(꺼 둠) 대신 꺾쇠 틀 한 장: 네모를 사방 40 씩 둘러싼다 (숨 쉬는 크기는 빼고 잰다)
+            var f = Find(PgRoot + "/Scan0926/Window0926/Deco0926/Frame0926") as RectTransform;
+            bool frameOk = f != null && f.gameObject.activeInHierarchy && f.GetComponent<Image>()?.sprite?.name == "r0926_scan_frame"
+                           && Mathf.Abs(f.rect.width - (w.rect.width + 80f)) < 1f && Mathf.Abs(f.rect.height - (w.rect.height + 80f)) < 1f;
+            int oldCorners = 0;
             foreach (var n in new[] { "CornerTL0926", "CornerTR0926", "CornerBR0926", "CornerBL0926" })
-                if (Active(PgRoot + "/Scan0926/Window0926/Deco0926/" + n)) corners++;
-            why = $"네모 {r.width:0}×{r.height:0} · 모서리 {corners}/4";
-            return ok && corners == 4 && Mathf.Abs(r.width - r.height) < 1f;
+                if (Active(PgRoot + "/Scan0926/Window0926/Deco0926/" + n)) oldCorners++;
+            why = $"네모 {r.width:0}×{r.height:0} · 꺾쇠 틀 {(frameOk ? "있음" : "없음")} · 예전 모서리 켜짐 {oldCorners}";
+            return ok && frameOk && oldCorners == 0 && Mathf.Abs(r.width - r.height) < 1f;
         }
 
         private static void PgScrollEnd(string path)

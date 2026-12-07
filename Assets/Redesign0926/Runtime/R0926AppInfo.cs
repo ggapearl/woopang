@@ -11,8 +11,8 @@ public class R0926AppInfo : MonoBehaviour
     public const string Instagram = "woopang_ar";
 
     [SerializeField] private Text versionText;
-    [Tooltip("버전 글 앞에 늘 붙는 개발자 표시 — 'dev.sigorpd & ver.1.2.75' (12-03 대표님 「'dev.sigorpd' 는 고정해서 발생하고 뒤에 버전이 발생하도록」)")]
-    [SerializeField] private string devMark = "dev.sigorpd";
+    [Tooltip("버전 글 앞에 붙는 표시 — 비우면 'ver.1.2.82' 만 (12-07 대표님 「'ver.1.2.82' 이렇게만 나오도록 … 'dev.sigropd &' 삭제」 · 12-03 에는 'dev.sigorpd & ver.…')")]
+    [SerializeField] private string devMark = "";
     [SerializeField] private R0926PrivacyPage privacyPage;
     [SerializeField] private R0926PrivacyPage licensePage;
     [Tooltip("도크 '목록' — 사용가이드를 끄면 이 버튼과 같은 길로 시트를 다시 연다 (시트는 닫을 때의 탭(설정)을 기억한다)")]

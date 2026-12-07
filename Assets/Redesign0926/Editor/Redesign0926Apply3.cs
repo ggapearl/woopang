@@ -829,7 +829,7 @@ namespace Redesign0926
             // 인터넷 끊김 안내 — 맨 위 레이어
             var net = FindOrCreate(root, "NetBanner0926");
             net.transform.SetAsLastSibling();
-            SetRect(RT(net), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(-CardSide * 2, 220));
+            SetRect(RT(net), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(-CardSide * 2, 160));   // 12-07 — 높이는 글에 맞춰 R0926NetworkBanner 가 160 · 112 로 (예전 220)
             Ensure<R0926SafeInset>(net);
             Img(net, Spr("r0926_pill"), new Color(Card.r, Card.g, Card.b, 0.97f), Image.Type.Sliced, 64f / 48f).raycastTarget = false;
             OnTop(net);

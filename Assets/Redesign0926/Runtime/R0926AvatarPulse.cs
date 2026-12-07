@@ -9,6 +9,8 @@ using UnityEngine.UI;
 ///  · 전체공개면 선과 빛이 천천히 살짝 커지며 진해졌다 돌아온다(숨 · period 초). 다른 상태에선 가만히 (숨 0)
 ///  · 4초마다 퍼지던 물결(ripple)은 끈다
 /// ring 이 연결되지 않았으면 예전 그림 테를 그대로 둔다.
+/// 12-07 대표님 「메세지탭 … 우측하단 동그라미 프로필 발생하는 것처럼 … (상대방의 위치공개상태 포함)」 — 대화 줄 사진에도 같은 테(Ring0926)를 붙인다.
+///  · outline 이 없으면 ring 색을 그대로 본다 — MessagePanelManager 가 상대방 공개 범위 색을 ring 에 칠한다 (분홍이면 숨)
 /// </summary>
 public class R0926AvatarPulse : MonoBehaviour
 {
@@ -29,11 +31,15 @@ public class R0926AvatarPulse : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (outline == null || ring == null) return;
-        if (outline.enabled) outline.enabled = false;
+        if (ring == null) return;
+        Color c = ring.color;
+        if (outline != null)
+        {
+            if (outline.enabled) outline.enabled = false;
+            c = outline.color;
+            if (ring.color != c) ring.color = c;
+        }
         if (ripple != null && ripple.enabled) ripple.enabled = false;
-        Color c = outline.color;
-        if (ring.color != c) ring.color = c;
         bool pub = Mathf.Abs(c.r - Pink.r) < 0.12f && Mathf.Abs(c.g - Pink.g) < 0.12f && Mathf.Abs(c.b - Pink.b) < 0.12f;
         // 숨: 0 → 1 → 0 부드럽게 (코사인)
         ring.Breath = pub ? 0.5f - 0.5f * Mathf.Cos(Mathf.Repeat(Time.unscaledTime, period) / period * Mathf.PI * 2f) : 0f;

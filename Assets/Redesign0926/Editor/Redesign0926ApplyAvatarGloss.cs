@@ -40,6 +40,17 @@ namespace Redesign0926
                 made++;
             }
             log.Add(made == 2 ? "avatar gloss ok" : "프로필 사진 빛: 자르는 원 " + made + "/2");
+
+            // 대화 목록 WOOPANG 줄 사진 — 앱 아이콘 C안 (12-07 대표님 「우팡앱의 경우 사진이 아예 발생않는데 이거 우팡앱 파비콘 사용하면 돼」)
+            var mpm = Object.FindAnyObjectByType<MessagePanelManager>(FindObjectsInactive.Include);
+            var wp = Spr("r0926_woopang_avatar");
+            if (mpm != null && wp != null)
+            {
+                var mso = new SerializedObject(mpm);
+                mso.FindProperty("woopangAvatarSprite").objectReferenceValue = wp;
+                mso.ApplyModifiedPropertiesWithoutUndo();
+            }
+            else log.Add("WOOPANG 줄 사진: 빠진 것 — " + (mpm == null ? "MessagePanelManager" : "r0926_woopang_avatar"));
         }
     }
 }

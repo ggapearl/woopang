@@ -576,6 +576,7 @@ namespace Redesign0926
             Ensure<R0926PixelSnap>(copyFoot);   // 밀 때 떨림 없이 — 글자처럼 1px 씩 통째로 (11-20 대표님 S6 v116)
             var aso = new SerializedObject(appInfo);
             aso.FindProperty("versionText").objectReferenceValue = verText;
+            aso.FindProperty("devMark").stringValue = "";   // 12-07 대표님 「'ver.1.2.82' 이렇게만」 — 'dev.sigorpd & ' 뺌
             aso.FindProperty("privacyPage").objectReferenceValue = BuildPrivacyPage(sp);
             aso.FindProperty("licensePage").objectReferenceValue = BuildLicensePage(sp);
             // 사용가이드를 끄면 도크 '목록'과 같은 길로 설정 탭에 돌아온다 (11-30)

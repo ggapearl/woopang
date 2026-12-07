@@ -160,6 +160,10 @@ public class ProfileManager : MonoBehaviour
     public Sprite defaultAvatarSprite;
     [Tooltip("프로필 사진 왼쪽 위 빛 (r0926_avatar_gloss · R0926AvatarGloss — 12-06)")]
     [SerializeField] private Sprite avatarGloss;
+    [Tooltip("프로필 사진을 자르는 원 (r0926_circle 256) — Unity 기본 Knob(작은 그림)은 큰 칸에서 가장자리가 계단졌다 (12-07 대표님 「원 모양이 동그랗지 않고, 약간 픽셀화」)")]
+    [SerializeField] private Sprite avatarCircle;
+    /// <summary>사진을 자르는 원 그림 — 비었으면 null (부르는 쪽이 Knob 으로)</summary>
+    public static Sprite AvatarCircle => Instance != null ? Instance.avatarCircle : null;
 
 #if UNITY_EDITOR
     public static string EditorBase;   // 플레이 시험 — 프로필·팔로우를 내 PC 시험 서버에서 (운영 서버에 시험 아이디로 묻지 않게)
@@ -2159,6 +2163,24 @@ public class ProfileManager : MonoBehaviour
     }
 
     /// <summary>
+    /// 정해진 그림을 원형 아바타로 — 우팡(WOOPANG) 공식 계정은 앱 아이콘 (12-07 대표님 「우팡앱의 경우 사진이 아예 발생않는데 이거 우팡앱 파비콘 사용하면 돼」).
+    /// 줄을 다시 쓰는 목록에서 이 칸이 받던 다른 사람 사진이 늦게 와서 덮지 않게 받기 차례를 넘긴다. 그림에 빛이 이미 있어 왼쪽 위 빛은 끈다
+    /// </summary>
+    public static void ShowFixedAvatar(Transform avatarContainer, Sprite sprite)
+    {
+        if (Instance == null || avatarContainer == null || sprite == null) return;
+        Image img = Instance.EnsureCircularAvatarStructure(avatarContainer);
+        if (img == null) return;
+        int id = img.GetInstanceID();
+        var versions = Instance.avatarRequestVersions;
+        versions[id] = (versions.TryGetValue(id, out int v) ? v : 0) + 1;
+        Instance.StopShimmer(id);
+        img.sprite = sprite;
+        img.color = Color.white;
+        R0926AvatarGloss.Put(img, false);
+    }
+
+    /// <summary>
     /// 유저네임 기반 그라데이션 원형 아바타 Sprite 생성 (중앙화)
     /// </summary>
     public static Sprite GenerateDefaultAvatarSprite(string username, int size = 128)
@@ -2360,16 +2382,11 @@ public class ProfileManager : MonoBehaviour
         if (avatarContainer == null) return null;
 
         Image containerImage = avatarContainer.GetComponent<Image>();
-        if (containerImage != null && containerImage.sprite == null)
+        if (containerImage == null) containerImage = avatarContainer.gameObject.AddComponent<Image>();
+        // 자르는 원 — 비었거나 Unity 기본 Knob 이면 큰 원 그림(avatarCircle)으로 바꾼다 (12-07 — 말풍선 · 알림 · 목록 사진이 계단졌다)
+        if (containerImage.sprite == null || (avatarCircle != null && containerImage.sprite.name == "Knob"))
         {
-            containerImage.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd");
-            containerImage.type = Image.Type.Simple;
-            containerImage.preserveAspect = true;
-        }
-        else if (containerImage == null)
-        {
-            containerImage = avatarContainer.gameObject.AddComponent<Image>();
-            containerImage.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd");
+            containerImage.sprite = avatarCircle != null ? avatarCircle : Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd");
             containerImage.type = Image.Type.Simple;
             containerImage.preserveAspect = true;
         }

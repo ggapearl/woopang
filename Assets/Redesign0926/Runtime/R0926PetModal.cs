@@ -53,13 +53,34 @@ public class R0926PetModal : MonoBehaviour
     [SerializeField] private Image flash;
     [SerializeField] private Text scanStatus;
     [Tooltip("네모 한 변의 가장 큰 길이")]
-    [SerializeField] private float windowMax = 1000f;
+    [SerializeField] private float windowMax = 1240f;   // 12-07 대표님 「스캐너 사이즈 더 크면 좋을 것 같아」 1000 → 1240 (꺾쇠 틀 포함 1320 · 화면 폭 1440 에서 양옆 60)
     [Tooltip("네모 위아래로 남길 자리 (제목 · 안내 · 나중에)")]
     [SerializeField] private float windowReserve = 620f;
-    [SerializeField] private float windowSideMargin = 120f;
-    [SerializeField] private float sweepSeconds = 1.8f;
+    [SerializeField] private float windowSideMargin = 80f;   // 꺾쇠 틀이 네모보다 40 크다 — 틀 바깥으로 40 은 남긴다
+    [Tooltip("훑는 빛 한 번(위→아래) 걸리는 초 — 12-07 대표님 「위아래 왔다갔다하는 애니메이션 천천히」 1.8 → 3.6")]
+    [SerializeField] private float sweepSeconds = 3.6f;
     [SerializeField] private Color cornerIdle = new Color(1f, 0.831f, 0.231f, 1f);    // #FFD43B
     [SerializeField] private Color cornerHit = new Color(0.914f, 0.118f, 0.388f, 1f); // #E91E63
+
+    [Header("스캐너 틀 — 인디케이터처럼 (12-07)")]
+    [Tooltip("네모 꺾쇠 틀 (r0926_scan_frame 9분할 · 둘레 옅은 그림자) — 예전 모서리 넷(곡선이 어긋나 계단처럼 보였다) 대신. 알아보는 상태 색으로 칠한다")]
+    [SerializeField] private Image frame;
+    [Tooltip("찍는 요령 한 줄 (제목 아래)")]
+    [SerializeField] private Text guide;
+    [Tooltip("처음 · 찾는 중 — 흰색")]
+    [SerializeField] private Color frameIdle = Color.white;
+    [Tooltip("잘 안될 때 — 회색")]
+    [SerializeField] private Color frameMiss = new Color(0.604f, 0.627f, 0.651f, 1f);   // #9AA0A6
+    [Tooltip("애매할 때 — 노란색")]
+    [SerializeField] private Color frameMaybe = new Color(1f, 0.831f, 0.231f, 1f);      // #FFD43B
+    [Tooltip("잘됐을 때 — 파스텔 짙은 녹색")]
+    [SerializeField] private Color frameGood = new Color(0.322f, 0.718f, 0.533f, 1f);   // #52B788
+    [Tooltip("훑는 빛 — 틀 색에 곱하는 진하기")]
+    [SerializeField] private float sweepAlpha = 0.85f;
+    [Tooltip("이만큼 연달아 못 알아봐야 회색 (부족한 점이 보이면 바로)")]
+    [SerializeField] private int missToGray = 2;
+    [Tooltip("기준엔 못 미쳐도 이보다 높으면 애매 — 서버가 level 을 안 보낼 때 (서버 MAYBE_MIN 과 같게)")]
+    [SerializeField] private float maybeScore = 0.12f;
 
     [Header("스캔 설정")]
     [Tooltip("알아보기용으로 보내는 사진 한 변 (px)")]
@@ -140,6 +161,9 @@ public class R0926PetModal : MonoBehaviour
     private bool saving;
     private float sweepT0, flashT0 = -9f, popT0 = -9f;
     private bool hitLook;
+    private enum Look { Idle, Miss, Maybe, Good }
+    private Look look;
+    private Image sweepImage;
     private Coroutine doneClose;
 
     public bool Showing => panel != null && panel.activeSelf;
@@ -320,18 +344,40 @@ public class R0926PetModal : MonoBehaviour
     private void ResetScan()
     {
         hitLook = false;
+        look = Look.Idle;
         sweepT0 = Time.unscaledTime;
         if (freeze != null) { freeze.texture = null; freeze.gameObject.SetActive(false); }
         if (flash != null) { var c = flash.color; c.a = 0f; flash.color = c; }
         if (deco != null) deco.alpha = 1f;
+        if (guide != null) guide.text = GuideLine;
         Status(FrameHint());
     }
 
     private static string FrameHint() => L("네모 안에 우리 아이가 보이게 비춰 주세요", "Fit your pet inside the frame", "枠の中にペットが映るようにしてください", "请让宠物出现在框内", "Encuadra a tu mascota en el marco");
 
+    // 12-07 대표님 「강아지를 어떻게 찍어라 등의 간단한 안내 … 인식했을 때랑 안됐을 때 부족한 점 등이 나오는 식」 — 새 문구는 한국어만 (CLAUDE.md 번역 규칙)
+    private const string GuideLine = "밝은 곳에서 · 얼굴이 정면으로 · 몸까지 네모 안에";
+
+    /// <summary>못 알아봤을 때 부족한 점 — 서버 tips(dark · bright · blur) 첫 번째. 없으면 ""</summary>
+    private static string TipText(JSONNode tips)
+    {
+        string t = tips != null && tips.IsArray && tips.Count > 0 ? tips[0].Value : "";
+        switch (t)
+        {
+            case "dark": return "조금 어두워요 — 더 밝은 곳에서 비춰 주세요";
+            case "bright": return "빛이 너무 세요 — 그늘진 곳에서 비춰 주세요";
+            case "blur": return "흐릿해요 — 폰을 잠깐 멈추고 우리 아이에게 초점을 맞춰 주세요";
+            // 12-07 — 서버가 RT-DETR(오픈소스 위치 찾기)로 찾은 자리 · 크기
+            case "far": return "조금 더 가까이 와 주세요 — 우리 아이가 네모를 채우게";
+            case "close": return "너무 가까워요 — 조금 뒤로 가서 몸까지 보이게 해 주세요";
+            case "center": return "우리 아이를 네모 가운데로 비춰 주세요";
+            default: return "";
+        }
+    }
+
     private IEnumerator ScanJob(int s)
     {
-        int hits = 0;
+        int hits = 0, misses = 0;
         string last = "";
         float began = Time.unscaledTime;
         yield return new WaitForSecondsRealtime(0.5f);   // 메인 화면이 감춰진 뒤의 카메라 그림부터
@@ -359,7 +405,9 @@ public class R0926PetModal : MonoBehaviour
             {
                 hits = pet == last ? hits + 1 : 1;
                 last = pet;
+                misses = 0;
                 hitLook = true;
+                look = Look.Good;
                 if (hits >= needHits) { yield return Capture(s, pet); yield break; }
                 Status(pet == "dog"
                     ? L("강아지 같아요 — 그대로 잠깐만요", "Looks like a dog — hold still", "犬のようです — そのままお待ちください", "看起来是狗狗 — 请保持不动", "Parece un perro — no te muevas")
@@ -368,11 +416,22 @@ public class R0926PetModal : MonoBehaviour
             else
             {
                 hits = 0;
+                misses++;
                 hitLook = false;
-                if (code == 503) Status(L("잠시 뒤 다시 비춰 주세요", "Try again in a moment", "少し待ってからもう一度映してください", "请稍后再试", "Inténtalo en un momento"));
-                else if (code == 0) Status(NetHint());
-                else if (Time.unscaledTime - began > hintAfter) Status(L("밝은 곳에서 얼굴과 몸이 네모 안에 다 들어오게 비춰 주세요", "In good light, fit your pet's face and body in the frame", "明るい場所で顔と体が枠に収まるように映してください", "请在明亮处让宠物的脸和身体都进入框内", "Con buena luz, encuadra cara y cuerpo de tu mascota"));
-                else Status(FrameHint());
+                // 틀 색 — 애매하면 노랑 · 부족한 점이 보이거나 연달아 못 알아보면 회색 · 첫 한 번은 흰색 그대로 (12-07)
+                string level = code == 200 ? Str(j["level"]) : "";
+                if (code == 200 && level.Length == 0) level = j["score"].AsFloat >= maybeScore ? "maybe" : "none";   // 예전 서버
+                string tip = code == 200 ? TipText(j["tips"]) : "";
+                if (code == 503) { look = Look.Miss; Status(L("잠시 뒤 다시 비춰 주세요", "Try again in a moment", "少し待ってからもう一度映してください", "请稍后再试", "Inténtalo en un momento")); }
+                else if (code == 0) { look = Look.Miss; Status(NetHint()); }
+                else if (level == "maybe") { look = Look.Maybe; Status(tip.Length > 0 ? tip : "거의 다 됐어요 — 조금 더 가까이, 얼굴이 정면으로 보이게 비춰 주세요"); }
+                else if (tip.Length > 0) { look = Look.Miss; Status(tip); }
+                else
+                {
+                    look = misses >= missToGray ? Look.Miss : Look.Idle;
+                    if (Time.unscaledTime - began > hintAfter) Status(L("밝은 곳에서 얼굴과 몸이 네모 안에 다 들어오게 비춰 주세요", "In good light, fit your pet's face and body in the frame", "明るい場所で顔と体が枠に収まるように映してください", "请在明亮处让宠物的脸和身体都进入框内", "Con buena luz, encuadra cara y cuerpo de tu mascota"));
+                    else Status(misses >= missToGray ? "우리 아이가 잘 안 보여요 — 네모 안에 얼굴과 몸이 들어오게 비춰 주세요" : FrameHint());
+                }
             }
             yield return new WaitForSecondsRealtime(scanGap);
         }
@@ -400,6 +459,7 @@ public class R0926PetModal : MonoBehaviour
         {
             if (tex != null) Destroy(tex);
             ResetScan();
+            look = Look.Maybe;   // 한 번은 알아봤다 — 애매 (노랑)
             Status(L("다시 비춰 주세요 — 우리 아이가 네모 안에 잘 보이게", "Try again — keep your pet clearly in the frame", "もう一度映してください — ペットが枠の中によく見えるように", "请重新对准 — 让宠物清楚地出现在框内", "Otra vez — que tu mascota se vea bien en el marco"));
             StartCoroutine(ScanJob(s));
             yield break;
@@ -824,6 +884,16 @@ public class R0926PetModal : MonoBehaviour
             var want = hitLook ? cornerHit : cornerIdle;
             foreach (var ci in cornerImages) if (ci != null) ci.color = Color.Lerp(ci.color, want, Time.unscaledDeltaTime * 8f);
         }
+        // 꺾쇠 틀 (12-07) — 알아보는 상태 색으로 부드럽게 바뀌고, 천천히 아주 살짝 숨 쉰다. 훑는 빛도 같은 색
+        if (frame != null)
+        {
+            Color want = look == Look.Good ? frameGood : look == Look.Maybe ? frameMaybe : look == Look.Miss ? frameMiss : frameIdle;
+            frame.color = Color.Lerp(frame.color, want, Time.unscaledDeltaTime * 6f);
+            float s = 1f + 0.012f * (0.5f - 0.5f * Mathf.Cos(now * Mathf.PI * 2f / 1.6f));
+            frame.rectTransform.localScale = new Vector3(s, s, 1f);
+            if (sweepImage == null && sweep != null) sweepImage = sweep.GetComponent<Image>();
+            if (sweepImage != null) { var sc = frame.color; sc.a = sweepAlpha; sweepImage.color = sc; }
+        }
         if (flash != null)
         {
             float f = Mathf.Clamp01(1f - (now - flashT0) / 0.35f);
@@ -966,6 +1036,8 @@ public class R0926PetModal : MonoBehaviour
     private static void EditorReset() { EditorFrame = null; EditorScan = null; EditorVerify = null; EditorShare = null; EditorQr = null; EditorPhoto = null; EditorCard = null; }
     public string EditorStep => step.ToString();
     public string EditorStatusText => scanStatus != null ? scanStatus.text : "";
+    /// <summary>플레이 시험 — 꺾쇠 틀 상태 (Idle · Miss · Maybe · Good)</summary>
+    public string EditorLook => look.ToString();
     public string EditorMessage => formMessage != null ? formMessage.text : "";
     public bool EditorWorldHidden => worldHidden;
     public int EditorGender => gender;

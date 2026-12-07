@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.Networking;
 
 /// <summary>
-/// 가게로 들어오는 길 — 결제창에서 돌아오기(woopang://pay) · 계산대 · 테이블 QR(woopang://table) · 가게 알림(msg_type shop_*).
+/// 가게로 들어오는 길 — 결제창에서 돌아오기(woopang://pay) · 계산대 · 테이블 QR(woopang://table) · 직원 초대 QR(woopang://staff — 12-07) · 가게 알림(msg_type shop_*).
 /// 돌아온 주소는 믿지 않는다 — 결제 화면 · 주문 상태가 서버에 다시 묻는다.
 /// 안드로이드는 마지막 딥링크가 Application.absoluteURL 에 남아 있어 같은 주소를 10초 안에 두 번 받지 않는다 (R0926HuntPush 와 같은 방식).
 /// </summary>
@@ -20,7 +20,7 @@ public class R0926ShopLinks : MonoBehaviour
     private static R0926ShopLinks instance;
     private static string lastKey;
     private static float lastAt = -99f;
-    private static string pendingTable, pendingOrder, pendingPurchase, pendingOwner;
+    private static string pendingTable, pendingOrder, pendingPurchase, pendingOwner, pendingStaff;
 
     private FirstTimeGuide guide;
     private float readySince = -1f;
@@ -32,7 +32,7 @@ public class R0926ShopLinks : MonoBehaviour
         PayReturned = null;
         WebClosed = null;
         instance = null;
-        lastKey = pendingTable = pendingOrder = pendingPurchase = pendingOwner = null;
+        lastKey = pendingTable = pendingOrder = pendingPurchase = pendingOwner = pendingStaff = null;
         lastAt = -99f;
     }
 
@@ -75,7 +75,8 @@ public class R0926ShopLinks : MonoBehaviour
         if (string.IsNullOrEmpty(url)) return;
         bool pay = url.StartsWith("woopang://pay", StringComparison.OrdinalIgnoreCase);
         bool table = url.StartsWith("woopang://table", StringComparison.OrdinalIgnoreCase);
-        if (!pay && !table) return;
+        bool staff = url.StartsWith("woopang://staff", StringComparison.OrdinalIgnoreCase);
+        if (!pay && !table && !staff) return;
         if (url == lastKey && Time.realtimeSinceStartup - lastAt < 10f) return;
         lastKey = url;
         lastAt = Time.realtimeSinceStartup;
@@ -85,6 +86,15 @@ public class R0926ShopLinks : MonoBehaviour
         {
             q.TryGetValue("t", out var t);
             if (!string.IsNullOrEmpty(t)) pendingTable = t;
+            return;
+        }
+        // 직원 초대 QR (woopang.com/staff/<코드> 의 「우팡 앱에서 열기」) — 로그인된 채 사장님 웹 /shop/join 이 가입하고 주문 화면으로 (12-07 대표님 「사장 권한 자체를 공유 … '직원' 으로」)
+        if (staff)
+        {
+            q.TryGetValue("c", out var c);
+            string code = "";
+            foreach (char ch in (c ?? "").ToUpperInvariant()) if ((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) code += ch;
+            if (code.Length == 8) pendingStaff = code;
             return;
         }
 
@@ -128,7 +138,7 @@ public class R0926ShopLinks : MonoBehaviour
     private static readonly HashSet<string> OwnerTypes = new HashSet<string>
     {
         "shop_order_new", "shop_order_soon", "shop_claim_ok", "shop_claim_no",
-        "shop_prepaid_new", "shop_prepaid_refund", "shop_coupon_used",
+        "shop_prepaid_new", "shop_prepaid_refund", "shop_coupon_used", "shop_staff_join",
     };
 
     public static bool IsShop(string msgType) => !string.IsNullOrEmpty(msgType) && msgType.StartsWith("shop_", StringComparison.Ordinal);
@@ -179,6 +189,7 @@ public class R0926ShopLinks : MonoBehaviour
             case "shop_prepaid_new":
             case "shop_prepaid_refund":
             case "shop_coupon_used": return "/shop/prepaid";
+            case "shop_staff_join": return "/shop/settings";   // 직원이 들어왔다 — 설정의 「직원」 (12-07)
             default: return "/shop";
         }
     }
@@ -190,7 +201,7 @@ public class R0926ShopLinks : MonoBehaviour
     private void Update()
     {
         if (running) return;
-        if (pendingTable == null && pendingOrder == null && pendingPurchase == null && pendingOwner == null) return;
+        if (pendingTable == null && pendingOrder == null && pendingPurchase == null && pendingOwner == null && pendingStaff == null) return;
         if (!Ready()) { readySince = -1f; return; }
         if (readySince < 0f) readySince = Time.unscaledTime;
         if (Time.unscaledTime - readySince < 0.5f) return;   // 시작화면이 걷히는 중
@@ -210,14 +221,15 @@ public class R0926ShopLinks : MonoBehaviour
     private IEnumerator Route()
     {
         running = true;
-        string table = pendingTable, order = pendingOrder, purchase = pendingPurchase, owner = pendingOwner;
-        pendingTable = pendingOrder = pendingPurchase = pendingOwner = null;
+        string table = pendingTable, order = pendingOrder, purchase = pendingPurchase, owner = pendingOwner, staff = pendingStaff;
+        pendingTable = pendingOrder = pendingPurchase = pendingOwner = pendingStaff = null;
         try
         {
             if (table != null) yield return OpenTable(table);
             else if (order != null) yield return OpenOrder(order);
             else if (purchase != null) R0926ShopPrepaidResult.Show(purchase);
             else if (owner != null) R0926ShopWindow.OwnerWeb(owner);
+            else if (staff != null) R0926ShopWindow.OwnerWeb("/shop/join?c=" + staff);   // 로그인 전이면 OwnerWeb 이 로그인을 묻는다
         }
         finally { running = false; }
     }

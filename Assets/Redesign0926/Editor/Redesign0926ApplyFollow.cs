@@ -361,9 +361,110 @@ namespace Redesign0926
                     badge.SetActive(false);
                 }
                 else log.Add("메세지 줄: UsernameText 없음 (공식 배지)");
+                ConvAvatarRing(content, log);
                 PrefabUtility.SaveAsPrefabAsset(go, ConvItemPrefab);
             }
             finally { PrefabUtility.UnloadPrefabContents(go); }
+        }
+
+        // 대화 줄 사진 — 도크 프로필 사진처럼 (12-07 대표님 「메세지탭에 발생하는 각 원 모양이 동그랗지 않고, 약간 픽셀화되어있거든? … 우측하단 동그라미 프로필 발생하는 것처럼 …
+        // (상대방의 위치공개상태 포함)」). 자르는 원이 Unity 기본 Knob(작은 그림)이라 150 칸에서 가장자리가 계단졌다 →
+        //  · 자르는 원을 r0926_circle(256) 로
+        //  · 사진 바로 뒤 형제 Ring0926 — 도크와 같은 얇은 반투명 선 + 옅은 빛(R0926PulseRing). 선이 사진 가장자리를 덮어 남은 계단을 가린다 (사진 칸은 마스크라 그 안에 두면 빛이 잘린다)
+        //  · 색은 MessagePanelManager.PaintAvatarRing 이 상대방 공개 범위로 · 분홍(전체공개)이면 숨 (R0926AvatarPulse — outline 없이 ring 색을 본다)
+        private const float ConvRingGap = -2.5f, ConvRingStroke = 5f, ConvRingGlow = 14f;
+        private static void ConvAvatarRing(Transform content, List<string> log)
+        {
+            var av = content.Find("Avatar");
+            if (av == null) { log.Add("메세지 줄: Avatar 없음 (사진 테두리)"); return; }
+            var mImg = av.GetComponent<Image>();
+            var circle = Spr("r0926_circle");
+            if (mImg != null && circle != null) { mImg.sprite = circle; mImg.type = Image.Type.Simple; mImg.preserveAspect = true; EditorUtility.SetDirty(mImg); }
+            var art = RT(av.gameObject);
+            var ring = FindOrCreate(content, "Ring0926");
+            ring.transform.SetSiblingIndex(av.GetSiblingIndex() + 1);
+            ring.transform.localScale = Vector3.one;
+            var rrt = RT(ring);
+            rrt.anchorMin = art.anchorMin; rrt.anchorMax = art.anchorMax; rrt.pivot = art.pivot;
+            rrt.anchoredPosition = art.anchoredPosition; rrt.sizeDelta = art.sizeDelta;
+            Ensure<LayoutElement>(ring).ignoreLayout = true;
+            Ensure<R0926SkinIgnore>(ring);   // 창 스킨이 그림 없는 그래픽을 바탕으로 보고 옅게 칠하지 않게 (목록 사람 줄 고리와 같은 이유)
+            var pr = Ensure<R0926PulseRing>(ring);
+            pr.raycastTarget = false;
+            pr.color = new Color(1f, 1f, 1f, 0.5f);
+            EditorUtility.SetDirty(pr);
+            float d = Mathf.Min(art.sizeDelta.x, art.sizeDelta.y);
+            var rso = new SerializedObject(pr);
+            rso.FindProperty("radius").floatValue = d / 2f;
+            rso.FindProperty("gap").floatValue = ConvRingGap;       // 사진 가장자리(반지름 d/2)가 선 한가운데 — 안팎으로 2.5 씩 덮는다
+            rso.FindProperty("stroke").floatValue = ConvRingStroke;
+            rso.FindProperty("glow").floatValue = ConvRingGlow;     // 도크(18)보다 조금 작게 — 줄 왼쪽 끝 · 위아래 줄에 닿지 않게
+            rso.FindProperty("spread").floatValue = 4f;
+            rso.FindProperty("line").vector2Value = new Vector2(0.55f, 0.85f);
+            rso.FindProperty("halo").vector2Value = new Vector2(0.08f, 0.3f);
+            rso.FindProperty("corner").intValue = 24;
+            rso.ApplyModifiedPropertiesWithoutUndo();
+            var pulse = Ensure<R0926AvatarPulse>(ring);
+            var pso = new SerializedObject(pulse);
+            pso.FindProperty("outline").objectReferenceValue = null;
+            pso.FindProperty("ripple").objectReferenceValue = null;
+            pso.FindProperty("ring").objectReferenceValue = pr;
+            pso.FindProperty("period").floatValue = 3.6f;
+            pso.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 12-07 대표님 「다른 데에도 위와 같이 프로필 원형 잘못작업된 부분 없는 지 한번 체크해줘」 — 사진을 Unity 기본 Knob(작은 그림)으로 자르던 곳을 큰 원(r0926_circle)으로.
+        //  · ProfileManager.avatarCircle — 코드가 사진 칸을 만들거나(LoadAvatarWithMaskAsync) Knob 인 칸을 만나면 이것으로 바꾼다 (대화방 상대 말풍선 · 팔로우 · 공유 줄 등)
+        //  · 프리팹 — 대화방 상대 · 관리자 말풍선(88) · 메세지 WOOPANG 줄(AdminNoticeItem 150 — 대화 줄과 같은 테두리 Ring0926 도)
+        //  · 씬 — 알림 배너 사진(120) · 팔로우 창 줄 견본(쓰지 않지만 같게)
+        //  · 도크 내 사진은 Knob 그대로 — 그 크기에 맞춘 테두리(Ring0926 · 틈 −4.5)가 가장자리를 덮는다. 프로필 창 큰 사진은 이미 큰 원 + 고리
+        private static readonly string[] CirclePrefabs = { "Assets/Prefabs/DM/OtherMessageBubble.prefab", "Assets/Prefabs/DM/AdminMessageBubble.prefab", "Assets/Prefabs/DM/AdminNoticeItem.prefab" };
+        private static void ApplyAvatarCircles(Transform root, List<string> log)
+        {
+            var circle = Spr("r0926_circle");
+            if (circle == null) { log.Add("사진 원: r0926_circle 없음"); return; }
+            var pm = Object.FindAnyObjectByType<ProfileManager>(FindObjectsInactive.Include);
+            if (pm != null)
+            {
+                var so = new SerializedObject(pm);
+                so.FindProperty("avatarCircle").objectReferenceValue = circle;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            int swapped = 0;
+            bool Swap(GameObject go)
+            {
+                var img = go != null ? go.GetComponent<Image>() : null;
+                if (img == null || go.GetComponent<Mask>() == null || img.sprite == null || img.sprite.name != "Knob") return false;
+                img.sprite = circle; img.type = Image.Type.Simple; img.preserveAspect = true;
+                EditorUtility.SetDirty(img);
+                return true;
+            }
+            foreach (var path in CirclePrefabs)
+            {
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) { log.Add("사진 원: 프리팹 없음 " + path); continue; }
+                var go = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    bool changed = false;
+                    foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                        if (Swap(t.gameObject)) { swapped++; changed = true; }
+                    if (path.EndsWith("AdminNoticeItem.prefab"))
+                    {
+                        var content = go.transform.Find("Content");
+                        if (content != null) { ConvAvatarRing(content, log); changed = true; }
+                    }
+                    if (changed) PrefabUtility.SaveAsPrefabAsset(go, path);
+                }
+                finally { PrefabUtility.UnloadPrefabContents(go); }
+            }
+            var banner = Find(root, "NotificationBanner");
+            var bannerMask = banner != null ? banner.transform.Find("Card0926/AvatarMask") : null;
+            if (bannerMask != null && Swap(bannerMask.gameObject)) swapped++;
+            var follow = root.Find("FollowPanel");
+            if (follow != null)
+                foreach (var t in follow.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "AvatarMask" && Swap(t.gameObject)) swapped++;
+            log.Add("avatar circles ok (Knob → r0926_circle " + swapped + "곳)");
         }
 
         private static void FollowButton(Transform b, float x, Color fill, Color label)
