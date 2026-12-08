@@ -7,7 +7,7 @@ using UnityEngine.Networking;
 using UnityEngine.UI;
 using static R0926ShopPrepaid;
 
-// 메뉴판 · 장바구니 — 흐름 documents/woopang_next_flow.html B3 · B5 (테이블 QR 은 C1).
+// 메뉴판 — 흐름 documents/woopang_next_flow.html B3 (테이블 QR 은 C1). 장바구니(B5 · 12-08 부터 주문까지 한 화면)는 R0926ShopOrderPages.cs.
 // 12-06 대표님 「그냥 이 메뉴판 상태에서 그냥 '담기' 하면 되니까 해당 페이지는 삭제해줘」 — B4 메뉴 상세 화면 · 사진 화면을 없앴다.
 // 옵션은 「담기」를 누르면 아래에서 올라오는 창에서 고르고, 사진은 누른 그 자리에서 크게(Host.ShowPhoto) 본다.
 // 금액은 보여 주기용 — 주문할 때 서버가 DB 값으로 다시 셈한다 (다르면 price_changed).
@@ -564,7 +564,7 @@ public class R0926ShopMenuPage : R0926ShopPage
     }
 
     private static string AddText => L("담기", "Add", "追加", "加入", "Añadir");
-    private static string Added => L("담았어요", "Added", "追加済み", "已加入", "Añadido");
+    private static string Added => "✓ " + L("담았어요", "Added", "追加済み", "已加入", "Añadido");
 
     private static float Wide(Text t, string s)
     {
@@ -634,24 +634,115 @@ public class R0926ShopMenuPage : R0926ShopPage
     {
         R0926ShopCart.Add(ShopId, Menu != null ? Menu.shopName : "", line);
         if (UIFeedbackManager.Instance != null) UIFeedbackManager.Instance.HandleTouchFeedbackDirect();
-        if (btn != null) Run(AddedPop(btn));   // 아래 「담은 것」 띠는 곧바로 바뀐다 (OnCart)
+        if (btn == null) return;
+        Run(AddedPop(btn));   // 아래 「담은 것」 띠는 곧바로 바뀐다 (OnCart)
+        Run(Fly(btn, line.name));
     }
+
+    // 「담기」 — 버튼이 초록 「✓ 담았어요」로 부드럽게 바뀌었다가 잠시 뒤 분홍 「담기」로 (12-08 대표님 「버튼 색이 바뀌면서 애니메이션으로 완료됐다는 내용」).
+    // 빨리 또 누르면 처음부터 다시 — 늦게 끝난 앞의 것이 되돌리지 않게 버튼마다 차례 번호를 둔다
+    private readonly Dictionary<Button, int> addSeq = new Dictionary<Button, int>();
 
     private IEnumerator AddedPop(Button btn)
     {
+        addSeq.TryGetValue(btn, out int n);
+        int my = addSeq[btn] = n + 1;
         var rt = (RectTransform)btn.transform;
+        var bg = btn.GetComponent<Image>();
         var t = btn.GetComponentInChildren<Text>();
+        Color bg0 = bg != null ? bg.color : S.pink, ink0 = t != null ? t.color : Color.white;
         if (t != null) t.text = Added;
-        for (float a = 0f; a < 1f && rt != null;)
+        float fade = Mathf.Max(0.01f, S.addedFade);
+        for (float a = 0f; a < 1f;)
         {
-            a += Time.unscaledDeltaTime / 0.24f;
-            float k = 1f + 0.08f * Mathf.Sin(Mathf.Clamp01(a) * Mathf.PI);
+            if (rt == null || addSeq[btn] != my) yield break;
+            a = Mathf.Min(1f, a + Time.unscaledDeltaTime / fade);
+            float e = a * a * (3f - 2f * a);
+            if (bg != null) bg.color = Color.Lerp(bg0, S.addedBg, e);
+            if (t != null) t.color = Color.Lerp(ink0, S.addedInk, e);
+            float k = 1f + 0.08f * Mathf.Sin(a * Mathf.PI);
             rt.localScale = new Vector3(k, k, 1f);
             yield return null;
         }
-        if (rt != null) rt.localScale = Vector3.one;
-        yield return new WaitForSecondsRealtime(0.9f);
+        rt.localScale = Vector3.one;
+        for (float w = 0f; w < S.addedHold; w += Time.unscaledDeltaTime)
+        {
+            if (rt == null || addSeq[btn] != my) yield break;
+            yield return null;
+        }
         if (t != null) t.text = AddText;
+        float back = fade * 1.6f;
+        for (float a = 0f; a < 1f;)
+        {
+            if (rt == null || addSeq[btn] != my) yield break;
+            a = Mathf.Min(1f, a + Time.unscaledDeltaTime / back);
+            float e = a * a * (3f - 2f * a);
+            if (bg != null) bg.color = Color.Lerp(S.addedBg, S.pink, e);
+            if (t != null) t.color = Color.Lerp(S.addedInk, Color.white, e);
+            yield return null;
+        }
+        addSeq.Remove(btn);
+    }
+
+    // 담은 메뉴가 아래 「담은 것」 띠로 날아 들어간다 — 줄 사진(없으면 첫 글자)이 위로 살짝 솟았다가 작아지며 띠에 닿고 띠가 한 번 부푼다 (12-08 「해당 메뉴가 담기는 느낌의 애니메이션」)
+    private IEnumerator Fly(Button btn, string name)
+    {
+        if (Root == null || btn == null) yield break;
+        var from = (RectTransform)btn.transform;
+        RawImage src = null;
+        var row = from.parent;
+        var thumbRt = row != null ? row.Find("Thumb") : null;
+        if (thumbRt != null) src = thumbRt.GetComponentInChildren<RawImage>(true);
+        float size = S.flySize;
+        var pic = R0926ShopUI.Thumb(Root, size, S.thumbRadius * size / Mathf.Max(1f, S.menuThumb), string.IsNullOrEmpty(name) ? "" : name);
+        var fly = (RectTransform)pic.transform.parent;
+        fly.name = "AddFly";
+        var le = fly.GetComponent<LayoutElement>() ?? fly.gameObject.AddComponent<LayoutElement>();
+        le.ignoreLayout = true;
+        fly.anchorMin = fly.anchorMax = fly.pivot = new Vector2(0.5f, 0.5f);
+        fly.sizeDelta = new Vector2(size, size);
+        if (src != null && src.enabled && src.texture != null) { pic.texture = src.texture; pic.uvRect = src.uvRect; pic.enabled = true; }
+        var cg = fly.gameObject.AddComponent<CanvasGroup>();
+        cg.blocksRaycasts = false;
+        cg.interactable = false;
+        cg.alpha = 0f;
+        fly.SetAsLastSibling();
+        Vector3 a0 = Root.InverseTransformPoint(from.TransformPoint(from.rect.center));
+        float time = Mathf.Max(0.05f, S.flyTime);
+        RectTransform band = null;
+        for (float a = 0f; a < 1f;)
+        {
+            if (Closed || fly == null || Root == null) { if (fly != null) UnityEngine.Object.Destroy(fly.gameObject); yield break; }
+            a = Mathf.Min(1f, a + Time.unscaledDeltaTime / time);
+            band = Bottom != null ? Bottom.Find("CartRow/CartBand") as RectTransform : null;   // 첫 메뉴면 띠가 이제 막 생겼다 — 매번 다시 찾는다
+            Vector3 b = band != null ? Root.InverseTransformPoint(band.TransformPoint(band.rect.center))
+                                     : new Vector3(a0.x, Root.rect.yMin + S.ctaH, 0f);
+            float e = a * a * (3f - 2f * a);
+            var p = Vector3.Lerp(a0, b, e);
+            p.y += S.flyArc * 4f * e * (1f - e);
+            fly.localPosition = new Vector3(p.x, p.y, 0f);
+            float k = Mathf.Lerp(1f, S.flyEndScale, e);
+            fly.localScale = new Vector3(k, k, 1f);
+            cg.alpha = Mathf.Min(1f, a / 0.12f) * (a > 0.85f ? Mathf.Clamp01((1f - a) / 0.15f) : 1f);
+            yield return null;
+        }
+        if (fly != null) UnityEngine.Object.Destroy(fly.gameObject);
+        if (band != null && !Closed) Run(Pulse(band));
+    }
+
+    // 띠가 한 번 살짝 부풀었다 돌아온다 (레이아웃은 그대로 — 크기만)
+    private IEnumerator Pulse(RectTransform band)
+    {
+        float time = Mathf.Max(0.05f, S.cartPulseTime);
+        for (float a = 0f; a < 1f;)
+        {
+            if (band == null) yield break;
+            a = Mathf.Min(1f, a + Time.unscaledDeltaTime / time);
+            float k = 1f + S.cartPulse * Mathf.Sin(a * Mathf.PI);
+            band.localScale = new Vector3(k, k, 1f);
+            yield return null;
+        }
+        if (band != null) band.localScale = Vector3.one;
     }
 
     // ── 옵션 고르기 — 「담기」를 누르면 아래에서 올라오는 창 (12-06 대표님 「사진을 누르던 메뉴를 누르던 그 안에 페이지로 들어가는데 그냥 이 메뉴판 상태에서
@@ -1355,10 +1446,12 @@ public class R0926ShopMenuPage : R0926ShopPage
         R0926ShopUI.Label(band, L("주문하기 ›", "Order ›", "注文する ›", "去下单 ›", "Pedir ›"), S.ctaSize, Color.white, TextAnchor.MiddleRight, false, FontStyle.Bold);
         R0926ShopUI.Tap(band, OpenCart);
         // 「주문하기」 오른쪽 「취소」 — 담은 메뉴를 모두 뺀다 (한 번 묻는다 · 12-05 저녁 대표님 「'주문하기' 우측에 '취소' 버튼도 하나 만들어주고」)
+        // 12-08 대표님 「취소버튼 조금 커도 좋을 것 같아」 — 글자를 「주문하기」만큼 · 폭은 cartCancelW 이상
         var cancel = R0926ShopUI.Ghost(line, L("취소", "Cancel", "キャンセル", "取消", "Cancelar"), S.sub, AskEmpty, S.ctaH);
         cancel.name = "Cancel";
         var ct = cancel.GetComponentInChildren<Text>();
-        float w = (ct != null ? ct.preferredWidth : S.bodySize * 2f) + S.cardPad * 2f;
+        if (ct != null) ct.fontSize = S.cartCancelSize;
+        float w = Mathf.Max(S.cartCancelW, (ct != null ? ct.preferredWidth : S.cartCancelSize * 2f) + S.cardPad * 2f);
         R0926ShopUI.Size(cancel, w, S.ctaH, 0f);
     }
 
@@ -1378,85 +1471,7 @@ public class R0926ShopMenuPage : R0926ShopPage
     }
 }
 
-/// <summary>B5 장바구니 — 개수 고치기(0 이면 빠짐 · 다 빠지면 메뉴로) · 합계 · 받는 방법 고르기</summary>
-public class R0926ShopCartPage : R0926ShopPage
-{
-    private readonly R0926ShopMenuPage menuPage;
-
-    public R0926ShopCartPage(R0926ShopMenuPage menuPage) { this.menuPage = menuPage; }
-
-    public override string Title => L("장바구니", "Cart", "カート", "购物车", "Carrito");
-    public override string Right => R0926ShopCart.ShopName ?? "";
-
-    protected override void Shown(bool first)
-    {
-        R0926ShopCart.Changed -= OnCart;
-        R0926ShopCart.Changed += OnCart;
-        if (!first) OnCart();
-    }
-
-    protected override void Closing() => R0926ShopCart.Changed -= OnCart;
-
-    private void OnCart()
-    {
-        if (Closed) return;
-        if (R0926ShopCart.Count == 0) { Close(); return; }
-        Rebuild();
-    }
-
-    protected override void Build()
-    {
-        if (R0926ShopCart.Count == 0) { Note(Body, L("장바구니가 비었어요", "Your cart is empty", "カートは空です", "购物车是空的", "Tu carrito está vacío")); return; }
-
-        var card = R0926ShopUI.Card(Body, 0f);
-        for (int i = 0; i < R0926ShopCart.Lines.Count; i++)
-        {
-            if (i > 0) R0926ShopUI.Divider(card);
-            Line(card, i, R0926ShopCart.Lines[i]);
-        }
-
-        long total = R0926ShopCart.Total;
-        var sum = R0926ShopUI.Card(Body);
-        R0926ShopUI.Pair(sum, L("메뉴 합계", "Subtotal", "メニュー合計", "菜品合计", "Subtotal"), R0926ShopApi.Won(total), S.subSize, S.sub, S.ink);
-        R0926ShopUI.Pair(sum, L("수수료", "Fee", "手数料", "手续费", "Comisión"), R0926ShopApi.Won(0), S.subSize, S.sub, S.ink);
-        R0926ShopUI.Divider(sum);
-        R0926ShopUI.Pair(sum, L("내는 돈", "Total", "お支払い額", "应付金额", "Total"), R0926ShopApi.Won(total), S.bodySize, S.ink, S.ink, true);
-        Small(Body, L("손님이 내는 돈 = 메뉴 값 그대로 · 단골 크레딧 · 쿠폰은 다음 화면에서", "You pay the menu price as is · Regular credit and coupons on the next screen", "お支払い額 = メニュー価格そのまま・常連クレジット・クーポンは次の画面で", "应付金额 = 菜品原价 · 常客余额和优惠券在下一页使用", "Pagas el precio del menú tal cual · Crédito habitual y cupones en la siguiente pantalla"));
-
-        var m = menuPage != null ? menuPage.Menu : null;
-        bool table = m != null && m.HasTable && m.tableOpen;
-        R0926ShopUI.Cta(Bottom, table ? L("주문 확인", "Review order", "注文確認", "确认订单", "Revisar pedido") : L("받는 방법 고르기", "Choose how to get it", "受け取り方法を選ぶ", "选择取餐方式", "Elegir cómo recibir"), S.pink, Color.white, () => Next(table));
-    }
-
-    private void Line(Transform parent, int index, R0926ShopLine ln)
-    {
-        var row = R0926ShopUI.Make("Line", parent);
-        R0926ShopUI.Row(row, S.gap, 0f, S.rowGap, TextAnchor.MiddleLeft);
-        var col = R0926ShopUI.Make("Text", row);
-        R0926ShopUI.Column(col, 6f);
-        R0926ShopUI.Flex(col);
-        R0926ShopUI.Label(col, ln.name, S.bodySize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
-        if (ln.optNames.Count > 0) R0926ShopUI.Label(col, ln.OptText, S.smallSize, S.mute, TextAnchor.UpperLeft);
-        R0926ShopUI.Label(col, R0926ShopApi.Comma(ln.unit) + " × " + ln.qty + "  =  " + R0926ShopApi.Won(ln.Total), S.smallSize, S.sub, TextAnchor.UpperLeft, false);
-        int k = index;
-        R0926ShopUI.Stepper(row, ln.qty, v => R0926ShopCart.SetQty(k, v), 0, 99);
-    }
-
-    private void Next(bool table)
-    {
-        if (Host == null || R0926ShopCart.Count == 0) return;
-        string block = menuPage != null ? menuPage.Block : R0926ShopApi.RetryText;
-        if (block != null) { R0926ShopApi.Toast(block); return; }
-        var m = menuPage.Menu;
-        if (table)
-        {
-            var order = new R0926ShopOrderDraft { shopId = m.shopId, shopName = m.shopName, how = "table", table = m.tableToken, tableLabel = m.tableLabel };
-            Host.NeedLogin(this, () => Host.Push(new R0926ShopConfirmPage(menuPage, order)));
-            return;
-        }
-        Host.Push(new R0926ShopHowPage(menuPage));
-    }
-}
+// B5 장바구니(주문)는 R0926ShopOrderPages.cs 의 R0926ShopCartPage — 12-08 받는 방법 · 주문 확인 화면을 장바구니 한 화면으로 합쳤다
 
 /// <summary>옵션 칩처럼 폭이 제각각인 것을 줄을 바꿔 가며 놓는다 (왼쪽부터 · 넘치면 다음 줄)</summary>
 public class R0926ShopFlow : LayoutGroup

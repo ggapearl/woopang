@@ -17,6 +17,18 @@ namespace Redesign0926
         private static GameObject rbObj;
         private const int RbArId = 990021;   // AR 시험 오브젝트 = pl_990021 (RgPlOther 와 같은 장소)
         private const string RbZero = "pl_990041", RbLong = "pl_990051";
+        private static bool rbCamMoved;
+        private static Vector3 rbCamPos;
+        private static Quaternion rbCamRot;
+
+        // 둘레를 걸어 본 카메라를 시험 전 자리로
+        private static void RbCamBack()
+        {
+            if (!rbCamMoved) return;
+            rbCamMoved = false;
+            var cam = Camera.main;
+            if (cam != null) cam.transform.SetPositionAndRotation(rbCamPos, rbCamRot);
+        }
 
         private static void RbFinish()
         {
@@ -34,6 +46,7 @@ namespace Redesign0926
             MessagePanelManager.EditorBase = null;
             if (Application.isPlaying)
             {
+                RbCamBack();
                 var dm = DataManager.Instance;
                 if (dm != null && dm.GetSpawnedObjects().TryGetValue(RbArId, out var g) && g == rbObj) dm.GetSpawnedObjects().Remove(RbArId);
                 if (rbObj != null) Object.Destroy(rbObj);
@@ -375,30 +388,62 @@ namespace Redesign0926
                 DataManager.Instance.GetSpawnedObjects()[RbArId] = rbObj;
             });
             R0926RegularBadge3D Ar() => R0926RegularBadges3D.I != null && rbObj != null && R0926RegularBadges3D.I.Badges.TryGetValue(rbObj, out var b) ? b : null;
-            // 배지 높이 — 맨 위 자리에 놓였을 때로 환산 (배지는 카메라 쪽으로 나와 있고 그만큼 줄어 있다 → 화면 크기 기준)
+            // 배지를 오브젝트 앞으로 당기기 전 자리로 되돌린 네 귀퉁이 (12-08 — 카메라 쪽으로 Pull 배 당기고 그만큼 줄여 화면에서는 똑같다)
+            Vector3[] Unpulled(R0926RegularBadge3D a)
+            {
+                var c = new Vector3[4];
+                ((RectTransform)a.Badge.transform).GetWorldCorners(c);
+                var cam = Camera.main;
+                if (cam != null && a.Pull > 0f && a.Pull < 1f)
+                    for (int i = 0; i < 4; i++) c[i] = cam.transform.position + (c[i] - cam.transform.position) / a.Pull;
+                return c;
+            }
+            // 배지 높이 — 맨 위 자리에 놓였을 때로 환산 (당긴 만큼 줄어 있다 → 화면 크기 기준)
             float ArH()
             {
                 var a = Ar();
                 if (a == null) return 0f;
-                var c = new Vector3[4];
-                ((RectTransform)a.Badge.transform).GetWorldCorners(c);
-                return Vector3.Distance(c[0], c[1]);   // 맨 위에 서 있다 (12-05 저녁 — 예전엔 카메라 쪽으로 나와 있어 깊이로 환산했다)
+                var c = Unpulled(a);
+                return Vector3.Distance(c[0], c[1]);
             }
-            // 상자 맨 위 가운데 — 배지는 그 점에서 카메라 쪽으로 나와 있어 화면에서는 그 점 자리에 보인다 (카메라를 향한 선 위라 화면 자리가 같다)
-            Vector3 TopPoint() => cube.TransformPoint(new Vector3(0f, 0.5f, 0f));
-            // 12-05 저녁 — 배지 밑변 가운데가 상자 맨 위 가운데에 닿아 서 있다 (카메라 쪽으로 나오지 않는다) · 세로로 곧게(기울지 않음)
+            // 상자 맨 위 가운데 — 손으로 돌리기 전(제자리 회전 = 0) 모습으로 (배지는 돌려도 그 자리 그대로)
+            Vector3 TopPoint() => cube.parent.TransformPoint(cube.localPosition + Vector3.Scale(cube.localScale, new Vector3(0f, 0.5f, 0f)));
+            // 12-05 저녁 — 배지 밑변 가운데가 상자 맨 위 가운데에 닿아 있다
+            // 12-08 빌보드 — 화면과 나란히 (휴대폰을 기울여도 화면에서 곧게) · 밑변 가운데는 상자 맨 위 가운데 (화면에서 그 점 바로 위) ·
+            //       상자 모든 귀퉁이보다 카메라 쪽에 있다 (돌리거나 키워도 상자에 묻히지 않는다)
             bool OnTop(out string why)
             {
                 var a = Ar();
-                var c = new Vector3[4];
-                ((RectTransform)a.Badge.transform).GetWorldCorners(c);
+                var c = Unpulled(a);
                 float h = Vector3.Distance(c[0], c[1]);
                 Vector3 foot = (c[0] + c[3]) / 2f, top = TopPoint();
+                var cam = Camera.main;
+                float screen = cam != null ? Quaternion.Angle(a.transform.rotation, cam.transform.rotation) : 180f;
+                float miss = (foot - top - Vector3.up * Vector3.Dot(foot - top, Vector3.up)).magnitude, gap = foot.y - top.y;
+                // 앞에 있는지 — 배지 면의 깊이 ≤ 상자 귀퉁이 중 가장 가까운 깊이
+                float bd = 0f, near = float.MaxValue;
+                if (cam != null)
+                {
+                    Vector3 eye = cam.transform.position, fwd = cam.transform.forward;
+                    bd = Vector3.Dot(a.transform.position - eye, fwd);
+                    for (int i = 0; i < 8; i++)
+                        near = Mathf.Min(near, Vector3.Dot(cube.TransformPoint(new Vector3((i & 1) == 0 ? -0.5f : 0.5f, (i & 2) == 0 ? -0.5f : 0.5f, (i & 4) == 0 ? -0.5f : 0.5f)) - eye, fwd));
+                }
+                bool front = bd <= near + 1e-4f;
                 var e = a.transform.rotation.eulerAngles;
-                bool upright = Mathf.Abs(Mathf.DeltaAngle(e.x, 0f)) < 0.5f && Mathf.Abs(Mathf.DeltaAngle(e.z, 0f)) < 0.5f;
-                float side = new Vector2(foot.x - top.x, foot.z - top.z).magnitude, gap = foot.y - top.y;
-                why = $"밑변 가운데 ↔ 상자 위 가운데: 옆 {side:0.000} m · 위 {gap:0.000} m (배지 높이 {h:0.000}) · 기울기 x {Mathf.DeltaAngle(e.x, 0f):0.0}° z {Mathf.DeltaAngle(e.z, 0f):0.0}° · 방향 {e.y:0}°";
-                return upright && side < 0.01f * Mathf.Max(1f, h / 0.2f) && gap > -0.002f && gap < h * 0.15f;
+                why = $"밑변 가운데 ↔ 상자 위 가운데: 옆 {miss:0.000} m · 위 {gap:0.000} m (배지 높이 {h:0.000}) · 화면과 어긋남 {screen:0.0}° · 눕기 {Mathf.DeltaAngle(0f, e.x):0.0}° · 방향 {e.y:0}° · 당김 {a.Pull:0.00} (배지 깊이 {bd:0.00} / 상자 가장 앞 {near:0.00} m)";
+                return screen < 0.5f && front && miss < 0.01f * Mathf.Max(1f, h / 0.2f) && gap > -0.002f && gap < h * 0.15f;
+            }
+            // 화면에서 배지가 곧게 서 있는지 — 밑변 두 끝을 화면에 비춰 높이 차를 잰다
+            float ScreenTilt()
+            {
+                var a = Ar();
+                var cam = Camera.main;
+                if (a == null || cam == null) return 180f;
+                var c = new Vector3[4];
+                ((RectTransform)a.Badge.transform).GetWorldCorners(c);
+                Vector3 l = cam.WorldToScreenPoint(c[0]), r = cam.WorldToScreenPoint(c[3]);
+                return Mathf.Atan2(r.y - l.y, r.x - l.x) * Mathf.Rad2Deg;
             }
             Wait(() => Ar() != null && Ar().Showing, 3f, "AR 배지 붙음");
             Sleep(0.6f);
@@ -413,7 +458,7 @@ namespace Redesign0926
                 if (!parts) return false;
                 log.Add($"  AR: 배지 {a.Badge.Count} (단계 {a.Badge.Tier}) · 높이 {arH1:0.000} m (상자 가로 1 m × 0.2 × 1.06 = 0.212) · {why} · 부모 {a.transform.parent.name}");
                 return a.transform.parent == rbObj.transform && a.Badge.Count == 11 && Mathf.Abs(arH1 - 0.212f) < 0.02f && top;
-            }, "AR 오브젝트 위 배지 — 오브젝트(뿌리)의 자식 · 맨 위 가운데에 밑변이 닿아 세로로 곧게 섬 · 크기는 오브젝트 가로 비례 (가로 1 m → 높이 0.21 m)");
+            }, "AR 오브젝트 위 배지 — 오브젝트(뿌리)의 자식 · 맨 위 가운데에 밑변이 닿음 · 화면과 나란히 정면(빌보드) · 크기는 오브젝트 가로 비례 (가로 1 m → 높이 0.21 m)");
             Do(() => NmZoom(2f));
             Sleep(0.5f);
             Shot("regbadge_ar_zoom2");
@@ -436,7 +481,7 @@ namespace Redesign0926
             }, "핀치 줌 0.6배 — 배지도 0.6배로 작아짐");
             Do(NmResetZoom);
             Sleep(0.3f);
-            // 비스듬히 돌아 있어도 — 맨 위 가운데 그대로 · 방향은 처음 정한 그대로 (오브젝트를 따라 돌지 않는다)
+            // 비스듬히 돌아 있어도 — 맨 위 가운데 그대로 · 화면과 나란히 그대로 (오브젝트를 따라 돌지 않는다)
             float yaw0 = 0f;
             Vector3 pos0 = Vector3.zero;
             Do(() => { yaw0 = Ar().transform.rotation.eulerAngles.y; pos0 = Ar().transform.position; });
@@ -449,7 +494,7 @@ namespace Redesign0926
                 float dy = Mathf.DeltaAngle(yaw0, Ar().transform.rotation.eulerAngles.y);
                 log.Add($"  45° 돌림: {why} · 방향 바뀜 {dy:0.0}°");
                 return top && Mathf.Abs(dy) < 0.5f;
-            }, "오브젝트가 비스듬히(45°) 돌아 있어도 — 배지는 맨 위 가운데 그대로 · 방향도 그대로 (따라 돌지 않음)");
+            }, "오브젝트가 비스듬히(45°) 돌아 있어도 — 배지는 맨 위 가운데 그대로 · 화면과 나란히 그대로 (따라 돌지 않음)");
             Do(() => rbObj.transform.rotation *= Quaternion.Euler(0f, -45f, 0f));
             Sleep(0.3f);   // 배지가 제 방향으로 돌아선 뒤에 잰다 (뿌리를 돌린 그 프레임엔 아직 같이 돌아 있다)
 
@@ -468,10 +513,51 @@ namespace Redesign0926
                 var a = Ar();
                 float moved = Vector3.Distance(a.transform.position, pos0), k = ArH() / Mathf.Max(0.0001f, h0);
                 float dy = Mathf.DeltaAngle(yaw0, a.transform.rotation.eulerAngles.y);
-                log.Add($"  손으로 돌림: 자리 {moved:0.0000} m · 크기 {k:0.000}배 · 방향 {dy:0.0}°");
-                return moved < 0.002f && Mathf.Abs(k - 1f) < 0.01f && Mathf.Abs(dy) < 0.5f;
-            }, "큐브를 손으로 돌려도(CubeTouchRotator) — 배지 자리 · 크기 · 방향 그대로");
+                bool top = OnTop(out string why);
+                log.Add($"  손으로 돌림: 자리 {moved:0.0000} m · 크기 {k:0.000}배 · 방향 {dy:0.0}° · {why}");
+                return moved < 0.002f && Mathf.Abs(k - 1f) < 0.01f && Mathf.Abs(dy) < 0.5f && top;
+            }, "큐브를 손으로 돌려도(CubeTouchRotator) — 배지 자리 · 크기 · 방향 그대로 · 솟은 모서리보다 앞이라 묻히지 않음");
             Do(() => { cube.localRotation = Quaternion.identity; Object.Destroy(cube.GetComponent<CubeTouchRotator>()); });
+
+            // 12-08 빌보드 — 오브젝트 둘레를 걸어 옆 · 뒤로 가도, 내려다봐도, 휴대폰을 옆으로 기울여도 배지는 화면에서 곧게 정면 · 맨 위에 붙어 있다
+            // (오브젝트는 그대로 — 휴대폰을 기울이면 오브젝트는 바깥 세상과 같이 기울어 보이고 배지만 곧게)
+            float yawStart = 0f;
+            void CamAt(float around, float up, float dist, float roll)
+            {
+                var cam = Camera.main;
+                if (cam == null) return;
+                if (!rbCamMoved) { rbCamMoved = true; rbCamPos = cam.transform.position; rbCamRot = cam.transform.rotation; }
+                Vector3 top = TopPoint(), back = rbCamPos - top;
+                back.y = 0f;
+                if (back.sqrMagnitude < 1e-4f) back = Vector3.back;
+                Vector3 p = top + Quaternion.Euler(0f, around, 0f) * back.normalized * dist + Vector3.up * up;
+                cam.transform.SetPositionAndRotation(p, Quaternion.LookRotation(top - p, Vector3.up) * Quaternion.Euler(0f, 0f, roll));
+            }
+            void Around(string shot, float around, float up, float dist, float roll, string what)
+            {
+                Do(() => CamAt(around, up, dist, roll));
+                Sleep(0.3f);
+                Shot(shot);
+                Check(() =>
+                {
+                    bool top = OnTop(out string why);
+                    float dy = Mathf.DeltaAngle(yawStart, Ar().transform.rotation.eulerAngles.y), tilt = ScreenTilt();
+                    log.Add($"  {what}: {why} · 화면에서 기울기 {tilt:0.0}° · 처음보다 {dy:0}° 돌아섬");
+                    return top && Mathf.Abs(tilt) < 0.5f;
+                }, what + " — 배지는 화면에서 곧게 정면 · 오브젝트 맨 위 가운데에 붙어 있다");
+            }
+            Do(() => yawStart = Ar().transform.rotation.eulerAngles.y);
+            Around("regbadge_ar_side", 90f, 0f, 4f, 0f, "오브젝트 옆으로 돌아가 봄 (90°)");
+            Around("regbadge_ar_back", 180f, 0f, 4f, 0f, "오브젝트 뒤로 돌아가 봄 (180°)");
+            Around("regbadge_ar_above", 40f, 2.5f, 2f, 0f, "위에서 내려다봄");
+            Around("regbadge_ar_below", -40f, -1.2f, 2.5f, 0f, "아래에서 올려다봄");
+            Quaternion cubeRoll = Quaternion.identity;
+            Do(() => cubeRoll = cube.rotation);
+            Around("regbadge_ar_roll", 0f, 0f, 4f, 30f, "휴대폰을 옆으로 30° 기울임");
+            Check(() => Quaternion.Angle(cube.rotation, cubeRoll) < 0.01f, "휴대폰을 기울여도 오브젝트 자체는 그대로 (돌리지 않는다 — 배지만 화면에 맞춘다)");
+            Around("regbadge_ar_roll_l", 0f, 0f, 4f, -25f, "휴대폰을 반대로 25° 기울임");
+            Do(RbCamBack);
+            Sleep(0.3f);
 
             // 숨으면 같이 숨는다 (앵커가 자리 잡기 전 · 거리 · 필터는 렌더러를 끈다)
             Do(() => cube.GetComponent<Renderer>().enabled = false);

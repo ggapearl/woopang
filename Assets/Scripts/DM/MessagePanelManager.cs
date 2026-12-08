@@ -331,6 +331,7 @@ public class MessagePanelManager : MonoBehaviour
         // 시스템 알림 로드
         LoadSystemNotifications();
         UpdateUnreadUI();
+        R0926ShopInbox.Changed += OnShopInbox;   // 가게 대화방 줄 (12-08)
 
         // 입력창 자동 확장 설정
         if (chatInput != null)
@@ -634,6 +635,61 @@ public class MessagePanelManager : MonoBehaviour
     void OnDestroy()
     {
         StopPolling();
+        R0926ShopInbox.Changed -= OnShopInbox;
+    }
+
+    // ── 가게 대화방 줄 (12-08 대표님 「주문 들어오는 건 '메세지' 탭에서 '우팡이네' 로 해서 계속 메세지가 오도록」) ──
+    // 내가 사장님 · 직원인 가게마다 한 줄 (R0926ShopInbox) — 받기 전 주문 수가 안 읽음 · 받기 전 주문이 있으면 맨 위. 누르면 가게 대화방(R0926ShopRoomPage)
+    private void OnShopInbox()
+    {
+        UpdateUnreadUI();
+        if (messagePanel != null && messagePanel.activeInHierarchy) RefreshConversationUI();
+    }
+
+    private static List<ConversationSummary> ShopRows()
+    {
+        var list = new List<ConversationSummary>();
+        foreach (var s in R0926ShopInbox.Shops)
+            list.Add(new ConversationSummary
+            {
+                userId = "shop:" + s.id,
+                username = s.name,
+                lastMessage = string.IsNullOrEmpty(s.lastText) ? "주문이 들어오면 여기로 와요" : s.lastText,
+                lastMessageTime = s.lastAt,
+                unreadCount = s.newCount,
+                isShop = true,
+                shopId = s.id,
+            });
+        return list;
+    }
+
+    public static void OpenShopRoom(string shopId, string shopName)
+    {
+        var sheet = R0926ShopSheet.I;
+        if (sheet == null || string.IsNullOrEmpty(shopId)) return;
+        var have = sheet.Find<R0926ShopRoomPage>();
+        if (have != null && have.ShopId == shopId && sheet.PopTo(p => p == have)) return;
+        R0926ShopInbox.Poke();
+        sheet.ResetTo(new R0926ShopRoomPage(shopId, shopName));
+    }
+
+    private void SetupShopItem(GameObject item, ConversationSummary conv)
+    {
+        SetupConversationItem(item, conv);
+        Text usernameText = item.transform.Find("Content/UsernameText")?.GetComponent<Text>();
+        if (usernameText != null) R0926ChatTitle.Row(usernameText, false);
+        Transform avatarTransform = item.transform.Find("Content/Avatar");
+        if (avatarTransform != null) ProfileManager.LoadAvatarWithMaskAsync(conv.userId, "", avatarTransform, conv.username);
+        PaintAvatarRing(item, null);
+        Transform contentArea = item.transform.Find("Content");
+        Button btn = contentArea != null ? contentArea.GetComponent<Button>() : null;
+        if (btn != null)
+        {
+            btn.onClick.RemoveAllListeners();
+            string id = conv.shopId, name = conv.username;
+            btn.onClick.AddListener(() => OpenShopRoom(id, name));
+        }
+        item.name = "ShopRow_" + conv.shopId;
     }
 
     void OnApplicationFocus(bool hasFocus)
@@ -957,7 +1013,7 @@ public class MessagePanelManager : MonoBehaviour
     /// </summary>
     public int GetUnreadCount()
     {
-        return totalUnreadCount + GetAdminBroadcastUnreadCount() + GetUnreadLocationNotificationCount();
+        return totalUnreadCount + GetAdminBroadcastUnreadCount() + GetUnreadLocationNotificationCount() + R0926ShopInbox.TotalNew;
     }
 
     /// <summary>
@@ -1678,6 +1734,17 @@ public class MessagePanelManager : MonoBehaviour
                 isSystemMessage = true
             });
             rows.Sort((a, b) => ParseTime(b.lastMessageTime).CompareTo(ParseTime(a.lastMessageTime)));
+        }
+        var shops = ShopRows();
+        if (shops.Count > 0)
+        {
+            rows.AddRange(shops);
+            rows.Sort((a, b) =>
+            {
+                bool an = a.isShop && a.unreadCount > 0, bn = b.isShop && b.unreadCount > 0;
+                if (an != bn) return an ? -1 : 1;
+                return ParseTime(b.lastMessageTime).CompareTo(ParseTime(a.lastMessageTime));
+            });
         }
         return rows;
     }
@@ -2420,6 +2487,14 @@ public class MessagePanelManager : MonoBehaviour
 
         // 일반 DM은 ConversationItem 프리팹 사용
         if (conversationItemPrefab == null) return;
+
+        if (conv.isShop)   // 가게 대화방 (12-08) — 밀어서 지우기 없음
+        {
+            GameObject shopItem = Instantiate(conversationItemPrefab, conversationListContent);
+            SetLayerRecursively(shopItem, 5);
+            SetupShopItem(shopItem, conv);
+            return;
+        }
 
         GameObject dmItem = Instantiate(conversationItemPrefab, conversationListContent);
         SetLayerRecursively(dmItem, 5);
@@ -5455,7 +5530,7 @@ public class MessagePanelManager : MonoBehaviour
         // DM 안읽음 + 위치 알림 안읽음 + 관리자 공지 안읽음 합산
         int locationUnread = GetUnreadLocationNotificationCount();
         int adminUnread = GetAdminBroadcastUnreadCount();
-        int totalUnread = totalUnreadCount + locationUnread + adminUnread;
+        int totalUnread = totalUnreadCount + locationUnread + adminUnread + R0926ShopInbox.TotalNew;   // 가게 받기 전 주문 (12-08)
 
         bool shouldShow = totalUnread > 0;
 
@@ -5638,6 +5713,9 @@ public class ConversationSummary
     public string distance;
 
     public string followFrom;       // 새 팔로워 알림 — 누르면 내 팔로워 탭 (이 사람을 맨 위에)
+
+    public bool isShop;             // 가게 대화방 줄 (12-08 — R0926ShopInbox) · userId 는 「shop:가게번호」
+    public string shopId;
 }
 
 [Serializable]

@@ -321,7 +321,20 @@ namespace Redesign0926
                 log.Add($"  사람 줄 {personRow + 1}번째 누름 → 맞은 것 {hit}");
             });
             Sleep(0.5f);
-            Check(() => personRow >= 0 && !asking() && !guiding(), "사람 줄은 묻는 창 없이 (안내도 없음 — 따라가지 않기)");
+            // 12-07 대표님 「목록이나 '지도' 에서도 실사용자(사진 말고 이름) 터치하면 길안내」 — 이름을 누르면 「@아이디 님이 있던 자리로 안내할까요?」 → 확인이면 그 자리로.
+            // 11-16 「따라가기 하지 말자」는 누른 순간의 좌표로만 안내하는 것으로 지킨다 (그 사람 AR 원을 안내에 넘기지 않음)
+            Check(() =>
+            {
+                var askT = Find(Ask)?.GetComponentsInChildren<Text>(true);
+                bool said = false;
+                if (askT != null) foreach (var t in askT) if (System.Text.RegularExpressions.Regex.Replace(t.text, "<[^>]+>", "").Contains("님이 있던 자리로 안내할까요")) { said = true; log.Add("  묻는 글: " + System.Text.RegularExpressions.Regex.Replace(t.text, "<[^>]+>", "")); }
+                return personRow >= 0 && asking() && said && !guiding();
+            }, "사람 줄(이름)을 누르면 「@아이디 님이 있던 자리로 안내할까요?」 — 확인 전엔 안내 없음 (12-07)");
+            Do(() => UnityEngine.Object.FindAnyObjectByType<R0926GuideAsk>(FindObjectsInactive.Include)?.Yes());
+            Sleep(0.5f);
+            Check(() => guiding(), "  └ 확인 — 그 사람이 있던 자리로 안내 시작 (좌표 그대로 · 따라가지 않음)");
+            Do(() => R0926GuideArrow.Stop());
+            Sleep(0.3f);
 
             // 되돌리기 — 시험 사람 · 사람 칩 · 안내 · 목록
             Do(() =>

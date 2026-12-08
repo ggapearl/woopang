@@ -7,7 +7,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 
-// 받는 방법 · 주문 확인 · 결제 · 주문 상태 · 받음 — 흐름 documents/woopang_next_flow.html B6 · B7 · B8 · B9 · B11.
+// 장바구니(= 주문 · 12-08 예전 B6 받는 방법 · B7 주문 확인을 합침) · 결제 · 주문 상태 · 받음 — 흐름 documents/woopang_next_flow.html B5 · B8 · B9 · B11.
 // 앱은 「무엇을 몇 개 · 어떤 옵션」만 보내고 금액은 서버가 셈한다. 같은 주문을 두 번 눌러도 한 건 (주문 열쇠 idem).
 
 /// <summary>주문 넣기 전에 모으는 것 — 받는 방법 · 시각 · 한마디 · 테이블</summary>
@@ -33,39 +33,163 @@ public class R0926ShopOrderDraft
     private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 }
 
-/// <summary>B6 받는 방법 — 매장에서(진동벨) / 포장 · 지금 / 시간 정하기(시간 단위 바퀴) · 사장님께 한마디
-/// (12-06 대표님 「기본적으로 '포장' 말고 매장에서 먹는 것이 먼저 나오도록 해주고, 예약시간에 있어서 … 그냥 대충 스크롤 해서 … 분단위 없애고 시간단위로만 하자」)</summary>
-public class R0926ShopHowPage : R0926ShopPage
+/// <summary>B5 장바구니 = 주문 — 개수 고치기(0 이면 빠짐 · 다 빠지면 메뉴로) · 매장주문(기본) / 포장주문(받을 시간) · 사장님께 한마디 · 결제 수단 · 단골 크레딧 · 쿠폰 · 합계 · 주문하기
+/// (12-08 대표님 「'매장에서' 주문하는 경우 시간정할 필요 없잖아? '포장'일 경우에만 시간 체크하도록 하자. 그럴 경우 따로 뭐 '주문내용 / 취소규칙' 도 확인할 필요 없을 것 같거든?
+///  방법 고르기 대신 바로 결제하도록 … 결국에는 '장바구니' 에서 바로 체크하고 결제하도록 하는거지. 여기서 마찬가지로 기본으로는 '매장주문' 으로 체크되어 있고
+///  '포장주문' 을 체크할 경우에만 시간을 기입하도록」 — 예전 B6 받는 방법 · B7 주문 확인 두 화면을 이 한 화면으로 합쳤다. 테이블 QR 주문은 받는 방법 · 시간 없이 바로)</summary>
+public class R0926ShopCartPage : R0926ShopPage
 {
     private readonly R0926ShopMenuPage menuPage;
     private readonly R0926ShopOrderDraft draft;
+    // 포장주문 받을 시간 — 서버의 10분 칸 가운데 정각만 바퀴로 (12-06 「분단위 없애고 시간단위로만」)
     private readonly List<JSONNode> slots = new List<JSONNode>();
-    private bool asked, loading, failed, pickTime;
-    private bool nowOk = true;
+    private readonly List<JSONNode> hours = new List<JSONNode>();
+    private bool askedSlots, loading, failed, pickTime, nowOk = true;
     private int prepMin;
     private R0926ShopWheel wheel;
-    private readonly List<JSONNode> hours = new List<JSONNode>();
+    // 결제 — 카운터에서 결제(12-06 기본) · 단골 크레딧 · 쿠폰
+    private bool askedMine, mineLoaded, useCredit = true, sending;
+    private string payAt;
+    private long balance;
+    private int couponId;
+    private readonly List<JSONNode> coupons = new List<JSONNode>();
 
-    /// <summary>플레이 시험 — 고른 받는 방법 · 고른 시간 글 (시간 정하기가 아니면 null) · 시간 바퀴</summary>
+    /// <summary>플레이 시험 — 고른 받는 방법 · 고른 시간 글 (포장주문 · 시간 정하기가 아니면 null) · 시간 바퀴</summary>
     public string How => draft.how;
-    public string PickLabel => pickTime ? draft.pickupLabel : null;
+    public string PickLabel => draft.how == "takeout" && pickTime ? draft.pickupLabel : null;
     public R0926ShopWheel Wheel => wheel;
 
-    public R0926ShopHowPage(R0926ShopMenuPage menuPage)
+    public R0926ShopCartPage(R0926ShopMenuPage menuPage)
     {
         this.menuPage = menuPage;
-        var m = menuPage.Menu;
-        draft = new R0926ShopOrderDraft { shopId = m.shopId, shopName = m.shopName, how = m.howBell ? "bell" : "takeout" };
-        prepMin = m.prepMin;
-        nowOk = m.state != "closed";
+        var m = menuPage != null ? menuPage.Menu : null;
+        draft = new R0926ShopOrderDraft { shopId = m != null ? m.shopId : R0926ShopCart.Shop, shopName = m != null ? m.shopName : R0926ShopCart.ShopName };
+        if (m != null && m.HasTable && m.tableOpen) { draft.how = "table"; draft.table = m.tableToken; draft.tableLabel = m.tableLabel; }
+        else draft.how = m == null || m.howBell ? "bell" : "takeout";   // 매장주문이 기본
+        prepMin = m != null ? m.prepMin : 15;
+        nowOk = m == null || m.state != "closed";
         pickTime = !nowOk;
     }
 
-    public override string Title => L("어떻게 받을까요?", "How would you like it?", "受け取り方法は？", "如何取餐？", "¿Cómo lo quieres?");
+    public override string Title => L("장바구니", "Cart", "カート", "购物车", "Carrito");
+    public override string Right => R0926ShopCart.ShopName ?? "";
+
+    private bool Table => draft.how == "table";
 
     protected override void Shown(bool first)
     {
-        if (!first) LoadSlots();   // 주문 확인에서 돌아왔다 (그 칸이 찼다 · 영업이 끝났다)
+        R0926ShopCart.Changed -= OnCart;
+        R0926ShopCart.Changed += OnCart;
+        if (!first) { if (!Table) LoadSlots(); OnCart(); }   // 결제 화면에서 돌아왔다 (그 칸이 찼다 · 영업이 끝났다)
+    }
+
+    protected override void Closing() => R0926ShopCart.Changed -= OnCart;
+
+    private void OnCart()
+    {
+        if (Closed) return;
+        if (R0926ShopCart.Count == 0) { Close(); return; }
+        Rebuild();
+    }
+
+    protected override void Build()
+    {
+        if (R0926ShopCart.Count == 0) { Note(Body, L("장바구니가 비었어요", "Your cart is empty", "カートは空です", "购物车是空的", "Tu carrito está vacío")); return; }
+        if (!askedSlots && !Table) { askedSlots = true; LoadSlots(); }
+        if (!askedMine && R0926ShopApi.LoggedIn) { askedMine = true; LoadMine(null); }
+
+        var card = R0926ShopUI.Card(Body, 0f);
+        for (int i = 0; i < R0926ShopCart.Lines.Count; i++)
+        {
+            if (i > 0) R0926ShopUI.Divider(card);
+            Line(card, i, R0926ShopCart.Lines[i]);
+        }
+
+        var m = menuPage != null ? menuPage.Menu : null;
+        if (m == null) { Note(Body, R0926ShopApi.RetryText); return; }
+        if (!HowPart(m)) return;   // 지금 이 가게에 넣을 수 있는 주문이 없다 — 까닭만 보이고 「주문하기」 없음
+
+        Head(Body, L("사장님께 한마디 (선택)", "Note to the owner (optional)", "店主へひと言（任意）", "给店主留言（选填）", "Nota para el dueño (opcional)"));
+        R0926ShopUI.Input(Body, L("얼음 적게 주세요", "Less ice, please", "氷少なめでお願いします", "请少放冰", "Poco hielo, por favor"), 50, draft.note, v => draft.note = v);
+
+        PayPart(m, out long pay);
+        bool counter = payAt == "counter";
+        string label = pay > 0 && counter ? string.Format(R0926ShopOrderText.Ko("주문하기 · 카운터에서 {0}"), R0926ShopApi.Won(pay))
+                     : pay > 0 ? string.Format(R0926ShopOrderText.PayFmt, R0926ShopApi.Won(pay)) : L("주문하기", "Place order", "注文する", "下单", "Pedir");
+        R0926ShopUI.Cta(Bottom, label, S.pink, Color.white, Submit).name = "OrderCta";
+    }
+
+    private void Line(Transform parent, int index, R0926ShopLine ln)
+    {
+        var row = R0926ShopUI.Make("Line", parent);
+        R0926ShopUI.Row(row, S.gap, 0f, S.rowGap, TextAnchor.MiddleLeft);
+        var col = R0926ShopUI.Make("Text", row);
+        R0926ShopUI.Column(col, 6f);
+        R0926ShopUI.Flex(col);
+        R0926ShopUI.Label(col, ln.name, S.bodySize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
+        if (ln.optNames.Count > 0) R0926ShopUI.Label(col, ln.OptText, S.smallSize, S.mute, TextAnchor.UpperLeft);
+        R0926ShopUI.Label(col, R0926ShopApi.Comma(ln.unit) + " × " + ln.qty + "  =  " + R0926ShopApi.Won(ln.Total), S.smallSize, S.sub, TextAnchor.UpperLeft, false);
+        int k = index;
+        R0926ShopUI.Stepper(row, ln.qty, v => R0926ShopCart.SetQty(k, v), 0, 99);
+    }
+
+    // ── 받는 방법 — 매장주문(기본 · 시간 없음) / 포장주문(받을 시간) · 테이블 QR 은 그 테이블로 ──────────
+
+    /// <summary>받는 방법 칸을 그린다 — 지금 넣을 수 있는 주문이 없으면 false (까닭은 그렸다)</summary>
+    private bool HowPart(R0926ShopMenu m)
+    {
+        if (Table)
+        {
+            var t = R0926ShopUI.Card(Body);
+            R0926ShopUI.Label(t, draft.HowText, S.bodySize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
+            Small(t, R0926ShopOrderText.Ko("자리로 가져다 드려요"));
+            return true;
+        }
+        var hows = new List<string>();
+        if (m.howBell) hows.Add("bell");
+        if (m.howTakeout) hows.Add("takeout");
+        if (hows.Count == 0) { Note(Body, L("지금은 앱으로 받는 방법이 없어요 — 가게에 직접 물어봐 주세요", "No way to receive in the app right now — please ask the store", "現在アプリで受け取る方法がありません — お店に直接お問い合わせください", "目前无法通过应用取餐 — 请直接询问店铺", "Ahora no hay opciones en la app — pregunta en la tienda")); return false; }
+        if (!hows.Contains(draft.how)) draft.how = hows[0];
+
+        string dine = R0926ShopOrderText.Ko("매장주문"), takeout = R0926ShopOrderText.Ko("포장주문");
+        Head(Body, R0926ShopOrderText.Ko("받는 방법"));
+        if (hows.Count > 1)
+        {
+            var labels = new string[hows.Count];
+            for (int i = 0; i < hows.Count; i++) labels[i] = hows[i] == "takeout" ? takeout : dine;
+            R0926ShopUI.Segment(Body, labels, hows.IndexOf(draft.how), k => { draft.how = hows[k]; Rebuild(); });
+        }
+        else R0926ShopUI.Label(R0926ShopUI.Card(Body), draft.how == "takeout" ? takeout : dine, S.bodySize, S.ink, TextAnchor.UpperLeft, false, FontStyle.Bold);
+
+        if (draft.how == "bell")
+        {
+            if (!nowOk)
+            {
+                Small(Body, R0926ShopOrderText.Ko("지금은 영업 시간이 아니에요 — 매장주문은 영업 중에만 할 수 있어요"), S.pinkText);
+                if (hows.Contains("takeout"))
+                    Note(Body, R0926ShopOrderText.Ko("포장주문은 받을 시간을 정해 미리 주문할 수 있어요"), R0926ShopOrderText.Ko("포장주문으로"), () => { draft.how = "takeout"; Rebuild(); });
+                return false;
+            }
+            Small(Body, L("진동벨 — 주문번호로 불러요", "Buzzer — we'll call your order number", "呼び出しベル — 注文番号でお呼びします", "取餐器 — 按订单号叫号", "Avisador — te llamamos por tu número"));
+            if (hows.Contains("takeout") && Far())
+                Note(Body, L("가게에서 먼 것 같아요. 포장으로 바꿀까요?", "You seem far from the store. Switch to takeout?", "お店から離れているようです。持ち帰りに変更しますか？", "您似乎离店铺较远。要改为外带吗？", "Pareces lejos de la tienda. ¿Cambiar a para llevar?"),
+                    R0926ShopOrderText.Ko("포장주문으로"), () => { draft.how = "takeout"; Rebuild(); });
+            return true;
+        }
+
+        // 포장주문 — 받을 시간 (지금 · 시간 정하기)
+        Head(Body, R0926ShopOrderText.Ko("받을 시간"));
+        if (nowOk)
+        {
+            var row = R0926ShopUI.Make("When", Body);
+            var flow = row.gameObject.AddComponent<R0926ShopFlow>();
+            flow.spacing = S.rowGap;
+            R0926ShopUI.Chip(row, string.Format(L("지금 — {0}쯤", "Now — ~{0}", "今すぐ — {0}頃", "现在 — 约{0}", "Ahora — ~{0}"), Eta()), !pickTime, () => { pickTime = false; draft.pickup = null; Rebuild(); });
+            R0926ShopUI.Chip(row, L("시간 정하기", "Pick a time", "時間を指定", "选择时间", "Elegir hora"), pickTime, () => { pickTime = true; Rebuild(); });
+        }
+        else Small(Body, L("지금은 영업 시간이 아니에요 — 받을 시간을 정해 주세요", "The store is closed now — pick a time", "現在は営業時間外です — 受け取る時間を選んでください", "现在不在营业时间 — 请选择取餐时间", "Ahora está cerrado — elige una hora"), S.pinkText);
+        if (pickTime) Slots();
+        return true;
     }
 
     private void LoadSlots()
@@ -85,7 +209,7 @@ public class R0926ShopHowPage : R0926ShopPage
                 if (!string.IsNullOrEmpty(draft.pickup) && !HasFreeSlot(draft.pickup)) draft.pickup = null;
             }
             else failed = true;
-            Rebuild();
+            if (!Closed) Rebuild();
         });
     }
 
@@ -96,55 +220,6 @@ public class R0926ShopHowPage : R0926ShopPage
     }
 
     private string Eta() => DateTime.Now.AddMinutes(Mathf.Max(5, prepMin)).ToString("HH:mm");
-
-    protected override void Build()
-    {
-        if (!asked) { asked = true; LoadSlots(); }
-        var m = menuPage.Menu;
-        var hows = new List<string>();
-        if (m.howBell) hows.Add("bell");         // 매장에서 먼저 (12-06)
-        if (m.howTakeout) hows.Add("takeout");
-        if (hows.Count == 0) { Note(Body, L("지금은 앱으로 받는 방법이 없어요 — 가게에 직접 물어봐 주세요", "No way to receive in the app right now — please ask the store", "現在アプリで受け取る方法がありません — お店に直接お問い合わせください", "目前无法通过应用取餐 — 请直接询问店铺", "Ahora no hay opciones en la app — pregunta en la tienda")); return; }
-        if (!hows.Contains(draft.how)) draft.how = hows[0];
-
-        string takeoutText = L("포장", "Takeout", "持ち帰り", "外带", "Para llevar");
-        string dineText = L("매장에서", "Dine-in", "店内で", "堂食", "En local");
-        if (hows.Count > 1)
-        {
-            var labels = new string[hows.Count];
-            for (int i = 0; i < hows.Count; i++) labels[i] = hows[i] == "takeout" ? takeoutText : dineText;
-            R0926ShopUI.Segment(Body, labels, hows.IndexOf(draft.how), k => { draft.how = hows[k]; Rebuild(); });
-        }
-        else Head(Body, draft.how == "takeout" ? takeoutText : dineText);
-
-        if (draft.how == "bell")
-        {
-            var card = R0926ShopUI.Card(Body);
-            R0926ShopUI.Label(card, L("진동벨 — 주문번호로 불러요", "Buzzer — we'll call your order number", "呼び出しベル — 注文番号でお呼びします", "取餐器 — 按订单号叫号", "Avisador — te llamamos por tu número"), S.bodySize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
-            Small(card, L("자리로 가져다 주는 테이블 주문은 테이블에 있는 QR을 찍어 주세요", "For table service, scan the QR code on your table", "席まで届けるテーブル注文は、テーブルのQRコードを読み取ってください", "如需送餐到桌，请扫描桌上的二维码", "Para servicio en mesa, escanea el QR de tu mesa"));
-            if (hows.Contains("takeout") && Far())
-                Note(Body, L("가게에서 먼 것 같아요. 포장으로 바꿀까요?", "You seem far from the store. Switch to takeout?", "お店から離れているようです。持ち帰りに変更しますか？", "您似乎离店铺较远。要改为外带吗？", "Pareces lejos de la tienda. ¿Cambiar a para llevar?"),
-                    L("포장으로", "Takeout", "持ち帰りに", "改为外带", "Para llevar"), () => { draft.how = "takeout"; Rebuild(); });
-        }
-
-        Head(Body, L("언제", "When", "いつ", "时间", "Cuándo"));
-        if (nowOk)
-        {
-            var row = R0926ShopUI.Make("When", Body);
-            var flow = row.gameObject.AddComponent<R0926ShopFlow>();
-            flow.spacing = S.rowGap;
-            R0926ShopUI.Chip(row, string.Format(L("지금 — {0}쯤", "Now — ~{0}", "今すぐ — {0}頃", "现在 — 约{0}", "Ahora — ~{0}"), Eta()), !pickTime, () => { pickTime = false; draft.pickup = null; Rebuild(); });
-            R0926ShopUI.Chip(row, L("시간 정하기", "Pick a time", "時間を指定", "选择时间", "Elegir hora"), pickTime, () => { pickTime = true; Rebuild(); });
-        }
-        else Small(Body, L("지금은 영업 시간이 아니에요 — 받을 시간을 정해 주세요", "The store is closed now — pick a time", "現在は営業時間外です — 受け取る時間を選んでください", "现在不在营业时间 — 请选择取餐时间", "Ahora está cerrado — elige una hora"), S.pinkText);
-        if (pickTime) Slots();
-
-        Head(Body, L("사장님께 한마디 (선택)", "Note to the owner (optional)", "店主へひと言（任意）", "给店主留言（选填）", "Nota para el dueño (opcional)"));
-        R0926ShopUI.Input(Body, L("얼음 적게 주세요", "Less ice, please", "氷少なめでお願いします", "请少放冰", "Poco hielo, por favor"), 50, draft.note, v => draft.note = v);
-        Small(Body, L("50자까지", "Up to 50 characters", "50文字まで", "最多50字", "Hasta 50 caracteres"));
-
-        R0926ShopUI.Cta(Bottom, L("다음", "Next", "次へ", "下一步", "Siguiente"), S.pink, Color.white, Next);
-    }
 
     // 받을 시간 — 위아래로 굴리는 바퀴 · 가운데 줄이 고른 시간. 서버의 10분 칸 가운데 「정각」만 (다 찬 시간은 뺀다)
     private void Slots()
@@ -249,50 +324,24 @@ public class R0926ShopHowPage : R0926ShopPage
         return R0926ShopWindow.Meters(here.latitude, here.longitude, place.lat, place.lon) > S.farMeters;
     }
 
-    private void Next()
-    {
-        string block = menuPage.Block;
-        if (block != null) { R0926ShopApi.Toast(block); return; }
-        if (R0926ShopCart.Count == 0) { Host.PopTo(p => p == menuPage); return; }
-        if (pickTime && string.IsNullOrEmpty(draft.pickup)) { R0926ShopApi.Toast(L("받을 시간을 골라 주세요", "Please pick a time", "受け取る時間を選んでください", "请选择取餐时间", "Elige una hora")); return; }
-        if (!pickTime) { draft.pickup = null; draft.pickupLabel = Eta(); }
-        draft.note = (draft.note ?? "").Trim();
-        Host.NeedLogin(this, () => Host.Push(new R0926ShopConfirmPage(menuPage, draft)));
-    }
+    // ── 결제 — 결제 수단 · 단골 크레딧 · 쿠폰 · 합계 (12-08 「주문내용 / 취소규칙」 확인 칸은 없앴다 — 규칙은 작은 글로만) ──────────
 
-    private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
-}
-
-/// <summary>B7 주문 확인 — 받는 방법 · 메뉴 · 결제 수단(카드 · 단골 크레딧 · 쿠폰) · 환불 규칙 확인 · 결제하기</summary>
-public class R0926ShopConfirmPage : R0926ShopPage
-{
-    private readonly R0926ShopMenuPage menuPage;
-    private readonly R0926ShopOrderDraft draft;
-    private bool askedMine, useCredit = true, agree, sending;
-    private string payAt;   // counter(카운터에서 결제 · 12-06 기본) · app(카드 · 간편결제)
-    private long balance;
-    private int couponId;
-    private readonly List<JSONNode> coupons = new List<JSONNode>();
-
-    public R0926ShopConfirmPage(R0926ShopMenuPage menuPage, R0926ShopOrderDraft draft)
-    {
-        this.menuPage = menuPage;
-        this.draft = draft;
-    }
-
-    public override string Title => L("주문 확인", "Review order", "注文確認", "确认订单", "Confirmar pedido");
-
-    private void LoadMine()
+    private void LoadMine(Action then)
     {
         Get("/api/prepaid/" + UnityWebRequest.EscapeURL(draft.shopId) + "/mine", (code, j) =>
         {
-            if (!R0926ShopApi.Ok(code, j)) return;   // 단골이 아니다 · 못 물었다 — 카드로만
-            balance = j["balance"].AsLong;
-            coupons.Clear();
-            foreach (JSONNode c in R0926ShopApi.Arr(j["coupons"]))
-                if (c["usable"].AsBool && R0926ShopApi.Str(c["kind"]) == "coupon") coupons.Add(c);
-            if (couponId != 0 && Coupon() == null) couponId = 0;
+            mineLoaded = true;
+            if (R0926ShopApi.Ok(code, j))   // 단골이 아니다 · 못 물었다 — 크레딧 · 쿠폰 없이
+            {
+                balance = j["balance"].AsLong;
+                coupons.Clear();
+                foreach (JSONNode c in R0926ShopApi.Arr(j["coupons"]))
+                    if (c["usable"].AsBool && R0926ShopApi.Str(c["kind"]) == "coupon") coupons.Add(c);
+                if (couponId != 0 && Coupon() == null) couponId = 0;
+            }
+            if (Closed) return;
             Rebuild();
+            then?.Invoke();
         });
     }
 
@@ -332,32 +381,18 @@ public class R0926ShopConfirmPage : R0926ShopPage
         }
     }
 
-    protected override void Build()
+    private void PayPart(R0926ShopMenu m, out long pay)
     {
-        if (!askedMine) { askedMine = true; LoadMine(); }
-        if (R0926ShopCart.Count == 0) { Note(Body, L("장바구니가 비었어요", "Your cart is empty", "カートが空です", "购物车是空的", "Tu carrito está vacío")); return; }
-
-        var head = R0926ShopUI.Card(Body);
-        R0926ShopUI.Label(head, draft.shopName + " · " + draft.HowText, S.bodySize, S.ink, TextAnchor.UpperLeft, true, FontStyle.Bold);
-        if (!string.IsNullOrEmpty(draft.note)) Small(head, string.Format(L("사장님께 — {0}", "To the owner — {0}", "店主へ — {0}", "给店主 — {0}", "Al dueño — {0}"), draft.note));
-        R0926ShopUI.Divider(head);
-        foreach (var ln in R0926ShopCart.Lines)
-        {
-            R0926ShopUI.Pair(head, ln.name + " " + ln.qty, R0926ShopApi.Won(ln.Total), S.subSize, S.ink, S.ink);
-            if (ln.optNames.Count > 0) Small(head, ln.OptText);
-        }
-
         // 결제 수단 — 카운터에서 결제(12-06 대표님 「당분간은 이렇게 하자」)가 있으면 그게 먼저 · 둘 다 되는 가게만 고르는 칸
-        var m = menuPage.Menu;
-        bool canCounter = m != null && m.payCounter, canCard = m == null || !m.payKnown || m.payCard;
+        bool canCounter = m.payCounter, canCard = !m.payKnown || m.payCard;
         if (payAt == null || (payAt == "counter" && !canCounter) || (payAt == "app" && !canCard && canCounter)) payAt = canCounter ? "counter" : "app";
         bool counter = payAt == "counter";
 
-        Amounts(out long sub, out long off, out long credit, out long pay);
+        Amounts(out long sub, out long off, out long credit, out pay);
         string cardText = L("카드 · 간편결제", "Card · Easy pay", "カード · 簡単決済", "银行卡 · 快捷支付", "Tarjeta · Pago fácil");
         Head(Body, L("결제 수단", "Payment method", "お支払い方法", "支付方式", "Método de pago"));
         if (canCounter && canCard)
-            R0926ShopUI.Segment(Body, new[] { R0926ShopOrderText.Ko("카운터에서 결제"), cardText }, counter ? 0 : 1, k => { payAt = k == 0 ? "counter" : "app"; Rebuild(); });
+            R0926ShopUI.Segment(Body, new[] { R0926ShopOrderText.Ko("카운터에서 결제"), cardText }, counter ? 0 : 1, k => { payAt = k == 0 ? "counter" : "app"; Rebuild(); }).name = "PaySegment";
         var how = R0926ShopUI.Card(Body);
         if (counter)
         {
@@ -383,6 +418,7 @@ public class R0926ShopConfirmPage : R0926ShopPage
         R0926ShopUI.Pair(sum, R0926ShopOrderText.Subtotal, R0926ShopApi.Won(sub), S.subSize, S.sub, S.ink);
         if (off > 0) R0926ShopUI.Pair(sum, R0926ShopOrderText.Coupon, "−" + R0926ShopApi.Won(off), S.subSize, S.sub, S.ink);
         if (credit > 0) R0926ShopUI.Pair(sum, R0926ShopOrderText.Credit, "−" + R0926ShopApi.Won(credit), S.subSize, S.sub, S.ink);
+        R0926ShopUI.Pair(sum, L("수수료", "Fee", "手数料", "手续费", "Comisión"), R0926ShopApi.Won(0), S.subSize, S.sub, S.ink);
         R0926ShopUI.Divider(sum);
         R0926ShopUI.Pair(sum, counter ? R0926ShopOrderText.Ko("카운터에서 낼 돈") : L("결제할 돈", "Total to pay", "お支払い金額", "应付金额", "Total a pagar"), R0926ShopApi.Won(pay), S.bodySize, S.ink, S.ink, true);
         if (pay == 0) Small(Body, L("단골 크레딧 · 쿠폰으로 다 내요 — 결제창 없이 바로 주문돼요", "Fully covered by credit · coupon — ordered right away, no payment page", "常連クレジット · クーポンで全額支払い — 決済画面なしですぐ注文されます", "余额 · 优惠券全额抵扣 — 无需支付页面，直接下单", "Cubierto con crédito · cupón — se pide al instante, sin pago"));
@@ -392,24 +428,41 @@ public class R0926ShopConfirmPage : R0926ShopPage
         if (counter)
             Small(Body, R0926ShopOrderText.Ko("사장님이 받기 전에는 언제든 취소할 수 있어요 · 카운터 결제 주문은 한 번에 하나만 돼요 · 받으러 오지 않으면 가게가 「안 오심」으로 닫아요 — 30일 안에 2번이면 카운터 결제를 쓸 수 없어요"));
         else
-        Small(Body, L("사장님이 받기 전에는 취소하면 전액 돌려드려요 · 사장님이 정해진 시간 안에 받지 않거나 거절하면 자동으로 전액 돌려드려요 · 받은 뒤에는 가게에 직접 말씀해 주세요",
-            "Full refund if you cancel before the owner accepts · Automatic full refund if the owner doesn't accept in time or declines · After that, please talk to the store directly",
-            "店主が受け付ける前にキャンセルすると全額返金します · 店主が時間内に受け付けない、または断った場合は自動で全額返金します · 受け付け後はお店に直接お伝えください",
-            "店主接单前取消可全额退款 · 店主未在规定时间内接单或拒单时自动全额退款 · 接单后请直接联系店铺",
-            "Reembolso total si cancelas antes de que el dueño acepte · Reembolso automático si no acepta a tiempo o lo rechaza · Después, habla directamente con la tienda"));
-        R0926ShopUI.CheckRow(Body, counter ? R0926ShopOrderText.Ko("주문 내용 · 취소 규칙을 확인했어요") : L("주문 내용 · 환불 규칙을 확인했어요", "I've checked the order and refund policy", "注文内容 · 返金規定を確認しました", "我已确认订单内容和退款规则", "Revisé el pedido y la política de reembolso"), agree, v => { agree = v; Rebuild(); });
-
-        string label = pay > 0 && counter ? string.Format(R0926ShopOrderText.Ko("주문하기 · 카운터에서 {0}"), R0926ShopApi.Won(pay))
-                     : pay > 0 ? string.Format(R0926ShopOrderText.PayFmt, R0926ShopApi.Won(pay)) : L("주문하기", "Place order", "注文する", "下单", "Pedir");
-        R0926ShopUI.Cta(Bottom, label, agree ? S.pink : S.chipLine, agree ? Color.white : S.mute, Submit);
+            Small(Body, L("사장님이 받기 전에는 취소하면 전액 돌려드려요 · 사장님이 정해진 시간 안에 받지 않거나 거절하면 자동으로 전액 돌려드려요 · 받은 뒤에는 가게에 직접 말씀해 주세요",
+                "Full refund if you cancel before the owner accepts · Automatic full refund if the owner doesn't accept in time or declines · After that, please talk to the store directly",
+                "店主が受け付ける前にキャンセルすると全額返金します · 店主が時間内に受け付けない、または断った場合は自動で全額返金します · 受け付け後はお店に直接お伝えください",
+                "店主接单前取消可全额退款 · 店主未在规定时间内接单或拒单时自动全额退款 · 接单后请直接联系店铺",
+                "Reembolso total si cancelas antes de que el dueño acepte · Reembolso automático si no acepta a tiempo o lo rechaza · Después, habla directamente con la tienda"));
     }
+
+    // ── 주문하기 — 이 화면에서 바로 (같은 주문을 두 번 눌러도 한 건 · 주문 열쇠 idem) ──────────
 
     private void Submit()
     {
-        if (sending) return;
-        if (!agree && payAt == "counter") { R0926ShopApi.Toast(R0926ShopOrderText.Ko("주문 내용 · 취소 규칙을 확인해 주세요")); return; }
-        if (!agree) { R0926ShopApi.Toast(L("주문 내용 · 환불 규칙을 확인해 주세요", "Please check the order and refund policy", "注文内容 · 返金規定をご確認ください", "请确认订单内容和退款规则", "Revisa el pedido y la política de reembolso")); return; }
-        string block = menuPage.Block;
+        if (sending || Host == null) return;
+        string block = menuPage != null ? menuPage.Block : R0926ShopApi.RetryText;
+        if (block != null) { R0926ShopApi.Toast(block); return; }
+        if (R0926ShopCart.Count == 0) { Host.PopTo(p => p == menuPage); return; }
+        if (draft.how == "bell")
+        {
+            if (!nowOk) { R0926ShopApi.Toast(R0926ShopOrderText.Ko("지금은 영업 시간이 아니에요 — 매장주문은 영업 중에만 할 수 있어요")); return; }
+            draft.pickup = null;   // 매장주문은 시간 없이 지금
+            draft.pickupLabel = Eta();
+        }
+        else if (draft.how == "takeout")
+        {
+            if (pickTime && string.IsNullOrEmpty(draft.pickup)) { R0926ShopApi.Toast(L("받을 시간을 골라 주세요", "Please pick a time", "受け取る時間を選んでください", "请选择取餐时间", "Elige una hora")); return; }
+            if (!pickTime) { draft.pickup = null; draft.pickupLabel = Eta(); }
+        }
+        draft.note = (draft.note ?? "").Trim();
+        // 로그인하고 오면 단골 크레딧 · 쿠폰을 먼저 받아 본다 (「먼저 쓰기」가 기본)
+        Host.NeedLogin(this, () => { if (mineLoaded) Send(); else { askedMine = true; LoadMine(Send); } });
+    }
+
+    private void Send()
+    {
+        if (sending || Closed || Host == null) return;
+        string block = menuPage != null ? menuPage.Block : R0926ShopApi.RetryText;
         if (block != null) { R0926ShopApi.Toast(block); return; }
         if (R0926ShopCart.Count == 0) { Host.PopTo(p => p == menuPage); return; }
         sending = true;
@@ -418,7 +471,7 @@ public class R0926ShopConfirmPage : R0926ShopPage
         body["how"] = draft.how;
         body["items"] = R0926ShopCart.ToOrder();
         body["idem"] = draft.idem;
-        if (draft.how == "table") body["table"] = draft.table ?? "";
+        if (Table) body["table"] = draft.table ?? "";
         else body["pickup"] = string.IsNullOrEmpty(draft.pickup) ? "now" : draft.pickup;
         if (!string.IsNullOrEmpty(draft.note)) body["note"] = draft.note;
         if (couponId != 0) body["coupon"] = couponId;
@@ -447,7 +500,7 @@ public class R0926ShopConfirmPage : R0926ShopPage
                 Host.Push(new R0926ShopPayPage(R0926ShopPayTarget.Order(o, url)));
                 return;
             }
-            R0926ShopCart.Clear();   // 크레딧 · 쿠폰으로 다 냈다 — 결제창 없이 바로 주문 상태로
+            R0926ShopCart.Clear();   // 카운터에서 낸다 · 크레딧 · 쿠폰으로 다 냈다 — 결제창 없이 바로 주문 상태로
             R0926ShopOrderPage.Show(Host, o);
             return;
         }
@@ -478,9 +531,11 @@ public class R0926ShopConfirmPage : R0926ShopPage
             case "slot_full":
             case "bad_pickup":
             case "how_off":
-            case "not_for_how":
+            case "not_for_how":   // 그사이 영업이 끝났다 · 그 칸이 찼다 · 그 방법을 껐다 — 이 화면에서 다시 고른다
                 R0926ShopApi.Warn(code, j);
-                if (!Host.PopTo(p => p is R0926ShopHowPage)) { menuPage.Reload(); Host.PopTo(p => p == menuPage); }
+                menuPage.Reload();
+                if (!Table) LoadSlots();
+                Rebuild();
                 return;
             case "not_accepting":
             case "shop_gone":
@@ -506,8 +561,7 @@ public class R0926ShopConfirmPage : R0926ShopPage
             case "coupon_no_item":
                 R0926ShopApi.Warn(code, j);
                 couponId = 0;
-                askedMine = false;
-                Rebuild();
+                LoadMine(null);
                 return;
             case "option_required":
             case "option_too_many":
@@ -515,7 +569,7 @@ public class R0926ShopConfirmPage : R0926ShopPage
             case "bad_options":
                 R0926ShopApi.Warn(code, j, L("메뉴를 다시 확인해 주세요", "Please check the menu again", "メニューをもう一度ご確認ください", "请重新确认菜单", "Revisa el menú de nuevo"));
                 menuPage.Reload();
-                Host.PopTo(p => p is R0926ShopCartPage);
+                Rebuild();
                 return;
         }
         R0926ShopApi.Warn(code, j);

@@ -13,7 +13,8 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 175;  // v175: 12-07 대표님 — 인터넷 안내 상자 220 → 글에 맞춰 160 · 112 (R0926NetworkBanner Arrange · 「다시 연결됐어요」 가 큰 상자 왼쪽 위에 작게 있던 것)
+        public const int Version = 176;  // v176: 12-08 대표님 — 내 프로필 「프로필 편집」 위 「내 가게」 버튼 (ApplyMyShop · R0926MyShopButton — 내가 사장님 · 직원인 가게가 있을 때만 · 누르면 가게 관리)
+        // v175: 12-07 대표님 — 인터넷 안내 상자 220 → 글에 맞춰 160 · 112 (R0926NetworkBanner Arrange · 「다시 연결됐어요」 가 큰 상자 왼쪽 위에 작게 있던 것)
         // v174: 12-07 대표님 — 설정 맨 아래 버전 'ver.1.2.82' 만 ('dev.sigorpd & ' 뺌 · R0926AppInfo.devMark 비움)
         // v173: 12-07 대표님 — 사진을 자르는 원 Knob → r0926_circle 남은 곳 모두(대화방 상대 · 관리자 말풍선 · 알림 배너 · 메세지 WOOPANG 줄 + 테두리 · 코드가 만드는 칸 ProfileManager.avatarCircle — ApplyAvatarCircles) · 스캐너 훑는 빛 1.8 → 3.6초
         // v172: 12-07 대표님 — 메세지 줄 사진을 도크 프로필처럼(자르는 원 r0926_circle · 얇은 테 Ring0926 = 상대방 위치 공개 범위 색 · 전체공개면 숨 — ApplyFollow ConvAvatarRing) · WOOPANG 줄 사진 = 앱 아이콘(r0926_woopang_avatar · ApplyAvatarGloss) · 반려동물 스캐너 꺾쇠 틀(r0926_scan_frame 9분할 · 흰/회/노랑/녹색 · 그림자 — 예전 모서리 넷은 곡선이 어긋나 끔) · 찍는 요령 한 줄 (ApplyPetModal)
@@ -176,6 +177,7 @@ namespace Redesign0926
             ApplyGuideCards(root, log);         // 첫 사용 안내 카드뉴스 — 예전 안내 막(GuideOverlay)과 도크가 다 있은 뒤에
             ApplyWindowSkin(root, log);         // 디스플레이 선택 (S8) — 창 · 하단 탭 · 알림 알약 모양이 다 정해진 뒤에 (유리 · 알약 테두리 · 가까이 모달 포함)
             ApplyShop(root, log);               // 가게 — 메뉴 · 주문 · 진동벨 · 단골 (프로필 카드 배치 · 하늘 칩 자리 · 가게 창 ⋯ 시트가 다 정해진 뒤에)
+            ApplyMyShop(root, log);             // 내 프로필 「내 가게」 (v176) — 프로필 카드 배치(Apply10) · 가게 스타일(ApplyShop)이 있은 뒤에
             ApplyRegulars(root, log);           // 단골가게 — 「단골등록」 칸 · 지도 핀 틀 · 돌아가기 줄 · 프로필 줄 (가게의 ⋯ 시트 칸 · 프로필 「단골 가게」 줄이 있은 뒤에)
             ApplyMapPlaces(root, log);          // 지도 위 장소 · 칩 (v149) — 고르는 창(ApplyMapCoord) · 목록 줄 그림(ApplyRegulars)이 있은 뒤에
             ApplyMapRoute(root, log);           // 지도 위 길안내 점선 · 거리 알약 (v150) — 장소 핀 층(ApplyMapPlaces) 아래에

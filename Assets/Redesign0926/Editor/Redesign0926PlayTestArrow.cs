@@ -772,7 +772,14 @@ namespace Redesign0926
                 log.Add("  사람으로 바꿔 누른 줄: " + key);
             });
             Sleep(0.3f);
-            Check(() => personTried && !ga.EditorGuiding && !notch.EditorGuiding && Active("ListPanel"), "사람 줄을 누르면 안내하지 않는다 (아래 화살표 · 노치 모두 · 목록 그대로)");
+            // 12-07 대표님 「목록이나 '지도' 에서도 실사용자(사진 말고 이름) 터치하면 길안내」 — 사람 줄도 먼저 「@아이디 님이 있던 자리로 안내할까요?」를 묻는다 (바로 안내하지 않음)
+            Check(() =>
+            {
+                var ask = UnityEngine.Object.FindAnyObjectByType<R0926GuideAsk>(FindObjectsInactive.Include);
+                bool asked = ask != null && ask.Showing;
+                if (ask != null && ask.Showing) ask.No();   // 이 시험은 장소 줄 안내를 이어 본다 — 묻는 창은 닫는다
+                return personTried && asked && !ga.EditorGuiding && !notch.EditorGuiding && Active("ListPanel");
+            }, "사람 줄을 누르면 바로 안내하지 않고 먼저 묻는다 (12-07 · 확인 전엔 아래 화살표 · 노치 모두 없음 · 목록 그대로)");
             Do(tapPicked);
             Sleep(0.3f);
             Check(() => ga.EditorGuiding && !notch.EditorGuiding, "노치 없는 기기 — 장소 줄을 누르면 아래 화살표 안내 시작 (노치 안내는 없음)");

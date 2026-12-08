@@ -158,6 +158,23 @@ public class R0926ShopStyle : MonoBehaviour
     [Tooltip("「매장에서」를 골랐는데 가게에서 이만큼(m) 넘게 떨어져 있으면 포장을 권한다 (막지는 않는다)")] public float farMeters = 100f;
 
     // ============================================================
+    // 「담기」 · 장바구니 (12-08 대표님 「'담기' 버튼 눌렀을 때 뭔가 버튼 색이 바뀌면서 애니메이션으로 완료됐다는 내용 … 해당 메뉴가 담기는 느낌의 애니메이션 · 취소버튼 조금 커도」)
+    // ============================================================
+    [Header("「담기」 · 장바구니 (12-08)")]
+    [Tooltip("「담기」를 누른 뒤 버튼 바탕 — 담았다는 표시")] public Color addedBg = new Color(0.435f, 0.827f, 0.627f, 1f);   // #6FD3A0
+    [Tooltip("「✓ 담았어요」 글")] public Color addedInk = new Color(0.067f, 0.067f, 0.067f, 1f);
+    [Tooltip("버튼 색이 바뀌는 시간(초)")] public float addedFade = 0.25f;
+    [Tooltip("「✓ 담았어요」로 머무는 시간(초)")] public float addedHold = 1.1f;
+    [Tooltip("담은 메뉴 사진이 아래 장바구니 띠로 날아가는 그림 한 변")] public float flySize = 150f;
+    [Tooltip("날아가는 시간(초)")] public float flyTime = 0.6f;
+    [Tooltip("날아가며 위로 솟는 높이")] public float flyArc = 260f;
+    [Tooltip("다 날아갔을 때 크기 (처음 = 1)")] [Range(0.1f, 1f)] public float flyEndScale = 0.35f;
+    [Tooltip("사진이 닿을 때 장바구니 띠가 부풀었다 돌아오는 정도")] public float cartPulse = 0.045f;
+    [Tooltip("장바구니 띠가 부풀었다 돌아오는 시간(초)")] public float cartPulseTime = 0.32f;
+    [Tooltip("「주문하기」 오른쪽 「취소」 버튼 최소 폭")] public float cartCancelW = 230f;
+    [Tooltip("「취소」 글자 크기")] public int cartCancelSize = 50;
+
+    // ============================================================
     // 진동벨 (B10)
     // ============================================================
     [Header("진동벨 (B10)")]

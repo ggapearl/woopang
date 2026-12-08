@@ -20,7 +20,7 @@ public class R0926ShopLinks : MonoBehaviour
     private static R0926ShopLinks instance;
     private static string lastKey;
     private static float lastAt = -99f;
-    private static string pendingTable, pendingOrder, pendingPurchase, pendingOwner, pendingStaff;
+    private static string pendingTable, pendingOrder, pendingPurchase, pendingOwner, pendingStaff, pendingRoom, pendingOrderShop;
 
     private FirstTimeGuide guide;
     private float readySince = -1f;
@@ -32,7 +32,7 @@ public class R0926ShopLinks : MonoBehaviour
         PayReturned = null;
         WebClosed = null;
         instance = null;
-        lastKey = pendingTable = pendingOrder = pendingPurchase = pendingOwner = pendingStaff = null;
+        lastKey = pendingTable = pendingOrder = pendingPurchase = pendingOwner = pendingStaff = pendingRoom = pendingOrderShop = null;
         lastAt = -99f;
     }
 
@@ -151,8 +151,9 @@ public class R0926ShopLinks : MonoBehaviour
     {
         if (data == null || !data.TryGetValue("msg_type", out var type) || !IsShop(type)) return;
         data.TryGetValue("order_no", out var no);
+        data.TryGetValue("shop_id", out var shopId);
         bool owner = OwnerTypes.Contains(type);
-        if (type.StartsWith("shop_order_", StringComparison.Ordinal)) R0926ShopOrders.Poke();
+        if (type.StartsWith("shop_order_", StringComparison.Ordinal)) { R0926ShopOrders.Poke(); R0926ShopInbox.Poke(); }
 
         if (opened)
         {
@@ -161,8 +162,10 @@ public class R0926ShopLinks : MonoBehaviour
             if (key == lastKey && Time.realtimeSinceStartup - lastAt < 10f) return;
             lastKey = key;
             lastAt = Time.realtimeSinceStartup;
-            if (owner) pendingOwner = OwnerPath(type);
-            else if (!string.IsNullOrEmpty(no)) pendingOrder = no;
+            // 새 주문 · 예약 30분 전 — 가게 대화방으로 (12-08 대표님 「주문 들어오는 건 '메세지' 탭에서 '우팡이네' 로 … 가게 운영을 이 메세지창 하나로」)
+            if ((type == "shop_order_new" || type == "shop_order_soon") && !string.IsNullOrEmpty(shopId)) pendingRoom = shopId;
+            else if (owner) pendingOwner = OwnerPath(type);
+            else if (!string.IsNullOrEmpty(no)) { pendingOrder = no; pendingOrderShop = shopId; }
             return;
         }
         if (type == "shop_order_ready" && !owner) return;   // 진동벨이 받는다 (R0926ShopOrders)
@@ -201,7 +204,7 @@ public class R0926ShopLinks : MonoBehaviour
     private void Update()
     {
         if (running) return;
-        if (pendingTable == null && pendingOrder == null && pendingPurchase == null && pendingOwner == null && pendingStaff == null) return;
+        if (pendingTable == null && pendingOrder == null && pendingPurchase == null && pendingOwner == null && pendingStaff == null && pendingRoom == null) return;
         if (!Ready()) { readySince = -1f; return; }
         if (readySince < 0f) readySince = Time.unscaledTime;
         if (Time.unscaledTime - readySince < 0.5f) return;   // 시작화면이 걷히는 중
@@ -221,12 +224,13 @@ public class R0926ShopLinks : MonoBehaviour
     private IEnumerator Route()
     {
         running = true;
-        string table = pendingTable, order = pendingOrder, purchase = pendingPurchase, owner = pendingOwner, staff = pendingStaff;
-        pendingTable = pendingOrder = pendingPurchase = pendingOwner = pendingStaff = null;
+        string table = pendingTable, order = pendingOrder, purchase = pendingPurchase, owner = pendingOwner, staff = pendingStaff, room = pendingRoom, orderShop = pendingOrderShop;
+        pendingTable = pendingOrder = pendingPurchase = pendingOwner = pendingStaff = pendingRoom = pendingOrderShop = null;
         try
         {
             if (table != null) yield return OpenTable(table);
-            else if (order != null) yield return OpenOrder(order);
+            else if (room != null) OpenRoom(room);
+            else if (order != null) yield return OpenOrder(order, orderShop);
             else if (purchase != null) R0926ShopPrepaidResult.Show(purchase);
             else if (owner != null) R0926ShopWindow.OwnerWeb(owner);
             else if (staff != null) R0926ShopWindow.OwnerWeb("/shop/join?c=" + staff);   // 로그인 전이면 OwnerWeb 이 로그인을 묻는다
@@ -248,8 +252,19 @@ public class R0926ShopLinks : MonoBehaviour
         sheet.ResetTo(new R0926ShopMenuPage(shop, name, R0926ShopApi.Str(j["token"])));
     }
 
-    /// <summary>알림 · 결제 복귀로 그 주문 — 내 주문이 아니면(사장님이 받은 취소 알림) 사장님 웹 주문 화면</summary>
-    private static IEnumerator OpenOrder(string no)
+    /// <summary>가게 대화방 — 메세지 창을 열고 그 위에 (‹ = 메세지 목록) · 12-08</summary>
+    private static void OpenRoom(string shopId)
+    {
+        if (!R0926ShopApi.LoggedIn) { R0926ShopApi.AskLogin(); return; }
+        DoubleTap3D.CloseShown();
+        var mp = MessagePanelManager.Instance;
+        if (mp != null && mp.messagePanel != null && !mp.messagePanel.activeInHierarchy) mp.OpenMessagePanel();
+        var s = R0926ShopInbox.Find(shopId);
+        MessagePanelManager.OpenShopRoom(shopId, s != null ? s.name : "");
+    }
+
+    /// <summary>알림 · 결제 복귀로 그 주문 — 내 주문이 아니면(사장님 · 직원이 받은 취소 알림) 그 가게 대화방 (12-08 — 예전엔 사장님 웹 주문 화면)</summary>
+    private static IEnumerator OpenOrder(string no, string shopId = null)
     {
         if (!R0926ShopApi.LoggedIn) { R0926ShopApi.AskLogin(); yield break; }
         bool mine = R0926ShopOrders.IsMine(no);
@@ -261,7 +276,12 @@ public class R0926ShopLinks : MonoBehaviour
             while (!done && Time.realtimeSinceStartup < until) yield return null;
             mine = R0926ShopOrders.IsMine(no);
         }
-        if (!mine) { R0926ShopWindow.OwnerWeb("/shop/orders"); yield break; }
+        if (!mine)
+        {
+            if (!string.IsNullOrEmpty(shopId)) OpenRoom(shopId);
+            else R0926ShopWindow.OwnerWeb("/shop/orders");
+            yield break;
+        }
         long code = 0;
         JSONNode j = null;
         yield return R0926ShopApi.Get("/api/shop/orders/" + UnityWebRequest.EscapeURL(no), (c, r) => { code = c; j = r; });

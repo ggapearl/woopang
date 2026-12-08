@@ -247,6 +247,7 @@ namespace Redesign0926
             else if (mode == "mapplaces") PlanMapPlaces();   // 12-04 지도 개선 2차 — 칩 7개 · 지도 위 장소 핀 · 묶음 · 한 건물 고르는 창 · 「두 번 누른 창」 · 「더 확대하면」 (가짜 서버)
             else if (mode == "fmappick") PlanFmapPick();   // 12-04 지도 개선 1차 — 위치 안내 문구 · 묶음 핀 펼치기 · 한자리 친구 고르기 · 유효시간 · 사진 정리 (서버 없이)
             else if (mode == "biolines") PlanBioLines();     // 12-05 프로필 소개 3줄 — 카드 칸 1~3줄 · 넘치면 … · 아이디와 안 겹침 · 입력도 3줄
+            else if (mode == "shoproom") PlanShopRoom();   // 12-08 가게 대화방 — 메세지 탭 가게 줄 · 받기 · 거절 · 소리 · 멈추기 · 알림 → 대화방 · 프로필 「내 가게」 (시험 대답)
             else if (mode == "shopowner") PlanShopOwner();   // 12-05 사장님이 손님 메뉴판에서 — 메뉴 꾸욱 → 편집 · 삭제 · 분류 이름 꾸욱 끌어 순서 (시험 대답)
             else if (mode == "shop") PlanShop();   // 11-29 우팡 다음 — 가게 창 알약 · 단골 선결제 D1~D6 · 쿠폰 · 돌려받기 · 주문 알약 · 진동벨 · 프로필 단골 줄 (시험 대답 · 운영 서버 0번)
             else if (mode == "storestay") PlanStoreStay();   // 11-29 「숙소」 — 상가정보 숙박업을 넓게 (가짜 가게 서버 5795)

@@ -34,6 +34,7 @@ namespace Redesign0926
             R0926FriendsMap.EditorBase = null;
             R0926Nearby.EditorBase = null;
             R0926HuntApi.EditorBase = null;
+            MessagePanelManager.EditorBase = null;
         }
 
         private static void PlanShop()
@@ -401,35 +402,36 @@ namespace Redesign0926
             }, "메뉴판 맨 아래 작게 「가게 정보」 — 영업 시간 · 주소 · 전화 · 업종 · 층 · 출처");
 
             // ── 2-1) 카운터에서 결제 (12-06 대표님 「카운트에서 결제하는 식으로 하는 게 좋을 것 같아. 당분간은 이렇게 하자」) ──
+            //        12-08 — 받는 방법 · 주문 확인 화면 없이 장바구니 한 화면에서 (매장주문 기본 · 「주문 내용 · 취소 규칙」 확인 칸 없음)
             Do(() =>
             {
                 R0926ShopCart.Clear();
                 R0926ShopCart.Add(ShShop, ShName, new R0926ShopLine { id = 101, name = "아메리카노", basePrice = 4500, unit = 4500, qty = 2 });
                 R0926ShopCart.Add(ShShop, ShName, new R0926ShopLine { id = 201, name = "크루아상", basePrice = 3600, unit = 3600, qty = 1 });
-                if (Top() is R0926ShopMenuPage mp) Sheet().Push(new R0926ShopConfirmPage(mp, new R0926ShopOrderDraft { shopId = ShShop, shopName = ShName }));
+                if (Top() is R0926ShopMenuPage mp) Sheet().Push(new R0926ShopCartPage(mp));
                 else log.Add("  메뉴판이 맨 위가 아님 (" + TopName() + ")");
             });
-            Wait(() => Top() is R0926ShopConfirmPage && !R0926ShopSheet.Locked && TopHas("단골 크레딧"), 5f, "주문 확인 (크레딧 받음)");
+            Wait(() => Top() is R0926ShopCartPage && !R0926ShopSheet.Locked && TopHas("단골 크레딧"), 5f, "장바구니 (크레딧 받음)");
             Do(() => Press("단골 크레딧"));   // 크레딧을 끄면 카운터에서 낼 돈이 그대로 보인다
             Wait(() => TopHas("주문하기 · 카운터에서 12,600원"), 2f, "크레딧 끔");
             Sleep(0.4f);
             Shot("shop_counter_confirm");
             Check(() =>
             {
-                var seg = Top().Body.Find("Segment");
+                var seg = Top().Body.Find("PaySegment");
                 var cells = seg != null ? seg.GetComponentsInChildren<Text>(false) : new Text[0];
                 string t = Texts(Top().Root);
-                log.Add("  주문 확인: " + t.Replace("\n", " / "));
+                log.Add("  장바구니(주문): " + t.Replace("\n", " / "));
                 return cells.Length == 2 && cells[0].text == "카운터에서 결제" && cells[0].color == R0926ShopStyle.I.chipOnInk && cells[1].text == "카드 · 간편결제"
+                    && t.Contains("매장주문") && t.Contains("포장주문") && !t.Contains("받을 시간")
                     && t.Contains("주문은 지금 넣고, 돈은 받으러 가서 가게 카운터에서 내요") && t.Contains("카운터에서 낼 돈") && t.Contains("12,600원")
-                    && t.Contains("카운터 결제 주문은 한 번에 하나만") && t.Contains("주문 내용 · 취소 규칙을 확인했어요") && !t.Contains("결제할 돈");
-            }, "주문 확인: 결제 수단은 「카운터에서 결제」가 먼저 골라져 있다 · 「카운터에서 낼 돈」 · 취소 규칙 · 「주문하기 · 카운터에서 12,600원」");
+                    && t.Contains("카운터 결제 주문은 한 번에 하나만") && !t.Contains("확인했어요") && !t.Contains("결제할 돈");
+            }, "장바구니 = 주문: 매장주문(기본 · 받을 시간 없음) · 결제 수단은 「카운터에서 결제」가 먼저 · 「카운터에서 낼 돈」 · 취소 규칙은 작은 글로만(확인 칸 없음) · 「주문하기 · 카운터에서 12,600원」");
             Do(() => Press("카드 · 간편결제"));
             Wait(() => TopHas("결제창에서 골라요"), 2f, "카드로 바꿈");
-            Check(() => TopHas("결제할 돈") && !TopHas("카운터에서 낼 돈") && TopHas("환불 규칙을 확인했어요"), "「카드 · 간편결제」를 고르면 결제창 · 환불 규칙 문구로 바뀐다");
+            Check(() => TopHas("결제할 돈") && !TopHas("카운터에서 낼 돈") && TopHas("전액 돌려드려요") && !TopHas("확인했어요"), "「카드 · 간편결제」를 고르면 결제창 · 환불 규칙 문구로 바뀐다 (확인 칸 없음)");
             Do(() => Press("카운터에서 결제"));
             Wait(() => TopHas("카운터에서 낼 돈"), 2f, "카운터로 되돌림");
-            Do(() => Press("주문 내용 · 취소 규칙을 확인했어요"));
             Do(() => Press("주문하기 · 카운터에서"));
             Wait(() => Top() is R0926ShopOrderPage && !R0926ShopSheet.Locked && TopHas("카운터에서 12,600원 내 주세요"), 5f, "카운터 주문 들어감");
             Sleep(0.5f);
@@ -437,8 +439,9 @@ namespace Redesign0926
             Check(() =>
             {
                 log.Add("  보낸 주문: " + counterBody);
-                return Has(counterBody, "\"pay\":\"counter\"") && !Has(counterBody, "use_credit") && R0926ShopCart.Count == 0;
-            }, "주문 넣기: 서버에 「pay: counter」를 보낸다 · 크레딧을 끄면 쓰지 않는다 · 장바구니는 비운다 (결제창 없음)");
+                return Has(counterBody, "\"pay\":\"counter\"") && Has(counterBody, "\"how\":\"bell\"") && Has(counterBody, "\"pickup\":\"now\"") && !Has(counterBody, "use_credit") && R0926ShopCart.Count == 0
+                    && Sheet().Find<R0926ShopCartPage>() == null;
+            }, "장바구니에서 바로 주문 — 서버에 「매장(bell) · 지금 · pay: counter」를 보낸다 · 크레딧을 끄면 쓰지 않는다 · 장바구니는 비우고 화면도 닫는다 (결제창 없음)");
             Check(() =>
             {
                 string t = Texts(Top().Root);

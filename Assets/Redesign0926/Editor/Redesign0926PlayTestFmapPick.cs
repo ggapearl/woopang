@@ -304,9 +304,12 @@ namespace Redesign0926
             {
                 string sel = T.GetField("selectedId", F)?.GetValue(map) as string;
                 bool rowSel = row("fp_c")?.Find("Sel")?.gameObject.activeSelf == true;
-                log.Add($"  고른 친구 {sel} · 줄 표시 {(rowSel ? "켜짐" : "꺼짐")} · 고르는 창 {(pickShown() ? "열림" : "닫힘")} · 열린 창 {OpenPanels()}");
-                return sel == "fp_c" && rowSel && !pickShown();
-            }, "고르는 창에서 fp_c 줄을 누르면 창이 닫히고 그 친구로 (그 자리 · 줄 표시 · 프로필 열기)");
+                var ask = UnityEngine.Object.FindAnyObjectByType<R0926GuideAsk>(FindObjectsInactive.Include);
+                bool asked = ask != null && ask.Showing;
+                log.Add($"  고른 친구 {sel} · 줄 표시 {(rowSel ? "켜짐" : "꺼짐")} · 고르는 창 {(pickShown() ? "열림" : "닫힘")} · 길안내 묻기 {(asked ? "뜸" : "없음")} · 열린 창 {OpenPanels()}");
+                if (asked) ask.No();
+                return sel == "fp_c" && rowSel && !pickShown() && asked;
+            }, "고르는 창에서 fp_c 줄(이름)을 누르면 창이 닫히고 그 친구 자리로 · 「@fp_c 님이 있던 자리로 안내할까요?」 (12-07 — 사진은 프로필)");
 
             Do(() => { FpFinish(); log.Add("  끝: 유효시간 되돌림 " + R0926PeopleSettings.Window); });
         }

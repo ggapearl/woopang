@@ -653,7 +653,7 @@ public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHa
                 var sel = go.transform.Find("Sel");
                 if (sel != null) sel.gameObject.SetActive(f.user_id == selectedId);
                 var btn = go.GetComponent<Button>();
-                if (btn != null) { string id = f.user_id; btn.onClick.AddListener(() => FocusFriend(id)); }   // 줄은 그 자리로
+                if (btn != null) { string id = f.user_id; btn.onClick.AddListener(() => GuideFriend(id)); }   // 줄(이름)은 그 자리로 옮기고 길안내를 묻는다 (12-07)
                 var face = go.transform.Find("Avatar")?.GetComponent<Button>();   // 동그란 사진은 프로필 (11-05 대표님)
                 if (face != null) { string id = f.user_id; face.onClick.AddListener(() => TapFriend(id)); }
                 rows.Add(go);
@@ -1179,7 +1179,7 @@ public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHa
             if (sub != null) sub.text = Ago(f.ago) + (me != Vector2.zero ? " · " + Dist(Km(me, f), f.exact) : "");
             string id = f.user_id;
             var btn = go.GetComponent<Button>();
-            if (btn != null) btn.onClick.AddListener(() => PickFriend(id));
+            if (btn != null) btn.onClick.AddListener(() => { HidePick(); GuideFriend(id); });   // 이름은 길안내 · 사진은 프로필 (12-07)
             var face = go.transform.Find("Avatar")?.GetComponent<Button>();
             if (face != null) face.onClick.AddListener(() => PickFriend(id));
             pickRows.Add(go);
@@ -1500,7 +1500,31 @@ public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHa
         if (!hasDrop) return;
         string name = dropName != null && dropName.gameObject.activeSelf && !string.IsNullOrEmpty(dropName.text)
             ? dropName.text : L("지도 핀", "Map pin", "地図のピン", "地图标记", "Pin del mapa");
-        float lat = (float)dropLat, lon = (float)dropLon;
+        StartGuide((float)dropLat, (float)dropLon, name);
+    }
+
+    /// <summary>
+    /// 친구 줄(이름)을 누르면 — 그 자리로 지도를 옮기고 「@아이디 님이 있던 자리로 안내할까요?」 → 확인이면 길안내 (12-07 대표님 「목록이나 '지도' 에서도 실사용자(사진 말고 이름)
+    /// 터치하면 길안내 하도록 하자」 · 사진은 그대로 프로필). 11-16 「따라가기 하지 말자(스토킹 위험 방지)」 — 누른 순간의 좌표로만(AR 대상 없이), 그 사람이 움직여도 따라가지 않는다
+    /// </summary>
+    private void GuideFriend(string id)
+    {
+        var f = friends.Find(x => x.user_id == id);
+        if (f == null) return;
+        Focus(f);
+        float lat = f.lat, lon = f.lon;
+        string name = "@" + f.username;
+        if (guideAsk == null) guideAsk = FindAnyObjectByType<R0926GuideAsk>(FindObjectsInactive.Include);
+        if (guideAsk != null) guideAsk.Show(name + " 님이 있던 자리", () => StartGuide(lat, lon, name));
+        else StartGuide(lat, lon, name);
+    }
+
+    private R0926GuideAsk guideAsk;
+
+    // 좌표 그대로 곧은 방향 안내 — 노치 · AR 화면 아래 3D 화살표. 시작하면 지도(목록 시트)를 내린다 (꽂은 핀 · 친구 줄)
+    private void StartGuide(float lat, float lon, string name)
+    {
+        if (this == null) return;
         bool guide = R0926Notch.Guide(lat, lon, null, name);
         if (R0926GuideArrow.Guide(lat, lon, null, name)) guide = true;
         if (!guide)
