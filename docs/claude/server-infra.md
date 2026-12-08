@@ -1,7 +1,8 @@
 # 서버 인프라 구조 (절대 함부로 변경 금지)
 
-> 최종 갱신: 2026-11-15
+> 최종 갱신: 2026-12-03
 > 서버 포트, Nginx, 배포, 환경변수 관련 작업 시 참조
+> 다른 사람이 같은 구성(도메인 구입 · DNS · nginx · win-acme)을 만들 때 쓰는 설명서 페이지: https://woopang.com/plan/servermaking — 원본은 `documents/servermaking/`(git 미추적). 이 문서의 nginx·인증서·DNS 구성이 바뀌면 그쪽 `page.src.html`·`kit/` 도 고치고 `python -I documents/servermaking/build.py` 로 페이지와 zip 을 다시 만든다(서버 재시작 불필요).
 
 ---
 
@@ -21,6 +22,11 @@
 ├── /woogy/          → 127.0.0.1:6690  (우기 시험 서버 — C:\woogy-app, DB 는 우기 전용 5655. 2026-11-15 추가.
 │                      출시 전이라 입장 코드(.env WOOGY_TEST_GATE)를 먼저 묻고 noindex. 아이폰 포장지 apps/woogy-ios 가 연다.
 │                      옛 주소 /woogi, /woogi/… 는 같은 자리의 /woogy/… 로 301 — 같은 날 영문 이름을 woogy 로 바꿈)
+├── /marinecamp/     → 127.0.0.1:1106  (캠프 EP3 · IBS 고무보트 — 여럿이 같이 하는 웹 게임. 2026-11-28 대표님 「라우팅 port 는 1106」.
+│                      server/marinecamp/marinecamp_app.py · 게임 상태가 메모리라 반드시 하나만(잠금 logs/marinecamp.lock) · 안내 server/marinecamp/README.md)
+├── /dev/            → 127.0.0.1:1107  (DEV 광장 — 누구나 닉네임만 적고 참여하는 게시판 + 실시간 채팅. 관리는 서버 PC 에서만 127.0.0.1:1108.
+│                      server/plaza · 채팅 상태가 메모리라 반드시 하나만(잠금 logs/plaza.lock) · 안내 server/plaza/README.md. nginx 반영 2026-12-02 대표님 승인 — 백업 nginx.conf.bak-20261202-105609-plaza)
+│                      2026-12-03: 첫 화면 카드에서 채팅·방명록 · 관리자 삭제/강퇴는 메인 8080 /admin/plaza (plaza_bridge.py → 서버 PC 안에서 1108) · 런처(que_sub)·Supervisor 등록
 ├── /live            → 127.0.0.1:7000  (라이브커머스 웹앱 - FastAPI)
 ├── /live/rtc        → 127.0.0.1:7880  (LiveKit 시그널링 WebSocket)
 └── SSL 인증서: win-acme 관리 PEM (아래 'SSL 인증서' 절 참조)
@@ -69,6 +75,8 @@
 > 443 nginx · 8080 메인 · 5555 preview · 6688 nongmin · 4395 p2p · 5002 apple(구수한농장, Node)
 > · 5010 쾌클라우드(구 dongdong, 웹경로는 /cloud) · 5020 board-monitor · 7788 portpolio · 5001 sogogi
 > · 7000 livecommerce(FastAPI) · 7880 livekit-signal · 7881·7882 livekit-RTC(미디어, 방화벽 인바운드 개방 필요)
+> · 1106 marinecamp(캠프 EP3 웹 게임, 127.0.0.1 전용 · 2026-11-28)
+> · 1107 plaza 공개(DEV 광장 게시판·채팅, 127.0.0.1 전용) · 1108 plaza 관리(서버 PC 전용 — nginx 에 절대 연결 금지) — 안내 server/plaza/README.md (2026-12-02)
 > 라이브커머스: livecommerce/start.bat 또는 Startup 의 QUE_Core.bat 가 함께 기동 (LiveKit + FastAPI)
 >
 > ⚠️ 2026-07 제거: `tire`(타이어 거래소, 포트 2684)·`vrompt`(포트 8976) 서비스는 미사용으로

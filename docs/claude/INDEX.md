@@ -21,12 +21,14 @@
 | MCP Unity | `docs/claude/mcp-unity.md` |
 | 0930 디자인 개편 인수인계(브랜치 `wip/0930-redesign`) | `docs/claude/handoff-0930.md` |
 | **앱 빌드·스토어 업로드**(안드로이드 Play · iOS Mac 세션 요청서) | `server/voice/desk/APP_RELEASE.md` (이 PC 전용) · 지난 출시 기록(09-29~11-14) `server/voice/desk/RELEASE_LOG_0929-1114.md` |
+| **앱·웹뷰 화면 만들기·고치기·빌드**(좌우 밀림·길게 누르기 메뉴·권한 문구 — 시작 전 필독) | `C:\nongmin-app\server\APP_BUILD_GUIDE.md` 6장 |
 | 웹 레이아웃(422px) · 전체 기능 테스트 | `CLAUDE.md` 2.3 · `docs/claude/web-testing.md` |
 | 새 웹페이지 라우팅 · 파비콘·북마크 | `CLAUDE.md` 2.4 · `server/bookmark/README.md` |
 | **기획안·제안서 HTML** | `docs/claude/proposals.md` |
 | **IR · PSST 사업계획서 · 발표 PPT·스크립트** | `docs/claude/IR_PSST.md` (로컬 전용 — 공개 저장소에 안 올림) |
 | 마케팅·캠페인·광고 | `docs/claude/marketing.md` |
 | **콘텐츠 제작**: 유튜브·인스타 문안 | `docs/claude/upload-copy.md` |
+| **콘텐츠 제작**: AIEDIT 편집 의뢰서 처리(「AIEDIT 의뢰 … 편집해 줘」) · `woopang.com/editai` 화면 · 프리미어에 말자막 깔기(자동말자막 패널 리모컨) · 쾌 편집 톤앤매너 정본 · 자동편집 키트(`/plan/autoedit`, 빌드 `documents/autoedit/build.py`) | `docs/claude/aiedit.md` |
 | **콘텐츠 제작**: 파트너 촬영구성안·자막 자동화 | `docs/private/` (로컬 전용·커밋 금지) |
 | 메일 쓰기 · 회사명 표기 | `docs/claude/company-mail.md` |
 | 사진(구글 포토 → Immich → 효딩쓰) | `docs/claude/photos-immich.md` |
@@ -38,6 +40,7 @@
 | **효딩쓰(데스크 비서)** 전부 — 구조·반영 순서·휴대폰·실패 사례 | `server/voice/docs/desk-guide.md` (정본) · 옛 이름 안내 `docs/claude/ai-office-local.md` · 날짜별 경위(왜·언제) `server/voice/docs/desk-guide-history-oct.md`·`-sep.md` |
 | 효딩쓰 지금 하던 일 | `server/voice/docs/handoff.md` → `server/voice/desk/ROADMAP.md` |
 | vdown(영상 다운로드) | `server/vdown/README.md` |
+| 뿌여뿌여 3D 웹 게임(/bbbboooo) — 부딪치는 배치·조작은 먼저 여쭙기 | `server/bboo_tools/README.md` |
 | Git 커밋·푸시 | `docs/claude/git-rules.md` |
 | Claude Code 개선점 제보 | `docs/claude/github-issue.md` |
 

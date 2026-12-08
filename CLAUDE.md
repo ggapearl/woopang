@@ -2,9 +2,9 @@
 
 ## 한눈에 보기 — 자주 쓰는 명령 · 경계 (아래 규칙에서 뽑은 요약 — 상세는 괄호 안 번호)
 - **명령**: 문서 점검 `python -I docs/claude/docs_lint.py` · 효딩쓰 폰 화면 반영 `python server\launchers\deploy_hyodingsseu_web.py`(순서는 2.0.3) · PC 효딩쓰 다시 켜기 = 바탕화면 「효딩쓰 다시 켜기.bat」 · 앱 강제 업데이트 `server/release_gate.py` · 코드 반영용 서버 재시작 `python server\launchers\restart_server.py main|nongmin|woogy`(8080·6688·6690 만 — 묻지 않고, 끝난 뒤 한 줄 보고)
-- **항상**: 대표님께 하는 말은 한글(2.0.5) · 하던 작업을 끝낸 뒤 새 요청 처리(2.0) · 고친 뒤 화면에 뜬 것까지 확인(2.0.3) · 시크릿은 `.env` → `os.getenv()` 로만(6.1)
+- **항상**: 대표님께 하는 말은 한글(2.0.5) · 하던 작업을 끝낸 뒤 새 요청 처리(2.0) · 고친 뒤 화면에 뜬 것까지 확인(2.0.3) · 시크릿은 `.env` → `os.getenv()` 로만(6.1) · **앱·웹뷰 화면(농민닷컴·우팡M·우기·woogyM·효딩쓰)을 만들거나 고치기 전에 `C:\nongmin-app\server\APP_BUILD_GUIDE.md` 6장 읽기, 끝낼 때 좌우 밀림·길게 누르기 메뉴 점검 결과 보고**
 - **먼저 묻기**: 기존 코드·문서 삭제(2.1) · 감시기·nginx·AI Office·443·런처를 껐다 켜기(`docs/claude/server-ops.md` 먼저 — **8080·6688·6690(우기) 의 코드 반영용 재시작은 예외: 묻지 않고 위 스크립트로**) · 메일·게시처럼 밖으로 나가는 것 · 프로덕션 출시·앱 강제 업데이트(대표님이 올리라고 하실 때만)
-- **절대 금지**: 시크릿·키 파일 커밋(6.1) · 이미지명 단위 kill(`/IM python.exe`)·서버가 든 WT 탭 강제 종료 · `nginx.conf` 덮어쓰기 · Claude API(종량 과금) 켜기 · 효딩쓰를 Claude Code 세션 안에서 직접 켜기 · `server/voice` 를 공개 `woopang` 에 올리기 · 기획안·콘텐츠·PSST·레이아웃·앱빌드·서버 로직 문서 삭제(줄이기만)
+- **절대 금지**: woopang.com 에 비밀번호 없이 정보가 보이는 화면(2.4-4 — 관리는 우팡M 탭으로) · 시크릿·키 파일 커밋(6.1) · 이미지명 단위 kill(`/IM python.exe`)·서버가 든 WT 탭 강제 종료 · `nginx.conf` 덮어쓰기 · Claude API(종량 과금) 켜기 · 효딩쓰를 Claude Code 세션 안에서 직접 켜기 · `server/voice` 를 공개 `woopang` 에 올리기 · 기획안·콘텐츠·PSST·레이아웃·앱빌드·서버 로직 문서 삭제(줄이기만)
 
 ## 1. 프로젝트 개요
 - **프로젝트**: WOOPANG - AR 기반 SNS 앱 (Unity 6000.4.6f1)
@@ -15,7 +15,8 @@
 ### 회사명 표기 · 메일 양식 (필수 — 전문·경위: [docs/claude/company-mail.md](docs/claude/company-mail.md))
 - 한글 **「주식회사 쾌」**(직함 「주식회사 쾌 대표」) · 영문 **「QUE Co., Ltd.」** · 자리가 좁으면 **「QUE」**. 서비스 파생형은 QUE 접두(「QUE Cloud」). 한글 메일·푸터·화면은 한글 이름, 영어 메일은 영문 이름.
 - ❌ 금지: 「쾌엔터테인먼트」「쾌엔터」 · 「QUE.ENT」「QUE. ENT」 · **「KWAE」「Kwae」「KWEA」 등 로마자 표기 일체** · 「쾌ENT」 · 「QUE Entertainment」. 새로 보이면 고칠 것.
-- ⚠ 사업자등록번호는 현재 개인사업자 번호(값은 로컬 전용 `docs/private/company-info.md` — 공개 저장소 문서엔 적지 않는다) — 법인 설립(11/23~27 예정) 뒤 대표님이 새 번호를 주시면 전수 교체.
+- **메일 서명·꼬리말만은 「주식회사」 없이 「쾌」**(농민닷컴·우팡 둘 다, 2026-12-04 대표님).
+- ⚠ 개인사업자는 폐업, 「주식회사 쾌」 사업자는 **2027년 1월 예정**(2026-12-04 대표님). 화면에 남은 옛 번호(값은 로컬 전용 `docs/private/company-info.md` — 공개 저장소 문서엔 적지 않는다)는 새 번호를 주시면 전수 교체.
 - **한글 메일**: 「안녕하세요,」 + 호칭은 아랫줄 · 제목 「[협업제안] …」((광고) 안 붙임) · 마지막 요청은 한 가지만 간결하게 · 끝 「감사합니다.」 한 번 + 「김영훈 드림.」(직함 없이). 양식 전문은 위 문서.
 - **우팡 해외(영어) 새 제안 메일은 보내지 않는다**(2026-11-19 — 코드 `outreach.NO_OVERSEAS`). 이미 온 영어 메일에 답하는 회신만 「Re: …」로.
 
@@ -33,7 +34,11 @@
 
 ### 2.0.1 생성물·시안 저장 위치 (필수)
 대표님이 **검토·재확인할 결과물**(시안/목업 HTML, 생성 이미지, 데모 파일 등)은 시스템 임시 스크래치패드(깊은 temp 경로)에 두지 말고 **`C:\nongmin-app\mockups\`** 에 저장한다(폴더 없으면 생성). 찾기 쉬운 곳에 둘 것. 순수 일회성 진단 스크립트·중간 스크린샷만 스크래치패드 사용 가능. (2026-07 대표님 지시)
-- **우팡(WOOPANG) 앱 시안·목업·시뮬레이터는 `C:\woopang-app\mockups\`** 에 따로 둔다 (2026-10-01 대표님 지시 — 그동안의 우팡 시안 `우팡_*.html`·`우팡_시작화면_0929\`·`woopang-rebuild-plan.html`·`splash_before_after_20260926.png` 를 이리로 옮김). 농민닷컴·효딩쓰 등 나머지는 계속 `C:\nongmin-app\mockups\`.
+- **우팡(WOOPANG) 앱 시안·목업·시뮬레이터는 `C:\woopang-app\mockups\`** 에 따로 둔다 (2026-10-01 대표님 지시 — 그동안의 우팡 시안 `우팡_*.html`·`우팡_시작화면_0929\`·`woopang-rebuild-plan.html`·`splash_before_after_20260926.png` 를 이리로 옮김). 농민닷컴 것은 계속 `C:\nongmin-app\mockups\`.
+- **농민닷컴·우팡 앱과 관련 없는 시안·자료(영상 장표, 편집 도구, 그 밖의 것)는 바탕화면(`C:\Users\pdnom\Desktop\`)에 폴더를 새로 만들어 저장한다** (2026-12-03 대표님 「nongmin-app 이랑 관련없는 내용인데 매번 여기에 넣을 필요 없어」).
+- **시안 폴더를 새로 만들었으면 그 폴더를 탐색기로 열어 둔다**(`explorer.exe "<폴더>"`) — 어디에 두든 매번 (2026-12-03 대표님 지시).
+- **대표님이 보실 파일(문서·PDF 등)을 만들거나 고쳤으면 말없이 링크만 두지 말고 바로 열어 드린다** — `explorer.exe "<파일>"`(HTML 은 크롬, PDF 는 PDF 프로그램으로 열린다)하고, 보고에 **파일 이름과 폴더 경로**를 적는다. VS Code 안의 링크는 보기 어렵다 (2026-12-04 대표님 지시).
+- **정리해 보여 드리는 자료 묶음(계획안·로직 검토·지원서 미리보기 등, 농민닷컴·우팡 것 포함)은 채팅에 경로 표로 늘어놓지 말고 바탕화면에 주제별 폴더를 만들어 모으고, 만들거나 갱신할 때마다 그 폴더를 탐색기로 연다.** 원본은 위 규칙의 자리에 두고 바탕화면에는 사본 — 원본이 바뀌면 사본도 새로 넣는다 (2026-12-05 대표님 지시).
 
 ### 2.0.2 업로드 문안(제목·쇼츠·태그)은 파일 말고 **채팅으로** (2026-08-31 지시)
 유튜브·인스타 **제목 / 쇼츠 문안 / 태그 / 설명문**은 md 파일로 만들지 말고 **이 세션 채팅창에 바로** 보낸다(복사해 쓰시므로). 태그는 **줄이지 말고 전부**. 양식·금지 사항(챕터 6~7개·전언체 금지·채널 소개 고정 2줄 등)은 **[docs/claude/upload-copy.md](docs/claude/upload-copy.md)** — 문안을 쓸 때 반드시 읽을 것(또는 `upload-copy` 에이전트).
@@ -70,6 +75,9 @@
 - 이미 번역돼 있는 기존 문구는 그대로 둔다(지우지 않는다). 번역이 필요하면 대표님이 요청하신 그 부분만 번역해 반영한다.
 - 번역이 없는 새 문구가 언어 선택 화면에서 한국어로 보이는 건 정상이다 — 빠진 것으로 보고하지 말 것.
 
+### 2.0.8 정부지원·공모 사업은 묻기 전에 먼저 챙긴다 (2026-12-04 대표님 「너가 제안했어야는데 … 놓치지 않도록 잘 기억해둬」)
+- 농민닷컴·우팡·QUE 에 맞는 공고·마감을 보면 먼저 알리고 지원 가능 여부까지 확인한다. 현황·일정은 `C:\que-desk\지원사업_브리프.md` 에서 읽고 갱신한다.
+
 ### 2.1 기존 코드 존중 (중요)
 - 기존에 잘 작동하는 로직은 함부로 삭제/변경 금지
 - 삭제가 필요하면 **반드시 먼저 제안**
@@ -86,13 +94,14 @@
 - 지양: 불필요한 Debug.Log, 과도한 주석, 미사용 코드
 - 지향: 깔끔한 코드, 필수 에러 로그만, 재사용 가능 구조
 - 폰트: `AppleSDGothicNeoM.ttf` (모든 UI)
-- **웹 모바일 레이아웃 기준 폭: 422px** (대표님 실기기 아이폰 실측 뷰포트) — 모바일 UI는 422px에서 우선 디자인·검증하고 390/375/360px까지 가로 넘침 0 유지. 페이지 좌우 스크롤 절대 금지(의도된 내부 가로 레일 제외)
+- **웹 모바일 레이아웃 기준 폭: 422px** (대표님 실기기 아이폰 실측 뷰포트) — 모바일 UI는 422px에서 우선 디자인·검증하고 390/375/360px까지 가로 넘침 0 유지. 페이지 좌우 스크롤 절대 금지(의도된 내부 가로 레일 제외). **열린 상세·아래 창 같은 `overflow-y:auto` 상자에는 `overflow-x:hidden` 도 같이**(2026-12-04 우기 상세 좌우 밀림 — 위 앱 빌드 가이드 6-C)
 
 ### 2.4 웹페이지 서빙(라우팅) 시 — 파비콘·북마크 기본 처리 (요청 없어도 자동)
 woopang.com 에 **새 페이지/서비스를 만들고 라우팅**할 때는 사용자가 따로 말하지 않아도 기본으로 함께 처리한다:
 1. 레이아웃 팔레트에 맞는 **파비콘 세트**(`favicon.svg`+`.ico`+png 16/32/180/192/512+`site.webmanifest`)와 적절한 `<title>`·`theme-color`·OG 메타를 주입.
 2. **`/bookmark` 대시보드 연동** — `server/bookmark/bookmark.html` 의 `faviconPaths` 에 `'<service>': '/<경로>/favicon.svg'` 한 줄 등록(없으면 기본 아이콘으로 뜸).
 3. 상세 절차·체크리스트: **[server/bookmark/README.md](server/bookmark/README.md)** · 예시 [server/jetcity/README.md](server/jetcity/README.md)
+4. **정보를 보여 주는 화면·API 는 로그인 없이 열리면 안 된다** (2026-11-29 대표님 「절대 woopang.com/ 내에서 비밀번호도 없이 이런 정보가 노출되면 안되니까」) — 로그인 안 한 사람에게는 404(화면도 없음)·API 는 401. 관리 기능은 woopang.com 에 따로 페이지를 만들지 말고 **우팡M(`/admin`, `home/templates/admin_app.html`) 아래 탭**에 넣는다(예: 가게 = 「가게」 탭). 출시 전 서비스 페이지는 북마크(`/bookmark`)에도 올리지 않는다. **예외: `/AIEDIT` 은 누구나 연다**(2026-12-05 대표님 — 바탕화면·남의 작업은 이 PC 에서만, [docs/claude/aiedit.md](docs/claude/aiedit.md)).
 
 ---
 
@@ -108,8 +117,10 @@ woopang.com 에 **새 페이지/서비스를 만들고 라우팅**할 때는 사
 | 마케팅/캠페인/광고 | [docs/claude/marketing.md](docs/claude/marketing.md) |
 | 한글/영어 메일 쓰기 · 회사명 표기 점검 (양식 전문 · 옛 이름 목록) | [docs/claude/company-mail.md](docs/claude/company-mail.md) |
 | 유튜브·인스타 업로드 문안 (제목·설명문·챕터·태그 양식) | [docs/claude/upload-copy.md](docs/claude/upload-copy.md) |
+| AIEDIT 편집 의뢰서 처리(「AIEDIT 의뢰 … 편집해 줘」) · woopang.com/editai — 원본 보존 · 2화 자막 규칙 · Claude API 금지 · **쾌 편집 톤앤매너 정본**(롱폼 · 쇼츠 값) · 자동편집 키트(`/plan/autoedit`) | [docs/claude/aiedit.md](docs/claude/aiedit.md) |
 | 정산계좌 검증 (계좌·은행코드·실명조회) — 돈이 직접 오가는 로직 | [docs/claude/account-verification.md](docs/claude/account-verification.md) |
 | 공공데이터 DB INSERT | [docs/claude/public-data.md](docs/claude/public-data.md) |
+| **앱·웹뷰 화면 만들기·고치기·빌드** (농민닷컴·우팡M·우기·woogyM·효딩쓰) — 시작 전에 필독: 좌우 밀림 · 길게 누르기 메뉴 언어 · 권한 문구 언어 · 중복 누름. 빌드·업로드 절차는 `server/voice/desk/APP_RELEASE.md`(이 PC 전용) | `C:\nongmin-app\server\APP_BUILD_GUIDE.md` 6장 |
 | 기획안/제안서 HTML | [docs/claude/proposals.md](docs/claude/proposals.md) |
 | IR 자료 · PSST 사업계획서 · 발표 PPT · 발표 스크립트/예상 질문 (우기 한 벌이 기준) | [docs/claude/IR_PSST.md](docs/claude/IR_PSST.md) (로컬 전용 — 사업계획 수치가 있어 공개 저장소에 안 올림) |
 | 콘텐츠 파트너 자료 (촬영구성안 / 멤버 분석) — ⚠️ 로컬 전용 | `docs/private/` (git 미추적 · 민감자료라 커밋 금지) |
@@ -123,6 +134,7 @@ woopang.com 에 **새 페이지/서비스를 만들고 라우팅**할 때는 사
 | 사진 📷 (구글 포토 Takeout → Immich → 효딩쓰 앱) — 압축 풀기(`extract_all.py`, 2026-11-21 허락됨 · zip 은 대표님 허락 없이 지우지 않는다) · 날짜·위치 맞추기 · 서명 링크 · 폰 자동 백업·정리 | [docs/claude/photos-immich.md](docs/claude/photos-immich.md) |
 | 앱 빌드·스토어 업로드 (농민닷컴·우팡 안드로이드 → Play 직접 업로드 / iOS → Mac 세션 요청서) | `server/voice/desk/APP_RELEASE.md` (로컬 전용) · 버전 이력 `C:\nongmin-app\VERSIONS.md` |
 | vdown (영상 다운로드) — 403/다운로드 실패·쿠키 세션·주간 자가점검 | `server/vdown/README.md` (로컬 전용) |
+| 뿌여뿌여 3D 웹 게임(woopang.com/bbbboooo, 서동요) — ⚠ 배치·조작이 부딪치면 고치기 전에 먼저 여쭙고 승인받기 · 정해진 결정 목록 | `server/bboo_tools/README.md` (로컬 전용) |
 | MCP Unity (Claude ↔ Unity Editor) | [docs/claude/mcp-unity.md](docs/claude/mcp-unity.md) |
 | Claude Code 개선점 제보 (GitHub 이슈 자동화 — "제보해줘"/"이슈 올려줘") | [docs/claude/github-issue.md](docs/claude/github-issue.md) |
 
@@ -144,7 +156,7 @@ woopang.com 에 **새 페이지/서비스를 만들고 라우팅**할 때는 사
 
 우팡 앱은 **6개 데이터 매니저**가 AR 오브젝트를 스폰한다(모두 [Assets/Scripts/Places/](Assets/Scripts/Places/)에 위치):
 - `DataManager` — 자체 DB
-- `TourAPIManager` — 공공데이터(화면 칩 이름은 「공공기관」)
+- `TourAPIManager` — 공공데이터(관광공사 — 화면 칩도 「공공데이터」, 2026-11-27. 「공공기관」 칩은 기관이 올린 관공서·학교·우체국/농협만)
 - `SubwayManager` / `TrainStationManager` / `TerminalManager` — 공공교통
 - `StoreManager` — 근처 가게(화면 칩 이름은 「공공데이터」, 2026-11-20)
 

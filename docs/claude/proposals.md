@@ -1,6 +1,6 @@
 # 기획안 / 제안서 (HTML 페이퍼) 작업 가이드
 
-> 최종 갱신: 2026-11-22
+> 최종 갱신: 2026-11-27
 > 기획안, 제안서, HTML 페이퍼 작성 시 참조
 > **정부지원 PSST 사업계획서 · IR · 발표 PPT 는 [IR_PSST.md](IR_PSST.md)** (우기 한 벌을 기준으로 한 별도 가이드)
 
@@ -646,6 +646,32 @@ align-items:
 - ppl-examples: grid-template-columns:1fr 1fr 1fr; gap:14px
 - 모바일(980px): benefit-grid→1fr / ppl-examples→1fr / budget-grid→1fr 1fr
 - 모바일(600px): budget-grid→1fr
+```
+
+---
+
+## 앱 기획안 묶음 — 탭 줄 · 옆으로 밀어 문서 넘기기 (2026-11-27)
+```
+한 앱의 문서가 여러 장(서비스 소개 · PSST · IR 피치덱 · Mockup · DOC …)이면 맨 위 탭 줄로 묶고,
+휴대폰은 옆으로 밀기 · PC 는 빈 곳을 마우스로 끌어 다음/이전 문서로 넘어가게 한다.
+
+- 공용 스크립트: documents/img/plan_swipe.js  (→ /plan/img/plan_swipe.js 로 서빙)
+  </body> 바로 앞에 한 줄:  <script src="/plan/img/plan_swipe.js?v=1127a" defer></script>
+  · 한 파일 원칙의 예외 — 20여 장이 같은 동작을 쓰므로 고칠 곳을 한 곳으로 모았다.
+    스크립트를 고치면 ?v= 를 올린다.
+- 탭 줄은 이미 쓰던 것 그대로 읽는다(새로 만들 필요 없음):
+  · nav.tbn  안의 a.on / a[aria-current=page]   (우팡 · 우기 · 뿌여뿌여)
+  · nav.nmn-r 안의 a.active                      (농민닷컴)
+  탭 순서 = 넘기는 순서. 첫 장에서 오른쪽 / 마지막 장에서 왼쪽은 「첫 문서예요 / 마지막 문서예요」만 뜬다.
+- 맨 아래(푸터 바로 위)에 「이전 / 다음 문서」 버튼이 자동으로 붙는다. 빼려면 <body data-plan-pager="off">.
+- 넘기지 않는 곳(자동): 입력칸 · 캔버스 · 영상 · iframe · 대화상자 · 자체 가로 스크롤 영역 ·
+  touch-action 으로 가로를 막은 영역 · 확대(핀치)한 상태 · 마우스로 글자 위를 끌 때(글 선택은 그대로).
+  직접 빼고 싶은 영역에는 data-noswipe (예: woogy_mockup 의 #skDemo 덱 미리보기).
+- 페이지 안 캐러셀은 pointer 이벤트 + touch-action:pan-y 로 만들면 문서 넘기기와 겹치지 않는다
+  (예: bboo_mockup 의 #carGame · #carDesign).
+- 붙어 있는 곳: woopang_psst·ir·pitch·mockup / woogy_psst·pitch·mockup·doc /
+  nongmin_proposal·psst·pitch·story·marketing·calendar·yesan·mockup / bboo·bboo_story·bboo_ir·bboo_mockup·bboo_doc
+- 새 묶음을 만들면: 탭 줄 → 스크립트 한 줄 → 422·390·360px 가로 넘침 0 · 끝 장 두 곳 확인.
 ```
 
 ---
