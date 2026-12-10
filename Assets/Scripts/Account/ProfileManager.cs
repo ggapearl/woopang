@@ -263,7 +263,7 @@ public class ProfileManager : MonoBehaviour
             logoutButton.onClick.AddListener(OnLogoutButtonClicked);
         if (screenRecordButton != null)
         {
-            if (R0926ScreenRecord.Available())
+            if (R0926ScreenRecord.Supported)
                 screenRecordButton.onClick.AddListener(OnScreenRecordClicked);
             else
             {

@@ -101,6 +101,19 @@ public class R0926ScreenRecord : MonoBehaviour
         I.flow = I.StartCoroutine(I.Begin());
     }
 
+    /// <summary>이 빌드에 화면녹화가 들어 있는지 — 버튼을 아예 뺄지 (1.2.85 안드로이드는 없음). 지금 쓸 수 있는지는 Available() (아이폰 화면 미러링 중엔 잠깐 false)</summary>
+    public static bool Supported
+    {
+        get
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            return false;
+#else
+            return true;
+#endif
+        }
+    }
+
     public static bool Available()
     {
 #if UNITY_EDITOR
