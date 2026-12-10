@@ -108,7 +108,9 @@ public class R0926ScreenRecord : MonoBehaviour
 #elif UNITY_IOS
         try { return _WoopangRecAvailable(); } catch (Exception) { return false; }
 #elif UNITY_ANDROID
-        return true;
+        // 1.2.85 안드로이드는 녹화 없이 — Play 「포그라운드 서비스(화면 녹화)」 신고에 시연 영상이 있어야 해서 다음에 (12-10 대표님 「일단 패스하고 출시해」).
+        // 플러그인(WoopangRecord.androidlib · ScreenRecord*.java)은 안드로이드 빌드에서 빼 두었다 — 다시 켤 땐 둘 다 되돌린다
+        return false;
 #else
         return false;
 #endif

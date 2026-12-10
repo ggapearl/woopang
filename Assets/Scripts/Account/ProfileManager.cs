@@ -262,7 +262,18 @@ public class ProfileManager : MonoBehaviour
         if (logoutButton != null)
             logoutButton.onClick.AddListener(OnLogoutButtonClicked);
         if (screenRecordButton != null)
-            screenRecordButton.onClick.AddListener(OnScreenRecordClicked);
+        {
+            if (R0926ScreenRecord.Available())
+                screenRecordButton.onClick.AddListener(OnScreenRecordClicked);
+            else
+            {
+                // 화면녹화가 없는 휴대폰(1.2.85 안드로이드) — 버튼을 빼고 로그아웃만 한 줄로
+                var lay = screenRecordButton.GetComponentInParent<R0926ProfileLayout>(true);
+                if (lay != null) lay.Unpair((RectTransform)screenRecordButton.transform);
+                screenRecordButton.gameObject.SetActive(false);
+                screenRecordButton = null;
+            }
+        }
         if (logoutConfirmButton != null)
             logoutConfirmButton.onClick.AddListener(OnLogoutConfirmed);
         if (logoutCancelButton != null)

@@ -84,6 +84,14 @@ public class R0926ProfileLayout : MonoBehaviour
         foreach (var it in items) if (it != null && it.rt == rt) it.extra = extra;
     }
 
+    /// <summary>나란히 놓던 두 칸 중 왼쪽(rt)을 빼고 오른쪽(pair)만 한 칸으로 — 화면녹화가 없는 휴대폰의 「화면녹화 | 로그아웃」 줄 (12-10)</summary>
+    public void Unpair(RectTransform rt)
+    {
+        if (items == null || rt == null) return;
+        foreach (var it in items)
+            if (it != null && it.rt == rt && it.pair != null) { it.rt = it.pair; it.pair = null; it.text = null; }
+    }
+
     private void LateUpdate()
     {
         if (card == null || items == null) return;
