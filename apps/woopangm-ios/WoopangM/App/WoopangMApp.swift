@@ -43,10 +43,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Push.shared.didFail(error)
     }
 
-    // 관리자 화면을 보고 있을 때 온 요청 알림도 위에 띄운다 — 누르면 그 요청으로. 보고 있던 화면은 바로 새로 받는다(12-05)
+    // 관리자 화면을 보고 있을 때 온 요청 알림도 위에 띄운다 — 누르면 그 요청으로. 보고 있던 화면은 바로 새로 받는다(12-05).
+    // 아이콘 숫자도 알림에 실린 대로(.badge — 12-11). 화면이 새로 받으면 같은 합계로 다시 맞춘다
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound, .list])
+        completionHandler([.banner, .sound, .list, .badge])
         Task { @MainActor in Router.shared.refreshShown() }
     }
 

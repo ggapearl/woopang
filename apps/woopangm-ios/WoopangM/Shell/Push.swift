@@ -24,10 +24,18 @@ final class Push {
         busy = true
         Task {
             defer { busy = false }
-            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+            // .badge — 12-11 「수정요청이 와도 아이콘에 빨간 숫자가 안 뜬다」: 1.1.0 은 배지를 묻지 않아 서버가 숫자를 실어도 안 보였다.
+            // 이미 알림을 허락한 아이폰은 창 없이 배지가 더해진다(안 보이면 설정 › 알림 › woopangM › 배지)
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
             guard granted else { return }
             UIApplication.shared.registerForRemoteNotifications()
         }
+    }
+
+    /// 아이콘 빨간 숫자 — 관리자 화면이 처리 안 한 것 합계를 받을 때마다(WoopangMNative 'badge'). 0 이면 지운다.
+    /// 앱이 꺼져 있을 때는 서버가 알림에 실은 aps.badge 가 올린다(server/woopangm_push.py)
+    func setBadge(_ n: Int) {
+        UNUserNotificationCenter.current().setBadgeCount(max(0, n)) { _ in }
     }
 
     /// 알림을 눌러 들어옴 — 서버가 실은 link(관리자 화면의 그 요청)로 간다

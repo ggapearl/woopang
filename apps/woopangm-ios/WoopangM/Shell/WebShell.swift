@@ -336,8 +336,9 @@ final class PopupController: UIViewController {
     }
 }
 
-/// 웹이 부르는 폰 기능 — 지금은 기기 열쇠 하나. 연결 화면(https://woopang.com/admin/m…)에서 부를 때만 준다.
-///   window.webkit.messageHandlers.woopangM.postMessage({m: 'deviceKey'}) → Promise {key, name}
+/// 웹이 부르는 폰 기능 — 우팡 주소의 큰 화면에서만.
+///   기기 열쇠: 연결 화면(https://woopang.com/admin/m…)에서만 — postMessage({m: 'deviceKey'}) → Promise {key, name}
+///   아이콘 빨간 숫자: 관리자 화면(/admin)이 처리 안 한 것 합계를 받을 때마다 — postMessage({m: 'badge', n: 3}) → Promise true (1.2.0 · 12-11)
 /// 폰 기능을 더하려면 여기에 같은 모양으로 넣는다(앱 다시 빌드).
 @MainActor
 final class WoopangMNative: NSObject, WKScriptMessageHandlerWithReply {
@@ -345,15 +346,21 @@ final class WoopangMNative: NSObject, WKScriptMessageHandlerWithReply {
                                didReceive message: WKScriptMessage) async -> (Any?, String?) {
         guard let body = message.body as? [String: Any], let method = body["m"] as? String else { return (nil, "잘못된 호출") }
         let origin = message.frameInfo.securityOrigin
+        let path = message.frameInfo.request.url?.path ?? ""
         guard message.frameInfo.isMainFrame, origin.protocol == "https",
-              origin.host == "woopang.com" || origin.host == "www.woopang.com",
-              message.frameInfo.request.url?.path.hasPrefix("/admin/m") == true else {
+              origin.host == "woopang.com" || origin.host == "www.woopang.com" else {
             return (nil, "이 화면에서는 쓸 수 없어요")
         }
         switch method {
         case "deviceKey":
+            guard path.hasPrefix("/admin/m") else { return (nil, "이 화면에서는 쓸 수 없어요") }
             guard let key = DeviceKey.current() else { return (nil, "기기 열쇠를 만들지 못했어요 (Keychain)") }
             return (["key": key, "name": DeviceKey.label()], nil)
+        case "badge":
+            guard path == "/admin" || path == "/admin/" else { return (nil, "이 화면에서는 쓸 수 없어요") }
+            guard let n = (body["n"] as? NSNumber)?.intValue else { return (nil, "잘못된 호출") }
+            Push.shared.setBadge(n)
+            return (true, nil)
         default:
             return (nil, "모르는 기능: \(method)")
         }
