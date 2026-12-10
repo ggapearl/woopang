@@ -22,7 +22,7 @@ public class R0926ShopRoomPage : R0926ShopPage
     private string shopName;
     private JSONNode data;
     private string sig;
-    private bool loading, failed, acting;
+    private bool loading, failed, acting, webHooked;
     private float fetchedAt;
     private readonly Dictionary<string, int> prep = new Dictionary<string, int>();
     private readonly List<KeyValuePair<Text, JSONNode>> clocks = new List<KeyValuePair<Text, JSONNode>>();
@@ -57,6 +57,11 @@ public class R0926ShopRoomPage : R0926ShopPage
     protected override void Focus(bool on)
     {
         if (on) Load(true);
+    }
+
+    protected override void Closing()
+    {
+        if (webHooked) { R0926Web.Returned -= OnWebBack; webHooked = false; }
     }
 
     private IEnumerator Poll()
@@ -250,11 +255,22 @@ public class R0926ShopRoomPage : R0926ShopPage
         }));
     }
 
+    // 가게 관리(사장님 웹)는 앱 위에 뜨는 창이라 대화방을 닫지 않고 연다 — 닫으면 이 대화방 그대로, 설정이 바뀌었을 수 있어 새로 묻는다
+    // (12-10 대표님 「'가게 관리' 들어가고 나서 해당 창을 닫았을 때 원래 있던 '가게 채팅방 메세지' 창으로 이동해야 하는데 아예 '메세지'탭으로 이동」 — 전에는 대화방을 먼저 닫았다)
     private void Manage()
     {
         if (Host == null) return;
-        Host.CloseAll();   // 사장님 웹은 가게 화면 아래 층에 뜬다 — 대화방을 닫고 연다
+        if (!webHooked) { R0926Web.Returned += OnWebBack; webHooked = true; }   // 아이폰 — 창이 닫혔다 (안드로이드는 앱이 앞으로 오면 Focus 가 새로 묻는다)
         R0926ShopWindow.OwnerWeb("/shop");
+    }
+
+    private void OnWebBack(string _)
+    {
+        R0926Web.Returned -= OnWebBack;
+        webHooked = false;
+        if (Closed) return;
+        R0926ShopInbox.Poke();
+        Load(true);
     }
 
     // ── 주문 카드 ───────────────────────────────────────
@@ -381,8 +397,12 @@ public class R0926ShopRoomPage : R0926ShopPage
             clocks.Add(new KeyValuePair<Text, JSONNode>(eta, o));
             PaintClock(eta, o);
             CounterBtns(card, o, false);
-            R0926ShopUI.Cta(card, table ? "준비 완료 → 가져다주기" : "준비 완료 → 진동벨", S.pink, Color.white, () => Act(o, "ready")).name = "Ready";
-            RefundLink(card, o);
+            // 「주문 취소」와 「준비 완료 → 진동벨」을 한 줄에 (12-10 대표님) — 취소는 왼쪽 작게 · 준비 완료는 오른쪽 넓게
+            var row = R0926ShopUI.Make("Btns", card);
+            R0926ShopUI.Row(row, S.rowGap, 0f, 0f, TextAnchor.MiddleCenter);
+            if (o["can_refund"].AsBool)
+                R0926ShopUI.Fit(R0926ShopUI.Ghost(row, R0926ShopApi.Str(o["pay_at"]) == "counter" ? "주문 취소" : "환불", S.no, () => Act(o, "refund"), S.ctaH), 1f).name = "Refund";
+            R0926ShopUI.Fit(R0926ShopUI.Cta(row, table ? "준비 완료 → 가져다주기" : "준비 완료 → 진동벨", S.pink, Color.white, () => Act(o, "ready")), 2f).name = "Ready";
             return;
         }
         if (st == "ready")

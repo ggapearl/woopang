@@ -502,7 +502,9 @@ public class PlaceListManager : MonoBehaviour
         // 거리순 정렬 + 상위 maxListEntries개만 (DB 커져도 이 값 이상은 안 만짐) — 맨 위 줄은 먼저 (pin 큰 것부터)
         // liveEntries 는 combinedPlaces 와 같은 순서로 하나씩 쌓였다 — 같은 순서로 골라 목록 줄과 1:1 로 맞춘다
         // (예전 id 기준 자르기는 매니저끼리 id 가 겹치면 어긋났다)
+        // 목록 맨 위 검색창 (12-10 · R0926ListSearch) — 이름이 맞는 것만 (초성 · 띄어쓰기 무시). 검색어가 없으면 그대로
         var order = Enumerable.Range(0, combinedPlaces.Count)
+            .Where(i => !R0926ListSearch.Active || i < liveEntries.Count && R0926ListSearch.Match(liveEntries[i].baseLabel))
             .OrderByDescending(i => i < liveEntries.Count ? liveEntries[i].pin : 0).ThenBy(i => i < liveEntries.Count && liveEntries[i].huntFound ? 1 : 0).ThenBy(i => combinedPlaces[i].distance)
             .Take(maxListEntries).ToList();
         var sortedPlaces = new List<(object place, float distance, string id, string displayText, string colorHex)>(order.Count);
@@ -530,6 +532,17 @@ public class PlaceListManager : MonoBehaviour
         // 요약 줄 — 줄 수는 창 제목(「단골가게 12」 · R0926RegularView)에 있다 → 여기는 차례만 「가까운 순」 (한 곳이면 예전처럼 「단골가게 1」)
         if (focusOnly) cachedFooter = focusCount > 1 ? "\n" + R0926Regulars.NearestText : $"\n{R0926Regulars.Word}: {focusCount}";
         sb.Append(cachedFooter);
+
+        // 검색어에 맞는 곳이 없다 — 다시 받지 않고 그대로 알린다 (R0926ListSearch)
+        if (combinedPlaces.Count == 0 && R0926ListSearch.Active)
+        {
+            string none = $"「{R0926ListSearch.Typed}」에 맞는 장소가 없어요";
+            if (listText != null) listText.text = none;
+            lastDisplayedText = none;
+            shownEntries.Clear();
+            hasLiveSnapshot = false;
+            yield break;
+        }
 
         // 데이터 비어있고 panel 열려있으면 자동 재시도 (데이터 로드 race condition 대응)
         if (combinedPlaces.Count == 0 && listPanel != null && listPanel.activeInHierarchy)

@@ -54,6 +54,7 @@ public class DoubleTap3D : MonoBehaviour
     private bool isPlaceInfoPage = true;
     private Vector2 touchStartPos;
     private bool isSwiping;
+    private bool scrollTouch, scrollAtTop;   // 정보 글(넘칠 만큼 긴 글) 위에서 시작한 손가락 · 그때 글이 맨 위였는지 (InfoScrollOwns)
     private RectTransform currentImageRect;
     private RectTransform nextImageRect;
     private Vector2 imageTargetPos;
@@ -742,6 +743,7 @@ public class DoubleTap3D : MonoBehaviour
                 if (isFullscreen)
                 {
                     isSwiping = OwnsTouch(touch.screenPosition);
+                    scrollTouch = isSwiping && InfoScrollOwns(touch.screenPosition, out scrollAtTop);
                     return;
                 }
 
@@ -810,6 +812,18 @@ public class DoubleTap3D : MonoBehaviour
                             float fadeAlpha = (slideFadeDuration > 0f) ? Mathf.Clamp01(fadeElapsed / slideFadeDuration) : 1f;
                             nextFullscreenImage.color = new Color(1f, 1f, 1f, fadeAlpha);
                         }
+                    }
+                }
+                else if (scrollTouch)
+                {
+                    // 긴 정보 글을 읽으려 위아래로 미는 손가락은 글 몫 — 위로 밀어도 댓글이 열리지 않는다 (12-10 효딩쓰 전달: 글 위로 댓글 창이 겹쳐 떴다).
+                    // 댓글은 아래 미리보기 줄을 누르거나 글 바깥에서 위로 민다. 글이 맨 위일 때 아래로 내리면 예전처럼 닫힌다
+                    if (swipeDelta.y < -swipeThreshold && scrollAtTop)
+                    {
+                        CloseFullscreen();
+                        isSwiping = false;
+                        isDragging = false;
+                        return;
                     }
                 }
                 else
@@ -894,6 +908,23 @@ public class DoubleTap3D : MonoBehaviour
                     nextFullscreenImage.enabled = false;
             }
         }
+    }
+
+    private ScrollRect InfoScroll() => placeInfoTextPanel != null ? placeInfoTextPanel.GetComponentInChildren<ScrollRect>(true) : null;
+
+    /// <summary>정보 글 쪽이 떠 있고 글이 판보다 길어 내려 읽어야 하며, pos 가 그 판 위인지 — atTop: 지금 글이 맨 위</summary>
+    public bool InfoScrollOwns(Vector2 pos, out bool atTop)
+    {
+        atTop = true;
+        if (!isPlaceInfoPage || placeInfoTextPanel == null || !placeInfoTextPanel.activeInHierarchy) return false;
+        var sr = InfoScroll();
+        if (sr == null || sr.content == null || sr.viewport == null) return false;
+        if (sr.content.rect.height <= sr.viewport.rect.height + 1f) return false;   // 한눈에 다 보이는 글 — 위로 밀면 예전처럼 댓글
+        var canvas = placeInfoTextPanel.GetComponentInParent<Canvas>();
+        Camera cam = canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
+        if (!RectTransformUtility.RectangleContainsScreenPoint((RectTransform)placeInfoTextPanel.transform, pos, cam)) return false;
+        atTop = sr.verticalNormalizedPosition >= 0.995f;
+        return true;
     }
 
     // 손가락이 닿은 자리 맨 위 UI 가 이 창(또는 안내 판) 안이거나 UI 가 없으면 이 창의 손가락
@@ -1503,23 +1534,19 @@ public class DoubleTap3D : MonoBehaviour
         if (placeInfoTextPanel != null)
         {
             placeInfoTextPanel.SetActive(isPlaceInfoPage && isFullscreen);
-            if (isPlaceInfoPage && isFullscreen)
+            if (isPlaceInfoPage && isFullscreen && placeInfoText != null)
             {
-                List<string> infoLines = new List<string>();
-                if (!string.IsNullOrEmpty(tel))
-                    infoLines.Add(R0926LocalizedText.Say("전화번호", "Phone", "電話番号", "电话", "Teléfono") + ": " + tel);
-                if (!string.IsNullOrEmpty(address))
-                    infoLines.Add(R0926LocalizedText.Say("주소", "Address", "住所", "地址", "Dirección") + ": " + address);
-                if (!string.IsNullOrEmpty(intro))
-                    infoLines.Add(intro);   // 「운영 시간: …」 「쉬는 날: …」 줄들 — 만든 쪽(TourAPIManager.IntroText)이 이미 「이름: 값」으로 묶었다
-                if (!string.IsNullOrEmpty(overview))
-                    infoLines.Add(R0926LocalizedText.Say("개요", "Overview", "概要", "简介", "Descripción") + ": " + overview);
-                if (!string.IsNullOrEmpty(petInfo))
-                    infoLines.Add(R0926LocalizedText.Say("반려견 동반정보", "Pet Companion Info", "ペット同伴情報", "宠物同行信息", "Información para mascotas") + ":\n" + petInfo);
-
-                if (placeInfoText != null)
+                // 항목 이름(작은 회색) 아래 값 — 12-10 효딩쓰 전달 (R0926InfoText)
+                string s = R0926InfoText.Build(tel, address, intro, overview, petInfo);
+                if (placeInfoText.text != s)
                 {
-                    placeInfoText.text = infoLines.Count > 0 ? string.Join("\n\n", infoLines) : "";
+                    placeInfoText.text = s;
+                    var sr = InfoScroll();
+                    if (sr != null && sr.content != null)   // 다른 장소 글은 맨 위부터 (예전엔 앞 장소에서 내린 만큼 내려간 채 열렸다)
+                    {
+                        sr.StopMovement();
+                        sr.content.anchoredPosition = new Vector2(sr.content.anchoredPosition.x, 0f);
+                    }
                 }
             }
         }

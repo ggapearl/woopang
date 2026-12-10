@@ -264,6 +264,10 @@ namespace Editor
             project.AddFrameworkToProject(unityFrameworkGuid, "AuthenticationServices.framework", false);
             // 사장님 웹 — 아래 도구줄 없는 앱 안 화면 (WoopangWeb.mm 의 WKWebView, 12-05)
             project.AddFrameworkToProject(unityFrameworkGuid, "WebKit.framework", false);
+            // 화면 녹화 — 프로필 「화면녹화」 (Plugins/iOS/WoopangRecord.mm 의 ReplayKit · 사진첩 저장, 12-10)
+            project.AddFrameworkToProject(unityFrameworkGuid, "ReplayKit.framework", false);
+            project.AddFrameworkToProject(unityFrameworkGuid, "Photos.framework", false);
+            project.AddFrameworkToProject(unityFrameworkGuid, "AVFoundation.framework", false);
 
             // Bitcode 비활성화 (Unity 권장) - 모든 타겟
             project.SetBuildProperty(mainTargetGuid, "ENABLE_BITCODE", "NO");
@@ -351,7 +355,7 @@ namespace Editor
 
             // === 마이크 권한 ===
             SetIfNotExists(rootDict, "NSMicrophoneUsageDescription",
-                "WOOPANG에서 영상 촬영 시 마이크 접근이 필요합니다.");
+                "WOOPANG에서 영상 촬영 · 화면 녹화 시 마이크 접근이 필요합니다.");
 
             // === App Category 설정 ===
             SetIfNotExists(rootDict, "LSApplicationCategoryType",
@@ -482,7 +486,7 @@ namespace Editor
 
             // --- 마이크 권한 (Unity 기본 영문 대신 기존 문구 유지) ---
             rootDict.SetString("NSMicrophoneUsageDescription",
-                "WOOPANG에서 영상 촬영 시 마이크 접근이 필요합니다.");
+                "WOOPANG에서 영상 촬영 · 화면 녹화 시 마이크 접근이 필요합니다.");
 
             // --- 수출규정 (없으면 업로드 후 TestFlight 가 MISSING_EXPORT_COMPLIANCE 로 막힌다) ---
             rootDict.SetBoolean("ITSAppUsesNonExemptEncryption", false);

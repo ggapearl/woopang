@@ -479,6 +479,9 @@ public class R0926PlaceRows : MonoBehaviour
                 continue;
             }
 
+            // 이름 속 줄바꿈으로 쪼개진 장소 줄 조각 — 안내 칸에 올리지 않는다 (12-10 목록 위에 「선익상사(주)」만 보라색으로 뜨던 것)
+            if (line.StartsWith("<color=#") || line.EndsWith("</color>")) continue;
+
             // 안내 문구(데이터 없음 등)
             message = message == null ? line : message + "\n" + line;
         }
@@ -489,7 +492,8 @@ public class R0926PlaceRows : MonoBehaviour
         if (countText != null) countText.text = used > 0 ? used.ToString() : "";
         if (summaryText != null)
         {
-            summaryText.resizeTextForBestFit = message == null;   // 종류가 많은 날 뒤쪽이 줄 밖으로 사라지지 않게 — 넘칠 때만 글자를 줄인다
+            // 종류가 많은 날 뒤쪽이 줄 밖으로 사라지지 않게 — 넘칠 때만 글자를 줄인다. 안내 문구도 한 줄 칸이라 길면 줄인다 (12-10 두 줄이 되어 아래가 잘렸다)
+            summaryText.resizeTextForBestFit = true;
             summaryText.text = message ?? sb.ToString();
         }
         SetSkeleton(used == 0 && message == null && Application.isPlaying && Time.unscaledTime - openedAt <= skeletonTimeout);
@@ -839,8 +843,8 @@ public class R0926PlaceRows : MonoBehaviour
             return;
         }
         // 사람 줄도 이름을 누르면 길안내 (12-07 대표님 「목록이나 '지도' 에서도 실사용자(사진 말고 이름) 터치하면 길안내 하도록 하자」 — 사진은 그대로 프로필).
-        // 11-16 대표님 「개인 프로필의 경우 따라가기 하지말자(스토킹 위험 방지)」는 이렇게 지킨다: 누른 순간 그 사람이 있던 자리(좌표 그대로)로만 —
-        // 그 사람이 움직여도 따라가지 않는다(Go 에서 사람은 AR 대상을 안내에 넘기지 않는다) · 「@아이디 님이 있던 자리로 안내할까요?」 먼저 묻는다
+        // 12-09 대표님 「실제 이용하고 있는 사람일 경우에는 해당 프로필의 디바이스 위치를 실시간으로 반영 … 서로를 길안내한 경우에는 최단거리로 만날 수 있도록」 —
+        // 위치를 공개해 목록에 뜬 사람만 · 그 사람의 AR 원과 지금 자리를 따라간다(R0926GuideArrow.GuidePerson). 「@아이디 님이 있는 곳으로 안내할까요?」 먼저 묻는다
         bool person = e.kind == PlaceListManager.EntryKind.Person;
         bool canGuide = !e.noDirection;
         if (canGuide && guideAsk != null)
@@ -852,7 +856,7 @@ public class R0926PlaceRows : MonoBehaviour
             // 12-04 대표님 「눌렀을 때 해당 버튼을 눌렀다는 것을 인지할 수 있도록 … 해당 목록 구간에 살짝 불이 들어왓다가 사라지는 식 … 바로 팝업 발생해서 길 안내는 그대로」 —
             // 사진 칸 · 축제 줄은 누르면 밝아지는데 이 길(묻는 창)만 빠져 있었다. 창은 늦추지 않고 줄만 잠깐 밝힌다 (창의 어두운 바탕이 살짝 늦게 덮는다 — R0926GuideAsk.dimFade)
             Flash(r, askFlashDuration);
-            guideAsk.Show(person ? e.name + " 님이 있던 자리" : e.name, () => GuideConfirmed(asked, at));
+            guideAsk.Show(person ? e.name + (R0926GuideArrow.IsLive(e.id) ? " 님이 있는 곳" : " 님이 있던 자리") : e.name, () => GuideConfirmed(asked, at));   // 앱을 꺼 둔 친구는 마지막 자리
             return;
         }
         Go(r, e, canGuide);
@@ -889,13 +893,14 @@ public class R0926PlaceRows : MonoBehaviour
     private void Go(Row r, PlaceListManager.ListEntry e, bool canGuide)
     {
         Target t = places.FindTarget(e);
-        // 사람은 그 사람의 AR 원(움직이는 대상)을 안내에 넘기지 않는다 — 누른 순간의 좌표로만 (따라가지 않게 · 12-07)
-        Target lead = e.kind == PlaceListManager.EntryKind.Person ? null : t;
+        bool person = e.kind == PlaceListManager.EntryKind.Person;
+        // 사람은 원을 대상으로 넘기지 않고 아이디로 따라간다 — 원은 풀에서 다른 사람에게 다시 쓰일 수 있다 (R0926GuideArrow.GuidePerson 이 그때그때 찾는다 · 12-09)
+        Target lead = person ? null : t;
         // 노치가 있는 아이폰 — 노치에 화살표 · 거리로 그 장소까지 안내 (멀어서 AR 에 없어도 · 11-09 대표님 「노치 화면에 화살표로 방향과 거리를」)
         //   → 11-30 앱 화면에선 꺼 둠 (R0926Notch.GuideInNotch — false 를 돌려줘 아래 화살표만)
         bool guide = canGuide && R0926Notch.Guide(e.lat, e.lon, lead, e.name);
         // 모든 휴대폰 — AR 화면 아래쪽 3D 화살표 · 「이름 거리 · 방향」 (11-15 대표님 「노치에서만 길안내를 하더라도 … 하단 쪽으로 해서 안내하는 3D모델이」)
-        if (canGuide && R0926GuideArrow.Guide(e.lat, e.lon, lead, e.name)) guide = true;
+        if (canGuide && (person ? R0926GuideArrow.GuidePerson(e.id, e.lat, e.lon, e.name) : R0926GuideArrow.Guide(e.lat, e.lon, lead, e.name))) guide = true;
         if (t != null && indicators != null && indicators.Focus(t, tapFlashDuration + 0.1f))
         {
             // AR 에 떠 있다 — 그 줄을 잠깐 밝혔다가 목록을 내리고, 내려가는 동안 AR 의 그 박스·화살표 글자 뒤에 분홍 스티커

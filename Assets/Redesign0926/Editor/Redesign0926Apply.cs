@@ -13,7 +13,12 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 176;  // v176: 12-08 대표님 — 내 프로필 「프로필 편집」 위 「내 가게」 버튼 (ApplyMyShop · R0926MyShopButton — 내가 사장님 · 직원인 가게가 있을 때만 · 누르면 가게 관리)
+        public const int Version = 181;  // v181: 12-10 효딩쓰 전달 — 장소 상세 정보 글 쪽 새 모양: 짙은 불투명 카드 · 안쪽 여백 · 얇은 둥근 막대 · 위아래 흐림 (ApplyInfoPage · R0926InfoText)
+        // v180: 12-10 효딩쓰 전달 — 목록 맨 위 검색창 · 초성 검색 (ApplyListSearch · R0926ListSearch)
+        // v179: 12-09 대표님 — 남의 프로필도 X 왼쪽 위 · 공유 오른쪽 위 · 위치공개 중이면 공유 왼쪽 팔로우 동그라미 (ApplyProfileShare)
+        // v178: 12-10 대표님 — 장소추가 대표 사진 시트에 「3D캐릭터」 칸 (ApplyCharPick · R0926CharPickPage — 미리 만든 3D 모음에서 고르기)
+        // v177: 12-10 대표님 — 내 프로필 맨 아래 「● 화면녹화 | 로그아웃」 (ApplyScreenRecord · R0926ScreenRecord — 3 · 2 · 1 뒤 녹화 · 사진첩 저장)
+        // v176: 12-08 대표님 — 내 프로필 「프로필 편집」 위 「내 가게」 버튼 (ApplyMyShop · R0926MyShopButton — 내가 사장님 · 직원인 가게가 있을 때만 · 누르면 가게 관리)
         // v175: 12-07 대표님 — 인터넷 안내 상자 220 → 글에 맞춰 160 · 112 (R0926NetworkBanner Arrange · 「다시 연결됐어요」 가 큰 상자 왼쪽 위에 작게 있던 것)
         // v174: 12-07 대표님 — 설정 맨 아래 버전 'ver.1.2.82' 만 ('dev.sigorpd & ' 뺌 · R0926AppInfo.devMark 비움)
         // v173: 12-07 대표님 — 사진을 자르는 원 Knob → r0926_circle 남은 곳 모두(대화방 상대 · 관리자 말풍선 · 알림 배너 · 메세지 WOOPANG 줄 + 테두리 · 코드가 만드는 칸 ProfileManager.avatarCircle — ApplyAvatarCircles) · 스캐너 훑는 빛 1.8 → 3.6초
@@ -162,6 +167,7 @@ namespace Redesign0926
             ApplyStoreManager(scene, log);      // 근처 가게 매니저 (11-18 N8a) — 씬 맨 바깥 · 칩 · 목록 · 확대/축소에 잇는다
             ApplyChatPhoto(root, log);          // 대화방 + 버튼 · 사진 크게 보기 · 팔로잉 공유 시트
             ApplyAiWork(root, log);             // 미리보기 카드 'AI 작업' — 카드 모양(ApplyStatusScreens)이 정해진 뒤 · 입력줄 모으기(ApplyReadable)보다 먼저
+            ApplyCharPick(root, log);           // 사진 고르기 시트 「3D캐릭터」 칸 (v178) — 사진 시트 칸 모양(Apply3)이 정해진 뒤에
             ApplyFixAi(root, log);              // 수정 카드 로고 칸 'AI 작업' — 수정 카드(Apply10)가 자리잡은 뒤 · 입력줄 모으기보다 먼저
             ApplyEmoji(root, log);              // 이모지 창 · 입력칸 이모지 단추 — 입력칸 글 자리(Apply10 · CommentBar)가 정해진 뒤에
             ApplyChatReport(root, log);         // 대화방 '···' 신고 사유 시트 (12-03) — 대화방 메뉴(ApplyMessages) 뒤 · 입력줄 모으기 · 글자 크기(ApplyReadable)보다 먼저
@@ -178,10 +184,13 @@ namespace Redesign0926
             ApplyWindowSkin(root, log);         // 디스플레이 선택 (S8) — 창 · 하단 탭 · 알림 알약 모양이 다 정해진 뒤에 (유리 · 알약 테두리 · 가까이 모달 포함)
             ApplyShop(root, log);               // 가게 — 메뉴 · 주문 · 진동벨 · 단골 (프로필 카드 배치 · 하늘 칩 자리 · 가게 창 ⋯ 시트가 다 정해진 뒤에)
             ApplyMyShop(root, log);             // 내 프로필 「내 가게」 (v176) — 프로필 카드 배치(Apply10) · 가게 스타일(ApplyShop)이 있은 뒤에
+            ApplyScreenRecord(root, log);       // 내 프로필 「● 화면녹화 | 로그아웃」 (v177) — 프로필 카드 배치(Apply10)가 있은 뒤에
             ApplyRegulars(root, log);           // 단골가게 — 「단골등록」 칸 · 지도 핀 틀 · 돌아가기 줄 · 프로필 줄 (가게의 ⋯ 시트 칸 · 프로필 「단골 가게」 줄이 있은 뒤에)
             ApplyMapPlaces(root, log);          // 지도 위 장소 · 칩 (v149) — 고르는 창(ApplyMapCoord) · 목록 줄 그림(ApplyRegulars)이 있은 뒤에
             ApplyMapRoute(root, log);           // 지도 위 길안내 점선 · 거리 알약 (v150) — 장소 핀 층(ApplyMapPlaces) 아래에
             ApplyMapSpin(root, log);            // 「내 위치」 한 번 더 → 내가 보는 방향이 위 — 버튼 그림 연결 (v150)
+            ApplyListSearch(root, log);         // 목록 맨 위 검색창 · 초성 검색 (v180) — 목록 쪽(ListPages)이 나뉜 뒤
+            ApplyInfoPage(root, log);           // 장소 상세 정보 글 쪽 새 모양 (v181)
             ApplyProfileShare(root, log);       // 내 프로필 오른쪽 위 「링크공유」 — 프로필 카드 배치(ApplyProfile · Apply10) · 창 모양이 다 정해진 뒤에
             ApplyDockKeep(root, log);           // 하단 탭을 덮는 화면 위로 (자르기 · 사진 보기가 다 만들어진 뒤 · 도크 칸이 다 자리잡은 뒤에)
             ApplyTabPager(root, log);           // 하단 탭 옆으로 넘기기 — 도크 칸 · 창 · 끌어 닫기 시트가 다 있은 뒤에
@@ -591,7 +600,9 @@ namespace Redesign0926
         private const float ListGlowRoom = 22f;
         private const float HeaderY = -40f;
         private const float HeaderH = 124f;       // 제목줄 — 10-18 대표님 '목록 / 지도 / 설정' 을 필터 칩만큼(칸 112 = 칩 높이) · 10-05 84 · 예전 72
-        private const float SliderBlock = HeaderH + 56f + 12f;   // 제목줄 + 슬라이더(56) + 틈
+        // 12-10 목록 맨 위 검색창 (Redesign0926ApplyListSearch) — 제목줄 아래 틈 14 · 칸 92 · 틈 10 만큼 거리 막대 · 칩 · 요약 · 목록이 내려간다
+        private const float ListSearchTop = 14f, ListSearchH = 92f, ListSearchBlock = ListSearchTop + ListSearchH + 10f;
+        private const float SliderBlock = HeaderH + ListSearchBlock + 56f + 12f;   // 제목줄 + 검색창 + 슬라이더(56) + 틈
         private const float ChipsY = HeaderY - SliderBlock - 20f;   // -200
         private const float ChipH = 112f;   // 0930: 글자를 키운 칩 (예전 76)
         private const float ChipGap = 18f;

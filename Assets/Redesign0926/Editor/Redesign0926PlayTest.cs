@@ -247,6 +247,7 @@ namespace Redesign0926
             else if (mode == "mapplaces") PlanMapPlaces();   // 12-04 지도 개선 2차 — 칩 7개 · 지도 위 장소 핀 · 묶음 · 한 건물 고르는 창 · 「두 번 누른 창」 · 「더 확대하면」 (가짜 서버)
             else if (mode == "fmappick") PlanFmapPick();   // 12-04 지도 개선 1차 — 위치 안내 문구 · 묶음 핀 펼치기 · 한자리 친구 고르기 · 유효시간 · 사진 정리 (서버 없이)
             else if (mode == "biolines") PlanBioLines();     // 12-05 프로필 소개 3줄 — 카드 칸 1~3줄 · 넘치면 … · 아이디와 안 겹침 · 입력도 3줄
+            else if (mode == "storeshop") PlanStoreShop();   // 12-08 스토어 사진 — 시작화면 · 우팡이네집 메뉴판 · 장바구니 · 가게 대화방
             else if (mode == "shoproom") PlanShopRoom();   // 12-08 가게 대화방 — 메세지 탭 가게 줄 · 받기 · 거절 · 소리 · 멈추기 · 알림 → 대화방 · 프로필 「내 가게」 (시험 대답)
             else if (mode == "shopowner") PlanShopOwner();   // 12-05 사장님이 손님 메뉴판에서 — 메뉴 꾸욱 → 편집 · 삭제 · 분류 이름 꾸욱 끌어 순서 (시험 대답)
             else if (mode == "shop") PlanShop();   // 11-29 우팡 다음 — 가게 창 알약 · 단골 선결제 D1~D6 · 쿠폰 · 돌려받기 · 주문 알약 · 진동벨 · 프로필 단골 줄 (시험 대답 · 운영 서버 0번)
@@ -303,6 +304,12 @@ namespace Redesign0926
             else if (mode == "docklock") PlanDockLock();   // 11-16 B3 더블탭 정보 창이 떠 있는 동안 하단 도크 칸이 눌리지 않는다 (실제 터치 · 닫으면 다시)
             else if (mode == "skyclip") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; PlanSkyClip(); }   // 11-26 16번 고정한 하늘 판 — 옆 장을 넘겨도 유리(네온 배경) 좌우 안에서만 (배경 폴더 필요)
             else if (mode == "guide26") PlanGuide26();       // 11-26 26번 사용가이드 넘김 진동(소리 없이) · 설정 › 앱 정보 「사용가이드」 · 첫 설치 안내 뒤 1초 근처 장소
+            else if (mode == "listsum") PlanListSummary();   // 12-10 목록 위 보라 「선익상사(주)」 — 이름 속 줄바꿈 · 요약 칸 겹침 · 잘림
+            else if (mode == "screenrec") PlanScreenRec();   // 12-10 프로필 「화면녹화」 — 로그아웃 왼쪽 · 3 · 2 · 1 · 위 알약 · 녹화 끝내기
+            else if (mode == "charpick") PlanCharPick();     // 12-10 만들기 = 3D 모음 먼저 · 장소추가 「3D캐릭터」 고르기
+            else if (mode == "listsearch") PlanListSearch();     // 12-10 목록 맨 위 검색창 · 초성 검색 (효딩쓰 전달)
+            else if (mode == "infopage") PlanInfoPage();     // 12-10 장소 상세 정보 글 쪽 새 모양 · 긴 글 위로 밀어도 댓글 안 열림 (효딩쓰 전달 · 사진 9107)
+            else if (mode == "personguide") PlanPersonGuide();   // 12-08 · 12-09 사람 길안내 — 따라가기 · 그 사람 원만 강조 · 10m 「ㅇㅇㅇ님을 만났어요」 · 카드 10m 「만난 사람」
             else if (mode == "logout31") PlanLogout31();     // 11-26 31번 로그아웃 확인창 — 화면 전체 덮개 · 어두운 카드 · 취소/로그아웃 알약 · 뒤로가기 = 취소
             else if (mode == "guidehold") PlanGuideHold();   // 11-26 25번 길안내 중 인디케이터 강조 — 안내가 끝날 때까지 (목록 · 정보 창 · 좌표만)
             else if (mode == "realign") PlanRealign();       // 12-06 길안내 — 화살표(좌표 방향)와 어긋난 그 오브젝트만 다시 놓기 (15° · 2초 · 30m · 30초 쉬기 · 3번까지 · 좌표 안내도)
@@ -25420,6 +25427,7 @@ namespace Redesign0926
                     if (pl.Length > 1 && pl[1].Trim() == "placeshare") StashLogin();   // 시험 아이디로 공유 · 로그인 전 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "profileshare") StashLogin();   // 시험 아이디로 내 프로필 · 링크 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "petgate") StashLogin();
+                    if (pl.Length > 1 && pl[1].Trim() == "storeshop") StashLogin();   // 스토어 사진 — 로그인 전 손님 화면으로 (사장님 안내 줄 없이)
                     if (pl.Length > 1 && pl[1].Trim() == "dmscan1207") StashLogin();   // 시험 아이디로 메세지 · 스캐너 — 저장된 로그인은 덜어 둔다   // 시험 아이디(숫자)로 인증 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("lang_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(5); StashLogin(); }   // 기기 언어를 바꿔 켠다
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("storeshots_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(11); StashLogin(); }
@@ -25467,6 +25475,10 @@ namespace Redesign0926
             GhFinish();    // 길안내 강조 시험도 — 안내 끝 · 옮긴 좌표 되돌림
             RaFinish();    // 다시 맞추기 시험도 — 안내 끝 · 옮긴 좌표 · 방위 되돌림
             G26Finish();   // 사용가이드 시험도 — 열린 안내 닫기 · 첫 실행 기록 되돌림
+            SrFinish();   // 화면녹화 시험 — 녹화 중이면 끝내고 로그인 흉내 · 서버 주소 되돌림
+            CpFinish();    // 3D 모음 시험도 — 서버 흉내 · 로그인 흉내 끔 · 모음 다시 켬
+            PgFinish();    // 사람 길안내 시험도 — 시험 사람 · 큐브 좌표 · 방위 · 시험 서버 주소
+            IpFinish();    // 정보 글 쪽 시험도 — 가상 손가락 · 입력 설정 · 열린 창 · 댓글 창
             L31Finish();   // 로그아웃 확인 시험도 — 열린 확인창 취소 · 로그인 흉내 · 서버 주소 되돌림
             LgFinish();    // 실시간 길안내 시험도 — 안내 끝 · 호출 기록 끔
             AjFinish();    // AI 작업 보관함 시험도 — 서버 주소 · 임시 보관함 · 로그인 흉내 되돌림

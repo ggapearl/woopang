@@ -1504,8 +1504,9 @@ public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHa
     }
 
     /// <summary>
-    /// 친구 줄(이름)을 누르면 — 그 자리로 지도를 옮기고 「@아이디 님이 있던 자리로 안내할까요?」 → 확인이면 길안내 (12-07 대표님 「목록이나 '지도' 에서도 실사용자(사진 말고 이름)
-    /// 터치하면 길안내 하도록 하자」 · 사진은 그대로 프로필). 11-16 「따라가기 하지 말자(스토킹 위험 방지)」 — 누른 순간의 좌표로만(AR 대상 없이), 그 사람이 움직여도 따라가지 않는다
+    /// 친구 줄(이름)을 누르면 — 그 자리로 지도를 옮기고 묻고 → 확인이면 길안내 (12-07 대표님 「목록이나 '지도' 에서도 실사용자(사진 말고 이름) 터치하면 길안내 하도록 하자」 · 사진은 그대로 프로필).
+    /// 지금 앱을 켠 친구면 「@아이디 님이 있는 곳으로」 — 그 사람을 따라간다 (12-09 대표님 「디바이스 위치를 실시간으로 반영」 · R0926GuideArrow.GuidePerson).
+    /// 앱을 꺼 둔 친구는 「@아이디 님이 있던 자리」 — 마지막 자리로
     /// </summary>
     private void GuideFriend(string id)
     {
@@ -1514,19 +1515,20 @@ public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHa
         Focus(f);
         float lat = f.lat, lon = f.lon;
         string name = "@" + f.username;
+        bool live = R0926GuideArrow.IsLive(id);
         if (guideAsk == null) guideAsk = FindAnyObjectByType<R0926GuideAsk>(FindObjectsInactive.Include);
-        if (guideAsk != null) guideAsk.Show(name + " 님이 있던 자리", () => StartGuide(lat, lon, name));
-        else StartGuide(lat, lon, name);
+        if (guideAsk != null) guideAsk.Show(name + (live ? " 님이 있는 곳" : " 님이 있던 자리"), () => StartGuide(lat, lon, name, live ? id : null));
+        else StartGuide(lat, lon, name, live ? id : null);
     }
 
     private R0926GuideAsk guideAsk;
 
     // 좌표 그대로 곧은 방향 안내 — 노치 · AR 화면 아래 3D 화살표. 시작하면 지도(목록 시트)를 내린다 (꽂은 핀 · 친구 줄)
-    private void StartGuide(float lat, float lon, string name)
+    private void StartGuide(float lat, float lon, string name, string personId = null)
     {
         if (this == null) return;
         bool guide = R0926Notch.Guide(lat, lon, null, name);
-        if (R0926GuideArrow.Guide(lat, lon, null, name)) guide = true;
+        if (personId != null ? R0926GuideArrow.GuidePerson(personId, lat, lon, name) : R0926GuideArrow.Guide(lat, lon, null, name)) guide = true;
         if (!guide)
         {
             if (ToastManager.Instance != null) ToastManager.Instance.ShowError(L("길안내를 시작하지 못했어요", "Couldn't start directions", "案内を開始できませんでした", "无法开始导航", "No se pudo iniciar la guía"));

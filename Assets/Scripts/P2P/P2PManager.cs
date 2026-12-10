@@ -1127,6 +1127,15 @@ public class P2PManager : MonoBehaviour
     }
 
     /// <summary>
+    /// 그 사람의 AR 원 — 지금 앱을 켠 근처 사람만 (마지막 자리로 띄운 지도 친구 · 꺼진 것은 null). 사람 길안내가 그 원을 따라간다 (R0926GuideArrow.GuidePerson · 12-09)
+    /// </summary>
+    public GameObject AvatarOf(string userId)
+    {
+        if (userId == null || staleIds.Contains(userId) || !activeUserAvatars.TryGetValue(userId, out var go)) return null;
+        return go != null && go.activeInHierarchy ? go : null;
+    }
+
+    /// <summary>
     /// 필터가 적용된 근처 사용자 데이터 가져오기 (PlaceListManager용)
     /// None: 빈 리스트, All: 전체, FollowingOnly: 팔로잉만
     /// </summary>

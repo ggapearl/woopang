@@ -14,6 +14,8 @@ public class PhotoSourceDialog : MonoBehaviour
     [SerializeField] private Button cameraButton;
     [SerializeField] private Button galleryButton;
     [SerializeField] private Button cancelButton;
+    [Tooltip("장소추가 대표 사진만 — 「3D캐릭터」 (미리 만든 3D 모음에서 고르기 · 12-10). Show 에 onCharacter 를 줄 때만 보인다")]
+    [SerializeField] private Button characterButton;
     [SerializeField] private Text cameraButtonText;
     [SerializeField] private Text galleryButtonText;
     [SerializeField] private Text cancelButtonText;
@@ -25,6 +27,7 @@ public class PhotoSourceDialog : MonoBehaviour
 
     private Action onCameraSelected;
     private Action onGallerySelected;
+    private Action onCharacterSelected;
     private RectTransform bottomContainer;
     private CanvasGroup overlayCanvasGroup;
     private Coroutine animationCoroutine;
@@ -51,6 +54,9 @@ public class PhotoSourceDialog : MonoBehaviour
 
         if (cancelButton != null)
             cancelButton.onClick.AddListener(OnCancelButtonClicked);
+
+        if (characterButton != null)
+            characterButton.onClick.AddListener(OnCharacterButtonClicked);
 
         // 배경 클릭 시 닫기
         if (dialogPanel != null)
@@ -81,12 +87,15 @@ public class PhotoSourceDialog : MonoBehaviour
             overlayCanvasGroup = dialogPanel.AddComponent<CanvasGroup>();
     }
 
-    public void Show(string title, Action onCamera, Action onGallery)
+    /// <param name="onCharacter">주면 「3D캐릭터」 칸이 촬영 · 갤러리 옆에 생긴다 (장소추가 대표 사진 — 12-10 대표님 「'3D캐릭터 추가' 버튼도 하나 만들어서」)</param>
+    public void Show(string title, Action onCamera, Action onGallery, Action onCharacter = null)
     {
         if (AnimatingNow()) return;
 
         onCameraSelected = onCamera;
         onGallerySelected = onGallery;
+        onCharacterSelected = onCharacter;
+        LayoutTiles(onCharacter != null && characterButton != null);
 
         UpdateLocalizedTexts();
 
@@ -197,6 +206,33 @@ public class PhotoSourceDialog : MonoBehaviour
         Hide(() => callback?.Invoke());
     }
 
+    private void OnCharacterButtonClicked()
+    {
+        if (AnimatingNow()) return;
+        var callback = onCharacterSelected;
+        Hide(() => callback?.Invoke());
+    }
+
+    // 한 줄 큰 칸 — 촬영 · 갤러리 · (3D캐릭터) · 취소를 같은 폭으로 (Redesign0926Apply3 SheetTile 과 같은 칸 나누기 · 사이 20)
+    private void LayoutTiles(bool withCharacter)
+    {
+        if (characterButton == null) return;
+        characterButton.gameObject.SetActive(withCharacter);
+        var tiles = new System.Collections.Generic.List<RectTransform>();
+        foreach (var b in new[] { cameraButton, galleryButton, withCharacter ? characterButton : null, cancelButton })
+            if (b != null) tiles.Add((RectTransform)b.transform);
+        const float gap = 20f;
+        int n = tiles.Count;
+        for (int i = 0; i < n; i++)
+        {
+            var rt = tiles[i];
+            rt.anchorMin = new Vector2(i / (float)n, 0f);
+            rt.anchorMax = new Vector2((i + 1) / (float)n, 1f);
+            rt.offsetMin = new Vector2(gap * i / n, 0f);
+            rt.offsetMax = new Vector2(-gap * (n - 1 - i) / n, 0f);
+        }
+    }
+
     private void OnCancelButtonClicked()
     {
         if (AnimatingNow()) return;
@@ -217,6 +253,7 @@ public class PhotoSourceDialog : MonoBehaviour
         animationCoroutine = null;
         onCameraSelected = null;
         onGallerySelected = null;
+        onCharacterSelected = null;
         if (dialogPanel != null && dialogPanel != gameObject) dialogPanel.SetActive(false);
     }
 
@@ -224,6 +261,7 @@ public class PhotoSourceDialog : MonoBehaviour
     {
         onCameraSelected = null;
         onGallerySelected = null;
+        onCharacterSelected = null;
 
         if (animationCoroutine != null)
             StopCoroutine(animationCoroutine);
@@ -259,6 +297,9 @@ public class PhotoSourceDialog : MonoBehaviour
 
         if (cancelButton != null)
             cancelButton.onClick.RemoveListener(OnCancelButtonClicked);
+
+        if (characterButton != null)
+            characterButton.onClick.RemoveListener(OnCharacterButtonClicked);
 
         if (dialogPanel != null)
         {

@@ -49,7 +49,7 @@ namespace Redesign0926
             List<string> Urls(DoubleTap3D d) => d == null ? null : fUrls?.GetValue(d) as List<string>;
             bool IsInfo() => host != null && fIsInfo?.GetValue(host) is bool b && b;
             int Index() => host != null && fIndex?.GetValue(host) is int i ? i : -99;
-            string InfoText() { var t = host != null ? fInfoText?.GetValue(host) as Text : null; return t != null ? t.text : null; }
+            string InfoText() { var t = host != null ? fInfoText?.GetValue(host) as Text : null; return t != null ? InfoFlat(t.text) : null; }   // 12-10 부터 항목 이름 아래 값 — 예전 「이름: 값」 모양으로 읽는다
             bool Open() => host != null && host.fullscreenCanvasGroup != null && host.fullscreenCanvasGroup.gameObject.activeSelf && DoubleTap3D.Shown == host;
             bool Closed() => host == null || host.fullscreenCanvasGroup == null || !host.fullscreenCanvasGroup.gameObject.activeSelf;
             Dictionary<string, GameObject> Spawned() => sm == null ? null : fSpawned?.GetValue(sm) as Dictionary<string, GameObject>;

@@ -585,7 +585,7 @@ public class DataManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadTi
             {
                 uniqueId = "dm_" + item.id,
                 rawId = item.id.ToString(),
-                displayName = item.name ?? "",
+                displayName = PlaceData.OneLine(item.name ?? ""),   // 한 줄로 (PlaceData.name 과 같게)
                 latitude = item.latitude,
                 longitude = item.longitude,
                 altitude = item.altitude,
@@ -2658,7 +2658,18 @@ public class LightPlaceData
 public class PlaceData
 {
     public int id { get; set; }
-    public string name { get; set; }
+    // 이름은 한 줄로 — 공공데이터 화장실 이름에 「선익상사(주)⏎동자동주유소」처럼 줄바꿈이 섞여 와서 목록이 그 자리에서 줄을 나눴다
+    // (회사 이름만 목록 위 요약 칸에 보라색으로 뜨고 그 장소 줄은 사라짐 — 12-10 대표님 「'HD현대오일뱅크(주)' … 광고야 뭐야 이거??」)
+    private string _name;
+    public string name { get => _name; set => _name = OneLine(value); }
+    public static string OneLine(string s)
+    {
+        if (string.IsNullOrEmpty(s) || s.IndexOfAny(LineBreaks) < 0) return s;
+        var parts = s.Split(LineBreaks, System.StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < parts.Length; i++) parts[i] = parts[i].Trim();
+        return string.Join(" ", System.Array.FindAll(parts, p => p.Length > 0));
+    }
+    private static readonly char[] LineBreaks = { '\r', '\n', '\t', '\u2028', '\u2029' };
     public string main_photo { get; set; }
     public List<List<string>> sub_photos { get; set; }
     public bool pet_friendly { get; set; }

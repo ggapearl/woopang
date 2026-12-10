@@ -289,13 +289,17 @@ namespace Redesign0926
             Do(() => log.Add("  목록이 닫힌 뒤 → " + state()));
             Check(() => !asking() && !guiding(), "목록이 닫히면 묻는 창도 닫힘 · 안내 없음");
 
-            // ── 7) 사람 줄은 묻지 않는다 (사람에게는 길안내를 하지 않는다 — 11-16) ──
+            // ── 7) 사람 줄 — 묻고, 확인이면 그 사람에게 (12-07 · 12-09) ──
             Do(() =>
             {
                 pm = P2PManager.Instance;
                 if (pm == null || VirtualLocation.Instance == null || Camera.main == null) { log.Add("  P2PManager · 가상 위치 · 카메라 없음"); return; }
                 filterWas = pm.GetUserFilterMode();
                 if (filterWas != UserFilterMode.All) pm.SetUserFilterMode(UserFilterMode.All);   // 플레이 동안만
+                P2PManager.EditorBase = "http://127.0.0.1:9";   // 5초마다 오는 운영 서버 목록이 시험 사람을 지우지 않게 (지금 앱을 켠 사람으로 남는다)
+                var vt = UnityEngine.Object.FindAnyObjectByType<P2PVirtualUserTester>();   // 에디터 가상 사용자도 몇 초마다 목록을 덮어쓴다
+                if (vt != null) { vt.StopSimulation(); vt.StopAllCoroutines(); }
+                pm.RemoveTestUserAvatar("3");
                 var p = at(9f, 0f);
                 pm.InjectTestUsersData(string.Format(CultureInfo.InvariantCulture,
                     "{{\"users\":[{{\"user_id\":\"{0}\",\"username\":\"{0}\",\"latitude\":{1:0.0000000},\"longitude\":{2:0.0000000},\"altitude\":0,\"avatar_url\":\"\",\"avatar_glb_url\":\"\",\"distance\":9.0,\"visibility_mode\":\"public\"}}]}}",
@@ -317,22 +321,33 @@ namespace Redesign0926
             Do(() =>
             {
                 if (personRow < 0) return;
+                bool data = pm.TryGetNearbyUser(Person, out _);
+                var nd = typeof(P2PManager).GetField("nearbyUsersData", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(pm) as System.Collections.IDictionary;
+                float at0 = (float)(typeof(P2PManager).GetField("nearbyAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(pm) ?? -1f);
+                log.Add($"  누르기 전: 지금 켠 사람 {data} · 목록 자료에 {(nd != null && nd.Contains(Person))} · 목록 받은 지 {Time.realtimeSinceStartup - at0:0.0}초 · 원 {pm.GetActiveAvatars().ContainsKey(Person)}");
                 hit = tapScreen(namePoint(ListRows()[personRow]));
                 log.Add($"  사람 줄 {personRow + 1}번째 누름 → 맞은 것 {hit}");
             });
             Sleep(0.5f);
-            // 12-07 대표님 「목록이나 '지도' 에서도 실사용자(사진 말고 이름) 터치하면 길안내」 — 이름을 누르면 「@아이디 님이 있던 자리로 안내할까요?」 → 확인이면 그 자리로.
-            // 11-16 「따라가기 하지 말자」는 누른 순간의 좌표로만 안내하는 것으로 지킨다 (그 사람 AR 원을 안내에 넘기지 않음)
+            // 12-07 대표님 「목록이나 '지도' 에서도 실사용자(사진 말고 이름) 터치하면 길안내」 — 이름을 누르면 먼저 묻고, 확인이면 안내.
+            // 12-09 대표님 「실제 이용하고 있는 사람일 경우에는 해당 프로필의 디바이스 위치를 실시간으로 반영」 — 지금 앱을 켠 사람은 「@아이디 님이 있는 곳으로」 · 그 사람을 따라간다
             Check(() =>
             {
                 var askT = Find(Ask)?.GetComponentsInChildren<Text>(true);
                 bool said = false;
-                if (askT != null) foreach (var t in askT) if (System.Text.RegularExpressions.Regex.Replace(t.text, "<[^>]+>", "").Contains("님이 있던 자리로 안내할까요")) { said = true; log.Add("  묻는 글: " + System.Text.RegularExpressions.Regex.Replace(t.text, "<[^>]+>", "")); }
+                if (askT != null) foreach (var t in askT)
+                {
+                    string plain = System.Text.RegularExpressions.Regex.Replace(t.text, "<[^>]+>", "");
+                    if (!plain.Contains("안내할까요")) continue;
+                    log.Add("  묻는 글: " + plain);
+                    if (plain.Contains("님이 있는 곳으로 안내할까요")) said = true;
+                }
                 return personRow >= 0 && asking() && said && !guiding();
-            }, "사람 줄(이름)을 누르면 「@아이디 님이 있던 자리로 안내할까요?」 — 확인 전엔 안내 없음 (12-07)");
+            }, "지금 앱을 켠 사람 줄(이름)을 누르면 「@아이디 님이 있는 곳으로 안내할까요?」 — 확인 전엔 안내 없음 (12-07 · 12-09)");
             Do(() => UnityEngine.Object.FindAnyObjectByType<R0926GuideAsk>(FindObjectsInactive.Include)?.Yes());
             Sleep(0.5f);
-            Check(() => guiding(), "  └ 확인 — 그 사람이 있던 자리로 안내 시작 (좌표 그대로 · 따라가지 않음)");
+            Check(() => { log.Add("  따라가는 사람: " + (R0926GuideArrow.Instance?.EditorPerson ?? "없음")); return guiding() && R0926GuideArrow.Instance.EditorPerson == Person; },
+                "  └ 확인 — 그 사람에게 안내 시작 (그 사람의 지금 자리를 따라간다 · 12-09)");
             Do(() => R0926GuideArrow.Stop());
             Sleep(0.3f);
 
@@ -344,6 +359,7 @@ namespace Redesign0926
                     pm.RemoveTestUserAvatar(Person);
                     if (pm.GetUserFilterMode() != filterWas) pm.SetUserFilterMode(filterWas);
                 }
+                P2PManager.EditorBase = null;
                 R0926GuideArrow.Stop();
                 R0926Notch.StopGuide();
                 if (Active("ListPanel")) Click(ListX + "/ClosePx0926");

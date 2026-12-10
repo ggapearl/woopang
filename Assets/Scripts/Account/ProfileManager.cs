@@ -62,6 +62,8 @@ public class ProfileManager : MonoBehaviour
     public float logoutButtonYPosition = -520f;
     [Tooltip("로그아웃 버튼 사이즈")]
     public Vector2 logoutButtonSize = new Vector2(200f, 50f);
+    [Tooltip("화면녹화 버튼 — 로그아웃 왼쪽, 내 프로필에서만 (12-10 · R0926ScreenRecord). 누르면 프로필을 닫고 3 · 2 · 1 뒤 녹화")]
+    public Button screenRecordButton;
 
     [Header("Logout Confirm Dialog")]
     [Tooltip("로그아웃 확인 다이얼로그 패널")]
@@ -259,6 +261,8 @@ public class ProfileManager : MonoBehaviour
             avatarButton.onClick.AddListener(OnAvatarClicked);
         if (logoutButton != null)
             logoutButton.onClick.AddListener(OnLogoutButtonClicked);
+        if (screenRecordButton != null)
+            screenRecordButton.onClick.AddListener(OnScreenRecordClicked);
         if (logoutConfirmButton != null)
             logoutConfirmButton.onClick.AddListener(OnLogoutConfirmed);
         if (logoutCancelButton != null)
@@ -1029,6 +1033,13 @@ public class ProfileManager : MonoBehaviour
     /// <summary>프로필 창이 떠 있다 (내 것 · 남의 것)</summary>
     public bool Showing => fullProfilePanel != null && fullProfilePanel.activeInHierarchy;
 
+    /// <summary>화면녹화 — 프로필을 닫고 녹화(카운트 3 · 2 · 1). 녹화 중이면 끝내고 저장 (12-10)</summary>
+    private void OnScreenRecordClicked()
+    {
+        if (!R0926ScreenRecord.Recording) CloseFullProfile();
+        R0926ScreenRecord.Toggle();
+    }
+
     public void CloseFullProfile()
     {
         if (fullProfilePanel != null)
@@ -1104,6 +1115,7 @@ public class ProfileManager : MonoBehaviour
     /// <param name="theyFollowMe">상대방이 나를 팔로우 중인지</param>
     private void UpdateFollowButtonUI(bool iFollowThem, bool theyFollowMe)
     {
+        if (shareLink != null) shareLink.SetFollow(iFollowThem);   // 오른쪽 위 팔로우 동그라미 (위치공개 중인 사람만 · 12-09)
         // 팔로우 중: followedButton 표시, followButton 숨김
         // 팔로우 전: followButton 표시, followedButton 숨김
         if (followButton != null)
@@ -1138,6 +1150,9 @@ public class ProfileManager : MonoBehaviour
             }
         }
     }
+
+    /// <summary>오른쪽 위 팔로우 동그라미 (R0926ProfileShare.Follow) — 아래 팔로우 · 팔로잉 단추와 같은 길</summary>
+    public void ToggleFollow() => OnFollowButtonClicked();
 
     private void OnFollowButtonClicked()
     {
@@ -2487,7 +2502,7 @@ public class ProfileManager : MonoBehaviour
     private void SetupConditionalUI()
     {
         bool isGuest = LoginManager.Instance?.IsGuest ?? true;
-        if (shareLink != null) shareLink.Refresh(isMyProfile);
+        if (shareLink != null) shareLink.Refresh(isMyProfile, currentProfile != null ? currentProfile.id : null);   // 남의 프로필도 공유 · X 왼쪽 위 (12-09)
         RefreshPet();
 
         if (isMyProfile)
@@ -2519,6 +2534,7 @@ public class ProfileManager : MonoBehaviour
                 Text logoutText = logoutButton.GetComponentInChildren<Text>(true);
                 if (logoutText != null) logoutText.text = GetLocalizedText("logout");
             }
+            if (screenRecordButton != null) screenRecordButton.gameObject.SetActive(true);
         }
         else
         {
@@ -2544,9 +2560,11 @@ public class ProfileManager : MonoBehaviour
             if (editProfileButton != null)
                 editProfileButton.gameObject.SetActive(false);
 
-            // 로그아웃 버튼 숨김 (타인 프로필)
+            // 로그아웃 · 화면녹화 버튼 숨김 (타인 프로필)
             if (logoutButton != null)
                 logoutButton.gameObject.SetActive(false);
+            if (screenRecordButton != null)
+                screenRecordButton.gameObject.SetActive(false);
 
             // SNS 아이콘 표시 - 타인 프로필: EditProfileButton 위치에 배치
             SetupSnsIcons(currentProfile, useFollowButtonPosition: false);

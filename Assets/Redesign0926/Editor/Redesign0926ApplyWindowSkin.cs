@@ -21,7 +21,8 @@ namespace Redesign0926
         private const string NeonRimName = "NeonRim0926";
 
         // 창으로 보지 않는 곳 — 시작화면 · 첫 안내 · 사진 크게 보기 · 사진 자르기 (제 모양이 따로 있다)
-        private static readonly string[] WindowSkip = { "Splash0926", "FirstTimeGuidePanel", "GuideCards0926", "ChatPhotoView0926", "PhotoCrop0926" };
+        // 장소 상세 정보 글 쪽(PlaceInfoTextPanel)도 — 사진과 같은 칸의 한 장이라 창 테를 두르지 않고, 물방울 모드에서도 뒤가 비치지 않는 짙은 판 그대로 (12-10 효딩쓰 전달 · ApplyInfoPage)
+        private static readonly string[] WindowSkip = { "Splash0926", "FirstTimeGuidePanel", "GuideCards0926", "ChatPhotoView0926", "PhotoCrop0926", "PlaceInfoTextPanel" };
         private static readonly string[] WindowBoxSprites = { "square", "Square_Sero_white", "UISprite", "Background" };
         // 창 안에서 그 창을 통째로 덮는 화면 — 제 창 모양을 따로 단다. 밑 창이 맞추면 '창과 같은 바탕'으로 보고 안 그려서 밑 창의 칸들이 비쳤다 (11-24 · 정보 수정 AI 화면)
         private static readonly string[] WindowOverlays = { "FixAi0926" };

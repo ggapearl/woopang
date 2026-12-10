@@ -397,8 +397,7 @@ public class R0926FixAiPanel : MonoBehaviour
         workStart = Time.realtimeSinceStartup;
         Paint();
 
-        // 요청사항이 비었으면 정말 무작위 (11-14)
-        if (s == R0926AiWork.Style.Character && string.IsNullOrWhiteSpace(req)) req = R0926AiCharacter.RandomRequest();
+        // 요청사항이 비었으면 정말 무작위 (11-14) — 3D 모음에서 아무거나, 없으면 RandomRequest 로 폰 안에서 (R0926AiWork 가 한다 · 12-10)
 
         R0926AiWork.Result r = null;
         var src = manager.AiSource;

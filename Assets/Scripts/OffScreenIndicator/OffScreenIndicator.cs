@@ -276,6 +276,21 @@ public class OffScreenIndicator : MonoBehaviour
         return best;
     }
 
+    // 그 자리(within m 안)에서 조건에 맞는 것 가운데 가장 가까운 것 — 길안내가 이름이 같은 것만 붙들 때 (R0926GuideArrow · 12-08)
+    public Target FindAt(double lat, double lon, float within, System.Func<Target, bool> match)
+    {
+        Target best = null;
+        float bestM = float.MaxValue;
+        foreach (var t in targets)
+        {
+            if (t == null || !t.isActiveAndEnabled || t.Pinned || t.OnIndicatorTapped != null || !match(t)) continue;
+            float m = t.GetGPSDistance(lat, lon);
+            if (m < 0f || m > within || m >= bestM) continue;
+            best = t; bestM = m;
+        }
+        return best;
+    }
+
     private bool IsFocused(Target t) => t != null && (t.Pinned || t == holdTarget || (focusTarget != null && t == focusTarget && Time.unscaledTime < focusUntil));
 
     // 화면 가운데 — 예전엔 Awake 에서 한 번만 재서, 가로로 돌리면 세로 기준 가운데·경계로 화살표를 놓아 대부분 화면 밖에 놓였다

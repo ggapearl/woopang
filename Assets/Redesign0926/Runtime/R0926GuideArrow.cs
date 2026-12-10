@@ -15,7 +15,12 @@ using UnityEngine.XR.ARSubsystems;
 ///    도착은 여기서 한 번만 정한다 — 같은 곳을 안내하는 노치는 거리도 이것을 쓰고 같은 순간 「도착했어요」(떨림은 여기 한 번), 안내가 끝나면 노치도 같이 끝
 ///    그 전에 2m 안에 들어와 가까이 카드(R0926NearModal)가 그 오브젝트를 담으면 거기서 끝 — 카드가 이어 받는다
 ///  · 거리는 땅 위 거리만 — 높이는 보지 않는다 (11-16 대표님 「이동거리의 경우 평면거리로만」)
-///  · 시작하는 곳: 목록 줄 · 장소 상세 위 「길안내」(R0926DetailGuide) · 지도 핀 말풍선 「길안내」. 사람에게는 하지 않는다 (11-16 「스토킹 위험 방지」)
+///  · 시작하는 곳: 목록 줄 · 장소 상세 위 「길안내」(R0926DetailGuide) · 지도 핀 말풍선 「길안내」 · 목록 · 지도의 사람 이름(12-07)
+///  · 사람(GuidePerson) — 12-09 대표님 「실제 이용하고 있는 사람일 경우에는 해당 프로필의 디바이스 위치를 실시간으로 반영 … 서로를 길안내한 경우에는 최단거리로 만날 수 있도록」 ·
+///    12-08 「인디케이터 하이라이트 되는 게 다른 오브젝트이름으로 … 프로필이 있는 위치와 길안내 방향이 맞지 않는 … 오브젝트 보이는 부분으로」:
+///    지금 앱을 켠 사람이면 그 사람의 AR 원(P2PManager.AvatarOf)을 대상으로 삼아 방향 · 거리 · 강조를 그 원에 맞추고, 자리는 근처 사람 목록이 올 때마다(5초) 새로.
+///    앱을 꺼 둔 사람(지도 친구 마지막 자리)은 그 자리 좌표로만. 강조는 그 사람 원만 — 좌표 근처의 다른 오브젝트를 붙들지 않는다.
+///    10m 안에 1초 — 「ㅇㅇㅇ님을 만났어요」 (12-09 「사람을 접했을 때는 'ㅇㅇㅇ님을 만났어요'」 · 「10m 이내면 만난 것으로」)
 ///  · 처음 3초는 알약 위에 「누르면 안내를 끝내요」 — 그동안 누르면 끝(노치 안내도 같이), 그 뒤에 누르면 그 말이 다시 3초. 20분이 지나도 끝
 ///  · 알약 오른쪽 끝 × — 언제든 한 번 누르면 끝, 노치 안내도 같이 (11-16 대표님 「길안내의 경우 하다가 취소할 수 있도록」). 긴 이름은 글을 줄여 × 와 겹치지 않게
 ///  · 화살표 둘레를 잡고 아래로 밀면 끝 (11-18 대표님 J4 「방향안내 하단 화살표 부분을 아래로 스와이프 → 안내 종료」) — 손가락을 따라 내려가며 옅어지고,
@@ -61,6 +66,18 @@ public class R0926GuideArrow : MonoBehaviour
     public static bool Guide(float lat, float lon, Target target, string name)
         => Instance != null && Instance.isActiveAndEnabled && Instance.StartGuide(lat, lon, target, name);
 
+    /// <summary>사람에게 — 지금 앱을 켠 사람이면 그 사람을 따라간다 (lat · lon 은 누른 순간의 자리 · 아직 소식이 없을 때 쓴다)</summary>
+    public static bool GuidePerson(string userId, float lat, float lon, string name)
+    {
+        if (Instance == null || !Instance.isActiveAndEnabled || !Instance.StartGuide(lat, lon, null, name)) return false;
+        bool live = IsLive(userId);
+        Instance.gPerson = live ? userId : null;   // 앱을 꺼 둔 사람(마지막 자리)은 좌표로만 · 「도착했어요」
+        Instance.gMet = live;
+        if (live) Instance.FollowPerson();
+        Instance.HoldHighlight(Time.unscaledTime);
+        return true;
+    }
+
     /// <summary>안내를 끝낸다 (노치를 눌러 끝냈을 때도)</summary>
     public static void Stop()
     {
@@ -71,7 +88,7 @@ public class R0926GuideArrow : MonoBehaviour
     public static bool Leads(float lat, float lon, out float meters)
     {
         var g = Instance;
-        bool on = g != null && g.isActiveAndEnabled && g.guiding && g.gLat == lat && g.gLon == lon;
+        bool on = g != null && g.isActiveAndEnabled && g.guiding && g.kLat == lat && g.kLon == lon;
         meters = on ? g.meters : -1f;
         return on;
     }
@@ -88,7 +105,10 @@ public class R0926GuideArrow : MonoBehaviour
 
     private bool guiding;
     private float gLat, gLon;
+    private float kLat, kLon;   // 시작한 자리 — 노치와 같은 안내인지 맞춰 보는 열쇠 (사람을 따라가면 gLat · gLon 은 바뀐다)
     private Target gTarget;
+    private string gPerson;     // 사람 길안내 — 그 사람 아이디 (따라간다)
+    private bool gMet;          // 사람 — 도착을 「ㅇㅇㅇ님을 만났어요」로 (앱을 꺼 둔 사람의 마지막 자리여도)
     private string gName = "", gRaw = "";
     // 안내하는 곳의 인디케이터 강조 — 안내가 끝날 때까지 (11-26 대표님 25번). 좌표로만 안내하는 곳은 그 자리에 뜬 장소를 찾아 붙든다
     private const float HoldMeters = 3f, HoldLookEvery = 1f;
@@ -143,6 +163,8 @@ public class R0926GuideArrow : MonoBehaviour
         if (lat == 0f && lon == 0f) return false;
         guiding = true;
         gLat = lat; gLon = lon; gTarget = target; gName = R0926Notch.Clean(name); gRaw = name ?? "";
+        kLat = lat; kLon = lon;
+        gPerson = null; gMet = false;
         held = null; heldLookAt = 0f;
         if (indicators == null) indicators = FindAnyObjectByType<OffScreenIndicator>();
         HoldHighlight(Time.unscaledTime);
@@ -164,10 +186,11 @@ public class R0926GuideArrow : MonoBehaviour
         bool was = guiding;
         guiding = false;
         gTarget = null;
+        gPerson = null;
         held = null;
         hintPending = false;
         if (was && indicators != null) indicators.Held = null;   // 강조도 안내와 같이 끝
-        if (was) R0926Notch.GuideEnded(gLat, gLon);   // 한 안내 — 같은 곳을 안내하던 노치도 같이 끝 (도착 뒤 · 20분 · 가까이 카드가 이어 받을 때도)
+        if (was) R0926Notch.GuideEnded(kLat, kLon);   // 한 안내 — 같은 곳을 안내하던 노치도 같이 끝 (도착 뒤 · 20분 · 가까이 카드가 이어 받을 때도)
         if (was) R0926LiveGuide.End(false);   // 도착한 뒤면 이미 「도착했어요」로 닫는 중 — 두 번 끄지 않는다
     }
 
@@ -176,10 +199,14 @@ public class R0926GuideArrow : MonoBehaviour
     private void HoldHighlight(float now)
     {
         if (indicators == null) return;
+        if (gMet) { if (indicators.Held != gTarget) indicators.Held = gTarget; return; }   // 사람 — 그 사람 원만 (좌표 근처의 다른 오브젝트를 붙들지 않는다 · 12-08)
         if (gTarget == null && (held == null || !held.isActiveAndEnabled) && now >= heldLookAt)
         {
             heldLookAt = now + HoldLookEvery;
-            held = indicators.FindAt(gLat, gLon, HoldMeters, gRaw);
+            // 그 자리에 뜬 것 가운데 이름이 같은 것만 — 이름이 다른 가까운 오브젝트(지도 핀의 주소 · 앱을 꺼 둔 친구의 마지막 자리 옆 가게)를 붙들지 않는다
+            // (12-08 대표님 「인디케이터 하이라이트 되는 게 다른 오브젝트이름으로 하이라이트가 되는 경우가 있는데」)
+            string same = Bare(gRaw);
+            held = same.Length == 0 ? null : indicators.FindAt(gLat, gLon, HoldMeters, t => Bare(t.PlaceName) == same);
         }
         Target want = gTarget != null ? gTarget : held;
         if (indicators.Held != want) indicators.Held = want;
@@ -212,6 +239,7 @@ public class R0926GuideArrow : MonoBehaviour
     {
         if (group == null || groupAlpha == null) return;
         float now = Time.unscaledTime, dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
+        if (guiding && gPerson != null) FollowPerson();
         if (guiding) Track(now, dt);
         if (guiding) HoldHighlight(now);
         bool want = guiding && !Covered();
@@ -233,6 +261,21 @@ public class R0926GuideArrow : MonoBehaviour
 
     // ── 안내 ─────────────────────────────────────────────────
 
+    // 사람 — 지금 앱을 켠 사람이면 그 사람의 AR 원과 최근 자리로 (근처 사람 목록이 5초마다 새로 온다). 소식이 끊기면 마지막 자리 · 원 없이 좌표로
+    private void FollowPerson()
+    {
+        var p2p = P2PManager.Instance;
+        if (p2p == null) return;
+        if (p2p.TryGetNearbyUser(gPerson, out var u) && (u.latitude != 0 || u.longitude != 0))
+        {
+            gLat = (float)u.latitude;
+            gLon = (float)u.longitude;
+        }
+        var av = p2p.AvatarOf(gPerson);
+        var t = av != null ? av.GetComponentInChildren<Target>(true) : null;
+        if (t != gTarget) gTarget = t;   // 원이 생기면 그 원 쪽으로 (방향은 부드럽게 옮겨 간다) · 사라지면 좌표로
+    }
+
     private void Track(float now, float dt)
     {
         if (now - gStart > MaxGuideSeconds) { EndGuide(); return; }
@@ -247,9 +290,13 @@ public class R0926GuideArrow : MonoBehaviour
         float? rel = null;
         float m = -1f;
         var cam = Camera.main;
-        if (gTarget != null && gTarget.isActiveAndEnabled && gTarget.IsAnchorReady && cam != null && ArTracking())
+        // 방향 · 거리는 AR 에 보이는 그 오브젝트 쪽으로 — 고를 때 넘겨받은 것(gTarget), 없으면 좌표로 안내하다 그 자리에서 찾은 같은 이름의 것(held).
+        // 12-10 효딩쓰 전달 사진 9106 — 「홍대입구3번출구 160m」 는 앞에 보이고 분홍으로 강조됐는데 화살표는 왼쪽 위(나침반 방위로만 셈).
+        // 12-08 대표님 「오브젝트 보이는 부분으로 안내할 수 있도록」
+        Target arT = gTarget != null ? gTarget : held;
+        if (arT != null && arT.isActiveAndEnabled && arT.IsAnchorReady && cam != null && ArTracking())
         {
-            Vector3 v = gTarget.transform.position - cam.transform.position;
+            Vector3 v = arT.transform.position - cam.transform.position;
             v.y = 0f;
             m = v.magnitude;   // AR 에 떠 있으면 그 오브젝트까지 — 가까이 카드(2m)와 같은 잣대
             if (m > ArMinMeters) rel = Vector3.SignedAngle(CamFlat(cam.transform.rotation), v, Vector3.up);
@@ -285,7 +332,8 @@ public class R0926GuideArrow : MonoBehaviour
     {
         arrivedAt = now;
         if (UIFeedbackManager.Instance != null) UIFeedbackManager.Instance.TriggerLightHaptic();
-        R0926Notch.GuideArrived(gLat, gLon);   // 같은 곳을 안내하는 노치도 같은 순간 — 「도착했어요」는 한 번
+        R0926Notch.GuideArrived(kLat, kLon);   // 같은 곳을 안내하는 노치도 같은 순간 — 「도착했어요」는 한 번
+        if (gMet) R0926NearModal.Met(gTarget);   // 사람 — 「발견한 장소」 카드가 같은 사람을 또 「만났어요」로 띄우지 않게
         R0926LiveGuide.End(true);   // 잠금 화면 · 아일랜드도 「도착했어요」 뒤 닫힌다
     }
 
@@ -316,13 +364,14 @@ public class R0926GuideArrow : MonoBehaviour
         }
         if (swipeZone != null) swipeZone.raycastTarget = !arrived;   // 도착하면 화살표가 사라진다 — 그 자리는 다시 AR 오브젝트 몫
         string title, info;
-        if (arrived) { title = L("도착했어요", "You've arrived", "到着しました", "已到达", "Has llegado"); info = gName; }
+        if (arrived && gMet) { title = MetText(gName); info = null; }   // 12-09 대표님 「사람을 접했을 때는 'ㅇㅇㅇ님을 만났어요'」
+        else if (arrived) { title = L("도착했어요", "You've arrived", "到着しました", "已到达", "Has llegado"); info = gName; }
         else
         {
             title = meters >= 0f && meters <= AlmostMeters ? L("거의 다 왔어요", "Almost there", "もうすぐです", "快到了", "Ya casi llegas") : gName;
             info = meters >= 0f ? R0926Notch.Dist(meters) : "…";   // 이름 + 거리만 — 방향은 화살표 (H5)
         }
-        string text = "<b>" + title + "</b>  <size=" + InfoSize + "><color=#FFFFFFCC>" + info + "</color></size>";
+        string text = info == null ? "<b>" + title + "</b>" : "<b>" + title + "</b>  <size=" + InfoSize + "><color=#FFFFFFCC>" + info + "</color></size>";
         if (label != null && text != shownLabel)
         {
             shownLabel = text;
@@ -454,6 +503,28 @@ public class R0926GuideArrow : MonoBehaviour
 
     private static string L(string ko, string en, string ja, string zh, string es) => R0926LocalizedText.Say(ko, en, ja, zh, es);
 
+    /// <summary>「ㅇㅇㅇ님을 만났어요」 — 목록 이름의 @ 는 뗀다</summary>
+    // 이름 맞춰 보기 — 사람 줄의 「@」 · 띄어쓰기 · 줄바꿈은 빼고 (목록 이름은 한 줄로 · 공공데이터 이름엔 줄바꿈이 섞여 온 적이 있다)
+    private static string Bare(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        var b = new System.Text.StringBuilder(s.Length);
+        foreach (char c in s) if (!char.IsWhiteSpace(c)) b.Append(c);
+        if (b.Length > 0 && b[0] == '@') b.Remove(0, 1);
+        return b.ToString();
+    }
+
+    // 지금 앱을 켜고 위치를 알리는 사람인가 (근처 사람 목록에 30초 안에 온 사람) — 아니면 마지막 자리로만 안내
+    public static bool IsLive(string userId) =>
+        !string.IsNullOrEmpty(userId) && P2PManager.Instance != null && P2PManager.Instance.TryGetNearbyUser(userId, out _);
+
+    public static string MetText(string name)
+    {
+        string n = (name ?? "").Trim();
+        if (n.StartsWith("@")) n = n.Substring(1);
+        return n.Length == 0 ? "만났어요" : n + "님을 만났어요";
+    }
+
     // ── 어긋난 오브젝트 다시 맞추기 ─────────────────────────
 
     private void CheckAlign(float now, Camera cam, bool haveLoc, double lat, double lon)
@@ -523,6 +594,7 @@ public class R0926GuideArrow : MonoBehaviour
     private static bool ArTracking()
     {
 #if UNITY_EDITOR
+        if (EditorForceAr) return true;   // 시험 — AR 이 추적 중인 것처럼 (보이는 오브젝트 쪽으로 가리키는지)
         if (R0926Notch.EditorHeading != null) return false;   // 시험은 방위로
 #endif
         return ARSession.state == ARSessionState.SessionTracking;
@@ -577,6 +649,7 @@ public class R0926GuideArrow : MonoBehaviour
 
 #if UNITY_EDITOR
     /// <summary>시험용 (Redesign0926PlayTest guidearrow)</summary>
+    public static bool EditorForceAr;
     public bool EditorGuiding => guiding;
     public bool EditorShowing => group != null && group.gameObject.activeInHierarchy && vis >= 0.99f;
     public bool EditorHidden => group == null || !group.gameObject.activeSelf;
@@ -588,6 +661,10 @@ public class R0926GuideArrow : MonoBehaviour
     public bool EditorKnown => arrow != null && arrow.Known;
     public bool EditorHint => hintGroup != null && hintGroup.alpha > 0.9f;
     public bool EditorArrived => arrivedAt >= 0f;
+    public string EditorPerson => gPerson;
+    public Target EditorTarget => gTarget;
+    public float EditorLat => gLat;
+    public float EditorLon => gLon;
     public float EditorMeters => meters;
     public RectTransform EditorGroup => group;
     public RectTransform EditorPill => pillRect;

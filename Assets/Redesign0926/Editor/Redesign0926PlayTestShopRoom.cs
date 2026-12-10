@@ -31,6 +31,7 @@ namespace Redesign0926
             var call = new Dictionary<string, string> { { "O-R0", "A-001" }, { "O-R1", "A-002" }, { "O-R2", "A-003" }, { "O-R3", "A-004" } };
             var paidAgo = new Dictionary<string, double> { { "O-R0", 40 }, { "O-R1", 2 }, { "O-R2", 10 }, { "O-R3", 0.2 } };
             string paused = null, acceptBody = null, rejectBody = null, pauseBody = null, linkTo = null;
+            int ordersAsked = 0;
             bool open(string st) => st == "paid" || st == "accepted" || st == "ready";
             string Order(string no)
             {
@@ -65,7 +66,7 @@ namespace Redesign0926
                 int q = p.IndexOf('?');
                 if (q >= 0) p = p.Substring(0, q);
                 if (method == "GET" && p == "/api/shop/me/inbox") return R(200, Inbox());
-                if (method == "GET" && p == "/api/shop/me/orders" && path.Contains("shop=" + SrShop)) return R(200, Orders());
+                if (method == "GET" && p == "/api/shop/me/orders" && path.Contains("shop=" + SrShop)) { ordersAsked++; return R(200, Orders()); }
                 if (method == "POST" && p.StartsWith("/api/shop/me/orders/"))
                 {
                     var bits = p.Substring("/api/shop/me/orders/".Length).Split('/');
@@ -269,6 +270,31 @@ namespace Redesign0926
             Do(() => { foreach (var b in Object.FindObjectsByType<Button>(FindObjectsInactive.Exclude)) if (b.name == "Resume") { b.onClick.Invoke(); break; } });
             Wait(() => paused == null && TextsIn(Room().Bottom).Contains("멈추기"), 6f, "다시 받기");
             Check(() => pauseBody.Contains("\"pause_min\":0") && !TextsIn(Room().TopBar).Contains("받지 않아요"), "「다시 받기」 — pause_min 0 · 띠가 사라진다");
+
+            // ── 7-1) 「가게 관리」 → 웹을 닫으면 가게 대화방 그대로 (12-10 대표님 「아예 '메세지'탭으로 이동하거든?」) ──
+            int askedBefore = 0;
+            Wait(() => !R0926ShopSheet.I.ModalShowing && !R0926ShopSheet.Locked, 3f, "멈추기 창 닫힘");
+            Sleep(0.3f);
+            Do(() => { R0926Web.EditorLast = null; linkTo = null; Btn(Room().Bottom, "Manage")?.onClick.Invoke(); });
+            Wait(() => !string.IsNullOrEmpty(R0926Web.EditorLast), 4f, "가게 관리 열림");
+            Check(() =>
+            {
+                log.Add($"  가게 관리: to={linkTo} · 연 주소 {R0926Web.EditorLast} · 대화방 {(Room() != null ? "그대로" : "닫힘")} · 메세지 창 {(MessagePanelManager.Instance.messagePanel.activeInHierarchy ? "열림" : "닫힘")}");
+                return linkTo == "/shop" && R0926Web.EditorLast.Contains("/shop/enter") && Room() != null && R0926ShopSheet.Showing && MessagePanelManager.Instance.messagePanel.activeInHierarchy;
+            }, "대화방 「가게 관리」 → 사장님 웹 /shop — 대화방은 닫지 않고 그대로 둔다");
+            Do(() =>
+            {
+                askedBefore = ordersAsked;
+                var f = typeof(R0926Web).GetField("Returned", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+                (f?.GetValue(null) as System.Action<string>)?.Invoke("");   // 아이폰 — 웹 창을 닫았다
+            });
+            Wait(() => ordersAsked > askedBefore, 4f, "돌아와 주문을 다시 물음");
+            Sleep(0.4f);
+            Check(() =>
+            {
+                log.Add($"  웹 닫음: 대화방 {(Room() != null ? Room().ShopId : "없음")} · 주문 다시 물음 {ordersAsked - askedBefore}번 · 메세지 창 {(MessagePanelManager.Instance.messagePanel.activeInHierarchy ? "열림" : "닫힘")}");
+                return Room() != null && Room().ShopId == SrShop && R0926ShopSheet.Showing && MessagePanelManager.Instance.messagePanel.activeInHierarchy;
+            }, "웹 창을 닫으면 — 원래 있던 가게 대화방 (메세지 목록으로 가지 않는다) · 주문을 새로 묻는다");
 
             // ── 8) ‹ → 메세지 목록 그대로 (안 읽음 없음) ──
             Do(() => R0926ShopSheet.I.Pop());

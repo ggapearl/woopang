@@ -17,6 +17,7 @@ namespace Redesign0926
     public static partial class Redesign0926PlayTest
     {
         private const string PsShare = "FullProfilePanel/Content/ShareLink0926";
+        private const string PsFollow = "FullProfilePanel/Content/FollowTop0926";
         private const string PsClose = "FullProfilePanel/Content/CloseButton";
         private const string PsDockX = "FullProfilePanel/DockMirror0926/ProfileToggle0926";
         private const string PsTokMine = "MineTok12345_ab", PsTokOther = "OtherTok-678_cd", PsTokGone = "GoneTok999999zz";
@@ -141,15 +142,52 @@ namespace Redesign0926
             Check(() => !Active("FullProfilePanel"), "도크 X — 내 프로필이 닫힌다");
             Sleep(0.4f);
 
-            // 7) 남의 프로필 — X 그대로 · 「링크공유」 숨김
+            // 7) 남의 프로필 — 12-09 대표님 「다른 사람 프로필 열었을 때 상대방이 위치공개 중이며 팔로우버튼 만들어줘. (우측상단 / 공유버튼 좌측)
+            //    그리고 우측상단에 공유버튼 만들어서 다른사람에게 공유할 수 있도록 해줘. x버튼은 좌측위로 옮기고」
+            //    (가) 위치를 공개하지 않은(내게 안 보이는) 사람 — X 왼쪽 위 · 공유 오른쪽 위 · 팔로우 동그라미 없음
             Do(() => ProfileManager.Instance?.ShowProfile(PsOther));
             Wait(() => Active("FullProfilePanel"), 2f, "남의 프로필 열림");
-            Sleep(0.6f);
-            Check(() => !Active(PsShare), "남의 프로필: 「링크공유」 숨김");
-            DfLive(() => PsCloseShown() && PsCloseSide() > 0, () => "남의 프로필: X 는 제자리(오른쪽 위) · 보이고 눌린다 (" + PsCloseState() + " · 쪽 " + PsCloseSide() + ")");
+            Sleep(0.8f);
+            Check(() => Active(PsShare), "남의 프로필: 오른쪽 위 공유 동그라미 보임 (12-09)");
+            DfLive(() => PsCloseShown() && PsCloseSide() < 0, () => "남의 프로필: X 는 왼쪽 위 · 보이고 눌린다 (" + PsCloseState() + " · 쪽 " + PsCloseSide() + ")");
+            DfLive(() => PsSameSpot(out _), () => { PsSameSpot(out string why); return "남의 프로필: 공유 오른쪽 여백 = X 왼쪽 여백 · 같은 줄 (" + why + ")"; });
+            Check(() => !Active(PsFollow), "위치를 공개하지 않은 사람 — 팔로우 동그라미 없음");
+            Do(() => { R0926Share.EditorLast = null; R0926ProfileShare.EditorAskedFor = null; Click(PsShare); });
+            Sleep(0.2f);
+            DfLive(() => R0926ProfileShare.EditorAskedFor == PsOther && R0926Share.EditorLast != null,
+                () => $"남의 프로필 공유 — 그 사람 링크를 달라고 한다 (보낸 아이디 「{R0926ProfileShare.EditorAskedFor ?? "-"}」 · 공유 창 {(R0926Share.EditorLast != null ? "열림" : "없음")})");
             Shot("profileshare_other");
             Back();
             Wait(() => !Active("FullProfilePanel"), 2f, "남의 프로필 닫힘");
+            Sleep(0.4f);
+
+            //    (나) 위치를 공개해 근처 사람 목록에 온 사람 — 공유 왼쪽에 팔로우 동그라미 (사람+) · 팔로우 중이면 사람✓
+            Do(() =>
+            {
+                var vt = UnityEngine.Object.FindAnyObjectByType<P2PVirtualUserTester>();   // 에디터 가상 사용자가 목록을 덮어쓰지 않게
+                if (vt != null) { vt.StopSimulation(); vt.StopAllCoroutines(); }
+                var pm = P2PManager.Instance;
+                if (pm == null || VirtualLocation.Instance == null) return;
+                double la = VirtualLocation.Instance.Latitude + 30 / 111320.0, lo = VirtualLocation.Instance.Longitude;
+                pm.InjectTestUsersData(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "{{\"users\":[{{\"user_id\":\"{0}\",\"username\":\"다른 사람\",\"latitude\":{1:0.0000000},\"longitude\":{2:0.0000000},\"altitude\":0,\"avatar_url\":\"\",\"avatar_glb_url\":\"\",\"distance\":30.0,\"visibility_mode\":\"public\"}}]}}",
+                    PsOther, la, lo));
+                ProfileManager.Instance?.ShowProfile(PsOther);
+            });
+            Wait(() => Active("FullProfilePanel") && Active(PsFollow), 4f, "팔로우 동그라미");
+            Sleep(0.4f);
+            Check(() => R0926ProfileShare.LocationOpen(PsOther) && Active(PsFollow) && !ProfileManager.Instance.shareLink.EditorFollowing,
+                "위치공개 중인 사람 — 공유 왼쪽에 팔로우 동그라미 (사람+ · 팔로우 전)");
+            DfLive(() => PsFollowSpot(out _), () => { PsFollowSpot(out string why); return "팔로우 동그라미: 공유와 같은 줄 · 공유 왼쪽 · 누르는 자리 안 겹침 · 사진 · 아이디와 안 겹침 (" + why + ")"; });
+            Shot("profileshare_follow");
+            Do(() => typeof(ProfileManager).GetMethod("UpdateFollowButtonUI", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                        ?.Invoke(ProfileManager.Instance, new object[] { true, false }));
+            Sleep(0.2f);
+            Check(() => Active(PsFollow) && ProfileManager.Instance.shareLink.EditorFollowing, "팔로우 중이면 사람✓ 그림");
+            Shot("profileshare_followed");
+            Back();
+            Wait(() => !Active("FullProfilePanel"), 2f, "닫힘");
+            Do(() => P2PManager.Instance?.RemoveTestUserAvatar(PsOther));
             Sleep(0.4f);
 
             // 8) 공유 링크로 열기 — 내 링크: 덮인 목록을 닫고 내 프로필
@@ -160,7 +198,7 @@ namespace Redesign0926
             Sleep(0.6f);
             DfLive(() => Active("FullProfilePanel") && ProfileManager.Instance.EditorShowing?.id == SfMe && !Active("ListPanel"),
                 () => $"내 링크 — 덮인 목록을 닫고 내 프로필 (열린 창 {OpenPanels()} · 보이는 프로필 {ProfileManager.Instance?.EditorShowing?.id ?? "-"})");
-            Check(() => Active(PsShare), "  └ 링크로 연 내 프로필에도 「링크공유」");
+            Check(() => Active(PsShare) && !Active(PsFollow), "  └ 링크로 연 내 프로필에도 공유 동그라미 · 팔로우 동그라미는 없음");
             DfLive(() => psResolves == 1, () => $"같은 링크가 두 길로 와도 한 번만 찾는다 (찾은 횟수 {psResolves})");
             Back();
             Wait(() => !Active("FullProfilePanel"), 2f, "닫힘");
@@ -170,8 +208,8 @@ namespace Redesign0926
             Do(() => R0926HuntPush.OpenProfileLink("https://www.woopang.com/u/" + PsTokOther));
             Wait(() => Active("FullProfilePanel") && ProfileManager.Instance.EditorShowing != null, 6f, "링크 → 남의 프로필");
             Sleep(0.5f);
-            DfLive(() => ProfileManager.Instance.EditorShowing?.id == PsOther && !Active(PsShare),
-                () => $"남의 링크 — 그 사람 프로필 · 「링크공유」 숨김 (보이는 프로필 {ProfileManager.Instance?.EditorShowing?.id ?? "-"})");
+            DfLive(() => ProfileManager.Instance.EditorShowing?.id == PsOther && Active(PsShare),
+                () => $"남의 링크 — 그 사람 프로필 · 공유 동그라미 (보이는 프로필 {ProfileManager.Instance?.EditorShowing?.id ?? "-"})");
             Back();
             Wait(() => !Active("FullProfilePanel"), 2f, "닫힘");
             Sleep(0.4f);
@@ -221,6 +259,30 @@ namespace Redesign0926
         }
 
         private static CanvasGroup PsCloseGroup() => Find(PsClose)?.GetComponent<CanvasGroup>();
+
+        // 팔로우 동그라미 — 공유와 같은 줄 · 공유 왼쪽 · 누르는 자리가 공유와 안 겹침 · 사진 · 아이디와 안 겹침 · 카드 안
+        private static bool PsFollowSpot(out string why)
+        {
+            why = "-";
+            var f = Find(PsFollow) as RectTransform;
+            var sh = Find(PsShare) as RectTransform;
+            var card = Find("FullProfilePanel/Content") as RectTransform;
+            if (f == null || sh == null || card == null) return false;
+            var a = PsRect(f); var b = PsRect(sh); var k = PsRect(card);
+            var fd = f.Find("Disc") as RectTransform;
+            var d = fd != null ? PsRect(fd) : a;
+            bool row = Mathf.Abs(a.center.y - b.center.y) < 2f, left = a.center.x < b.center.x, apart = a.xMax <= b.xMin + 1f;
+            bool inside = d.xMin >= k.xMin && d.xMax <= k.xMax && d.yMin >= k.yMin && d.yMax <= k.yMax;
+            var hits = new System.Collections.Generic.List<string>();
+            foreach (var n in new[] { "AvatarMask", "AvatarOutline", "UsernameText" })
+            {
+                Transform t = null;
+                foreach (var tr in card.GetComponentsInChildren<Transform>(false)) if (tr.name == n) { t = tr; break; }
+                if (t is RectTransform rt && rt.gameObject.activeInHierarchy && PsRect(rt).Overlaps(d)) hits.Add(n);
+            }
+            why = $"같은 줄 {row} · 왼쪽 {left} · 누름 자리 사이 {b.xMin - a.xMax:0}px · 카드 안 {inside}" + (hits.Count > 0 ? " · 겹침 " + string.Join(",", hits) : "");
+            return row && left && apart && inside && hits.Count == 0;
+        }
 
         private static string PsCloseState()
         {

@@ -237,7 +237,8 @@ public class CubeUploadManager : MonoBehaviour
             photoSourceDialog.Show(
                 LocalizationManager.Instance?.GetText("select_main_photo") ?? "Select Photo",
                 onCamera: () => StartCoroutine(CaptureMainPhotoFromCamera()),
-                onGallery: () => StartCoroutine(SelectMainPhotoFromGallery())
+                onGallery: () => StartCoroutine(SelectMainPhotoFromGallery()),
+                onCharacter: PickCharacter
             );
         }
         else
@@ -247,6 +248,59 @@ public class CubeUploadManager : MonoBehaviour
         }
 
         yield break;
+    }
+
+    // 12-10 대표님 「'장소추가' 에서도 '사진 촬영 / 갤러리' 만 있는데 여기서 '3D캐릭터 추가' 버튼도 하나 만들어서 그냥 이렇게 우리가 미리 만들어둔 캐릭터를 추가할 수도 있도록」
+    // 3D 모음에서 고른다 → 대표 사진 = 캐릭터 정지 사진 → 미리보기에 그 캐릭터가 선다(R0926AiWorkPanel.Arm) → 추가하기 = 3D 모델 길 (AI 작업 04 와 같다)
+    private void PickCharacter()
+    {
+        if (isProcessing) return;
+        R0926CharPickPage.Open((item, glb) => StartCoroutine(UseCharacter(item, glb)));   // 못 열면 그쪽이 알린다
+    }
+
+    private IEnumerator UseCharacter(R0926CharLibrary.Item item, byte[] glb)
+    {
+        if (isProcessing || glb == null) yield break;
+        isProcessing = true;
+        MainLoading(true);
+        byte[] png = null;
+        yield return R0926ModelSnapshot.Capture(glb, 512, b => png = b);
+        MainLoading(false);
+        isProcessing = false;
+        Texture2D still = StillTexture(png), copy = StillTexture(png);
+        if (still == null || copy == null)
+        {
+            if (still != null) Destroy(still);
+            if (copy != null) Destroy(copy);
+            ShowWarning("캐릭터를 세우지 못했어요 — 다시 골라 주세요");
+            yield break;
+        }
+        if (mainPhoto != null) Destroy(mainPhoto);
+        mainPhoto = still;
+        ClearAi();
+        mainPhotoAlpha = true;
+        SetMainSprite(mainPhoto);
+        SetMainPhotoUIState(true);
+        var result = new R0926AiWork.Result { Tex = copy, Alpha = true, Glb = glb, Label = item.Label, Style = R0926AiWork.Style.Character };
+        if (arPreviewController != null)
+        {
+            R0926AiWorkPanel.Arm(result);
+            StartARPreview(mainPhoto);
+        }
+        else
+        {
+            Destroy(copy);
+            aiGlb = glb;   // 미리보기가 없으면 바로 3D 모델 길로
+        }
+    }
+
+    private static Texture2D StillTexture(byte[] png)
+    {
+        if (png == null || png.Length == 0) return null;
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "CharacterStill", wrapMode = TextureWrapMode.Clamp };
+        if (tex.LoadImage(png)) return tex;
+        Destroy(tex);
+        return null;
     }
 
     /// <summary>

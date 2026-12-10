@@ -6,7 +6,9 @@ using UnityEngine;
 /// <summary>
 /// 장소 추가 ▸ 「이곳에 오브젝트를 추가하시겠습니까?」 ▸ AI 작업 — 대표 사진을 고른 옵션대로 손본다.
 /// 11-12 대표님 「01 투명하게 · 02 만화톤 · 03 색연필 · 04 3D 캐릭터('요청사항')」 — 02~04 는 하나만. 01 은 02·03 과만 겹친다 (11-13 — 캐릭터는 투명하게가 필요 없다).
-/// 지금은 폰 안에서 무료로: 사진은 영상처리(R0926AiImage), 캐릭터는 도형을 이어 짓는다(R0926AiCharacter · 받침 사진을 든 모습).
+/// 지금은 폰 안에서 무료로: 사진은 영상처리(R0926AiImage), 캐릭터는 도형을 이어 짓는다(R0926AiCharacter).
+/// 12-10 대표님 「검색을 하고 만들기를 눌러도 다 비슷하게 나오는데 … 검색에 맞게」 「사진 들고 있는 형태인데 사진 없이 애니메이션만 나오도록 해도 돼」
+///   → 캐릭터는 3D 모음(R0926CharLibrary · 미리 만든 강아지 150)에서 먼저 찾고, 없으면(고양이 · 오프라인 등) 폰 안에서 짓는다 — 사진 팻말은 들지 않는다.
 /// 외부 3D 제작 AI 를 붙일 땐 Provider 를 바꿔 끼운다 (같은 Job 을 받아 같은 Out 을 돌려주면 된다).
 /// 사진 읽기 · 텍스처 만들기만 메인 스레드, 나머지는 배경 스레드.
 /// </summary>
@@ -50,6 +52,18 @@ public static class R0926AiWork
     public static IEnumerator Run(Texture2D photo, bool clear, Style style, string request, int variant, Action<Result> done)
     {
         if (photo == null) { done?.Invoke(null); yield break; }
+        if (style == Style.Character && UseLibrary)
+        {
+            Result lib = null;
+            yield return R0926CharLibrary.Pick(request, variant, x => lib = x);
+            if (lib != null)
+            {
+                lib.Tex = Still(Capture(photo, R0926AiImage.Side), R0926AiImage.Side);   // 대표 사진 자리 — 부른 쪽이 캐릭터 정지 사진으로 바꾼다
+                done?.Invoke(lib);
+                yield break;
+            }
+        }
+        if (style == Style.Character && string.IsNullOrWhiteSpace(request)) request = R0926AiCharacter.RandomRequest();   // 빈 요청 = 정말 무작위 (11-14)
         var job = new Job
         {
             Px = Capture(photo, R0926AiImage.Side),
@@ -69,15 +83,30 @@ public static class R0926AiWork
             yield break;
         }
         var o = task.Result;
-        var tex = new Texture2D(job.Side, job.Side, TextureFormat.RGBA32, false) { name = "AiWork", wrapMode = TextureWrapMode.Clamp };
-        tex.SetPixels32(o.Px);
+        done?.Invoke(new Result { Tex = Still(o.Px, job.Side), Alpha = o.Alpha, Glb = o.Glb, Label = o.Label, Style = style, Clear = o.Clear });
+    }
+
+    /// <summary>3D 모음에서 먼저 찾는다 (플레이 시험이 끄면 폰 안에서만)</summary>
+    public static bool UseLibrary = true;
+
+    private static Texture2D Still(Color32[] px, int side)
+    {
+        var tex = new Texture2D(side, side, TextureFormat.RGBA32, false) { name = "AiWork", wrapMode = TextureWrapMode.Clamp };
+        tex.SetPixels32(px);
         tex.Apply(false, false);
-        done?.Invoke(new Result { Tex = tex, Alpha = o.Alpha, Glb = o.Glb, Label = o.Label, Style = style, Clear = o.Clear });
+        return tex;
     }
 
     /// <summary>사진 없이 요청사항만으로 3D 캐릭터 (보물찾기 '3D 캐릭터 생성') — done 에 Glb · Label (실패면 null). variant 를 바꾸면 같은 요청도 다른 모습</summary>
     public static IEnumerator Character(string request, int variant, Action<Result> done)
     {
+        if (UseLibrary)
+        {
+            Result lib = null;
+            yield return R0926CharLibrary.Pick(request, variant, x => lib = x);
+            if (lib != null) { done?.Invoke(lib); yield break; }
+        }
+        if (string.IsNullOrWhiteSpace(request)) request = R0926AiCharacter.RandomRequest();   // 빈 요청 = 정말 무작위 (11-14)
         var job = new Job { Style = Style.Character, Request = (request ?? "").Trim() };
         job.Seed = Seed(null, job.Request, variant);
         var work = Provider ?? Local;
@@ -105,12 +134,12 @@ public static class R0926AiWork
                 : j.Style == Style.Pencil ? R0926AiImage.Pencil(orig)
                 : orig;
         var mode = R0926AiImage.ClearMode.None;
-        if (j.Clear && j.Style != Style.Character) img = R0926AiImage.Clear(orig, img, out mode);   // 캐릭터는 사진 그대로 팻말에 든다
+        if (j.Clear && j.Style != Style.Character) img = R0926AiImage.Clear(orig, img, out mode);   // 캐릭터는 투명하게가 필요 없다 (11-13)
         var o = new Out { Px = R0926AiImage.ToColors(img), Alpha = R0926AiImage.HasAlpha(img), Clear = mode };
         if (j.Style == Style.Character)
         {
             var spec = R0926AiCharacter.Parse(j.Request, j.Seed);
-            o.Glb = R0926AiCharacter.Build(spec, o.Px, j.Side, o.Alpha);   // 손본 사진을 받침에 들고 선다
+            o.Glb = R0926AiCharacter.Build(spec);   // 사진 팻말 없이 움직이는 캐릭터만 (12-10 대표님)
             o.Label = spec.Label;
         }
         return o;

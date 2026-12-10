@@ -772,7 +772,7 @@ namespace Redesign0926
                 log.Add("  사람으로 바꿔 누른 줄: " + key);
             });
             Sleep(0.3f);
-            // 12-07 대표님 「목록이나 '지도' 에서도 실사용자(사진 말고 이름) 터치하면 길안내」 — 사람 줄도 먼저 「@아이디 님이 있던 자리로 안내할까요?」를 묻는다 (바로 안내하지 않음)
+            // 12-07 대표님 「목록이나 '지도' 에서도 실사용자(사진 말고 이름) 터치하면 길안내」 — 사람 줄도 먼저 「@아이디 님이 있는 곳으로(앱을 꺼 둔 사람은 님이 있던 자리로) 안내할까요?」를 묻는다 (바로 안내하지 않음)
             Check(() =>
             {
                 var ask = UnityEngine.Object.FindAnyObjectByType<R0926GuideAsk>(FindObjectsInactive.Include);

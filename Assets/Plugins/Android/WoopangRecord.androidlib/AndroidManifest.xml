@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 화면 녹화 (프로필 「화면녹화」 · 12-10) — 녹화 허락 창(ScreenRecordActivity) · 앞 서비스(ScreenRecordService, mediaProjection) · 마이크.
+     코드는 Plugins/Android/src/main/com/que/woopang/ScreenRecord*.java -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.que.woopang.record">
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <application>
+    <activity android:name="com.que.woopang.ScreenRecordActivity"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar"
+        android:exported="false"
+        android:excludeFromRecents="true"
+        android:configChanges="fontScale|keyboard|keyboardHidden|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|touchscreen" />
+    <service android:name="com.que.woopang.ScreenRecordService"
+        android:exported="false"
+        android:foregroundServiceType="mediaProjection" />
+  </application>
+</manifest>

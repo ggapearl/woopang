@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// ‹ · 안드로이드 뒤로 · 확인 = 만든 것을 두고 세 버튼으로 (AI 작업 버튼이 분홍으로 남는다) · 취소 = 원래 사진으로 돌리고 세 버튼으로.
 /// 네 칸 — 01 투명하게 · 02 만화톤 · 03 색연필 · 04 3D 캐릭터. 02~04 는 하나만, 01 은 02·03 과만 겹친다 (11-13).
 /// 고르는 즉시 「작업 중..」 → 돌고 있는 미리보기 큐브에 바로 입힌다. 캐릭터는 큐브 자리에 서서 큐브와 같이 돈다(큐브는 숨긴다).
-/// 04 — 요청사항을 비우면 정말 무작위 캐릭터(R0926AiCharacter.RandomRequest). 3초 안에 옆으로 두 바퀴 넘게 빠르게 돌리면 다른 캐릭터로,
+/// 04 — 3D 모음(R0926CharLibrary · 미리 만든 강아지)에서 요청에 맞는 것을 먼저, 없으면 폰 안에서 짓는다 (12-10). 요청사항을 비우면 정말 무작위. 3초 안에 옆으로 두 바퀴 넘게 빠르게 돌리면 다른 캐릭터로,
 /// 천천히 돌리는 건 구경이라 그대로 (ARPreviewController.FastSpin · 11-14).
 /// 「추가하기」를 누르면 지금 보이는 그대로 CubeUploadManager 가 가져간다(Take) — 투명하면 PNG, 캐릭터면 3D 모델 길로. 미리보기 취소면 버린다(Discard).
 /// 무료 · 폰 안에서 (R0926AiWork — 외부 AI 는 Provider 만 바꾼다). ARPreviewPanel 에 붙는다 — Redesign0926ApplyAiWork 가 만들고 연결.
@@ -107,6 +107,22 @@ public class R0926AiWorkPanel : MonoBehaviour
         held = null;
     }
 
+    // 장소추가 「3D캐릭터」(R0926CharPickPage)로 고른 캐릭터 — 다음 미리보기가 열리면 큐브 자리에 세우고 만든 결과처럼 둔다 (12-10)
+    private static R0926AiWork.Result armed;
+
+    /// <summary>다음 미리보기에 이 캐릭터를 세운다 (Tex = 대표 사진 자리 정지 사진 · 받은 쪽이 주인)</summary>
+    public static void Arm(R0926AiWork.Result r)
+    {
+        Disarm();
+        armed = r;
+    }
+
+    public static void Disarm()
+    {
+        if (armed != null && armed.Tex != null) Destroy(armed.Tex);
+        armed = null;
+    }
+
     public bool Open => open;
     public bool Working => working;
     public bool Clear => clear;
@@ -164,6 +180,14 @@ public class R0926AiWorkPanel : MonoBehaviour
     {
         bool ready = preview != null && preview.CubeReady;
         if (aiButton != null && aiButton.interactable != ready) aiButton.interactable = ready;
+        if (armed != null && ready && !working)
+        {
+            var a = armed;
+            armed = null;
+            gen++;
+            if (work != null) StopCoroutine(work);
+            work = StartCoroutine(ShowArmed(gen, a));
+        }
         if (!working) return;
         if (Time.realtimeSinceStartup - workStart > timeout)
         {
@@ -393,8 +417,7 @@ public class R0926AiWorkPanel : MonoBehaviour
         workStart = Time.realtimeSinceStartup;
         Paint();
 
-        // 요청사항이 비었으면 정말 무작위 — 사진 · 차례로 정하던 때는 매번 같은 차례로 나왔다 (11-14)
-        if (s == R0926AiWork.Style.Character && string.IsNullOrWhiteSpace(req)) req = R0926AiCharacter.RandomRequest();
+        // 요청사항이 비었으면 정말 무작위 (11-14) — 3D 모음에서 아무거나, 없으면 RandomRequest 로 폰 안에서 (R0926AiWork 가 한다 · 12-10)
 
         R0926AiWork.Result r = null;
         yield return R0926AiWork.Run(preview.Photo, c, s, req, v, x => r = x);
@@ -430,6 +453,26 @@ public class R0926AiWorkPanel : MonoBehaviour
         working = false;
         work = null;
         if (status != null) status.text = Done(r);
+        Paint();
+    }
+
+    // 고른 캐릭터를 큐브 자리에 — 04 3D 캐릭터를 골라 만든 것과 같은 모습 (AI 작업 버튼 분홍 · 04 칸 켜짐 · 추가하기 = 3D 모델 길)
+    private IEnumerator ShowArmed(int g, R0926AiWork.Result a)
+    {
+        working = true;
+        workStart = Time.realtimeSinceStartup;
+        Paint();
+        bool ok = false;
+        yield return ShowModel(a.Glb, x => ok = x);
+        if (g != gen) { if (a.Tex != null) Destroy(a.Tex); yield break; }
+        working = false;
+        work = null;
+        if (!ok) { if (a.Tex != null) Destroy(a.Tex); Fail(); yield break; }
+        var old = held;
+        held = a;
+        if (old != null && old.Tex != null && old.Tex != a.Tex) Destroy(old.Tex);
+        style = R0926AiWork.Style.Character;
+        if (status != null) status.text = Done(a);
         Paint();
     }
 

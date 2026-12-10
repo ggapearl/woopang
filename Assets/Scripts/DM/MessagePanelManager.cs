@@ -47,6 +47,8 @@ public class MessagePanelManager : MonoBehaviour
     public Sprite woopangAvatarSprite;
     [Tooltip("대화 줄 사진 테두리 — 공개 범위를 모를 때(검색 결과 · 우팡 공식) 옅은 흰 테 (12-07)")]
     public Color avatarRingUnknown = new Color(1f, 1f, 1f, 0.5f);
+    [Tooltip("가게 대화방 줄 이름 색 — 관리자 WOOPANG 줄 제목과 같은 노랑 (12-10 대표님)")]
+    public Color shopNameColor = new Color(1f, 0.84f, 0f, 1f);
     public InputField chatInput;
     public Button sendButton;
     [Tooltip("시스템 알림에서 숨길 입력 영역 (전체 InputArea GameObject)")]
@@ -657,6 +659,7 @@ public class MessagePanelManager : MonoBehaviour
                 lastMessage = string.IsNullOrEmpty(s.lastText) ? "주문이 들어오면 여기로 와요" : s.lastText,
                 lastMessageTime = s.lastAt,
                 unreadCount = s.newCount,
+                avatarUrl = s.photo,
                 isShop = true,
                 shopId = s.id,
             });
@@ -676,10 +679,11 @@ public class MessagePanelManager : MonoBehaviour
     private void SetupShopItem(GameObject item, ConversationSummary conv)
     {
         SetupConversationItem(item, conv);
+        // 가게 이름은 관리자 「WOOPANG」 줄처럼 노란 글 · 사진 자리는 가게 대표 사진 (12-10 대표님 「가게채팅의 경우 메인사진이 반영되어서 프로필 위치에 … 글자는 노란색으로」)
         Text usernameText = item.transform.Find("Content/UsernameText")?.GetComponent<Text>();
-        if (usernameText != null) R0926ChatTitle.Row(usernameText, false);
+        if (usernameText != null) { R0926ChatTitle.Row(usernameText, false); usernameText.color = shopNameColor; }
         Transform avatarTransform = item.transform.Find("Content/Avatar");
-        if (avatarTransform != null) ProfileManager.LoadAvatarWithMaskAsync(conv.userId, "", avatarTransform, conv.username);
+        if (avatarTransform != null) ProfileManager.LoadAvatarWithMaskAsync(conv.userId, conv.avatarUrl, avatarTransform, conv.username);
         PaintAvatarRing(item, null);
         Transform contentArea = item.transform.Find("Content");
         Button btn = contentArea != null ? contentArea.GetComponent<Button>() : null;

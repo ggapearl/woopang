@@ -40,7 +40,7 @@ namespace Editor
                 "AR 화면을 보여 주고 사진을 찍어 올리려면 카메라가 필요합니다.",
                 "프로필 · 장소 사진을 사진첩에서 골라 올리려면 필요합니다.",
                 "찍은 사진과 대화 속 사진을 사진첩에 저장하려면 필요합니다.",
-                "영상을 찍을 때 소리를 함께 담으려면 마이크가 필요합니다." },
+                "영상을 찍거나 화면을 녹화할 때 소리를 함께 담으려면 마이크가 필요합니다." },
             new[] { "en",
                 "Location used to show AR objects based on proximity to coordinates.",
                 "Location is used in the background to alert you about nearby places even when the app is closed.",

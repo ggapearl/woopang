@@ -327,7 +327,7 @@ public class R0926ShopSheet : MonoBehaviour
     private Pointer handDevice;
     private Vector2 downScreen, fromLocal, lastLocal;
     private float lastT, speed;
-    private bool mayBack, mayPull;
+    private bool mayBack, mayPull, pullFree;
     private R0926ShopPage handPage, handBelow;
     private ScrollRect frozen;
     private R0926ShopPress handPress;
@@ -372,7 +372,7 @@ public class R0926ShopSheet : MonoBehaviour
             if (d.magnitude < DecidePx) return;
             if (modals.Count > 0 || moving.Count > 0 || (handPress != null && handPress.IsHeld)) { hand = Hand.Ignored; return; }   // 확인 창 · 꾸욱(분류 끌기) 중
             if (mayBack && d.x > 0f && d.x >= Mathf.Abs(d.y) * 1.3f) HandStart(Hand.Back, screen);
-            else if (mayPull && d.y < 0f && -d.y >= Mathf.Abs(d.x) * 1.3f && AtTop(handPage)) HandStart(Hand.Pull, screen);
+            else if (mayPull && d.y < 0f && -d.y >= Mathf.Abs(d.x) * 1.3f && (pullFree || AtTop(handPage))) HandStart(Hand.Pull, screen);
             else { hand = Hand.Ignored; return; }
         }
         Vector2 local = Local(screen);
@@ -404,7 +404,10 @@ public class R0926ShopSheet : MonoBehaviour
         es.RaycastAll(new PointerEventData(es) { position = at }, handHits);
         if (handHits.Count == 0 || !handHits[0].gameObject.transform.IsChildOf(top.Root)) return;   // 화면 위가 아니거나 다른 창에 가려짐
         var hit = handHits[0].gameObject;
-        if (pull && !hit.transform.IsChildOf(top.Scroll.transform)) pull = false;   // 메뉴판은 글 위에서 (머리줄은 R0926ShopRiseDrag · 아래 띠는 단추)
+        // 메뉴판은 글 위 · 분류 칩 줄(TopBar)에서 (머리줄은 R0926ShopRiseDrag · 아래 띠는 단추).
+        // 칩 줄은 글이 어디까지 내려가 있든 끌어내리면 닫힌다 (12-10 대표님 「위에 카테고리 있는 부분 … 스와이프가 안되는데」)
+        bool onBar = pull && top.TopBar != null && top.TopBar.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(top.TopBar, at, Cam());
+        if (pull && !onBar && !hit.transform.IsChildOf(top.Scroll.transform)) pull = false;
         var drag = ExecuteEvents.GetEventHandler<IDragHandler>(hit);
         if (drag != null && drag.transform.IsChildOf(top.Root) && drag.GetComponent<R0926ShopPress>() == null)
         {
@@ -415,6 +418,7 @@ public class R0926ShopSheet : MonoBehaviour
         if (!back && !pull) return;
         mayBack = back;
         mayPull = pull;
+        pullFree = onBar;
         handPage = top;
         handPress = hit.GetComponentInParent<R0926ShopPress>();
         if (handPress != null && !handPress.transform.IsChildOf(top.Root)) handPress = null;
@@ -519,14 +523,18 @@ public class R0926ShopSheet : MonoBehaviour
 
     private Vector2 Local(Vector2 screen)
     {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(stack, screen, Cam(), out var lp);
+        return lp;
+    }
+
+    private Camera Cam()
+    {
         if (rootCanvas == null && stack != null)
         {
             var c = stack.GetComponentInParent<Canvas>(true);
             rootCanvas = c != null ? c.rootCanvas : null;
         }
-        var cam = rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? rootCanvas.worldCamera : null;
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(stack, screen, cam, out var lp);
-        return lp;
+        return rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? rootCanvas.worldCamera : null;
     }
 
     // ============================================================
@@ -942,6 +950,8 @@ public abstract class R0926ShopPage
             grab.anchoredPosition = new Vector2(0f, -S.rowGap);
             grab.sizeDelta = new Vector2(120f, 12f);
             R0926ShopUI.Box(grab, S.chipLine, 6f);
+            // 머리줄 전체(가게 이름 글 · 빈 곳)가 끌기를 받는다 — 전에는 손잡이(작은 막대)만 받아 이름 위에서 끌면 시트 바탕으로 샜다 (12-10 대표님)
+            R0926ShopUI.Box(head, new Color(0f, 0f, 0f, 0f), 0f, true);
             head.gameObject.AddComponent<R0926ShopRiseDrag>().page = this;
         }
 

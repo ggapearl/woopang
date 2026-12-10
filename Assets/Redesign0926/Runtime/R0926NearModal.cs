@@ -60,6 +60,10 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
     [SerializeField] private R0926FoundGlow foundGlow;
 
     private const float Enter = 4f, Leave = 4.6f, Teleport = 10f, MaxRise = 15f, HoldFor = 5f, RearmAfter = 1f, TickEvery = 0.25f;
+    // 사람은 10m 안이면 만난 것 — 12-09 대표님 「'프로필' 의 경우 10m 이내면 만난 것으로 처리 … 'ㅇㅇㅇ님을 만났어요'」 (장소는 그대로 4m)
+    private const float PersonEnter = 10f, PersonLeave = 11f, PersonTeleport = 25f;
+    private static float EnterFor(Kind k) => k == Kind.Person ? PersonEnter : Enter;
+    private static float LeaveFor(Kind k) => k == Kind.Person ? PersonLeave : Leave;
     private const float FoundAfter = 10f, ResumeGrace = 10f, StartAfter = 2f, StartGiveUp = 20f, RemapEvery = 1f;
     private const int NearbyCount = 10;
     private const float SwipeUpMin = 0.12f, SwipeUpTime = 1f;        // 위로 · 아래로 밀기 — 화면 높이의 12% 를 1초 안에
@@ -233,6 +237,19 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
 
     /// <summary>TookOver — 카드를 들고 있지 않은 곳에서 (장소 상세의 「길안내」 · R0926DetailGuide)</summary>
     public static bool FoundHas(Target t) => instance != null && instance.TookOver(t);
+
+    /// <summary>
+    /// 길안내 화살표가 이 사람을 「만났어요」로 끝냈다 — 같은 사람을 「발견한 장소」 카드로 또 띄우지 않는다 (만남은 한 번 · 11-16 「두번 도착했다고 나오지 않도록」).
+    /// 10m 밖으로 떨어졌다 다시 오면 그때는 띄운다 (닫기와 같은 셈)
+    /// </summary>
+    public static void Met(Target t)
+    {
+        if (instance == null || t == null) return;
+        var p2p = P2PManager.Instance;
+        if (p2p == null) return;
+        foreach (var kv in p2p.GetActiveAvatars())
+            if (kv.Value != null && t.transform.IsChildOf(kv.Value.transform)) { instance.dismissed[kv.Value] = -1f; return; }
+    }
 
     /// <summary>
     /// 정보 창의 「길안내」로 안내를 시작했다 — 카드도 × 처럼 닫는다 (정보 창이 닫혀도 다시 안 뜬다).
@@ -591,7 +608,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
             var it = items[0];
             if (!Alive(it) || Stale(it)) { closing = true; return; }
             it.dist = Flat(At(it.obj, it.kind), me, out float dy);
-            if (Mathf.Abs(dy) > MaxRise || it.dist > Teleport || (now - it.since >= HoldFor && it.dist > Leave)) { closing = true; return; }
+            if (Mathf.Abs(dy) > MaxRise || it.dist > (it.kind == Kind.Person ? PersonTeleport : Teleport) || (now - it.since >= HoldFor && it.dist > LeaveFor(it.kind))) { closing = true; return; }
             Refresh(it);
             return;
         }
@@ -601,7 +618,8 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         near.Sort(NearOrder);
         foreach (var n in near)
         {
-            if (n.dist > Enter) break;
+            if (n.dist > PersonEnter) break;
+            if (n.dist > EnterFor(n.kind)) continue;   // 장소 4m · 사람 10m
             if (dismissed.ContainsKey(n.obj) || closedFound.Contains(n.key) || !Visible(n.obj) || !Anchored(n.obj)) continue;
             items.Add(Make(n, now));
             foundSeen = 0f;
@@ -678,7 +696,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
             var go = kv.Value;
             if (go == null || !go.activeInHierarchy || skip != null && skip(kv.Key)) continue;
             float d = Flat(At(go, kind), me, out float dy);
-            if (d > Leave || Mathf.Abs(dy) > MaxRise) continue;
+            if (d > LeaveFor(kind) || Mathf.Abs(dy) > MaxRise) continue;
             near.Add(new Near { obj = go, kind = kind, dist = d, key = prefix + kv.Key });
         }
     }
@@ -693,7 +711,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         {
             var go = kv.Key;
             if (go == null || !go.activeInHierarchy) { undismiss.Add(go); continue; }
-            bool inside = Flat(At(go), me, out _) <= Enter;
+            bool inside = Flat(At(go), me, out _) <= (go.TryGetComponent(out P2PAvatarPlacer _) ? PersonEnter : Enter);
             if (inside) { if (kv.Value >= 0f) redismiss.Add(new KeyValuePair<GameObject, float>(go, -1f)); }
             else if (kv.Value < 0f) redismiss.Add(new KeyValuePair<GameObject, float>(go, now));
             else if (now - kv.Value >= RearmAfter) undismiss.Add(go);
@@ -708,7 +726,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         FindManagers(Time.unscaledTime);
         near.Clear();
         GatherAll(me);
-        foreach (var n in near) if (n.dist <= Enter) dismissed[n.obj] = -1f;
+        foreach (var n in near) if (n.dist <= EnterFor(n.kind)) dismissed[n.obj] = -1f;
         near.Clear();
     }
 
@@ -1795,7 +1813,8 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
             else title.text = t;
         }
         string kind = mode == Mode.Nearby ? L("근처 장소", "Nearby", "近くの場所", "附近地点", "Cerca")
-                                          : L("발견한 장소", "Found", "見つけた場所", "发现的地点", "Encontrado");
+                    : it.kind == Kind.Person ? L("만난 사람", "Found", "見つけた場所", "发现的地点", "Encontrado")   // 12-09 사람은 「만났어요」
+                                             : L("발견한 장소", "Found", "見つけた場所", "发现的地点", "Encontrado");
         string m = it.kind == Kind.Hunt && it.listed && !Live(it) && !string.IsNullOrEmpty(it.entry.distanceText) ? it.entry.distanceText : Meters(it.dist);
         string d = kind + " · " + m;
         if (d != distShown && distText != null)
@@ -1859,6 +1878,8 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
                      c + "\n距离第" + r + "近",
                      c + "\n" + r + ".º más cercano");
         }
+        if (person) return L(c + "님을\n만났어요",   // 12-09 대표님 「사람을 접했을 때는 'ㅇㅇㅇ님을 만났어요'」
+                             "You're right next to\n" + c, c + "さんの\nすぐ近くにいます", "你就在\n" + c + "旁边", "Estás justo al lado de\n" + c);
         return L((person ? c + "님" : c) + "\n바로 근처에 있습니다",   // 두 줄이라 「의」 없이 (11-16 대표님)
                  "You're right next to\n" + c,
                  (person ? c + "さんの" : c + "の") + "\nすぐ近くにいます",

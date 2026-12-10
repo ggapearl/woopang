@@ -18,7 +18,7 @@ public class R0926ShopInbox : MonoBehaviour
 {
     public sealed class Shop
     {
-        public string id, name, role, lastText, lastAt, pausedUntil;
+        public string id, name, role, lastText, lastAt, pausedUntil, photo;
         public int newCount, openCount;
         public bool acceptOrder;
         public bool Owner => role == "owner";
@@ -176,6 +176,7 @@ public class R0926ShopInbox : MonoBehaviour
                     openCount = n["open"].AsInt,
                     acceptOrder = n["accept_order"].AsBool,
                     pausedUntil = R0926ShopApi.Str(n["paused_until"]),
+                    photo = R0926ShopApi.Str(n["photo"]),   // 가게 대표 사진 — 메세지 탭 가게 줄 사진 (12-10)
                 };
                 if (R0926ShopApi.Obj(n["last"]))
                 {

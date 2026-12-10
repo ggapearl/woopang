@@ -78,8 +78,11 @@ public class R0926ShopBell : R0926ShopPage
         if (!string.IsNullOrEmpty(items)) Small(Body, items).alignment = TextAnchor.MiddleCenter;
         R0926ShopUI.Flex(R0926ShopUI.Space(Body, 0f));
 
-        R0926ShopUI.Cta(Body, L("받았어요", "Got it", "受け取りました", "已取餐", "Recibido"), S.pink, Color.white, Received);
-        R0926ShopUI.Ghost(Body, L("잠깐 멈추기", "Snooze", "一時停止", "暂停提醒", "Pausar"), S.sub, Snooze);
+        // 「잠깐 멈추기」와 「받았어요」를 한 줄에 (12-10 대표님) — 멈추기는 왼쪽 · 받았어요는 오른쪽 넓게
+        var row = R0926ShopUI.Make("Btns", Body);
+        R0926ShopUI.Row(row, S.rowGap, 0f, 0f, TextAnchor.MiddleCenter);
+        R0926ShopUI.Fit(R0926ShopUI.Ghost(row, L("잠깐 멈추기", "Snooze", "一時停止", "暂停提醒", "Pausar"), S.sub, Snooze, S.ctaH), 1f).name = "Snooze";
+        R0926ShopUI.Fit(R0926ShopUI.Cta(row, L("받았어요", "Got it", "受け取りました", "已取餐", "Recibido"), S.pink, Color.white, Received), 1.4f).name = "Received";
     }
 
     private string Lines()

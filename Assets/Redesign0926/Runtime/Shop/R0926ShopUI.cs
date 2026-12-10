@@ -269,6 +269,26 @@ public static class R0926ShopUI
         return b;
     }
 
+    /// <summary>한 줄에 놓인 큰 버튼 — 너비 몫(flex) · 글이 넘치면 줄여서 맞춘다 (12-10 「한 줄에」 버튼들)</summary>
+    public static Button Fit(Button b, float flex)
+    {
+        if (b == null) return null;
+        var le = b.GetComponent<LayoutElement>();
+        if (le != null) le.flexibleWidth = flex;
+        var t = b.transform.Find("Label")?.GetComponent<Text>();
+        if (t != null)
+        {
+            t.resizeTextForBestFit = true;
+            t.resizeTextMaxSize = t.fontSize;
+            t.resizeTextMinSize = Mathf.Max(20, Mathf.RoundToInt(t.fontSize * 0.6f));
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            ((RectTransform)t.transform).offsetMin = new Vector2(16f, 0f);
+            ((RectTransform)t.transform).offsetMax = new Vector2(-16f, 0f);
+        }
+        return b;
+    }
+
     /// <summary>묶음 칸 (카드) — 안쪽 세로 묶음을 돌려준다</summary>
     public static RectTransform Card(Transform parent, float spacing = -1f, Color? color = null)
     {

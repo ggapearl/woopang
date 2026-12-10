@@ -1080,7 +1080,7 @@ namespace Redesign0926
             NmBoot(true, true);
             Do(NmClearAround);
 
-            // 1) 주변 사람 — 「○○님 / 바로 근처에 있습니다」 · 두 번 톡톡 = 프로필
+            // 1) 주변 사람 — 「○○님을 / 만났어요」(12-09) · 두 번 톡톡 = 프로필
             Do(() =>
             {
                 var pm = P2PManager.Instance;
@@ -1103,8 +1103,8 @@ namespace Redesign0926
             Check(() =>
             {
                 log.Add("  제목: " + nmModal.EditorTitle.Replace("\n", " / ") + " · 렌더러 켜짐 " + NmVisible(av));
-                return NmLine0(nmModal.EditorTitle) == "zn1님" && nmModal.EditorTitle.EndsWith("\n바로 근처에 있습니다");
-            }, "주변 사람 — 「zn1님 / 바로 근처에 있습니다」");
+                return NmLine0(nmModal.EditorTitle) == "zn1님을" && nmModal.EditorTitle.EndsWith("\n만났어요") && nmModal.EditorDistance.StartsWith("만난 사람 · ");
+            }, "주변 사람 — 「만난 사람」 · 「zn1님을 / 만났어요」 (12-09 대표님 「사람을 접했을 때는 'ㅇㅇㅇ님을 만났어요'」 · 예전 「바로 근처에 있습니다」)");
             Check(() => nmModal.EditorHint == "두 번 톡톡 누르면 프로필을 볼 수 있어요", "안내 「두 번 톡톡 누르면 프로필을 볼 수 있어요」");
             Check(() => { var cv = NmCoverage(nmModal.EditorTexture(0)); log.Add($"  카드 안 {cv.x:0.000}×{cv.y:0.000}"); return Mathf.Max(cv.x, cv.y) > 0.3f; }, "사람 오브젝트도 카드 판에 찍힌다");
             Do(() =>

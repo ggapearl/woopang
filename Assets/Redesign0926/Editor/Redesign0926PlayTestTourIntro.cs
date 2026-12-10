@@ -35,7 +35,7 @@ namespace Redesign0926
             HashSet<string> Busy() => tm != null ? busyF?.GetValue(tm) as HashSet<string> : null;
             Dictionary<string, TourPlaceData> Details() => tm != null ? detailsF?.GetValue(tm) as Dictionary<string, TourPlaceData> : null;
             bool Done(string kind, string id) => DoneSet() != null && DoneSet().Contains(kind + ":" + id);
-            string Txt() { var t = host != null ? fInfoText?.GetValue(host) as Text : null; return t != null ? t.text ?? "" : ""; }
+            string Txt() { var t = host != null ? fInfoText?.GetValue(host) as Text : null; return t != null ? InfoFlat(t.text) ?? "" : ""; }   // 12-10 부터 항목 이름 아래 값 — 예전 「이름: 값」 모양으로 읽는다
             bool Open() => host != null && host.fullscreenCanvasGroup != null && host.fullscreenCanvasGroup.gameObject.activeSelf && DoubleTap3D.Shown == host;
             bool Closed() => host == null || host.fullscreenCanvasGroup == null || !host.fullscreenCanvasGroup.gameObject.activeSelf;
             int Count(string key) => stats != null && stats[key] != null ? (int)stats[key] : 0;
