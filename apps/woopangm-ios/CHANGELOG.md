@@ -28,6 +28,15 @@
    - 요청을 처리하고 나오면 숫자가 내려간다(0 이면 사라짐).
    - 숫자가 안 뜨면: 설정 › 알림 › woopangM › 「배지」가 켜져 있는지(이미 알림을 허락한 아이폰은 창 없이 더해진다).
 
+### 결과 (Mac 빌드 세션, 2026-12-11) — **TestFlight 내부 테스트 업로드 완료 · 심사 제출 없음**
+
+- **1.2.0 (4)** (커밋 `b627255`) · Xcode 26.3 · 고친 코드 없음.
+- 업로드 00:19 KST → `VALID` → 그룹 `대표님` `IN_BETA_TESTING`(00:21) · 테스터 1명 · 공개 링크 없음 · 내부 전용(`testFlightInternalTestingOnly`).
+- 확인할 것 1: 컴파일 성공 · Swift 경고 0(`setBadgeCount` · `NSNumber` 줄 경고 없음 · 도구가 내는 AppIntents 안내 한 줄뿐).
+- 확인할 것 2: `aps-environment = production`(export 로그) · 언어 6개(ko · en · ja · zh-Hans · zh-Hant · es) · `PrivacyInfo.xcprivacy` 포함.
+- 서버 `https://woopang.com/admin/m/` = 200.
+- 확인할 것 3(아이콘 숫자)은 실기기에서 대표님 확인.
+
 ## 1.1.0 (3) — 2026-12-05 · **TestFlight 업로드함** · 요청 알림을 우팡M 으로 · 끊겨도 저절로 다시 (아래 11-19 · 11-17 덩어리까지 이 빌드에 함께)
 
 > 대표님 (12-05): 「인터넷 연결 안 되거나 하면 이게 자동으로 다시 백그라운드에서 포그라운드로 왔을 때 안 되던 것도 다시 발생하고 해야는데
