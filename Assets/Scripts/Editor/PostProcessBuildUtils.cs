@@ -268,6 +268,8 @@ namespace Editor
             project.AddFrameworkToProject(unityFrameworkGuid, "ReplayKit.framework", false);
             project.AddFrameworkToProject(unityFrameworkGuid, "Photos.framework", false);
             project.AddFrameworkToProject(unityFrameworkGuid, "AVFoundation.framework", false);
+            // 목록 검색창 마이크 — 말로 찾기 (Plugins/iOS/WoopangVoice.mm 의 SFSpeechRecognizer, 12-11)
+            project.AddFrameworkToProject(unityFrameworkGuid, "Speech.framework", false);
 
             // Bitcode 비활성화 (Unity 권장) - 모든 타겟
             project.SetBuildProperty(mainTargetGuid, "ENABLE_BITCODE", "NO");
@@ -355,7 +357,7 @@ namespace Editor
 
             // === 마이크 권한 ===
             SetIfNotExists(rootDict, "NSMicrophoneUsageDescription",
-                "WOOPANG에서 영상 촬영 · 화면 녹화 시 마이크 접근이 필요합니다.");
+                "WOOPANG에서 영상 촬영 · 화면 녹화 · 말로 찾기 시 마이크 접근이 필요합니다.");
 
             // === App Category 설정 ===
             SetIfNotExists(rootDict, "LSApplicationCategoryType",
@@ -486,7 +488,10 @@ namespace Editor
 
             // --- 마이크 권한 (Unity 기본 영문 대신 기존 문구 유지) ---
             rootDict.SetString("NSMicrophoneUsageDescription",
-                "WOOPANG에서 영상 촬영 · 화면 녹화 시 마이크 접근이 필요합니다.");
+                "WOOPANG에서 영상 촬영 · 화면 녹화 · 말로 찾기 시 마이크 접근이 필요합니다.");
+
+            // --- 음성 인식 (목록 검색창 마이크 · 12-11) — 없으면 허락을 물을 때 앱이 꺼진다. 6개 언어는 lproj(IOSPermissionLocalization) ---
+            rootDict.SetString("NSSpeechRecognitionUsageDescription", IOSPermissionLocalization.EnglishSpeech);
 
             // --- 수출규정 (없으면 업로드 후 TestFlight 가 MISSING_EXPORT_COMPLIANCE 로 막힌다) ---
             rootDict.SetBoolean("ITSAppUsesNonExemptEncryption", false);

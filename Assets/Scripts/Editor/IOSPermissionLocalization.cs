@@ -29,6 +29,7 @@ namespace Editor
             "NSPhotoLibraryUsageDescription",
             "NSPhotoLibraryAddUsageDescription",
             "NSMicrophoneUsageDescription",
+            "NSSpeechRecognitionUsageDescription",   // 12-11 목록 검색창 마이크 — 말로 찾기 (Plugins/iOS/WoopangVoice.mm)
         };
 
         // 언어 → Keys 순서대로. 영어의 위치 · 사진 두 줄은 심사를 거친 기존 문구 그대로
@@ -40,46 +41,54 @@ namespace Editor
                 "AR 화면을 보여 주고 사진을 찍어 올리려면 카메라가 필요합니다.",
                 "프로필 · 장소 사진을 사진첩에서 골라 올리려면 필요합니다.",
                 "찍은 사진과 대화 속 사진을 사진첩에 저장하려면 필요합니다.",
-                "영상을 찍거나 화면을 녹화할 때 소리를 함께 담으려면 마이크가 필요합니다." },
+                "영상 · 화면 녹화에 소리를 담고, 말로 장소를 찾으려면 마이크가 필요합니다.",
+                "검색창에서 말로 장소를 찾을 때 말을 글자로 바꾸려면 음성 인식이 필요합니다." },
             new[] { "en",
                 "Location used to show AR objects based on proximity to coordinates.",
                 "Location is used in the background to alert you about nearby places even when the app is closed.",
                 "Camera used to show the AR view and to take photos for upload.",
                 "Photos used for AR object placement and capturing photos for upload.",
                 "Saves photos from chats and photos you take to your photo library.",
-                "Microphone used to record sound when you take videos." },
+                "Microphone used to record sound in videos and screen recordings, and to search for places by voice.",
+                "Speech recognition turns what you say into text when you search for places by voice." },
             new[] { "ja",
                 "周辺のARスポットやオブジェクトを表示し、距離を測るために位置情報を使います。",
                 "アプリを閉じていても近くのスポットのお知らせを受け取るために位置情報を使います。",
                 "AR画面を表示し、写真を撮ってアップロードするためにカメラを使います。",
                 "プロフィールやスポットの写真を写真ライブラリから選んでアップロードするために使います。",
                 "撮影した写真やチャットの写真を写真ライブラリに保存するために使います。",
-                "動画を撮るときに音声も録音するためにマイクを使います。" },
+                "動画や画面収録に音声を入れたり、声でスポットを検索したりするためにマイクを使います。",
+                "声でスポットを検索するとき、話した言葉を文字にするために音声認識を使います。" },
             new[] { "zh-Hans",
                 "需要使用你的位置来显示周围的AR地点和物体，并测量距离。",
                 "即使关闭应用，也需要使用位置信息来通知你附近的地点。",
                 "需要使用相机来显示AR画面，以及拍摄并上传照片。",
                 "需要访问照片，以便从图库中选择头像或地点照片并上传。",
                 "需要访问照片，以便将拍摄的照片和聊天中的照片保存到图库。",
-                "拍摄视频时需要使用麦克风录制声音。" },
+                "拍摄视频、录制屏幕时录制声音，以及用语音搜索地点时需要使用麦克风。",
+                "用语音搜索地点时，需要使用语音识别将你说的话转换为文字。" },
             new[] { "zh-Hant",
                 "需要使用你的位置來顯示周圍的AR地點和物件，並測量距離。",
                 "即使關閉應用程式，也需要使用位置資訊來通知你附近的地點。",
                 "需要使用相機來顯示AR畫面，以及拍攝並上傳照片。",
                 "需要取用照片，以便從圖庫選擇大頭貼或地點照片並上傳。",
                 "需要取用照片，以便將拍攝的照片和聊天中的照片儲存到圖庫。",
-                "拍攝影片時需要使用麥克風錄製聲音。" },
+                "拍攝影片、錄製螢幕時錄製聲音，以及用語音搜尋地點時需要使用麥克風。",
+                "用語音搜尋地點時，需要使用語音辨識將你說的話轉換為文字。" },
             new[] { "es",
                 "Tu ubicación se usa para mostrar los lugares y objetos AR que te rodean y medir distancias.",
                 "La ubicación se usa en segundo plano para avisarte de lugares cercanos aunque la app esté cerrada.",
                 "La cámara se usa para mostrar la vista AR y para tomar y subir fotos.",
                 "El acceso a fotos se usa para elegir fotos de perfil o de lugares y subirlas.",
                 "El acceso a fotos se usa para guardar en tu fototeca las fotos que tomas y las de los chats.",
-                "El micrófono se usa para grabar el sonido cuando tomas videos." },
+                "El micrófono se usa para grabar el sonido de videos y grabaciones de pantalla, y para buscar lugares por voz.",
+                "El reconocimiento de voz convierte lo que dices en texto cuando buscas lugares por voz." },
         };
 
         /// <summary>Info.plist 의 영어 기본 카메라 문구 — Unity Player Settings 의 「For AR」 대신 (SetupInfoPlist 가 쓴다)</summary>
         public static string EnglishCamera => Texts[1][3];
+        /// <summary>Info.plist 의 영어 기본 음성 인식 문구 (SetupInfoPlist 가 쓴다)</summary>
+        public static string EnglishSpeech => Texts[1][7];
 
         public static void Apply(string buildPath)
         {

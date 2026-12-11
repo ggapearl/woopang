@@ -99,6 +99,28 @@ public class PlaceListManager : MonoBehaviour
     private readonly List<ListEntry> shownEntries = new List<ListEntry>();
     /// <summary>listText 의 장소 줄과 같은 순서의 장소 정보. 글자는 예전 그대로다 (다른 코드가 글자를 읽는다)</summary>
     public IReadOnlyList<ListEntry> ShownEntries => shownEntries;
+    // 검색창으로 거르기 전 목록 (거리 막대 · 칩까지 고른 것) — 말로 찾기가 이름 후보로 쓴다. 다음 UpdateUI 가 새 목록을 만들 뿐 이 목록은 건드리지 않는다
+    private List<LiveEntry> unsearchedLive;
+    private List<(object place, float distance, string id, string displayText, string colorHex)> unsearchedPlaces;
+
+    /// <summary>지금 목록에서 검색어로 거르기 전 이름들 — 가까운 순 · 같은 이름 한 번 (R0926ListSearch 말로 찾기)</summary>
+    public List<string> CandidateNames(int max)
+    {
+        var names = new List<string>();
+        var live = unsearchedLive;
+        var places = unsearchedPlaces;
+        if (live == null || places == null) return names;
+        int n = Mathf.Min(live.Count, places.Count);
+        var seen = new HashSet<string>();
+        foreach (int i in Enumerable.Range(0, n).OrderBy(i => places[i].distance))
+        {
+            string name = live[i].baseLabel;
+            if (string.IsNullOrEmpty(name) || !seen.Add(name)) continue;
+            names.Add(name);
+            if (names.Count >= max) break;
+        }
+        return names;
+    }
     private System.Text.StringBuilder liveBuilder = new System.Text.StringBuilder(2048);
     private (float d, int idx)[] orderedBuffer = new (float, int)[64];
     private float[] distBuffer = new float[64];
@@ -503,6 +525,8 @@ public class PlaceListManager : MonoBehaviour
         // liveEntries 는 combinedPlaces 와 같은 순서로 하나씩 쌓였다 — 같은 순서로 골라 목록 줄과 1:1 로 맞춘다
         // (예전 id 기준 자르기는 매니저끼리 id 가 겹치면 어긋났다)
         // 목록 맨 위 검색창 (12-10 · R0926ListSearch) — 이름이 맞는 것만 (초성 · 띄어쓰기 무시). 검색어가 없으면 그대로
+        unsearchedLive = liveEntries;
+        unsearchedPlaces = combinedPlaces;
         var order = Enumerable.Range(0, combinedPlaces.Count)
             .Where(i => !R0926ListSearch.Active || i < liveEntries.Count && R0926ListSearch.Match(liveEntries[i].baseLabel))
             .OrderByDescending(i => i < liveEntries.Count ? liveEntries[i].pin : 0).ThenBy(i => i < liveEntries.Count && liveEntries[i].huntFound ? 1 : 0).ThenBy(i => combinedPlaces[i].distance)

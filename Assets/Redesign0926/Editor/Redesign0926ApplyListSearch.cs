@@ -9,7 +9,8 @@ namespace Redesign0926
     /// 목록 쪽 맨 위 검색창 (R0926ListSearch) — 12-10 효딩쓰 전달 「목록 탭 맨 위에 검색창을 만들고 초성 검색(예: ㅎㄷㅇㄱ → 홍대입구)이 되게 해 주세요」.
     /// 제목줄(근처 장소 · 목록 | 지도 | 설정) 바로 아래 — 목록 쪽(ListPage0926) 안이라 지도 · 설정으로 넘기면 같이 옆으로 간다.
     /// 거리 막대 · 칩 · 요약 · 목록은 ListSearchBlock 만큼 아래로 (Redesign0926Apply 의 SliderBlock).
-    /// 모양은 지도 좌표 검색칸 · 팔로우 검색칸과 같은 알약 (돋보기 · 흐린 안내 글 · 글이 있으면 ×)
+    /// 모양은 지도 좌표 검색칸 · 팔로우 검색칸과 같은 알약 (돋보기 · 흐린 안내 글 · 글이 있으면 × · 오른쪽 끝 마이크)
+    /// 마이크 — 말로 찾기 (v183 · 12-11 대표님 「검색창 우측에 버튼 하나 만들어서 목소리가 바로 반영되어서 나오도록」 · R0926Voice)
     /// </summary>
     public static partial class Redesign0926Apply
     {
@@ -44,11 +45,11 @@ namespace Redesign0926
             SetRect(RT(icon), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(34, 0), new Vector2(48, 48));
             Img(icon, Spr("r0926_i_search"), Muted, Image.Type.Simple).raycastTarget = false;
 
-            const float ClearW = 92f;
+            const float ClearW = 92f, MicW = 92f;
             var field = FindOrCreate(bar.transform, "Input");
             var frt = RT(field);
             frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.pivot = c;
-            frt.offsetMin = new Vector2(100, 4); frt.offsetMax = new Vector2(-(ClearW + 6), -4);
+            frt.offsetMin = new Vector2(100, 4); frt.offsetMax = new Vector2(-(MicW + ClearW + 6), -4);
             EditorUtility.SetDirty(frt);
             var fImg = Img(field, null, new Color(0, 0, 0, 0), Image.Type.Simple);
             fImg.raycastTarget = true;
@@ -76,7 +77,7 @@ namespace Redesign0926
             EditorUtility.SetDirty(input);
 
             var cb = FindOrCreate(bar.transform, "Clear");
-            SetRect(RT(cb), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-4, 0), new Vector2(ClearW, ClearW));
+            SetRect(RT(cb), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-(4 + MicW), 0), new Vector2(ClearW, ClearW));
             Img(cb, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
             var clear = Ensure<Button>(cb);
             clear.transition = Selectable.Transition.None;
@@ -88,13 +89,35 @@ namespace Redesign0926
             Ensure<UITouchForwarder>(cb);
             cb.SetActive(false);   // 글이 있을 때만 (R0926ListSearch)
 
+            // 마이크 — 맨 오른쪽. 듣는 동안 분홍 원(Ring)이 소리 크기만큼 커지고 마이크는 흰색 (R0926ListSearch.PaintVoice)
+            var mb = FindOrCreate(bar.transform, "Mic");
+            SetRect(RT(mb), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-4, 0), new Vector2(MicW, MicW));
+            Img(mb, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
+            var micBtn = Ensure<Button>(mb);
+            micBtn.transition = Selectable.Transition.None;
+            var mnav = micBtn.navigation; mnav.mode = Navigation.Mode.None; micBtn.navigation = mnav;
+            EditorUtility.SetDirty(micBtn);
+            var ring = FindOrCreate(mb.transform, "Ring");
+            SetRect(RT(ring), c, c, c, Vector2.zero, new Vector2(76, 76));
+            var ringImg = Img(ring, Spr("r0926_circle"), new Color(Pink.r, Pink.g, Pink.b, 0f), Image.Type.Simple);
+            ringImg.raycastTarget = false;
+            var mg = FindOrCreate(mb.transform, "Glyph");
+            SetRect(RT(mg), c, c, c, Vector2.zero, new Vector2(46, 46));
+            var mgImg = Img(mg, Spr("r0926_i_mic"), Muted, Image.Type.Simple);
+            mgImg.raycastTarget = false;
+            Ensure<UITouchForwarder>(mb);
+            mb.SetActive(true);
+
             var ls = Ensure<R0926ListSearch>(bar);
             var so = new SerializedObject(ls);
             so.FindProperty("input").objectReferenceValue = input;
             so.FindProperty("clear").objectReferenceValue = clear;
             so.FindProperty("group").objectReferenceValue = group;
+            so.FindProperty("mic").objectReferenceValue = micBtn;
+            so.FindProperty("micGlyph").objectReferenceValue = mgImg;
+            so.FindProperty("micRing").objectReferenceValue = ringImg;
             so.ApplyModifiedPropertiesWithoutUndo();
-            log.Add("목록 검색창: 제목줄 아래 · 높이 " + ListSearchH + " · 돋보기 · 「이름 · 초성으로 검색」 · × — 거리 막대 · 칩 · 요약 · 목록은 " + ListSearchBlock + " 아래로");
+            log.Add("목록 검색창: 제목줄 아래 · 높이 " + ListSearchH + " · 돋보기 · 「이름 · 초성으로 검색」 · × · 마이크(말로 찾기) — 거리 막대 · 칩 · 요약 · 목록은 " + ListSearchBlock + " 아래로");
         }
     }
 }

@@ -123,6 +123,99 @@ namespace Redesign0926
             Wait(() => Plm().ShownEntries.Count >= before - 1, 4f, "처음 목록");
             Sleep(0.4f);
             Check(() => { log.Add($"  × 뒤 {Plm().ShownEntries.Count}곳"); return !R0926ListSearch.Active && Plm().ShownEntries.Count >= before - 1 && !ls.EditorClearShown; }, "× 를 누르면 검색어가 지워지고 처음 목록 · × 숨김");
+
+            // 6) 말로 찾기 (12-11 대표님 「검색창 우측에 버튼 하나 만들어서 목소리가 바로 반영되어서 나오도록」) — 고르기 규칙 · 마이크 자리 · 듣기 흐름(네이티브 대답을 흉내)
+            Check(() =>
+            {
+                var names = new[] { "홍대입구3번출구", "스타벅스 홍대점", "우팡이네집", "오리샛기" };
+                string a = R0926ListSearch.Refine(new[] { "홍대입구 찾아줘" }, names);
+                string b = R0926ListSearch.Refine(new[] { "스타벅스를 찾아 줘" }, names);
+                string c = R0926ListSearch.Refine(new[] { "근처에 있는 우팡이네집 어디야?" }, names);
+                log.Add($"  「홍대입구 찾아줘」→「{a}」 · 「스타벅스를 찾아 줘」→「{b}」 · 「근처에 있는 우팡이네집 어디야?」→「{c}」");
+                return a == "홍대입구" && b == "스타벅스" && c == "우팡이네집";
+            }, "말로 찾기 고르기: 시키는 말 · 조사 · 앞말 · 문장부호를 빼고 목록 이름에 맞춘다");
+            Check(() =>
+            {
+                var names = new[] { "스타벅스", "홍대입구", "오리샛기", "우팡이네집" };
+                string a = R0926ListSearch.Refine(new[] { "홍대 스타벅스" }, names);
+                string b = R0926ListSearch.Refine(new[] { "오리 새끼" }, names);
+                string c = R0926ListSearch.Refine(new[] { "오리 샤기 찾아줘", "오리샛기 찾아줘" }, names);
+                string d = R0926ListSearch.Refine(new[] { "강남역 가는 길" }, names);
+                string e = R0926ListSearch.StripCommands("찾아줘");
+                log.Add($"  「홍대 스타벅스」→「{a}」 · 「오리 새끼」→「{b}」 · 후보 둘→「{c}」 · 「강남역 가는 길」→「{d}」 · 「찾아줘」만→「{e}」");
+                return a == "스타벅스" && b == "오리샛기" && c == "오리샛기" && d == "강남역" && e == "찾아줘";
+            }, "말 안에 든 이름 · 자모로 비슷한 이름(받아쓰기가 한두 소리 틀림) · 다른 후보 · 없으면 시키는 말만 뺌");
+            Check(() =>
+            {
+                var bar = R(Bar);
+                var mic = R(Bar + "/Mic");
+                var clr = Find(Bar + "/Clear") as RectTransform;
+                var input = R(Bar + "/Input");
+                var glyph = Find(Bar + "/Mic/Glyph")?.GetComponent<Image>();
+                var c = clr != null ? PsRect(clr) : default;
+                log.Add($"  마이크 {mic.xMin:0}~{mic.xMax:0} · × {c.xMin:0}~{c.xMax:0} · 글칸 {input.xMin:0}~{input.xMax:0} · 검색창 {bar.xMin:0}~{bar.xMax:0} · 그림 {(glyph != null && glyph.sprite != null ? glyph.sprite.name : "없음")}");
+                return ls.EditorMicShown && mic.width > 0 && mic.xMax <= bar.xMax + 1f && mic.yMin >= bar.yMin - 1f && mic.yMax <= bar.yMax + 1f
+                       && c.xMax <= mic.xMin + 1f && input.xMax <= c.xMin + 1f && glyph != null && glyph.sprite != null && glyph.sprite.name == "r0926_i_mic";
+            }, "마이크: 검색창 오른쪽 끝 · × 는 그 왼쪽 · 글칸과 안 겹침");
+
+            R0926Voice voice = null;
+            string misheard = null;
+            Do(() =>
+            {
+                ls.EditorMic();
+                voice = UnityEngine.Object.FindAnyObjectByType<R0926Voice>();
+                // 그 장소 이름의 끝 글자 받침을 바꿔 받아쓰기가 한 소리 틀린 것처럼 (자모로 비슷한 이름을 찾는지)
+                if (pick != null)
+                {
+                    char last = pick[pick.Length - 1];
+                    char wrong = last >= '가' && last <= '힣' ? (char)((last - '가') % 28 == 0 ? last + 4 : last - (last - '가') % 28) : last;
+                    misheard = pick.Substring(0, pick.Length - 1) + wrong;
+                }
+            });
+            Sleep(0.4f);
+            Check(() =>
+            {
+                var ph = Find(Bar + "/Input/Placeholder")?.GetComponent<Text>();
+                Canvas.ForceUpdateCanvases();
+                float scale = ph != null && ph.canvas != null && ph.canvas.scaleFactor > 0f ? ph.canvas.scaleFactor : 1f;
+                float used = ph != null ? ph.cachedTextGenerator.fontSizeUsedForBestFit / scale : 0f;
+                int lines = ph != null ? ph.cachedTextGenerator.lineCount : 0;
+                var hints = R0926Voice.EditorHints ?? new string[0];
+                bool hinted = pick == null || Array.IndexOf(hints, pick) >= 0;
+                var ring = Find(Bar + "/Mic/Ring")?.GetComponent<Image>();
+                log.Add($"  듣는 중 · 안내 「{ls.EditorPlaceholder}」 {used:0.#} · {lines}줄 · 언어 {R0926Voice.EditorLocale} · 힌트 {hints.Length}개 (시험 장소 {(hinted ? "있음" : "없음")}) · 분홍 원 {(ring != null ? ring.color.a : -1f):0.##}");
+                return ls.EditorVoice && R0926Voice.Listening && voice != null && ls.EditorPlaceholder.StartsWith("듣고 있어요") && used >= 34f - 0.6f && lines == 1
+                       && hinted && hints.Length > 0 && ring != null && ring.color.a > 0.5f;
+            }, "마이크를 누르면 듣는 중 — 「듣고 있어요」 · 분홍 원 · 지금 목록 이름을 받아쓰기 힌트로");
+            Shot("listsearch_voice_listening");
+            Do(() => voice?.OnVoicePartial(pick + " 찾아"));
+            Wait(() => pick == null || Plm().ShownEntries.Count > 0 && Plm().ShownEntries.Count < before, 4f, "말하는 동안 거른 목록");
+            Check(() =>
+            {
+                if (pick == null) return true;
+                bool has = false;
+                foreach (var e in Plm().ShownEntries) if (e.name == pick) has = true;
+                log.Add($"  말하는 중 「{pick} 찾아」 → 칸 「{ls.EditorText}」 · {Plm().ShownEntries.Count}곳");
+                return ls.EditorText == pick && has && ls.EditorVoice;
+            }, "말하는 동안 알아들은 글이 바로 칸에 (시키는 말 「찾아」는 빼고) · 목록이 따라 걸러짐");
+            Do(() => voice?.OnVoiceFinal(misheard + " 찾아줘\n" + misheard + "찾아 줘"));
+            Sleep(0.6f);
+            Check(() =>
+            {
+                if (pick == null) return true;
+                bool has = false;
+                foreach (var e in Plm().ShownEntries) if (e.name == pick) has = true;
+                log.Add($"  다 말함 「{misheard} 찾아줘」 → 칸 「{ls.EditorText}」 · {Plm().ShownEntries.Count}곳 · 안내 「{ls.EditorPlaceholder}」");
+                return ls.EditorText == pick && has && !ls.EditorVoice && !R0926Voice.Busy && !ls.EditorPlaceholder.StartsWith("듣고");
+            }, "말이 끝나면 한 소리 틀려도 목록의 그 이름으로 · 마이크는 원래대로");
+            Shot("listsearch_voice_result");
+            Do(() => { ls.EditorMic(); });
+            Sleep(0.3f);
+            Do(() => { ls.EditorMic(); });   // 아무 말 없이 다시 누름 — 끝내기
+            Sleep(0.3f);
+            Check(() => !ls.EditorVoice && !R0926Voice.Busy, "다시 누르면 끝 (아무 말 없으면 안내만)");
+            Do(() => Find(Bar + "/Clear")?.GetComponent<Button>()?.onClick.Invoke());
+            Sleep(0.3f);
             Do(() => Click("ListPanel/DockMirror0926/XButton_List"));
             Sleep(0.6f);
         }
