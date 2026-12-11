@@ -13,7 +13,8 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 181;  // v181: 12-10 효딩쓰 전달 — 장소 상세 정보 글 쪽 새 모양: 짙은 불투명 카드 · 안쪽 여백 · 얇은 둥근 막대 · 위아래 흐림 (ApplyInfoPage · R0926InfoText)
+        public const int Version = 182;  // v182: 12-11 대표님 「목록 검색창 안내 글 · 크기 다시」 — 겹쳐 남은 검색창 4개 치움(틀에 다시 넣기) · 칸 104 · 글 44/42 · 짧은 안내 글 (ApplyListSearch)
+        // v181: 12-10 효딩쓰 전달 — 장소 상세 정보 글 쪽 새 모양: 짙은 불투명 카드 · 안쪽 여백 · 얇은 둥근 막대 · 위아래 흐림 (ApplyInfoPage · R0926InfoText)
         // v180: 12-10 효딩쓰 전달 — 목록 맨 위 검색창 · 초성 검색 (ApplyListSearch · R0926ListSearch)
         // v179: 12-09 대표님 — 남의 프로필도 X 왼쪽 위 · 공유 오른쪽 위 · 위치공개 중이면 공유 왼쪽 팔로우 동그라미 (ApplyProfileShare)
         // v178: 12-10 대표님 — 장소추가 대표 사진 시트에 「3D캐릭터」 칸 (ApplyCharPick · R0926CharPickPage — 미리 만든 3D 모음에서 고르기)
@@ -601,7 +602,8 @@ namespace Redesign0926
         private const float HeaderY = -40f;
         private const float HeaderH = 124f;       // 제목줄 — 10-18 대표님 '목록 / 지도 / 설정' 을 필터 칩만큼(칸 112 = 칩 높이) · 10-05 84 · 예전 72
         // 12-10 목록 맨 위 검색창 (Redesign0926ApplyListSearch) — 제목줄 아래 틈 14 · 칸 92 · 틈 10 만큼 거리 막대 · 칩 · 요약 · 목록이 내려간다
-        private const float ListSearchTop = 14f, ListSearchH = 92f, ListSearchBlock = ListSearchTop + ListSearchH + 10f;
+        // 12-11 대표님 「사이즈도 그런데 다시 만들어봐」 — 칸 92→104 (칩 112 · 제목줄 칸과 어울리게)
+        private const float ListSearchTop = 14f, ListSearchH = 104f, ListSearchBlock = ListSearchTop + ListSearchH + 10f;
         private const float SliderBlock = HeaderH + ListSearchBlock + 56f + 12f;   // 제목줄 + 검색창 + 슬라이더(56) + 틈
         private const float ChipsY = HeaderY - SliderBlock - 20f;   // -200
         private const float ChipH = 112f;   // 0930: 글자를 키운 칩 (예전 76)

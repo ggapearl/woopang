@@ -71,6 +71,24 @@ namespace Redesign0926
                 return bar.height > 0 && (head.height <= 0 || bar.yMax <= head.yMin + 1f) && bar.yMin >= sl.yMax + 4f && sl.yMin >= chips.yMax - 1f
                        && bar.xMin >= sheet.xMin && bar.xMax <= sheet.xMax;
             }, "자리: 제목줄 아래 · 거리 막대 위 · 겹침 없음 · 시트 안 (좌우 밀림 없음)");
+            Check(() =>
+            {
+                int n = UnityEngine.Object.FindObjectsByType<R0926ListSearch>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+                log.Add($"  검색창 {n}개");
+                return n == 1;
+            }, "검색창은 하나만 (12-11 — 적용할 때마다 시트에 하나씩 겹쳐 남아 1.2.85 엔 다섯 겹이었다)");
+            Check(() =>
+            {
+                var ph = Find(Bar + "/Input/Placeholder")?.GetComponent<Text>();
+                if (ph == null) return false;
+                Canvas.ForceUpdateCanvases();
+                // fontSizeUsedForBestFit 는 화면 픽셀 — UI 크기로 바꿔 본다 (캔버스 배율로 나눔)
+                float scale = ph.canvas != null && ph.canvas.scaleFactor > 0f ? ph.canvas.scaleFactor : 1f;
+                float used = ph.cachedTextGenerator.fontSizeUsedForBestFit / scale;
+                int lines = ph.cachedTextGenerator.lineCount;
+                log.Add($"  안내 글 「{ph.text}」 크기 {used:0.#} (최대 {ph.resizeTextMaxSize}) · {lines}줄 · 칸 높이 {R(Bar).height:0}");
+                return used >= 34f - 0.6f && lines == 1;
+            }, "안내 글이 또렷하게 (34 이상 · 한 줄)");
             Shot("listsearch_empty");
 
             // 3) 초성 넣기 — 맞는 줄만

@@ -284,7 +284,8 @@ namespace Redesign0926
             var slider = sheet.transform.Find("DistanceSliderUI");
             page.transform.SetSiblingIndex(slider != null ? slider.GetSiblingIndex() : 1);
             Stretch(RT(page));
-            foreach (var n in new[] { "DistanceSliderUI", "FilterButtonPanel", "Summary0926", "AskAI0926", "Scroll View" })
+            // ListSearch0926 — 12-11 빠져 있어 적용할 때마다 시트에 하나씩 남았다 (ApplyListSearch 가 남은 것을 치운다)
+            foreach (var n in new[] { "DistanceSliderUI", "ListSearch0926", "FilterButtonPanel", "Summary0926", "AskAI0926", "Scroll View" })
             {
                 var t = sheet.transform.Find(n);
                 if (t != null) t.SetParent(page.transform, false);
