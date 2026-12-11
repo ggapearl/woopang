@@ -13,7 +13,8 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 183;  // v183: 12-11 대표님 「검색창 우측에 버튼 하나 만들어서 목소리가 바로 반영되어서 나오도록」 — 목록 검색창 오른쪽 끝 마이크(말로 찾기 · R0926Voice) · × 는 그 왼쪽 (ApplyListSearch)
+        public const int Version = 184;  // v184: 12-11 대표님 「프로필 우측상단 공유버튼 좌측에 '팔로우' 버튼은 길안내 버튼을 말한거였어」 — 남의 프로필(위치공개 중) 공유 왼쪽 동그라미를 팔로우 → 길안내(장소 상세와 같은 화살표 · 누르면 그 사람에게 안내) (ApplyProfileShare)
+        // v183: 12-11 대표님 「검색창 우측에 버튼 하나 만들어서 목소리가 바로 반영되어서 나오도록」 — 목록 검색창 오른쪽 끝 마이크(말로 찾기 · R0926Voice) · × 는 그 왼쪽 (ApplyListSearch)
         // v182: 12-11 대표님 「목록 검색창 안내 글 · 크기 다시」 — 겹쳐 남은 검색창 4개 치움(틀에 다시 넣기) · 칸 104 · 글 44/42 · 짧은 안내 글 (ApplyListSearch)
         // v181: 12-10 효딩쓰 전달 — 장소 상세 정보 글 쪽 새 모양: 짙은 불투명 카드 · 안쪽 여백 · 얇은 둥근 막대 · 위아래 흐림 (ApplyInfoPage · R0926InfoText)
         // v180: 12-10 효딩쓰 전달 — 목록 맨 위 검색창 · 초성 검색 (ApplyListSearch · R0926ListSearch)

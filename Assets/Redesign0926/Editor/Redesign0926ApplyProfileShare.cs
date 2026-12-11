@@ -16,7 +16,7 @@ namespace Redesign0926
     public static partial class Redesign0926Apply
     {
         private const float ProfileCorner = 97f;   // 근처장소 창의 × · 공유 단추와 같은 자리 (카드 모서리에서)
-        private const float ProfileFollowGap = 130f;   // 공유 가운데에서 팔로우 가운데까지 (12-09)
+        private const float ProfileGuideGap = 130f;    // 공유 가운데에서 길안내 가운데까지 (12-09 팔로우 자리 그대로)
 
         private static void ApplyProfileShare(Transform root, List<string> log)
         {
@@ -61,35 +61,36 @@ namespace Redesign0926
             group.alpha = 1f; group.blocksRaycasts = true; group.interactable = true;
             EditorUtility.SetDirty(group);
 
-            // 팔로우 동그라미 — 남의 프로필 · 위치공개 중인 사람만 (12-09 대표님 「상대방이 위치공개 중이며 팔로우버튼 만들어줘. (우측상단 / 공유버튼 좌측)」).
-            // 공유와 같은 모양 · 공유 왼쪽 (가운데 사이 130 — 누르는 자리는 공유와 겹치지 않게 폭 110)
-            var fb = NearButton(content, "FollowTop0926", new Vector2(1, 1), new Vector2(-ProfileCorner - ProfileFollowGap, -ProfileCorner), 100f, 0.22f, 0.4f, "r0926_i_follow", 54f, 0f);
-            RT(fb.gameObject).sizeDelta = new Vector2((ProfileFollowGap - NearHit / 2f) * 2f, NearHit);   // 폭 110 — 오른쪽 끝이 공유 누르는 자리 왼쪽 끝과 맞닿는다
-            fb.transform.SetSiblingIndex(go.transform.GetSiblingIndex());
-            Ensure<UITouchForwarder>(fb.gameObject);
-            var fIcon = fb.transform.Find("Disc/Icon")?.GetComponent<Image>();
+            // 길안내 동그라미 — 남의 프로필 · 위치공개 중인 사람만. 12-09 「팔로우버튼 (우측상단 / 공유버튼 좌측)」으로 만든 것을
+            // 12-11 대표님 「'팔로우' 버튼은 길안내 버튼을 말한거였어 … 사용자의 경우에는 길안내 버튼이 없는 상태여서 그걸 만들어달라고 한거야」 — 길안내로 바꿈 (v184).
+            // 공유와 같은 모양 · 공유 왼쪽 (가운데 사이 130 — 누르는 자리는 공유와 겹치지 않게 폭 110) · 그림은 장소 상세 「길안내」와 같은 화살표(오른쪽 위 45°)
+            var oldFollow = content.Find("FollowTop0926");
+            if (oldFollow != null) Object.DestroyImmediate(oldFollow.gameObject);
+            var gb = NearButton(content, "GuideTop0926", new Vector2(1, 1), new Vector2(-ProfileCorner - ProfileGuideGap, -ProfileCorner), 100f, 0.22f, 0.4f, "r0926_i_navarrow", 50f, -45f);
+            RT(gb.gameObject).sizeDelta = new Vector2((ProfileGuideGap - NearHit / 2f) * 2f, NearHit);   // 폭 110 — 오른쪽 끝이 공유 누르는 자리 왼쪽 끝과 맞닿는다
+            gb.transform.SetSiblingIndex(go.transform.GetSiblingIndex());
+            Ensure<UITouchForwarder>(gb.gameObject);
+            var gIcon = gb.transform.Find("Disc/Icon") as RectTransform;
+            if (gIcon != null) { gIcon.anchoredPosition = new Vector2(3.8f, 3.8f); EditorUtility.SetDirty(gIcon); }   // 45° 돌린 화살표의 눈 가운데를 원 가운데로 (장소 상세 4.9 × 50/64)
 
             var share = Ensure<R0926ProfileShare>(go);
             var so = new SerializedObject(share);
             so.FindProperty("button").objectReferenceValue = btn;
             so.FindProperty("closeGroup").objectReferenceValue = group;
-            so.FindProperty("follow").objectReferenceValue = fb;
-            so.FindProperty("followIcon").objectReferenceValue = fIcon;
-            so.FindProperty("followAdd").objectReferenceValue = Spr("r0926_i_follow");
-            so.FindProperty("followDone").objectReferenceValue = Spr("r0926_i_followed");
+            so.FindProperty("guide").objectReferenceValue = gb;
             so.ApplyModifiedPropertiesWithoutUndo();
             ResetListeners(btn);
             UnityEventTools.AddPersistentListener(btn.onClick, share.Share);   // Inspector 에 보이게 — 코드로 따로 붙이지 않는다
-            ResetListeners(fb);
-            UnityEventTools.AddPersistentListener(fb.onClick, share.Follow);
-            fb.gameObject.SetActive(false);   // 팔로우 여부를 받은 뒤 (R0926ProfileShare.SetFollow)
+            ResetListeners(gb);
+            UnityEventTools.AddPersistentListener(gb.onClick, share.Guide);
+            gb.gameObject.SetActive(false);   // 위치공개 중인 남의 프로필일 때만 (R0926ProfileShare.ShowGuide)
 
             var pso = new SerializedObject(pm);
             pso.FindProperty("shareLink").objectReferenceValue = share;
             pso.ApplyModifiedPropertiesWithoutUndo();
 
             go.SetActive(false);   // 내 프로필을 그릴 때 켠다
-            log.Add("링크공유: 프로필 왼쪽 위 X · 오른쪽 위 공유 동그라미 (근처장소 모달과 같은 모양) · 공유 왼쪽 팔로우 동그라미 (남의 프로필 · 위치공개 중) 연결");
+            log.Add("링크공유: 프로필 왼쪽 위 X · 오른쪽 위 공유 동그라미 (근처장소 모달과 같은 모양) · 공유 왼쪽 길안내 동그라미 (남의 프로필 · 위치공개 중) 연결");
         }
     }
 }

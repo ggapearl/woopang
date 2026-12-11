@@ -11,7 +11,10 @@ using UnityEngine.UI;
 /// X — 왼쪽 위 (12-01 대표님 「프로필 공유창 관련해서 x표시 없애달라고 한 거 모달의 좌측상단에 위치하도록」 — 예전엔 투명하게 숨김).
 /// 12-09 대표님 「다른 사람 프로필 열었을 때 상대방이 위치공개 중이며 팔로우버튼 만들어줘. (우측상단 / 공유버튼 좌측) 그리고 우측상단에 공유버튼 만들어서
 /// 다른사람에게 공유할 수 있도록 해줘. x버튼은 좌측위로 옮기고」 — 남의 프로필도 X 왼쪽 위 · 공유 오른쪽 위(그 사람 링크) ·
-/// 지금 위치를 공개해 내게 보이는 사람이면(근처 사람 · 지도 친구) 공유 왼쪽에 팔로우 동그라미 (사람+ · 팔로우 중이면 사람✓ — 누르면 아래 팔로우 단추와 같은 길).
+/// 지금 위치를 공개해 내게 보이는 사람이면(근처 사람 · 지도 친구) 공유 왼쪽에 길안내 동그라미 —
+/// 12-11 대표님 「프로필 우측상단 공유버튼 좌측에 '팔로우' 버튼은 길안내 버튼을 말한거였어. 장소의 경우 길안내를 상세페이지에서 할 수 있는데
+/// 사용자의 경우에는 길안내 버튼이 없는 상태여서 그걸 만들어달라고 한거야」 — 장소 상세 「길안내」와 같은 화살표 그림 ·
+/// 누르면 프로필을 닫고 그 사람에게 길안내(R0926GuideArrow.GuidePerson — 앱을 켠 사람이면 지금 자리를 따라간다 · 목록 · 지도의 사람 이름과 같은 길).
 /// 뒤로가기 · 아래로 밀어 닫기 · 도크 X 는 그대로 닫는다.
 /// </summary>
 public class R0926ProfileShare : MonoBehaviour
@@ -19,15 +22,11 @@ public class R0926ProfileShare : MonoBehaviour
     [SerializeField] private Button button;
     [SerializeField] private CanvasGroup closeGroup;   // 프로필 X(CloseButton) — 내 프로필에선 왼쪽 위로 (12-04)
     [SerializeField] private string chooserTitle = "프로필 링크 공유";
-    [SerializeField] private Button follow;            // 남의 프로필 — 공유 왼쪽 팔로우 동그라미 (위치공개 중인 사람만)
-    [SerializeField] private Image followIcon;
-    [SerializeField] private Sprite followAdd, followDone;   // 사람+ · 사람✓
+    [SerializeField] private Button guide;             // 남의 프로필 — 공유 왼쪽 길안내 동그라미 (위치공개 중인 사람만 · 12-11)
 
     private bool busy;
     private string who;                                    // 남의 프로필이면 그 사람 아이디 (내 프로필 null)
-    private bool followBusy;
-    private float followAt;                                // 팔로우를 보낸 때 — 답이 안 오면(서버 실패) 8초 뒤 다시 누를 수 있게
-    private const float FollowWait = 8f;
+    private float guideCheckAt;                            // 길안내 동그라미 — 위치공개(근처 사람 · 지도 친구)가 바뀌면 0.5초 안에 따라 보인다
     private bool placed;                                   // X 의 처음 자리(오른쪽 위)를 기억했다
     private Vector2 closeMin, closeMax, closePivot, closePos;
 
@@ -36,23 +35,20 @@ public class R0926ProfileShare : MonoBehaviour
     public static Func<(long, string)> EditorReply;
     /// <summary>플레이 시험 — 마지막으로 공유를 누른 프로필 (남의 것이면 그 아이디 · 내 것이면 빈 글)</summary>
     public static string EditorAskedFor;
-    public bool EditorFollowShown => follow != null && follow.gameObject.activeInHierarchy;
-    public Sprite EditorFollowSprite => followIcon != null ? followIcon.sprite : null;
-    public bool EditorFollowing => followIcon != null && followIcon.sprite != null && followIcon.sprite == followDone;
+    public bool EditorGuideShown => guide != null && guide.gameObject.activeInHierarchy;
 #endif
 
     // 누르면 Share — 에디터 단계(Redesign0926ApplyProfileShare)가 버튼에 이어 둔다 (Inspector 에 보인다)
 
     // 받는 중에 프로필이 닫히면 코루틴이 멈춘다 — 다시 열었을 때 눌리게
-    private void OnDisable() { busy = false; followBusy = false; }
+    private void OnDisable() { busy = false; }
 
-    /// <summary>ProfileManager 가 프로필을 그릴 때 — 오른쪽 위에 공유(내 것 · 남의 것) · X 는 왼쪽 위. 팔로우 동그라미는 팔로우 여부를 받은 뒤(SetFollow)</summary>
+    /// <summary>ProfileManager 가 프로필을 그릴 때 — 오른쪽 위에 공유(내 것 · 남의 것) · X 는 왼쪽 위 · 위치공개 중인 남이면 공유 왼쪽에 길안내</summary>
     public void Refresh(bool mine, string userId = null)
     {
         who = mine ? null : userId;
         if (button != null) button.gameObject.SetActive(mine || !string.IsNullOrEmpty(who));
-        followBusy = false;
-        if (follow != null) follow.gameObject.SetActive(false);
+        ShowGuide();
         if (closeGroup == null) return;
         closeGroup.alpha = 1f;
         closeGroup.blocksRaycasts = true;
@@ -70,40 +66,68 @@ public class R0926ProfileShare : MonoBehaviour
         rt.anchoredPosition = new Vector2(-closePos.x, closePos.y);
     }
 
-    /// <summary>ProfileManager 가 남의 프로필 팔로우 여부를 받았을 때 — 지금 위치를 공개해 내게 보이는 사람이면 팔로우 동그라미 (사람+ · 팔로우 중이면 사람✓)</summary>
-    public void SetFollow(bool following)
+    // 위치공개가 켜지고 꺼지는 것을 따라 (근처 사람 목록은 30초 안에 온 사람만 · 지도 친구는 1분마다 새로)
+    private void Update()
     {
-        followBusy = false;
-        if (follow == null) return;
+        if (Time.unscaledTime < guideCheckAt) return;
+        guideCheckAt = Time.unscaledTime + 0.5f;
+        ShowGuide();
+    }
+
+    private void ShowGuide()
+    {
+        if (guide == null) return;
         bool show = !string.IsNullOrEmpty(who) && LocationOpen(who);
-        follow.gameObject.SetActive(show);
-        if (followIcon != null && (following ? followDone : followAdd) != null) followIcon.sprite = following ? followDone : followAdd;
+        if (guide.gameObject.activeSelf != show) guide.gameObject.SetActive(show);
     }
 
     /// <summary>위치를 공개해 지금 내게 보이는 사람 — 근처 사람 목록(30초 안)에 왔거나 지도에 자리를 보여 주는 친구</summary>
-    public static bool LocationOpen(string id)
+    public static bool LocationOpen(string id) => Where(id, out _, out _, out _);
+
+    /// <summary>그 사람의 지금 자리 · 이름(@아이디) — 근처 사람 목록이 먼저(지금 자리), 없으면 지도 친구의 마지막 자리</summary>
+    public static bool Where(string id, out float lat, out float lon, out string name)
     {
+        lat = lon = 0f; name = null;
         if (string.IsNullOrEmpty(id)) return false;
-        if (R0926GuideArrow.IsLive(id)) return true;
+        if (P2PManager.Instance != null && P2PManager.Instance.TryGetNearbyUser(id, out var u) && u != null)
+        {
+            lat = (float)u.latitude; lon = (float)u.longitude; name = "@" + u.username;
+            return true;
+        }
         foreach (var f in R0926FriendsMap.Shared)
-            if (f != null && f.id == id) return true;
+            if (f != null && f.id == id)
+            {
+                lat = (float)f.lat; lon = (float)f.lon; name = "@" + f.name;
+                return true;
+            }
         return false;
     }
 
-    // 팔로우 동그라미 — 아래 팔로우 · 팔로잉 단추와 같은 길(서버 상태를 보고 뒤집는다). 답이 올 때까지 다시 누르지 않는다 (두 번 눌러 되돌아가지 않게)
-    public void Follow()
+    // 길안내 동그라미 — 프로필을 닫고 그 사람에게 (목록 · 지도의 사람 이름을 눌러 「안내할까요?」에서 확인한 것과 같은 길).
+    // 장소 상세의 「길안내」처럼 묻지 않고 바로 — 일부러 누르는 단추라서
+    public void Guide()
     {
-        if (followBusy && Time.unscaledTime - followAt < FollowWait || string.IsNullOrEmpty(who)) return;
-        if (!R0926HuntApi.CanCall)
+        if (string.IsNullOrEmpty(who)) return;
+        if (!Where(who, out float lat, out float lon, out string name))
         {
-            if (LoginManager.Instance != null) LoginManager.Instance.ShowLoginRequirementPopup();
+            R0926ShopApi.Toast("지금은 이 분의 위치를 알 수 없어요");
+            ShowGuide();
             return;
         }
-        var pm = ProfileManager.Instance;
-        if (pm == null) return;
-        followBusy = true;
-        followAt = Time.unscaledTime;
-        pm.ToggleFollow();
+        bool started = R0926Notch.Guide(lat, lon, null, name);
+        if (R0926GuideArrow.GuidePerson(who, lat, lon, name)) started = true;
+        if (!started)
+        {
+            if (ToastManager.Instance != null) ToastManager.Instance.ShowError(R0926LocalizedText.Say("길안내를 시작하지 못했어요",
+                "Couldn't start directions", "案内を開始できませんでした", "无法开始导航", "No se pudo iniciar la guía"));
+            return;
+        }
+        if (UIFeedbackManager.Instance != null) UIFeedbackManager.Instance.TriggerLightHaptic();
+        // 프로필을 닫되 열어 준 곳(목록 시트 · 대화창 · 팔로우 목록)으로 돌아가지 않는다 — AR 화면 아래 화살표가 보이게
+        if (ProfileManager.Instance != null) ProfileManager.Instance.CloseAway();
+        var rows = FindAnyObjectByType<R0926PlaceRows>();
+        if (rows != null) rows.CloseForGuide();
+        R0926NearModal.CloseForGuide();
     }
 
     public void Share()

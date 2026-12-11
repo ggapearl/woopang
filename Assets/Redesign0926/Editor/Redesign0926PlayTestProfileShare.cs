@@ -17,7 +17,7 @@ namespace Redesign0926
     public static partial class Redesign0926PlayTest
     {
         private const string PsShare = "FullProfilePanel/Content/ShareLink0926";
-        private const string PsFollow = "FullProfilePanel/Content/FollowTop0926";
+        private const string PsGuide = "FullProfilePanel/Content/GuideTop0926";
         private const string PsClose = "FullProfilePanel/Content/CloseButton";
         private const string PsDockX = "FullProfilePanel/DockMirror0926/ProfileToggle0926";
         private const string PsTokMine = "MineTok12345_ab", PsTokOther = "OtherTok-678_cd", PsTokGone = "GoneTok999999zz";
@@ -151,7 +151,7 @@ namespace Redesign0926
             Check(() => Active(PsShare), "남의 프로필: 오른쪽 위 공유 동그라미 보임 (12-09)");
             DfLive(() => PsCloseShown() && PsCloseSide() < 0, () => "남의 프로필: X 는 왼쪽 위 · 보이고 눌린다 (" + PsCloseState() + " · 쪽 " + PsCloseSide() + ")");
             DfLive(() => PsSameSpot(out _), () => { PsSameSpot(out string why); return "남의 프로필: 공유 오른쪽 여백 = X 왼쪽 여백 · 같은 줄 (" + why + ")"; });
-            Check(() => !Active(PsFollow), "위치를 공개하지 않은 사람 — 팔로우 동그라미 없음");
+            Check(() => !Active(PsGuide), "위치를 공개하지 않은 사람 — 길안내 동그라미 없음");
             Do(() => { R0926Share.EditorLast = null; R0926ProfileShare.EditorAskedFor = null; Click(PsShare); });
             Sleep(0.2f);
             DfLive(() => R0926ProfileShare.EditorAskedFor == PsOther && R0926Share.EditorLast != null,
@@ -161,7 +161,8 @@ namespace Redesign0926
             Wait(() => !Active("FullProfilePanel"), 2f, "남의 프로필 닫힘");
             Sleep(0.4f);
 
-            //    (나) 위치를 공개해 근처 사람 목록에 온 사람 — 공유 왼쪽에 팔로우 동그라미 (사람+) · 팔로우 중이면 사람✓
+            //    (나) 위치를 공개해 근처 사람 목록에 온 사람 — 공유 왼쪽에 길안내 동그라미 (12-11 대표님 「'팔로우' 버튼은 길안내 버튼을 말한거였어」)
+            //         누르면 프로필이 닫히고 그 사람을 따라가는 길안내 (R0926GuideArrow.GuidePerson)
             Do(() =>
             {
                 var vt = UnityEngine.Object.FindAnyObjectByType<P2PVirtualUserTester>();   // 에디터 가상 사용자가 목록을 덮어쓰지 않게
@@ -174,19 +175,28 @@ namespace Redesign0926
                     PsOther, la, lo));
                 ProfileManager.Instance?.ShowProfile(PsOther);
             });
-            Wait(() => Active("FullProfilePanel") && Active(PsFollow), 4f, "팔로우 동그라미");
+            Wait(() => Active("FullProfilePanel") && Active(PsGuide), 4f, "길안내 동그라미");
             Sleep(0.4f);
-            Check(() => R0926ProfileShare.LocationOpen(PsOther) && Active(PsFollow) && !ProfileManager.Instance.shareLink.EditorFollowing,
-                "위치공개 중인 사람 — 공유 왼쪽에 팔로우 동그라미 (사람+ · 팔로우 전)");
-            DfLive(() => PsFollowSpot(out _), () => { PsFollowSpot(out string why); return "팔로우 동그라미: 공유와 같은 줄 · 공유 왼쪽 · 누르는 자리 안 겹침 · 사진 · 아이디와 안 겹침 (" + why + ")"; });
-            Shot("profileshare_follow");
-            Do(() => typeof(ProfileManager).GetMethod("UpdateFollowButtonUI", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                        ?.Invoke(ProfileManager.Instance, new object[] { true, false }));
-            Sleep(0.2f);
-            Check(() => Active(PsFollow) && ProfileManager.Instance.shareLink.EditorFollowing, "팔로우 중이면 사람✓ 그림");
-            Shot("profileshare_followed");
-            Back();
-            Wait(() => !Active("FullProfilePanel"), 2f, "닫힘");
+            Check(() =>
+            {
+                var ic = Find(PsGuide + "/Disc/Icon")?.GetComponent<UnityEngine.UI.Image>();
+                log.Add($"  길안내 그림 {(ic != null && ic.sprite != null ? ic.sprite.name : "없음")} · 돌림 {(ic != null ? ic.rectTransform.localEulerAngles.z : 0f):0}° · 옛 팔로우 동그라미 {(Find("FullProfilePanel/Content/FollowTop0926") != null ? "남아 있음" : "없음")}");
+                return R0926ProfileShare.LocationOpen(PsOther) && Active(PsGuide) && ic != null && ic.sprite != null && ic.sprite.name == "r0926_i_navarrow"
+                       && Find("FullProfilePanel/Content/FollowTop0926") == null;
+            }, "위치공개 중인 사람 — 공유 왼쪽에 길안내 동그라미 (장소 상세 「길안내」와 같은 화살표) · 팔로우 동그라미는 없앰");
+            DfLive(() => PsGuideSpot(out _), () => { PsGuideSpot(out string why); return "길안내 동그라미: 공유와 같은 줄 · 공유 왼쪽 · 누르는 자리 안 겹침 · 사진 · 아이디와 안 겹침 (" + why + ")"; });
+            Shot("profileshare_guide");
+            Do(() => { R0926GuideArrow.EditorForceAr = true; Click(PsGuide); });
+            Wait(() => !Active("FullProfilePanel"), 3f, "길안내 — 프로필 닫힘");
+            Sleep(0.8f);
+            Check(() =>
+            {
+                var ga = R0926GuideArrow.Instance;
+                log.Add($"  누른 뒤: 프로필 {(Active("FullProfilePanel") ? "열림" : "닫힘")} · 안내 {(ga != null && ga.EditorGuiding ? "중" : "없음")} · 따라가는 사람 {ga?.EditorPerson ?? "없음"} · 글 「{ga?.EditorLabel}」 · 열린 창 {OpenPanels()}");
+                return !Active("FullProfilePanel") && ga != null && ga.EditorGuiding && ga.EditorPerson == PsOther && !Active("ListPanel");
+            }, "길안내를 누르면 — 프로필이 닫히고 그 사람을 따라가는 길안내 (AR 화면 아래 화살표)");
+            Shot("profileshare_guide_started");
+            Do(() => { R0926GuideArrow.Stop(); R0926GuideArrow.EditorForceAr = false; });
             Do(() => P2PManager.Instance?.RemoveTestUserAvatar(PsOther));
             Sleep(0.4f);
 
@@ -198,7 +208,7 @@ namespace Redesign0926
             Sleep(0.6f);
             DfLive(() => Active("FullProfilePanel") && ProfileManager.Instance.EditorShowing?.id == SfMe && !Active("ListPanel"),
                 () => $"내 링크 — 덮인 목록을 닫고 내 프로필 (열린 창 {OpenPanels()} · 보이는 프로필 {ProfileManager.Instance?.EditorShowing?.id ?? "-"})");
-            Check(() => Active(PsShare) && !Active(PsFollow), "  └ 링크로 연 내 프로필에도 공유 동그라미 · 팔로우 동그라미는 없음");
+            Check(() => Active(PsShare) && !Active(PsGuide), "  └ 링크로 연 내 프로필에도 공유 동그라미 · 길안내 동그라미는 없음");
             DfLive(() => psResolves == 1, () => $"같은 링크가 두 길로 와도 한 번만 찾는다 (찾은 횟수 {psResolves})");
             Back();
             Wait(() => !Active("FullProfilePanel"), 2f, "닫힘");
@@ -260,11 +270,11 @@ namespace Redesign0926
 
         private static CanvasGroup PsCloseGroup() => Find(PsClose)?.GetComponent<CanvasGroup>();
 
-        // 팔로우 동그라미 — 공유와 같은 줄 · 공유 왼쪽 · 누르는 자리가 공유와 안 겹침 · 사진 · 아이디와 안 겹침 · 카드 안
-        private static bool PsFollowSpot(out string why)
+        // 길안내 동그라미 — 공유와 같은 줄 · 공유 왼쪽 · 누르는 자리가 공유와 안 겹침 · 사진 · 아이디와 안 겹침 · 카드 안
+        private static bool PsGuideSpot(out string why)
         {
             why = "-";
-            var f = Find(PsFollow) as RectTransform;
+            var f = Find(PsGuide) as RectTransform;
             var sh = Find(PsShare) as RectTransform;
             var card = Find("FullProfilePanel/Content") as RectTransform;
             if (f == null || sh == null || card == null) return false;

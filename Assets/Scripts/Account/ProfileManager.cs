@@ -1126,7 +1126,6 @@ public class ProfileManager : MonoBehaviour
     /// <param name="theyFollowMe">상대방이 나를 팔로우 중인지</param>
     private void UpdateFollowButtonUI(bool iFollowThem, bool theyFollowMe)
     {
-        if (shareLink != null) shareLink.SetFollow(iFollowThem);   // 오른쪽 위 팔로우 동그라미 (위치공개 중인 사람만 · 12-09)
         // 팔로우 중: followedButton 표시, followButton 숨김
         // 팔로우 전: followButton 표시, followedButton 숨김
         if (followButton != null)
