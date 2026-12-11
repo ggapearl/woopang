@@ -12,8 +12,9 @@ using UnityEngine.UI;
 ///  · 누르면 프로필 창이 닫히고 화면 가운데 3 · 2 · 1 → 숫자가 사라진 뒤 녹화 시작 (숫자는 영상에 담기지 않는다).
 ///  · 녹화 중에는 위 가운데 작은 알약 「● 0:12  끝내기」 — 누르면 끝나고 사진첩(아이폰) · 갤러리 Movies/Woopang(안드로이드)에 저장.
 ///    앱을 떠나도 끝나고 저장한다 (다른 앱 · 알림 화면이 담기지 않게).
-///  · 아이폰: ReplayKit — 이 앱 화면 + 앱 소리 + 마이크 (Plugins/iOS/WoopangRecord.mm). 무음 스위치를 켜 둬도 앱 소리가 담긴다.
-///    처음 한 번 「화면 녹화 허용」 창이 뜬다 (「화면 및 마이크 녹화」를 고르면 말소리도).
+///  · 아이폰: ReplayKit(이 앱 화면 + 앱 소리) + 마이크는 따로 받아 끝날 때 한 소리 줄로 섞는다 (Plugins/iOS/WoopangRecord.mm).
+///    무음 스위치를 켜 둬도 앱 소리가 담긴다. 처음 한 번 「마이크」·「화면 녹화 허용」 창이 뜬다. 마이크를 거절했으면 말소리 없이 녹화하고 알려 준다.
+///    (12-11 대표님 「화면 소리는 나는데 내가 말하는 목소리는 안 들어가」 — ReplayKit 마이크를 쓰지 않게 바꿈)
 ///  · 안드로이드: MediaProjection 앞 서비스 — 마이크 소리 (Plugins/Android/src/main/com/que/woopang/ScreenRecord*.java). 매번 녹화 허락 창이 뜬다.
 /// 앱이 켜질 때 스스로 생긴다 (씬에 붙일 것 없음) — 네이티브가 이 이름(ScreenRecord0926)으로 결과를 보낸다.
 /// 새 글은 한국어만 (CLAUDE.md 2.0.7).
@@ -238,6 +239,7 @@ public class R0926ScreenRecord : MonoBehaviour
         PlacePill();
         pill.gameObject.SetActive(true);
         PaintTime();
+        if (info == "nomic") R0926ShopApi.Toast("마이크 권한이 꺼져 있어 말소리 없이 녹화해요 — 설정 › woopang › 마이크");
     }
 
     // 안전영역 위 끝(노치 · 다이나믹 아일랜드 · 상태 줄) 아래로
