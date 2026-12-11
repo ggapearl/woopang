@@ -124,6 +124,59 @@ namespace Redesign0926
             Sleep(0.4f);
             Check(() => { log.Add($"  × 뒤 {Plm().ShownEntries.Count}곳"); return !R0926ListSearch.Active && Plm().ShownEntries.Count >= before - 1 && !ls.EditorClearShown; }, "× 를 누르면 검색어가 지워지고 처음 목록 · × 숨김");
 
+            // 5-2) 칸을 누르면 키보드 위 큰 입력줄 (v185 · 12-11 대표님 「리스트에서 검색하는 거 … textinputfield 가 옛날걸로 적용되서 아주 작거든? … 지금 텍스트 다른 데에서 입력하는 사이즈로」)
+            UploadInputMirror lm = null;
+            Do(() =>
+            {
+                lm = ls.EditorMirror;
+                var tap = ls.EditorInput != null ? ls.EditorInput.GetComponent<MirrorSourceTap>() : null;
+                log.Add($"  입력줄 연결 {(lm != null ? lm.name : "없음")} · 칸 누름 받기 {(tap != null && tap.onTap != null ? "있음" : "없음")} · 칸 켜짐 {ls.EditorInput?.enabled}");
+                tap?.onTap?.Invoke();   // 칸을 눌렀다 뗀 것처럼 (MirrorSourceTap)
+            });
+            Wait(() => lm != null && lm.ActiveSource == ls.EditorInput, 4f, "검색칸 → 키보드 위 입력줄");
+            Sleep(0.9f);
+            Check(() =>
+            {
+                if (lm == null || lm.Bar == null) return false;
+                var up = Find("UploadPage")?.GetComponent<UploadInputMirror>();
+                var bar = lm.Bar;
+                var ph = bar.placeholder as Text;
+                var barRt = bar.transform.parent as RectTransform;
+                var upBar = up != null && up.Bar != null ? up.Bar : null;
+                float h = barRt != null ? barRt.rect.height : 0f, fh = ((RectTransform)bar.transform).rect.height;
+                float uh = upBar != null ? ((RectTransform)upBar.transform).rect.height : -1f;
+                int uf = upBar != null && upBar.textComponent != null ? upBar.textComponent.fontSize : -1;
+                log.Add($"  입력줄 칸 높이 {fh:0} (장소 추가 {uh:0}) · 줄 {h:0} · 글 {bar.textComponent.fontSize} (장소 추가 {uf} · 검색칸 안 글 {ls.EditorInput.textComponent.fontSize}) · 안내 「{ph?.text}」");
+                return lm.ActiveSource == ls.EditorInput && Mathf.Abs(fh - uh) < 1f && fh >= 150f && bar.textComponent.fontSize == uf && uf >= 60
+                       && ph != null && ph.text == ((Text)ls.EditorInput.placeholder).text;
+            }, "검색칸을 누르면 키보드 위 큰 입력줄 — 장소 추가와 같은 칸 높이 · 글자 크기 · 검색칸 안내 글");
+            Shot("listsearch_mirror_open");
+            Do(() => { if (lm != null && pick != null) lm.Bar.text = chosung; });
+            Wait(() => pick == null || Plm().ShownEntries.Count > 0 && Plm().ShownEntries.Count < before, 4f, "입력줄로 친 글로 거른 목록");
+            Sleep(0.5f);
+            Check(() =>
+            {
+                if (pick == null) return true;
+                bool has = false;
+                foreach (var e in Plm().ShownEntries) if (e.name == pick) has = true;
+                log.Add($"  입력줄 「{lm.Bar.text}」 → 검색칸 「{ls.EditorText}」 · {Plm().ShownEntries.Count}곳");
+                return ls.EditorText == chosung && has && Plm().ShownEntries.Count < before;
+            }, "입력줄에 친 글이 검색칸으로 바로 옮겨지고 목록이 따라 걸러짐");
+            Shot("listsearch_mirror_typed");
+            Do(() =>
+            {
+                var m = typeof(UploadInputMirror).GetMethod("OnCloseClicked", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (lm != null && m != null) m.Invoke(lm, null);
+            });
+            Sleep(0.6f);
+            Check(() =>
+            {
+                log.Add($"  ✓ 뒤 입력줄 {(lm.ActiveSource != null ? "열림" : "닫힘")} · 검색칸 「{ls.EditorText}」 · {Plm().ShownEntries.Count}곳");
+                return lm.ActiveSource == null && (pick == null || ls.EditorText == chosung && Plm().ShownEntries.Count < before);
+            }, "✓ 를 누르면 입력줄만 닫히고 검색어 · 거른 목록은 그대로");
+            Do(() => Find(Bar + "/Clear")?.GetComponent<Button>()?.onClick.Invoke());
+            Sleep(0.4f);
+
             // 6) 말로 찾기 (12-11 대표님 「검색창 우측에 버튼 하나 만들어서 목소리가 바로 반영되어서 나오도록」) — 고르기 규칙 · 마이크 자리 · 듣기 흐름(네이티브 대답을 흉내)
             Check(() =>
             {
@@ -214,6 +267,100 @@ namespace Redesign0926
             Do(() => { ls.EditorMic(); });   // 아무 말 없이 다시 누름 — 끝내기
             Sleep(0.3f);
             Check(() => !ls.EditorVoice && !R0926Voice.Busy, "다시 누르면 끝 (아무 말 없으면 안내만)");
+            // 말로 찾기 중에 칸을 눌러 치기 시작 — 그만 (키보드 위 입력줄이 뜬다)
+            Do(() => ls.EditorMic());
+            Sleep(0.2f);
+            Do(() => ls.EditorInput?.GetComponent<MirrorSourceTap>()?.onTap?.Invoke());
+            Sleep(0.6f);
+            Check(() => !ls.EditorVoice && !R0926Voice.Busy && lm != null && lm.ActiveSource == ls.EditorInput, "말로 찾기 중 칸을 누르면 듣기는 그만 · 입력줄이 뜸");
+            Do(() =>
+            {
+                var m = typeof(UploadInputMirror).GetMethod("OnCloseClicked", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (lm != null && m != null) m.Invoke(lm, null);
+            });
+            Sleep(0.5f);
+
+            // 7) 대화방 · 댓글 입력칸 마이크 (v185 · 12-11 대표님 「다른 채팅창에서도 마이크 버튼 … 누르고 그냥 입력되면 떼는 식으로 (지금 검색창에서 발생하는 것처럼)」)
+            Check(() =>
+            {
+                bool ok = true;
+                foreach (var path in new[] { "ChatRoomPanel/Clip0926/Background/InputArea/ChatInput", "CommentPanel" })
+                {
+                    InputField f = null;
+                    if (path == "CommentPanel") { var cm = UnityEngine.Object.FindAnyObjectByType<CommentManager>(FindObjectsInactive.Include); f = cm != null ? cm.commentInputField : null; }
+                    else f = Find(path)?.GetComponent<InputField>();
+                    var key = f != null ? f.transform.Find("VoiceButton0926") as RectTransform : null;
+                    var emo = f != null ? f.transform.Find("EmojiButton0926") as RectTransform : null;
+                    var vk = key != null ? key.GetComponent<R0926VoiceKey>() : null;
+                    var g = key != null ? key.Find("Glyph")?.GetComponent<Image>() : null;
+                    if (f == null || key == null || emo == null || vk == null) { log.Add($"  {path}: 칸 {(f != null)} · 마이크 {(key != null)} · 이모지 {(emo != null)} · 부품 {(vk != null)}"); ok = false; continue; }
+                    // 같은 구석(오른쪽 아래) 기준 — 마이크 오른끝 ≤ 이모지 왼끝 · 크기 같음 · 칸 글은 마이크 앞에서 끝
+                    float keyRight = key.anchoredPosition.x, emoLeft = emo.anchoredPosition.x - emo.sizeDelta.x;
+                    float textRight = -f.textComponent.rectTransform.offsetMax.x, keyLeftFromRight = -(key.anchoredPosition.x - key.sizeDelta.x);
+                    float phRight = f.placeholder != null ? -f.placeholder.rectTransform.offsetMax.x : 0f;
+                    log.Add($"  {path.Split('/')[0]}: 마이크 {key.sizeDelta.x:0} @ {key.anchoredPosition.x:0} · 이모지 {emo.sizeDelta.x:0} @ {emo.anchoredPosition.x:0} · 글 오른쪽 여백 {textRight:0}/{phRight:0} (마이크 왼끝 {keyLeftFromRight:0}) · 그림 {(g != null && g.sprite != null ? g.sprite.name : "없음")}");
+                    ok &= key.anchorMin == emo.anchorMin && keyRight <= emoLeft + 0.5f && Mathf.Approximately(key.sizeDelta.x, emo.sizeDelta.x)
+                          && textRight >= keyLeftFromRight - 0.5f && phRight >= keyLeftFromRight - 0.5f && g != null && g.sprite != null && g.sprite.name == "r0926_i_mic";
+                }
+                return ok;
+            }, "대화 · 댓글 입력칸: 이모지 단추 바로 왼쪽에 같은 크기 마이크 · 칸 글은 두 단추 앞에서 끝");
+
+            // 동작 — 시험용 칸에 같은 부품을 달아 (대화방은 로그인 · 대화 상대가 있어야 열린다)
+            InputField tf = null;
+            R0926VoiceKey tk = null;
+            GameObject tgo = null;
+            Do(() =>
+            {
+                var cv = Find(Bar)?.GetComponentInParent<Canvas>()?.rootCanvas;
+                tgo = new GameObject("VoiceKeyTest0926", typeof(RectTransform), typeof(Image));
+                tgo.transform.SetParent(cv != null ? cv.transform : null, false);
+                ((RectTransform)tgo.transform).sizeDelta = new Vector2(900, 160);
+                var txt = new GameObject("Text", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+                txt.transform.SetParent(tgo.transform, false);
+                txt.font = ls.EditorInput != null ? ls.EditorInput.textComponent.font : null;
+                var phd = new GameObject("Placeholder", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+                phd.transform.SetParent(tgo.transform, false);
+                phd.font = txt.font; phd.text = "메시지 보내기";
+                tf = tgo.AddComponent<InputField>();
+                tf.textComponent = txt; tf.placeholder = phd; tf.lineType = InputField.LineType.MultiLineNewline;
+                var kgo = new GameObject("VoiceButton0926", typeof(RectTransform), typeof(Image));
+                kgo.transform.SetParent(tgo.transform, false);
+                var glyph = new GameObject("Glyph", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                glyph.transform.SetParent(kgo.transform, false);
+                var ring = new GameObject("Ring", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                ring.transform.SetParent(kgo.transform, false);
+                ring.color = new Color(1, 0.3f, 0.5f, 0f);
+                tk = kgo.AddComponent<R0926VoiceKey>();
+                tk.EditorWire(tf, glyph, ring);
+                tf.text = "안녕하세요";
+                tk.EditorTap();
+            });
+            Sleep(0.3f);
+            Check(() => { log.Add($"  누름 → 듣는 중 {tk.EditorVoice} · 받아쓰기 {R0926Voice.Listening}"); return tk.EditorVoice && R0926Voice.Listening && R0926Voice.IsFor(tk); }, "대화 마이크를 누르면 듣는 중");
+            Do(() => UnityEngine.Object.FindAnyObjectByType<R0926Voice>()?.OnVoicePartial("오늘 몇 시에 와요"));
+            Sleep(0.2f);
+            Check(() => { log.Add($"  말하는 중 → 칸 「{tf.text}」"); return tf.text == "안녕하세요 오늘 몇 시에 와요" && tk.EditorVoice; }, "말하는 동안 알아들은 글이 이미 쓴 글 뒤에 바로 붙음");
+            Do(() => UnityEngine.Object.FindAnyObjectByType<R0926Voice>()?.OnVoiceFinal("오늘 몇 시에 와요?\n오늘 몇시에 와요"));
+            Sleep(0.3f);
+            Check(() => { log.Add($"  다 말함 → 칸 「{tf.text}」 · 듣는 중 {tk.EditorVoice}"); return tf.text == "안녕하세요 오늘 몇 시에 와요?" && !tk.EditorVoice && !R0926Voice.Busy; }, "말이 끝나면 첫 후보로 · 마이크는 원래대로 (보내기는 원래 단추로)");
+            Do(() => { tf.text = ""; tk.EditorTap(); });
+            Sleep(0.3f);
+            Check(() => { log.Add($"  빈 칸 → 안내 「{tk.EditorPlaceholder}」"); return tk.EditorVoice && tk.EditorPlaceholder.StartsWith("듣고 있어요"); }, "빈 칸이면 듣는 동안 「듣고 있어요 …」 안내");
+            Do(() => ls.EditorMic());   // 그 사이 검색창 마이크를 누름 — 듣기를 넘겨받는다
+            Sleep(0.3f);
+            Check(() => { log.Add($"  검색창 마이크가 넘겨받음 → 대화 마이크 {tk.EditorVoice} · 안내 「{tk.EditorPlaceholder}」 · 검색창 {ls.EditorVoice}"); return !tk.EditorVoice && tk.EditorPlaceholder == "메시지 보내기" && ls.EditorVoice && R0926Voice.IsFor(ls); }, "다른 마이크가 듣기를 넘겨받으면 이쪽은 원래대로 (안내 글도)");
+            Do(() => R0926Voice.Cancel());
+            Sleep(0.3f);
+            Do(() => { tf.text = "칸을 눌러 치기"; tk.EditorTap(); });
+            Sleep(0.2f);
+            Do(() => { tf.ActivateInputField(); tf.Select(); });
+            Sleep(0.5f);
+            Check(() => { log.Add($"  칸 포커스 {tf.isFocused} → 대화 마이크 {tk.EditorVoice} · 칸 「{tf.text}」"); return !tk.EditorVoice && !R0926Voice.Busy && tf.text == "칸을 눌러 치기"; }, "듣는 중 칸을 눌러 치기 시작하면 그만 (쓴 글은 그대로)");
+            Do(() => { tf.DeactivateInputField(); tf.interactable = false; tk.EditorTap(); });
+            Sleep(0.2f);
+            Check(() => !tk.EditorVoice && !R0926Voice.Busy, "칸이 꺼진 방(공지)에서는 눌러도 안 듣는다");
+            Do(() => { if (tgo != null) UnityEngine.Object.Destroy(tgo); });
+            Sleep(0.2f);
             Do(() => Find(Bar + "/Clear")?.GetComponent<Button>()?.onClick.Invoke());
             Sleep(0.3f);
             Do(() => Click("ListPanel/DockMirror0926/XButton_List"));

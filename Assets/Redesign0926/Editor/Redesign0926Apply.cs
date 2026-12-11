@@ -13,7 +13,8 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 184;  // v184: 12-11 대표님 「프로필 우측상단 공유버튼 좌측에 '팔로우' 버튼은 길안내 버튼을 말한거였어」 — 남의 프로필(위치공개 중) 공유 왼쪽 동그라미를 팔로우 → 길안내(장소 상세와 같은 화살표 · 누르면 그 사람에게 안내) (ApplyProfileShare)
+        public const int Version = 185;  // v185: 12-11 대표님 「리스트에서 검색하는 거 textinpufield 가 옛날걸로 적용되서 아주 작거든? … 지금 텍스트 다른 데에서 입력하는 사이즈로」 · 「다른 채팅창에서도 마이크 버튼 … 누르고 그냥 입력되면 떼는 식으로 (지금 검색창에서 발생하는 것처럼)」 — 목록 검색칸을 누르면 키보드 위 입력줄(칸 160 · 글 64 · ListSearchMirror) · 대화방 · 댓글 입력칸 이모지 단추 왼쪽 마이크(ApplyVoiceKeys · R0926VoiceKey)
+        // v184: 12-11 대표님 「프로필 우측상단 공유버튼 좌측에 '팔로우' 버튼은 길안내 버튼을 말한거였어」 — 남의 프로필(위치공개 중) 공유 왼쪽 동그라미를 팔로우 → 길안내(장소 상세와 같은 화살표 · 누르면 그 사람에게 안내) (ApplyProfileShare)
         // v183: 12-11 대표님 「검색창 우측에 버튼 하나 만들어서 목소리가 바로 반영되어서 나오도록」 — 목록 검색창 오른쪽 끝 마이크(말로 찾기 · R0926Voice) · × 는 그 왼쪽 (ApplyListSearch)
         // v182: 12-11 대표님 「목록 검색창 안내 글 · 크기 다시」 — 겹쳐 남은 검색창 4개 치움(틀에 다시 넣기) · 칸 104 · 글 44/42 · 짧은 안내 글 (ApplyListSearch)
         // v181: 12-10 효딩쓰 전달 — 장소 상세 정보 글 쪽 새 모양: 짙은 불투명 카드 · 안쪽 여백 · 얇은 둥근 막대 · 위아래 흐림 (ApplyInfoPage · R0926InfoText)
@@ -173,6 +174,7 @@ namespace Redesign0926
             ApplyCharPick(root, log);           // 사진 고르기 시트 「3D캐릭터」 칸 (v178) — 사진 시트 칸 모양(Apply3)이 정해진 뒤에
             ApplyFixAi(root, log);              // 수정 카드 로고 칸 'AI 작업' — 수정 카드(Apply10)가 자리잡은 뒤 · 입력줄 모으기보다 먼저
             ApplyEmoji(root, log);              // 이모지 창 · 입력칸 이모지 단추 — 입력칸 글 자리(Apply10 · CommentBar)가 정해진 뒤에
+            ApplyVoiceKeys(root, log);          // 대화방 · 댓글 입력칸 마이크 — 이모지 단추 왼쪽 · 칸 글 자리를 이모지 단계가 잡은 뒤에 (v185)
             ApplyChatReport(root, log);         // 대화방 '···' 신고 사유 시트 (12-03) — 대화방 메뉴(ApplyMessages) 뒤 · 입력줄 모으기 · 글자 크기(ApplyReadable)보다 먼저
             ApplyPetModal(root, log);           // 반려동물 인증 창 (v139) — 입력줄 모으기 · 글자 크기(ApplyReadable) · 유리 · 덮는 창 목록보다 먼저
             ApplyReadable(root, log);           // 토스트 · 앱 전체 최소 글자 · 입력칸 커서 — 다른 단계가 글자 크기를 다 정한 뒤에

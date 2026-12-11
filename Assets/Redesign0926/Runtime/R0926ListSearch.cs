@@ -15,6 +15,9 @@ using UnityEngine.UI;
 ///  · 지금 목록의 이름들을 받아쓰기에 힌트로 주고, 말이 끝나면 목록 이름에 맞춰 고른다(Refine) —
 ///    시키는 말 · 조사 빼기 → 이름 안에 든 말 / 말 안에 든 이름 → 자모로 비슷한 이름(한두 소리 틀렸을 때).
 ///  · 다시 누르면 바로 끝내고, 칸을 눌러 글을 치기 시작하면 그만둔다. 마이크가 듣는 동안은 분홍 원이 소리 크기에 맞춰 커진다.
+///
+/// 글 치기 — 칸을 누르면 키보드 위 입력줄(UploadInputMirror · 장소 추가 · 프로필 편집과 같은 큰 줄)이 뜨고, 친 글이 이 칸으로 바로 옮겨져 목록이 따라 걸러진다
+/// (12-11 대표님 「리스트에서 검색하는 거 textinputfield 가 옛날걸로 적용되서 아주 작거든? … 지금 텍스트 다른 데에서 입력하는 사이즈로」 — 예전엔 칸 안에서 바로 쳐 글이 작았다).
 /// </summary>
 public class R0926ListSearch : MonoBehaviour
 {
@@ -24,6 +27,8 @@ public class R0926ListSearch : MonoBehaviour
     [SerializeField] private Button mic;
     [SerializeField] private Image micGlyph;
     [SerializeField] private Image micRing;
+    [Tooltip("키보드 위 입력줄 — 이 칸을 누르면 뜬다 (목록 창 ListPanel 의 UploadInputMirror)")]
+    [SerializeField] private UploadInputMirror mirror;
 
     private const string ListeningHint = "듣고 있어요 — 장소 이름을 말해 주세요";
     private bool voice;                    // 말로 찾기 중 (마이크를 눌렀고 아직 결과 전)
@@ -76,8 +81,9 @@ public class R0926ListSearch : MonoBehaviour
     {
         if (voice)
         {
-            if (input != null && input.isFocused) R0926Voice.Cancel();   // 칸을 눌러 치기 시작 — 말로 찾기는 그만
-            AnimateRing();
+            if (!R0926Voice.IsFor(this)) { voice = false; PaintVoice(); }   // 다른 마이크(대화 · 댓글)가 듣기를 넘겨받음 — 이쪽은 원래대로
+            else if (input != null && (input.isFocused || mirror != null && mirror.ActiveSource == input)) R0926Voice.Cancel();   // 칸을 눌러 치기 시작 — 말로 찾기는 그만
+            else AnimateRing();
         }
         bool hide = R0926Regulars.ViewItems != null;   // 단골가게 보기 — 그 자리는 「돌아가기」 줄
         if (hide == hidden) return;
@@ -113,7 +119,7 @@ public class R0926ListSearch : MonoBehaviour
         input.DeactivateInputField();
         voice = true;
         PaintVoice();
-        R0926Voice.Begin(candidates, VoiceStarted, VoicePartial, VoiceFinal, VoiceFailed);
+        R0926Voice.Begin(this, candidates, VoiceStarted, VoicePartial, VoiceFinal, VoiceFailed);
     }
 
     private void VoiceStarted()
@@ -413,5 +419,7 @@ public class R0926ListSearch : MonoBehaviour
     public string EditorText => input != null ? input.text : "";
     public string EditorPlaceholder => input != null && input.placeholder is Text ph ? ph.text : "";
     public void EditorMic() => ToggleVoice();
+    public UploadInputMirror EditorMirror => mirror;
+    public InputField EditorInput => input;
 #endif
 }

@@ -11,6 +11,8 @@ namespace Redesign0926
     /// 거리 막대 · 칩 · 요약 · 목록은 ListSearchBlock 만큼 아래로 (Redesign0926Apply 의 SliderBlock).
     /// 모양은 지도 좌표 검색칸 · 팔로우 검색칸과 같은 알약 (돋보기 · 흐린 안내 글 · 글이 있으면 × · 오른쪽 끝 마이크)
     /// 마이크 — 말로 찾기 (v183 · 12-11 대표님 「검색창 우측에 버튼 하나 만들어서 목소리가 바로 반영되어서 나오도록」 · R0926Voice)
+    /// 글 치기 — 키보드 위 입력줄 (v185 · 12-11 대표님 「리스트에서 검색하는 거 … textinputfield 가 옛날걸로 적용되서 아주 작거든? … 지금 텍스트 다른 데에서 입력하는 사이즈로」)
+    ///  · 목록 창(ListPanel)에 장소 추가 · 프로필 편집과 같은 키보드 위 입력줄(UploadInputMirror · 칸 160 · 글 64)을 두고, 검색칸을 누르면 그 줄로 친다 — 친 글은 검색칸으로 바로 옮겨져 목록이 따라 걸러진다.
     /// </summary>
     public static partial class Redesign0926Apply
     {
@@ -108,6 +110,8 @@ namespace Redesign0926
             Ensure<UITouchForwarder>(mb);
             mb.SetActive(true);
 
+            var mirror = ListSearchMirror(root, input, log);
+
             var ls = Ensure<R0926ListSearch>(bar);
             var so = new SerializedObject(ls);
             so.FindProperty("input").objectReferenceValue = input;
@@ -116,8 +120,63 @@ namespace Redesign0926
             so.FindProperty("mic").objectReferenceValue = micBtn;
             so.FindProperty("micGlyph").objectReferenceValue = mgImg;
             so.FindProperty("micRing").objectReferenceValue = ringImg;
+            so.FindProperty("mirror").objectReferenceValue = mirror;
             so.ApplyModifiedPropertiesWithoutUndo();
-            log.Add("목록 검색창: 제목줄 아래 · 높이 " + ListSearchH + " · 돋보기 · 「이름 · 초성으로 검색」 · × · 마이크(말로 찾기) — 거리 막대 · 칩 · 요약 · 목록은 " + ListSearchBlock + " 아래로");
+            log.Add("목록 검색창: 제목줄 아래 · 높이 " + ListSearchH + " · 돋보기 · 「이름 · 초성으로 검색」 · × · 마이크(말로 찾기) · 누르면 키보드 위 입력줄" + (mirror != null ? "" : "(없음)") + " — 거리 막대 · 칩 · 요약 · 목록은 " + ListSearchBlock + " 아래로");
+        }
+
+        // 목록 창의 키보드 위 입력줄 — 줄 자체는 목록 창(ListPanel)의 자식 'UploadInputMirror' (틀 Clip0926 밖 — 틀이 자르지 않게 · 장소 추가 창과 같은 자리 잡기)
+        private static UploadInputMirror ListSearchMirror(Transform root, InputField input, List<string> log)
+        {
+            var panel = Find(root, "ListPanel");
+            if (panel == null || input == null) { log.Add("목록 검색창: 목록 창 · 칸 없음 — 키보드 위 입력줄 못 붙임"); return null; }
+            var mbar = panel.transform.Find("UploadInputMirror");
+            if (mbar == null)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UploadInputMirror.prefab");
+                if (prefab != null)
+                {
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, panel.transform);
+                    inst.name = "UploadInputMirror";
+                    mbar = inst.transform;
+                }
+            }
+            if (mbar == null) { log.Add("목록 검색창: 입력줄 프리팹 없음"); return null; }
+            mbar.SetAsLastSibling();
+            mbar.gameObject.SetActive(false);
+            var m = Ensure<UploadInputMirror>(panel);
+            var mso = new SerializedObject(m);
+            SetArray(mso.FindProperty("sourceInputs"), new[] { input });   // 검색칸 하나만 (지도 좌표 · 친구 검색칸은 칸 안에서 그대로)
+            // 장소 추가 창의 입력줄과 같은 설정으로
+            var page = Find(root, "UploadPage");
+            var refM = page != null ? page.GetComponent<UploadInputMirror>() : null;
+            if (refM != null)
+            {
+                var rso = new SerializedObject(refM);
+                foreach (var p in new[] { "keyboardTopPadding", "lerpSpeed", "createBackdrop", "fillUnderBar" })
+                {
+                    var src = rso.FindProperty(p);
+                    if (src != null && mso.FindProperty(p) != null) mso.CopyFromSerializedProperty(src);
+                }
+            }
+            mso.ApplyModifiedPropertiesWithoutUndo();
+            InputBar(mbar.gameObject, "TextInput", "SendButton", true, log);
+            WireMirror(m, mbar, log);
+            // 지금 쓰는 칸 테두리 · 쓸어내려 키보드 내리기 — 입력줄 목록은 ApplyReadable 이 앞에서 모았다 → 여기서 더한다
+            foreach (var host in new MonoBehaviour[] { root.GetComponent<R0926InputFocus>(), root.GetComponent<R0926KeyboardSwipe>() })
+            {
+                if (host == null) continue;
+                var hso = new SerializedObject(host);
+                var arr = hso.FindProperty("mirrors");
+                if (arr == null) continue;
+                bool has = false;
+                for (int i = 0; i < arr.arraySize; i++) if (arr.GetArrayElementAtIndex(i).objectReferenceValue == m) has = true;
+                if (has) continue;
+                arr.arraySize++;
+                arr.GetArrayElementAtIndex(arr.arraySize - 1).objectReferenceValue = m;
+                hso.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return m;
         }
     }
 }
