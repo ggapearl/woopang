@@ -871,6 +871,7 @@ public class R0926SkyWeather : MonoBehaviour
         string lang = R0926LocalizedText.Lang();
         int t = Mathf.RoundToInt(w.temp);
         int code = NowCode(w);
+        R0926Sun.SetSky(code);   // 흐림 · 비 · 눈이면 AR 명암을 줄인다 (12-11 우팡 햇빛)
         bool rain = code >= 51 && code <= 67 || code >= 80 && code <= 82 || code >= 95;
         string cond = Condition(code, w.is_day, lang);
         tempText.text = t + "°";

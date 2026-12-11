@@ -1,6 +1,6 @@
 # 3D 콘텐츠(GLB) 생성·자동화 작업 가이드
 
-> 최종 갱신: 2026-11-05
+> 최종 갱신: 2026-12-11
 > AR 댄스 콘텐츠(category="anim") 또는 일반 GLB 자산 만들 때 참조.
 > 작성: 2026-06-01 PoC 작업 중 정리.
 
@@ -91,7 +91,9 @@ INSERT INTO locations (
 5. `bpy.ops.object.parent_set(type='ARMATURE_AUTO')` Auto-weight 스키닝
 6. Pose mode에서 `keyframe_insert("location"/"rotation_euler")`로 안무
 7. `bpy.ops.export_scene.gltf(export_draco_mesh_compression_enable=False, export_image_format='JPEG')` GLB export (Draco 금지 — 위 표)
-8. **앱은 모든 재질을 URP/Unlit 으로 바꾼다(조명 없음)** — 음영·털결은 텍스처에 구워 넣어야 입체로 보인다. 예: 고해상(복셀 리메시+노이즈 털결, 정점색) → 데시메이트 저해상+UV → Cycles 「선택→활성」 굽기 2번(색 COLOR · 빛 DIRECT+INDIRECT) → numpy 로 색×음영. 실례: 보물찾기 견본 티베탄 마스티프 `C:\woopang-app\mockups\tibetan_mastiff\`(스크립트 사본 포함 · 앱 `Assets/Redesign0926/Meshes/HuntSampleMastiff.bytes`)
+8. **앱 1.2.87 부터 「우팡 햇빛」** — 모든 재질을 `Resources/GLBSunUnlit`(셰이더 `WoopangSunUnlit`, 조명 없이 면 방향으로 은은한 명암 · `R0926Sun`)으로 바꾼다. 그래서 새 모델은 명암을 따로 칠하지 않아도 입체로 보인다(털결 같은 무늬는 여전히 텍스처로).
+   명암을 미리 칠한 모델은 **재질 이름에 `_baked`** 를 넣는다 — 앱이 그 모델의 햇빛을 꺼서 두 번 어두워지지 않는다(벤처포럼 3D 로고의 `c<색6자리>_cap·up·mid·down` 이름도 같은 표시로 본다 · `GLBModelLoader.IsBakedShadeName`). 1.2.86 까지의 앱은 예전처럼 URP/Unlit(명암 없음).
+   (예전 규칙) **앱은 모든 재질을 URP/Unlit 으로 바꾼다(조명 없음)** — 음영·털결은 텍스처에 구워 넣어야 입체로 보인다. 예: 고해상(복셀 리메시+노이즈 털결, 정점색) → 데시메이트 저해상+UV → Cycles 「선택→활성」 굽기 2번(색 COLOR · 빛 DIRECT+INDIRECT) → numpy 로 색×음영. 실례: 보물찾기 견본 티베탄 마스티프 `C:\woopang-app\mockups\tibetan_mastiff\`(스크립트 사본 포함 · 앱 `Assets/Redesign0926/Meshes/HuntSampleMastiff.bytes`)
 
 ### 한계
 - 박스 조합 → 아무리 잘해도 "스타일라이즈" 수준

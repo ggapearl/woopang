@@ -79,6 +79,7 @@ Shader "Universal Render Pipeline/T5EdgeLine"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Shaders/WoopangSun.hlsl"
 
             struct Attributes
             {
@@ -216,7 +217,9 @@ Shader "Universal Render Pipeline/T5EdgeLine"
                     baseAlpha = baseMap.a;
                 }
 
-                baseColor *= SkyShade(normalize(input.normalWS), input.positionOS);
+                half3 nWS = normalize(input.normalWS);
+                half sunLit = WPSunLit(nWS);
+                baseColor *= lerp(WPSunShade(sunLit, _WPSunAmt), SkyShade(nWS, input.positionOS), _SkyShade) * WPSunTint(sunLit, _WPSunAmt);
 
                 // 모서리 글로우
                 half edgeDist = GetEdgeDistance(input.positionOS);
@@ -266,6 +269,7 @@ Shader "Universal Render Pipeline/T5EdgeLine"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Shaders/WoopangSun.hlsl"
 
             struct Attributes
             {
@@ -431,7 +435,10 @@ Shader "Universal Render Pipeline/T5EdgeLine"
                     baseAlpha = baseMap.a; // 텍스처 알파값 사용
                 }
 
-                baseColor *= SkyShade(normalize(input.normalWS), input.positionOS);   // 하늘 랜드마크 명암 (꺼져 있으면 1)
+                // 우팡 햇빛 (12-11) — 빛 쪽 면은 그대로 · 반대쪽은 조금 어둡게. 하늘 랜드마크는 예전 명암(SkyShade) 그대로
+                half3 nWS = normalize(input.normalWS);
+                half sunLit = WPSunLit(nWS);
+                baseColor *= lerp(WPSunShade(sunLit, _WPSunAmt), SkyShade(nWS, input.positionOS), _SkyShade) * WPSunTint(sunLit, _WPSunAmt);
 
                 // 모서리까지의 거리 계산
                 half edgeDist = GetEdgeDistance(input.positionOS);
@@ -455,8 +462,8 @@ Shader "Universal Render Pipeline/T5EdgeLine"
                 // 최종 발광 강도
                 half glowStrength = (edgeMask + tubeGlow * 0.5 + centerBright) * pulse;
 
-                // T5 조명 색상
-                half3 edgeGlow = _EdgeColor.rgb * glowStrength * _EdgeIntensity;
+                // T5 조명 색상 — 빛 쪽 모서리는 조금 더 밝게 (빛을 받은 가장자리)
+                half3 edgeGlow = _EdgeColor.rgb * glowStrength * _EdgeIntensity * lerp(1.0h, lerp(0.85h, 1.15h, sunLit), _WPSunAmt);
 
                 // 애견 동반이면 선이 노란 파스텔 빛으로 (_PetGlow 0 이면 아래 기본 선 그대로)
                 half petAmount;

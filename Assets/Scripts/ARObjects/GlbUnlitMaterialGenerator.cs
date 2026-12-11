@@ -5,10 +5,11 @@ using UnityEngine;
 using MaterialBase = GLTFast.Schema.MaterialBase;
 using TextureInfoBase = GLTFast.Schema.TextureInfoBase;
 
-// glTF 재질 → URP/Unlit (Resources/GLBFallbackUnlit 복제) 로 바로 만든다.
+// glTF 재질 → Resources 의 템플릿 재질 복제로 바로 만든다.
 // glTFast 기본 생성기는 셰이더 그래프를 Shader.Find 로 찾는데 그 셰이더가 빌드에 안 들어가 재질이 비고,
 // 바탕 그림(털 무늬)·눈 색이 사라져 모델이 흰 덩어리로 떴다 (11-12 대표님 「보물찾기 3D모델 … 흰색으로만 발생하고 강아지처럼 안보이는데」).
 // 에디터는 셰이더 그래프를 찾아서 멀쩡해 보였다. 이 생성기는 Resources 재질만 쓰므로 에디터와 빌드가 같다.
+// 템플릿: GLBSunUnlit(우팡 햇빛 명암, 12-11) → 못 쓰면 GLBFallbackUnlit(URP/Unlit — 예전 모습).
 public sealed class GlbUnlitMaterialGenerator : IMaterialGenerator
 {
     static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -18,16 +19,20 @@ public sealed class GlbUnlitMaterialGenerator : IMaterialGenerator
     static Material s_Template;
     static Material s_Default;
 
-    // 템플릿을 못 쓰면 null — 그땐 glTFast 기본 생성기로 둔다
-    public static GlbUnlitMaterialGenerator Instance
+    /// <summary>모델 재질 템플릿 — 색 맞춤(GLBModelLoader)도 이 셰이더로 바꾼다. 둘 다 못 쓰면 null</summary>
+    public static Material Template
     {
         get
         {
-            if (s_Template == null) s_Template = Resources.Load<Material>("GLBFallbackUnlit");
-            if (s_Template == null || s_Template.shader == null || !s_Template.shader.isSupported) return null;
-            return s_Instance ??= new GlbUnlitMaterialGenerator();
+            if (s_Template == null) s_Template = Usable(Resources.Load<Material>("GLBSunUnlit")) ?? Usable(Resources.Load<Material>("GLBFallbackUnlit"));
+            return s_Template;
         }
     }
+
+    static Material Usable(Material m) => m != null && m.shader != null && m.shader.isSupported ? m : null;
+
+    // 템플릿을 못 쓰면 null — 그땐 glTFast 기본 생성기로 둔다
+    public static GlbUnlitMaterialGenerator Instance => Template == null ? null : s_Instance ??= new GlbUnlitMaterialGenerator();
 
     public void SetLogger(ICodeLogger logger) { }
 

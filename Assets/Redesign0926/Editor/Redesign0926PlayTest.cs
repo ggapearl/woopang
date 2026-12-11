@@ -18237,7 +18237,7 @@ namespace Redesign0926
         {
             if (hfImp == null || hfImpLoad == null || !hfImpLoad.IsCompleted) return "";
             if (hfImpLoad.IsFaulted || !hfImpLoad.Result) return "load failed";
-            var tmpl = Resources.Load<Material>("GLBFallbackUnlit");
+            var tmpl = GlbUnlitMaterialGenerator.Template;   // 생성기 · 색 맞춤이 쓰는 템플릿 (GLBSunUnlit → GLBFallbackUnlit)
             int n = hfImp.MaterialCount, ok = 0, cull0 = 0;
             var parts = new List<string>();
             for (int i = 0; i < n; i++)
@@ -18256,7 +18256,7 @@ namespace Redesign0926
         private static string HfSampleMats()
         {
             var m = hfPreview?.Chest?.Model;
-            var tmpl = Resources.Load<Material>("GLBFallbackUnlit");
+            var tmpl = GlbUnlitMaterialGenerator.Template;   // 생성기 · 색 맞춤이 쓰는 템플릿 (GLBSunUnlit → GLBFallbackUnlit)
             if (m == null || tmpl == null) return "";
             int total = 0, unlit = 0;
             bool fur = false, eyeDark = false;
@@ -18314,7 +18314,7 @@ namespace Redesign0926
             });
             Wait(() => hfImpLoad != null && hfImpLoad.IsCompleted, 20f, "견본 GLB 를 새 재질 생성기로 따로 읽음");
             Do(() => log.Add("  만든 재질: " + HfGeneratedMats()));
-            Check(() => GlbUnlitMaterialGenerator.Instance != null, "재질 생성기 준비됨 (Resources/GLBFallbackUnlit 셰이더 지원) — 불러오기가 이걸 쓴다");
+            Check(() => GlbUnlitMaterialGenerator.Instance != null, "재질 생성기 준비됨 (Resources/GLBSunUnlit · GLBFallbackUnlit 셰이더 지원) — 불러오기가 이걸 쓴다");
             Check(() => HfGeneratedMats().StartsWith("n=6 ok=6 "), "만든 재질 6개 모두 Unlit 템플릿 셰이더 (셰이더 그래프 안 씀 → 빌드에서도 같음)");
             Check(() => HfGeneratedMats().Contains("MastiffFur[tex"), "털 재질에 털 그림(바탕 그림)이 붙음");
             Check(() => HfGeneratedMats().Contains("MastiffEye[plain,dark]"), "눈 재질은 어두운 색");

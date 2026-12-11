@@ -29,6 +29,7 @@ namespace Editor
         private static readonly string[] RequiredResources =
         {
             "GLBFallbackUnlit",
+            "GLBSunUnlit",   // 3D 모델 「우팡 햇빛」 셰이더를 빌드에 싣는 길 (12-11)
         };
 
         /// <summary>

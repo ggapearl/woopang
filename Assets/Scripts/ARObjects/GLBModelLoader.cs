@@ -633,14 +633,14 @@ public class GLBModelLoader : MonoBehaviour
         // stripped되어 Find가 null을 반환 → 원본 머터리얼(Built-In glTF 셰이더)이 그대로 남아 magenta.
         // 가장 확실한 방법은 Resources 폴더의 머터리얼 에셋을 경유하는 것 —
         // Resources 하위 에셋은 무조건 빌드에 포함되므로 그 셰이더도 함께 살아남는다.
-        //   1순위: Resources/GLBFallbackUnlit.mat 의 셰이더 (URP/Unlit)
+        //   1순위: 재질 생성기의 템플릿 셰이더 — Resources/GLBSunUnlit(우팡 햇빛 명암, 12-11) → 못 쓰면 GLBFallbackUnlit(URP/Unlit)
         //   2~4순위: Shader.Find 체인 (에디터/구버전 대비)
         // 라이트 없는 AR 씬이므로 Unlit이 기본. Lit로 떨어지면 Emission으로 발색을 보정한다.
         Shader targetShader = null;
         bool useEmission = false;
 
-        var tmplMat = Resources.Load<Material>("GLBFallbackUnlit");
-        if (tmplMat != null && tmplMat.shader != null && tmplMat.shader.isSupported)
+        var tmplMat = GlbUnlitMaterialGenerator.Template;
+        if (tmplMat != null)
         {
             targetShader = tmplMat.shader;
         }
@@ -672,10 +672,12 @@ public class GLBModelLoader : MonoBehaviour
         var jsonColorList = ParseColorsFromGLBJson(glbData);
         DbgLog($"[dbg-GLB] JSON에서 {jsonColorList.Count}개 머터리얼 (이름,색) 추출");
         var jsonColorsByName = new System.Collections.Generic.Dictionary<string, Color>(System.StringComparer.OrdinalIgnoreCase);
+        bool bakedShade = false;
         foreach (var pair in jsonColorList)
         {
             if (!string.IsNullOrEmpty(pair.name) && !jsonColorsByName.ContainsKey(pair.name))
                 jsonColorsByName[pair.name] = pair.color;
+            if (IsBakedShadeName(pair.name)) bakedShade = true;
         }
 
         int byMatName = 0, byGoName = 0, byPosition = 0;
@@ -722,6 +724,7 @@ public class GLBModelLoader : MonoBehaviour
                 mats[i].SetColor("_BaseColor", color.gamma);   // glTF 색은 선형 — SetColor 는 감마로 받으므로 감마로 넘긴다 (선형 그대로면 AR 에서 어둡게 보였다 · 11-13)
                 if (baseTex != null) mats[i].SetTexture("_BaseMap", baseTex);
                 if (!mats[i].IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT")) mats[i].SetFloat("_Surface", 0); // Opaque — 반투명(BLEND) 재질은 생성기가 맞춰 둔 그대로
+                if (mats[i].HasProperty(SunOffId)) mats[i].SetFloat(SunOffId, bakedShade ? 1f : 0f);   // 명암을 미리 칠한 모델은 햇빛을 끈다 (두 번 어두워지지 않게)
                 if (useEmission)
                 {
                     // URP/Lit 폴백 — 라이트 없는 AR 이라 발광을 기본색과 같게 (감마로 넘기면 그 색 그대로 보인다.
@@ -750,6 +753,15 @@ public class GLBModelLoader : MonoBehaviour
         }
         DbgLog($"[dbg-GLB] {(useEmission ? "URP/Lit+Em" : "URP/Unlit")} 적용: 재질이름매칭={byMatName} GO이름매칭={byGoName} 위치폴백={byPosition}");
     }
+
+    private static readonly int SunOffId = Shader.PropertyToID("_SunOff");
+
+    // 명암을 미리 칠해 만든 모델의 재질 이름 — 벤처포럼 3D 로고(12-11, build_logo3d.py)는 c<색6자리>_cap · _up · _mid · _down,
+    // 앞으로 손으로 칠한 모델은 이름에 _baked 를 넣는다 (docs/claude/3d-generation.md)
+    private static readonly System.Text.RegularExpressions.Regex BakedShadeName =
+        new System.Text.RegularExpressions.Regex(@"^c[0-9A-Fa-f]{6}_(cap|up|mid|down)$|_baked", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    public static bool IsBakedShadeName(string name) => !string.IsNullOrEmpty(name) && BakedShadeName.IsMatch(name);
 
     private static Texture BaseColorTexture(Material m)
     {
