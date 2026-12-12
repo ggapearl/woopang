@@ -255,7 +255,46 @@ namespace Redesign0926
             Shot("pet_edit");
             Do(() => Click("FullProfilePanel/ProfileEdit0926/Card0926/Form0926/Viewport/Content/F_username/IdRow0926/Pet0926"));
             Wait(() => PgStep() == "MyPet", 3f, "나의 반려동물");
-            Sleep(1.0f);
+            // 12-12 밤 대표님 「퍼센티지 숫자바가 … 애니메이션으로 · ISTP 도 한장씩 돌아가면서」 — 열자마자는 네 글자 중 뒤쪽이 아직 옆으로 서 있고 막대 · % 는 0
+            Sleep(0.25f);
+            Check(() =>
+            {
+                var pc = PgModal().EditorPetCard;
+                float a0 = pc != null ? pc.EditorLetterAngle(0) : -1f, a3 = pc != null ? pc.EditorLetterAngle(3) : -1f;
+                var f0 = pc?.EditorAxisFill(0);
+                var b0 = pc?.EditorBreedFill(0);
+                log.Add($"  열고 0.25초: 움직이는 중 {pc?.EditorIntroRunning} · 글자 각도 {a0:0} … {a3:0} · 축 막대 {f0?.anchorMax.x:0.00} · 견종 막대 {b0?.anchorMax.x:0.00} · 축 글 {pc?.EditorAxis(0)}");
+                return pc != null && pc.EditorIntroRunning && a3 > 60f && a0 < a3 && f0 != null && f0.anchorMax.x < 0.05f && b0 != null && b0.anchorMax.x < 0.05f
+                       && pc.EditorAxis(0).Contains(">0%<");
+            }, "열 때 — 네 글자는 왼쪽부터 한 장씩 돌며 나오는 중 · 막대 · % 는 아직 0 (12-12 밤)");
+            Shot("pet_card_intro");
+            Sleep(0.75f);
+            Do(() =>
+            {
+                var pc = PgModal().EditorPetCard;
+                log.Add($"  열고 1초: 글자 각도 {pc?.EditorLetterAngle(0):0} · {pc?.EditorLetterAngle(3):0} · 축 막대 {pc?.EditorAxisFill(0)?.anchorMax.x:0.00} · 축 글 {pc?.EditorAxis(0)}");
+            });
+            Shot("pet_card_intro2");
+            Sleep(1.4f);
+            Check(() =>
+            {
+                var pc = PgModal().EditorPetCard;
+                return pc != null && !pc.EditorIntroRunning && Mathf.Abs(pc.EditorLetterAngle(0)) < 0.5f && Mathf.Abs(pc.EditorLetterAngle(3)) < 0.5f
+                       && Mathf.Abs(pc.EditorAxisFill(0).anchorMax.x - 0.71f) < 0.001f && pc.EditorAxis(0).Contains(">71%<")
+                       && Mathf.Abs(pc.EditorBreedFill(0).anchorMax.x - 0.48f) < 0.01f && PgText(PgBr + "Row00926/Pct0926")?.text == "48%";
+            }, "  └ 다 끝나면 — 네 글자 앞면 · 막대 71% · 48% · 글도 그대로");
+            Check(() => Find(PgRoot + "/" + PgPc + "Hero0926/Frame0926") == null && Active(PgRoot + "/" + PgPc + "Hero0926/Ring0926"),
+                "사진 둘레 꺾쇠 틀 없음 · 금빛 테두리만 (12-12 밤 「인디케이터 들어갈 필요 없어」)");
+            float twA = 0f;
+            Do(() => twA = Find(PgRoot + "/" + PgPc + "Cover0926/Tw00926")?.GetComponent<Image>()?.color.a ?? -1f);
+            Sleep(0.4f);
+            Check(() =>
+            {
+                var tw = Find(PgRoot + "/" + PgPc + "Cover0926")?.GetComponent<R0926Twinkle>();
+                float a = Find(PgRoot + "/" + PgPc + "Cover0926/Tw00926")?.GetComponent<Image>()?.color.a ?? -1f;
+                log.Add($"  우주 바탕 별 {tw?.EditorStars} · 별똥별 {tw?.EditorHasShooting} · 첫 별 밝기 {twA:0.00} → {a:0.00}");
+                return tw != null && tw.EditorStars == 16 && tw.EditorHasShooting && twA >= 0f && Mathf.Abs(a - twA) > 0.01f;
+            }, "우주 바탕 — 별 16개가 반짝이고(밝기가 바뀐다) 별똥별 하나 (12-12 밤)");
             DfLive(() => PgStep() == "MyPet" && PgText(PgPc + "Name0926")?.text == "콩이" && (PgText(PgPc + "Facts0926")?.text ?? "") == "강아지 · 3살 · 남아"
                          && (PgText(PgPc + "Episode0926/Text0926")?.text ?? "") == "산책 나가면 꼭 같은 나무에 인사해요",
                 () => $"「나의 반려동물」 카드 — 이름 · 강아지 · 3살 · 남아 · 보호자 이야기 (단계 {PgStep()} · {PgText(PgPc + "Facts0926")?.text} · {PgText(PgPc + "Episode0926/Text0926")?.text})");

@@ -71,6 +71,14 @@ namespace Redesign0926
                 return bar.height > 0 && (head.height <= 0 || bar.yMax <= head.yMin + 1f) && bar.yMin >= sl.yMax + 4f && sl.yMin >= chips.yMax - 1f
                        && bar.xMin >= sheet.xMin && bar.xMax <= sheet.xMax;
             }, "자리: 제목줄 아래 · 거리 막대 위 · 겹침 없음 · 시트 안 (좌우 밀림 없음)");
+            // 12-12 밤 대표님 「목록탭 검색창에 사이즈 좀 더 위아래 크게 (다른 텍스트입력창처럼)」 — 프로필 편집 칸(140)과 같은 높이 · 글 46
+            Check(() =>
+            {
+                float h = (Find(Bar) as RectTransform)?.rect.height ?? 0f;
+                int fs = ls != null && ls.EditorInput != null && ls.EditorInput.textComponent != null ? ls.EditorInput.textComponent.fontSize : 0;
+                log.Add($"  검색창 칸 높이 {h:0} · 입력 글 {fs}");
+                return h >= 139.5f && fs >= 46;
+            }, "검색창 칸 높이 140 · 글 46 (다른 입력칸처럼 — 12-12 밤)");
             Check(() =>
             {
                 int n = UnityEngine.Object.FindObjectsByType<R0926ListSearch>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;

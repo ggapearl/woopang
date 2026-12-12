@@ -13,7 +13,8 @@ namespace Redesign0926
     /// </summary>
     public static partial class Redesign0926Apply
     {
-        public const int Version = 195;  // v195: 12-12 밤 대표님 「견종까지 해서 견BTI 넣어서 보이도록」 · 「다른 사람이 봤을 때도 이 화면으로 … 나도, 다른사람들도 같이」 — 반려동물 카드를 웹 공유 화면과 같은 차례로(「콩이의 견BTI는」 · 네 글자 · 유형 이름 · 네 축 · 닮은 견종 · 우팡 성격 카드 · 찰떡 친구). 카드 이름 · 한마디 한 줄 맞춤 · #태그 알약은 한 줄에 드는 것만 · 같은 날 「선물용 보물찾기도 일반 보물찾기도 사진첨부 필수」 — 숨기기 양식 상품 칸 아래 금빛 안내(PrizePhotoGuide)
+        public const int Version = 196;  // v196: 12-12 밤 대표님 「반려동물 프로필 상단에는 인디케이터 들어갈 필요 없어 · 퍼센티지 숫자바 · ISTP 도 한장씩 돌아가면서 애니메이션으로 · 우주배경에도 적당히 반짝임」 — 카드 사진 꺾쇠 틀(Frame0926) 뺌 · 열 때 움직임(R0926PetCard) · 우주 바탕 별 · 별똥별(R0926Twinkle) · 「목록탭 검색창에 사이즈 좀 더 위아래 크게 (다른 텍스트입력창처럼)」 — 목록 검색창 높이 104 → 140 (프로필 편집 칸과 같게) · 글 44 → 46
+        // v195: 12-12 밤 대표님 「견종까지 해서 견BTI 넣어서 보이도록」 · 「다른 사람이 봤을 때도 이 화면으로 … 나도, 다른사람들도 같이」 — 반려동물 카드를 웹 공유 화면과 같은 차례로(「콩이의 견BTI는」 · 네 글자 · 유형 이름 · 네 축 · 닮은 견종 · 우팡 성격 카드 · 찰떡 친구). 카드 이름 · 한마디 한 줄 맞춤 · #태그 알약은 한 줄에 드는 것만 · 같은 날 「선물용 보물찾기도 일반 보물찾기도 사진첨부 필수」 — 숨기기 양식 상품 칸 아래 금빛 안내(PrizePhotoGuide)
         // v194: 12-12 밤 대표님 「영어 일본어 중국어 스페인어로 번역하자」 — 성격 카드 고정 글(성격 · 키우기 · 이렇게 키워 주세요 · 보호자가 들려준 이야기 머리 글) R0926LocalizedText · 맺음말(foot)은 R0926PetCard 가 언어 · 견종 모름(plain)에 맞춰 채움. 서버 글은 X-Lang 으로 그 언어. 「견종 모를 때 … 너무 썰렁한데?」 — 서버가 기본 성격 카드(plain)를 만든다
         // v193: 12-12 저녁 대표님 「QR 안보여주고 바로 성격분석해서 카드 보여주는 게 앞면에 바로 (뒷면필요x) · 입력한 정보값을 반영해서 … 태그나 문장을 미리 … 적절히 대화를」 — 「나의 반려동물」 = 성격 카드 한 장(PetCard0926 · R0926PetCard): 사진 · 이름 · 카드 이름 · #태그 · 「○○의 한마디」 · 닮은 견종 · 성격 · 키우기 · 이렇게 키워 주세요(나이 줄) · 보호자 이야기. 뒷면 · 뒤집기 걷음 · QR 칸 끔(판 476 으로 여백 줄여 둠)
         // v192: 12-12 대표님 「QR도 … 배경 자체가 좀 어두우니 흰색으로 QR을 보이게 하고 가운데 강아지 사진 넣고 … 주변에 인디케이터 발생하는 것처럼」 — 「내 프로필 QR」 흰 판 대신 짙은 칸 위 흰 QR · 가운데 금빛 테두리 사진 · 흰 꺾쇠 틀(R0926QrGlow — 오므라들며 나타나 숨 쉬듯 · 번지는 테두리)
@@ -616,7 +617,7 @@ namespace Redesign0926
         private const float HeaderH = 124f;       // 제목줄 — 10-18 대표님 '목록 / 지도 / 설정' 을 필터 칩만큼(칸 112 = 칩 높이) · 10-05 84 · 예전 72
         // 12-10 목록 맨 위 검색창 (Redesign0926ApplyListSearch) — 제목줄 아래 틈 14 · 칸 92 · 틈 10 만큼 거리 막대 · 칩 · 요약 · 목록이 내려간다
         // 12-11 대표님 「사이즈도 그런데 다시 만들어봐」 — 칸 92→104 (칩 112 · 제목줄 칸과 어울리게)
-        private const float ListSearchTop = 14f, ListSearchH = 104f, ListSearchBlock = ListSearchTop + ListSearchH + 10f;
+        private const float ListSearchTop = 14f, ListSearchH = 140f, ListSearchBlock = ListSearchTop + ListSearchH + 10f;
         private const float SliderBlock = HeaderH + ListSearchBlock + 56f + 12f;   // 제목줄 + 검색창 + 슬라이더(56) + 틈
         private const float ChipsY = HeaderY - SliderBlock - 20f;   // -200
         private const float ChipH = 112f;   // 0930: 글자를 키운 칩 (예전 76)

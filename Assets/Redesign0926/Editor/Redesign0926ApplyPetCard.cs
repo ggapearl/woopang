@@ -58,6 +58,7 @@ namespace Redesign0926
             var arf = Ensure<AspectRatioFitter>(cover);
             arf.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight; arf.aspectRatio = 960f / 1000f;
             EditorUtility.SetDirty(arf);
+            PetCardTwinkle(cover);
             var oldTurn = pc.transform.Find("Top0926/Turn0926");   // 뒷면 시절 「앞면」 단추
             if (oldTurn != null) Object.DestroyImmediate(oldTurn.gameObject);
             foreach (var n in new[] { "Lead0926", "Mix0926" })      // 뒷면 시절 「콩이는」 · 섞인 비율 막대 → 이름 · 닮은 견종 칸
@@ -78,12 +79,10 @@ namespace Redesign0926
             var tagText = PetText(tag.transform, "Label0926", "닮은 견종 카드", 32, PetPinkSoft, TextAnchor.MiddleLeft, FontStyle.Bold);
             SetRect(tagText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(-88, 0));
 
-            // 사진 — 꺾쇠 틀 · 금빛 테두리 · 오른쪽 아래 발바닥 배지 (공유 카드와 같은 모양)
-            var hero = PetRow(pc.transform, "Hero0926", 420);
-            var frame = FindOrCreate(hero.transform, "Frame0926");
-            SetRect(RT(frame), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(404, 404));
-            var frameImg = Img(frame, Spr("r0926_scan_frame"), new Color(1, 1, 1, 0.88f), Image.Type.Simple);
-            frameImg.raycastTarget = false; frameImg.preserveAspect = true;
+            // 사진 — 금빛 테두리 · 오른쪽 아래 발바닥 배지. 꺾쇠 틀(Frame0926)은 12-12 밤 대표님 「반려동물 프로필 상단에는 인디케이터 들어갈 필요 없어」로 뺐다
+            var hero = PetRow(pc.transform, "Hero0926", 380);
+            var oldFrame = hero.transform.Find("Frame0926");
+            if (oldFrame != null) Object.DestroyImmediate(oldFrame.gameObject);
             var ring = FindOrCreate(hero.transform, "Ring0926");
             SetRect(RT(ring), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(316, 316));
             Img(ring, Spr("r0926_circle"), PetGold, Image.Type.Simple).raycastTarget = false;
@@ -383,6 +382,7 @@ namespace Redesign0926
             SetArray(so.FindProperty("careRows"), careRows); SetArray(so.FindProperty("careIcons"), careIcons);
             SetArray(so.FindProperty("careKeys"), careKeys); SetArray(so.FindProperty("careTexts"), careTexts);
             SetArray(so.FindProperty("careSprites"), Spr("r0926_c_pet"), Spr("r0926_f_sparkle"), Spr("r0926_f_sport"), Spr("r0926_re_heart"), Spr("r0926_c_medical"), Spr("r0926_i_flag"), Spr("r0926_f_party"));
+            SetArray(so.FindProperty("breedFills"), brFills); SetArray(so.FindProperty("breedPcts"), brPcts);   // 열 때 닮은 견종 막대도 차오르게
             so.ApplyModifiedPropertiesWithoutUndo();
 
             return new PetCardParts
@@ -390,6 +390,50 @@ namespace Redesign0926
                 card = pcard, photo = photo, name = name, facts = facts, episode = episode, breedTitle = brTitle, breedBox = brBox,
                 rows = brRows, names = brNames, pcts = brPcts, fills = brFills,
             };
+        }
+
+        // 우주 바탕의 반짝임 (12-12 밤 대표님 「강아지 사진 뒤에 있는 우주배경에도 적당히 반짝임」 · R0926Twinkle) —
+        // 바탕 그림 위 가장자리에 빛 점 · 네 갈래 반짝이, 가끔 위쪽을 비스듬히 지나가는 별똥별. 사진 · 네 글자가 있는 가운데는 비운다
+        private static void PetCardTwinkle(GameObject cover)
+        {
+            // x · 위에서부터 y (바탕 안 비율) · 크기 · 0 빛 점 / 1 네 갈래 반짝이 — 왼쪽 위 「견BTI 카드」 띠 자리는 비운다
+            float[,] spots = {
+                { 0.06f, 0.12f, 26, 0 }, { 0.40f, 0.035f, 18, 0 }, { 0.62f, 0.05f, 22, 0 }, { 0.90f, 0.07f, 28, 0 },
+                { 0.15f, 0.21f, 46, 1 }, { 0.84f, 0.22f, 20, 0 }, { 0.06f, 0.33f, 18, 0 }, { 0.93f, 0.35f, 42, 1 },
+                { 0.20f, 0.41f, 22, 0 }, { 0.80f, 0.43f, 18, 0 }, { 0.05f, 0.55f, 24, 0 }, { 0.95f, 0.58f, 22, 0 },
+                { 0.10f, 0.70f, 38, 1 }, { 0.90f, 0.72f, 20, 0 }, { 0.72f, 0.14f, 16, 0 }, { 0.28f, 0.30f, 14, 0 } };
+            Color[] tints = { Color.white, new Color(1f, 0.82f, 0.90f, 1f), new Color(0.80f, 0.87f, 1f, 1f) };   // 흰 · 연분홍 · 연하늘
+            int n = spots.GetLength(0);
+            var stars = new Object[n];
+            for (int i = 0; i < n; i++)
+            {
+                var s = FindOrCreate(cover.transform, "Tw" + i + "0926");
+                var at = new Vector2(spots[i, 0], 1f - spots[i, 1]);
+                SetRect(RT(s), at, at, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(spots[i, 2], spots[i, 2]));
+                bool spark = spots[i, 3] > 0.5f;
+                var img = Img(s, Spr(spark ? "r0926_found_spark" : "r0926_star"), spark ? new Color(1f, 1f, 1f, 0.9f) : tints[i % tints.Length], Image.Type.Simple);
+                img.raycastTarget = false; img.preserveAspect = true;
+                stars[i] = img;
+            }
+            for (int i = n; ; i++)   // 예전에 더 많이 놓았던 별
+            {
+                var old = cover.transform.Find("Tw" + i + "0926");
+                if (old == null) break;
+                Object.DestroyImmediate(old.gameObject);
+            }
+            var sh = FindOrCreate(cover.transform, "Shoot0926");
+            var srt = RT(sh);
+            SetRect(srt, new Vector2(0.16f, 0.95f), new Vector2(0.16f, 0.95f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(260, 12));
+            srt.localEulerAngles = new Vector3(0, 0, -27f);   // 가는 쪽(오른쪽 아래)으로 눕힌 빛 줄
+            EditorUtility.SetDirty(srt);
+            var shImg = Img(sh, Spr("r0926_star"), Color.white, Image.Type.Simple);
+            shImg.raycastTarget = false; shImg.preserveAspect = false;
+            shImg.enabled = false;   // R0926Twinkle 이 지나갈 때만 켠다
+            var tw = Ensure<R0926Twinkle>(cover);
+            var so = new SerializedObject(tw);
+            SetArray(so.FindProperty("stars"), stars);
+            so.FindProperty("shooting").objectReferenceValue = shImg;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // 성격 카드 안의 칸 하나 — 머리 글(회색) + 아래로 쌓기

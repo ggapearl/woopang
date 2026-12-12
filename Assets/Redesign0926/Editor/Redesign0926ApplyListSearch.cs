@@ -44,28 +44,28 @@ namespace Redesign0926
             EditorUtility.SetDirty(group);
 
             var icon = FindOrCreate(bar.transform, "Icon");
-            SetRect(RT(icon), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(34, 0), new Vector2(48, 48));
+            SetRect(RT(icon), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(36, 0), new Vector2(54, 54));
             Img(icon, Spr("r0926_i_search"), Muted, Image.Type.Simple).raycastTarget = false;
 
-            const float ClearW = 92f, MicW = 92f;
+            const float ClearW = 100f, MicW = 100f;
             var field = FindOrCreate(bar.transform, "Input");
             var frt = RT(field);
             frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.pivot = c;
-            frt.offsetMin = new Vector2(100, 4); frt.offsetMax = new Vector2(-(MicW + ClearW + 6), -4);
+            frt.offsetMin = new Vector2(108, 4); frt.offsetMax = new Vector2(-(MicW + ClearW + 6), -4);
             EditorUtility.SetDirty(frt);
             var fImg = Img(field, null, new Color(0, 0, 0, 0), Image.Type.Simple);
             fImg.raycastTarget = true;
             var txt = FindOrCreate(field.transform, "Text");
             Stretch(RT(txt));
-            var t = Txt(txt, "", 44, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);
+            var t = Txt(txt, "", 46, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);   // 12-12 밤 — 칸 140 · 글 46 (보물 숨기기 칸과 같은 크기)
             t.supportRichText = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var ph = FindOrCreate(field.transform, "Placeholder");
             Stretch(RT(ph));
-            // 12-11 짧게 · 입력 글(44)과 거의 같은 크기로 — 아주 좁은 폰에서만 34 까지 줄인다
-            var pt = Txt(ph, "이름 · 초성으로 검색 (예: ㅎㄷㅇㄱ)", 42, Muted, TextAnchor.MiddleLeft, FontStyle.Normal);
+            // 12-11 짧게 · 입력 글(46)과 거의 같은 크기로 — 아주 좁은 폰에서만 34 까지 줄인다
+            var pt = Txt(ph, "이름 · 초성으로 검색 (예: ㅎㄷㅇㄱ)", 44, Muted, TextAnchor.MiddleLeft, FontStyle.Normal);
             pt.horizontalOverflow = HorizontalWrapMode.Wrap;
-            pt.resizeTextForBestFit = true; pt.resizeTextMinSize = 34; pt.resizeTextMaxSize = 42;   // 좁은 폰에서도 한 줄
+            pt.resizeTextForBestFit = true; pt.resizeTextMinSize = 34; pt.resizeTextMaxSize = 44;   // 좁은 폰에서도 한 줄
             var input = Ensure<InputField>(field);
             input.textComponent = t;
             input.placeholder = pt;
@@ -100,11 +100,11 @@ namespace Redesign0926
             var mnav = micBtn.navigation; mnav.mode = Navigation.Mode.None; micBtn.navigation = mnav;
             EditorUtility.SetDirty(micBtn);
             var ring = FindOrCreate(mb.transform, "Ring");
-            SetRect(RT(ring), c, c, c, Vector2.zero, new Vector2(76, 76));
+            SetRect(RT(ring), c, c, c, Vector2.zero, new Vector2(84, 84));
             var ringImg = Img(ring, Spr("r0926_circle"), new Color(Pink.r, Pink.g, Pink.b, 0f), Image.Type.Simple);
             ringImg.raycastTarget = false;
             var mg = FindOrCreate(mb.transform, "Glyph");
-            SetRect(RT(mg), c, c, c, Vector2.zero, new Vector2(46, 46));
+            SetRect(RT(mg), c, c, c, Vector2.zero, new Vector2(50, 50));
             var mgImg = Img(mg, Spr("r0926_i_mic"), Muted, Image.Type.Simple);
             mgImg.raycastTarget = false;
             Ensure<UITouchForwarder>(mb);

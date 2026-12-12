@@ -62,6 +62,11 @@ public class R0926PetCard : MonoBehaviour
     [SerializeField] private Text[] careKeys;
     [SerializeField] private Text[] careTexts;
     [SerializeField] private Sprite[] careSprites;       // 0 산책 · 놀이 / 1 털 관리 / 2 훈련 / 3 교감 / 4 건강 / 5 알아 두기 / 6 나이
+    [Header("열 때 움직임 (12-12 밤) — 네 글자는 한 장씩 돌며 나오고 · 막대는 차오르고 · % 는 0 부터 센다")]
+    [SerializeField] private RectTransform[] breedFills; // 닮은 견종 막대 — R0926PetModal.FillBreeds 가 정한 넓이까지
+    [SerializeField] private Text[] breedPcts;           // 48%
+    [SerializeField] private float letterStart = 0.15f, letterStep = 0.16f, letterTime = 0.5f;
+    [SerializeField] private float barStart = 0.8f, barStep = 0.09f, barTime = 0.9f;
 
     private static readonly Color SegOn = new Color(1f, 0.361f, 0.541f, 1f);          // #FF5C8A — 닮은 견종 첫 막대와 같은 색
     private static readonly Color SegOff = new Color(1f, 1f, 1f, 0.10f);
@@ -192,6 +197,7 @@ public class R0926PetCard : MonoBehaviour
         }
         fitDirty = true;
         Fit();   // 칸 넓이를 이미 알면 바로 (모르면 LateUpdate 가 레이아웃 뒤에)
+        introPending = true;   // 같은 프레임의 LateUpdate 에서 — 닮은 견종 막대(FillBreeds)까지 채워진 뒤, 그리기 전에
     }
 
     // 견BTI — 「콩이의 견BTI는」 · 네 글자 · 유형 이름♥ · 한 줄 · 네 축 · 찰떡 친구 (서버 pet_bti.of — 앱 언어)
@@ -242,9 +248,131 @@ public class R0926PetCard : MonoBehaviour
     private void LateUpdate()
     {
         if (!has) return;
+        if (introPending) StartIntro();
+        if (introStart >= 0f) StepIntro();
         float w = nickname != null ? nickname.rectTransform.rect.width : 0f;
         if (fitDirty || (w > 10f && Mathf.Abs(w - fitWidth) > 1f)) Fit();
     }
+
+    // ── 열 때 움직임 (12-12 밤 대표님 「퍼센티지 숫자바가 그냥 발생하는게 아니라 애니메이션으로 · ISTP 도 한장씩 돌아가면서 애니메이션으로」) ──
+    // 창을 열 때마다 한 번: 네 글자 알약이 왼쪽부터 한 장씩 옆으로 돌며 나타나고(살짝 튀었다 자리), 네 축 · 닮은 견종 막대가 고른 쪽 끝에서 차오르며 % 가 0 부터 센다.
+    // 보는 중에 같은 내용으로 다시 채워지면(공유로 다시 받음 등) 다시 하지 않는다.
+
+    private class Grow { public RectTransform rt; public float target; public bool fromLeft; public float at; }
+    private class Count { public Text t; public string text; public int index, len, value, shown = -1; public float at; }
+    private readonly System.Collections.Generic.List<Grow> grows = new System.Collections.Generic.List<Grow>();
+    private readonly System.Collections.Generic.List<Count> counts = new System.Collections.Generic.List<Count>();
+    private static readonly System.Text.RegularExpressions.Regex PctRx = new System.Text.RegularExpressions.Regex(@"(\d+)%");
+    private bool introPending;
+    private float introStart = -1f, introEnd;
+    private string playedKey;
+
+    private void OnEnable()
+    {
+        playedKey = null;
+        if (has) introPending = true;
+    }
+
+    private void OnDisable() => FinishIntro();
+
+    private void StartIntro()
+    {
+        introPending = false;
+        string key = IntroKey();
+        if (key == playedKey) return;
+        playedKey = key;
+        grows.Clear(); counts.Clear();
+        float last = 0f;
+        for (int i = 0; i < 4; i++)
+        {
+            if (!hasBti || axisFills == null || i >= axisFills.Length) break;
+            float at = barStart + i * barStep;
+            if (AddGrow(axisFills[i], at)) last = at;
+            AddCount(axisLeft != null && i < axisLeft.Length ? axisLeft[i] : null, at);
+            AddCount(axisRight != null && i < axisRight.Length ? axisRight[i] : null, at);
+        }
+        for (int i = 0; breedFills != null && i < breedFills.Length; i++)
+        {
+            float at = barStart + 0.3f + i * barStep;
+            if (AddGrow(breedFills[i], at)) last = Mathf.Max(last, at);
+            AddCount(breedPcts != null && i < breedPcts.Length ? breedPcts[i] : null, at);
+        }
+        introStart = Time.unscaledTime;
+        introEnd = Mathf.Max(hasBti ? letterStart + 3 * letterStep + letterTime : 0f, last + barTime);
+        StepIntro();   // 첫 모습(글자 숨김 · 막대 0)을 이 프레임에 바로 — 다 찬 모습이 한 번 비치지 않게
+    }
+
+    private string IntroKey()
+    {
+        var sb = new StringBuilder(CodeText());
+        if (axisLeft != null) foreach (var t in axisLeft) if (t != null) sb.Append('|').Append(t.text);
+        if (breedPcts != null) foreach (var t in breedPcts) if (t != null && t.gameObject.activeInHierarchy) sb.Append('|').Append(t.text);
+        return sb.ToString();
+    }
+
+    private string CodeText()
+    {
+        var sb = new StringBuilder();
+        if (hasBti && btiLetters != null) foreach (var t in btiLetters) if (t != null) sb.Append(t.text);
+        return sb.ToString();
+    }
+
+    private bool AddGrow(RectTransform rt, float at)
+    {
+        if (rt == null || !rt.gameObject.activeInHierarchy) return false;
+        bool fromLeft = rt.anchorMin.x <= 0.0005f;   // 왼쪽 축 · 닮은 견종은 왼쪽 끝에서, 오른쪽 축은 오른쪽 끝에서
+        grows.Add(new Grow { rt = rt, fromLeft = fromLeft, target = fromLeft ? rt.anchorMax.x : rt.anchorMin.x, at = at });
+        return true;
+    }
+
+    private void AddCount(Text t, float at)
+    {
+        if (t == null || !t.gameObject.activeInHierarchy) return;
+        var m = PctRx.Match(t.text);
+        if (!m.Success) return;
+        var g = m.Groups[1];
+        counts.Add(new Count { t = t, text = t.text, index = g.Index, len = g.Length, value = int.Parse(g.Value), at = at });
+    }
+
+    private void StepIntro()
+    {
+        float t = Time.unscaledTime - introStart;
+        bool done = t >= introEnd;
+        for (int i = 0; hasBti && btiLetters != null && i < btiLetters.Length; i++)
+        {
+            var chip = btiLetters[i] != null ? btiLetters[i].transform.parent : null;
+            if (chip == null) continue;
+            float p = done ? 1f : Mathf.Clamp01((t - letterStart - i * letterStep) / letterTime);
+            chip.localRotation = Quaternion.Euler(0f, 90f * (1f - BackOut(p)), 0f);   // 옆으로 서 있다(안 보임) → 돌아 앞면 · 살짝 지나쳤다 제자리
+            chip.localScale = Vector3.one * (1f + 0.14f * Mathf.Sin(Mathf.PI * p));
+        }
+        foreach (var g in grows)
+        {
+            float p = done ? 1f : CubicOut(Mathf.Clamp01((t - g.at) / barTime));
+            if (g.fromLeft) g.rt.anchorMax = new Vector2(g.target * p, g.rt.anchorMax.y);
+            else g.rt.anchorMin = new Vector2(1f - (1f - g.target) * p, g.rt.anchorMin.y);
+        }
+        foreach (var c in counts)
+        {
+            int v = done ? c.value : Mathf.RoundToInt(c.value * CubicOut(Mathf.Clamp01((t - c.at) / barTime)));
+            if (v == c.shown) continue;
+            c.shown = v;
+            c.t.text = c.text.Substring(0, c.index) + v + c.text.Substring(c.index + c.len);
+        }
+        if (done) introStart = -1f;
+    }
+
+    private void FinishIntro()
+    {
+        if (introStart < 0f) return;
+        introStart = float.NegativeInfinity;   // StepIntro 가 「다 끝남」으로 — 제자리 · 다 찬 막대 · 원래 글
+        introEnd = 0f;
+        StepIntro();
+        introStart = -1f;
+    }
+
+    private static float CubicOut(float x) { x = 1f - x; return 1f - x * x * x; }
+    private static float BackOut(float x) { const float s = 1.7f; x -= 1f; return 1f + x * x * ((s + 1f) * x + s); }
 
     private void Fit()
     {
@@ -377,5 +505,9 @@ public class R0926PetCard : MonoBehaviour
     public int EditorCareCount { get { int c = 0; if (careRows != null) foreach (var r in careRows) if (r != null && r.activeSelf) c++; return c; } }
     public string EditorCare(int i) => careTexts != null && i < careTexts.Length && careTexts[i] != null ? careKeys[i].text + "|" + careTexts[i].text : "";
     public Sprite EditorCareIcon(int i) => careIcons != null && i < careIcons.Length && careIcons[i] != null ? careIcons[i].sprite : null;
+    public bool EditorIntroRunning => introStart >= 0f;
+    /// <summary>네 글자 알약 i 의 돌아간 각도(0 = 앞면) — 열 때 움직임 시험</summary>
+    public float EditorLetterAngle(int i) { var c = btiLetters != null && i < btiLetters.Length && btiLetters[i] != null ? btiLetters[i].transform.parent : null; if (c == null) return -1f; float y = c.localEulerAngles.y; return y > 180f ? y - 360f : y; }
+    public RectTransform EditorBreedFill(int i) => breedFills != null && i < breedFills.Length ? breedFills[i] : null;
 #endif
 }
