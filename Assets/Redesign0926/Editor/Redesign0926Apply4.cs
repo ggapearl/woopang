@@ -132,6 +132,26 @@ namespace Redesign0926
             if (content != null) Add(content.gameObject, ClipCard(), 0, R0926SafeInset.Edge.Bottom, R0926SafeInset.Edge.Left);
             var peCard = prof != null ? prof.transform.Find("ProfileEdit0926/Card0926") : null;
             if (peCard != null) Add(peCard.gameObject, ClipCard(), 0, R0926SafeInset.Edge.Bottom, R0926SafeInset.Edge.Left);
+            // 12-12 대표님 「모델추가, 보물찾기 등도 … 가로화면에서도 사용할 수 있도록」 — 추가 창(장소 · 3D 모델 · 보물찾기 카드가 옆으로 이어진 시트)도 목록 카드처럼 왼쪽 열.
+            // 시트 폭 = 카드 폭 + 88(좌우 44) → 세 카드 모두 목록 카드와 같은 자리 · 폭(60 · LandCardW).
+            // 옆 카드는 화면 밖에 둔다 (SwipePanelController 가 가로에선 화면 폭만큼 띄움 — 세로처럼 살짝 보이게 하면 화면 가운데에 통째로 보였다)
+            // 칸이 카드보다 길면 카드 안에서 위아래로 넘긴다 (R0926LandScroll — LandScroll)
+            var upSheet = Find(root, "UploadPage")?.transform.Find("Clip0926/UploadSheet0926");
+            if (upSheet != null)
+            {
+                Add(upSheet.gameObject, S(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(16, 0), new Vector2(LandCardW + 88f, -80)));
+                foreach (var n in new[] { "CubeUploadPage", "ModelUploadPage", "HuntUploadPage" })
+                {
+                    var c = upSheet.Find(n);
+                    if (c == null) continue;
+                    var crt = (RectTransform)c;   // 세로 폭(시트 − 194 · 보물찾기는 목록 여백)만 가로 폭으로 — 위아래는 세로 그대로
+                    Add(c.gameObject, S(new Vector2(0.5f, crt.anchorMin.y), new Vector2(0.5f, crt.anchorMax.y), crt.pivot,
+                        new Vector2(0, crt.anchoredPosition.y), new Vector2(LandCardW, crt.sizeDelta.y)));
+                }
+            }
+            // 정보 수정 카드 — 장소 상세 위에 뜨는 창이라 가운데 (도크 막대에 닿지 않는 폭)
+            var fixCard = Find(root, "Fixpage")?.transform.Find("FixUploadPage");
+            if (fixCard != null) Add(fixCard.gameObject, S(new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(LandCardW, -80)));
 
             // 아래 시트들 → 가운데 폭 제한
             var more = Find(root, "MoreSheet0926");
@@ -203,9 +223,17 @@ namespace Redesign0926
             }
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // 가로에서 쓰기 어려운 화면 — '세로로 돌려 주세요'
+            // 12-12 대표님 「가로화면에서도 사용할 수 있도록 … 레이아웃 잘 정리」 — 추가 · 정보 수정도 가로 자리가 생겼으니(위 · 넘겨 보는 판) '세로로 돌려 주세요' 안내는 뺀다
             foreach (var n in new[] { "UploadPage", "Fixpage" })
-                PortraitHint(Find(root, n));
+            {
+                var hp = Find(root, n);
+                if (hp == null) continue;
+                var hph = hp.GetComponent<R0926PortraitHint>();
+                if (hph != null) Object.DestroyImmediate(hph);
+                var hobj = hp.transform.Find("PortraitHint0926");
+                if (hobj != null) Object.DestroyImmediate(hobj.gameObject);
+            }
+            LandScroll(root, log);
 
             log.Add($"fade + landscape ok (slots {slots.Count})");
         }

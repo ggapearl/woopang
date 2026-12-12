@@ -295,7 +295,7 @@ namespace Redesign0926
 
             // ── 완료 ──
             var done = PetStep(panel.transform, "Done0926", true);
-            var dCard = PetDialog(done.transform, 1060f);
+            var dCard = PetDialog(done.transform, 1200f);   // 12-12 닮은 견종 두 줄만큼 1060 → 1200
             // 12-03 대표님 「노란색 별표 느낌 … 인스타그램 … 별모양 인장」 — 완료 창에도 같은 인장을 크게 (예전: 분홍 동그라미 + 체크 · 이름 형광펜)
             var check = FindOrCreate(dCard.transform, "Check0926");
             SetRect(RT(check), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -200), new Vector2(250, 250));
@@ -308,9 +308,16 @@ namespace Redesign0926
             Row(dName.gameObject, -470, 120);
             var oldDoneMark = dCard.transform.Find("PetMark0926");
             if (oldDoneMark != null) Object.DestroyImmediate(oldDoneMark.gameObject);
+            // 12-12 닮은 견종 — 「푸들을 48% 닮았어요」 + 프로필에서 공유 안내 (견종을 모르면 글이 비어 자리만 남는다)
+            var dBreed = PetText(dCard.transform, "Breed0926", "", 50, PetGold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            dBreed.resizeTextForBestFit = true; dBreed.resizeTextMinSize = 34; dBreed.resizeTextMaxSize = 50;
+            Row(dBreed.gameObject, -596, 76);
+            var dHint = PetText(dCard.transform, "ShareHint0926", "", 36, Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
+            dHint.resizeTextForBestFit = true; dHint.resizeTextMinSize = 28; dHint.resizeTextMaxSize = 36;
+            Row(dHint.gameObject, -672, 56);
             var dBody = PetText(dCard.transform, "Body0926", "이제 추가 · 보물찾기 · 메세지를\n모두 쓸 수 있어요.\n프로필 아이디 옆에 노란 인장이 붙어요", 44, Muted, TextAnchor.UpperCenter, FontStyle.Normal);
             dBody.lineSpacing = 1.15f;
-            Row(dBody.gameObject, -612, 200);
+            Row(dBody.gameObject, -752, 200);
             var ok = PetButton(dCard.transform, "Ok0926", "확인", true, modal.DoneOk, true);
             SetRect(RT(ok), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(-2 * UP, 150));
 
@@ -333,6 +340,18 @@ namespace Redesign0926
             var mtr = myTitle.rectTransform;
             mtr.offsetMin = new Vector2(190, mtr.offsetMin.y); mtr.offsetMax = new Vector2(-190, mtr.offsetMax.y);   // 왼쪽 위 X 를 피해
             EditorUtility.SetDirty(mtr);
+            // 12-12 대표님 「우리아이카드 발생했을 때 우측상단에 공유버튼 만들어주면 좋을 것 같은데?」 — 왼쪽 위 ‹ 와 짝 (프로필 공유와 같은 그림).
+            // 내 카드만(남의 아이는 공유 링크를 만들 수 없다 — mineOnly). 예전 가운데 「닮은 견종 카드 공유」 단추는 이 자리로 옮겨 끈다
+            var shareTop = FindOrCreate(mCard.transform, "ShareTop0926");
+            shareTop.transform.SetAsLastSibling();
+            SetRect(RT(shareTop), new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-52, -52), new Vector2(133, 133));
+            var stBg = Img(shareTop, Spr("r0926_circle"), new Color(1, 1, 1, 0f), Image.Type.Simple);
+            stBg.raycastTarget = true;
+            var stIc = FindOrCreate(shareTop.transform, "Icon0926");
+            var stImg = Img(stIc, Spr("r0926_i_share"), Ink, Image.Type.Simple);
+            stImg.raycastTarget = false; stImg.preserveAspect = true;
+            SetRect(RT(stIc), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64, 64));
+            PetWire(shareTop, stBg, modal.ShareCard);
             var mContent = HuntScroll(mCard.transform, "View0926", out var mView, out var mScroll);
             var mvr = RT(mView);
             mvr.offsetMin = new Vector2(0, 40); mvr.offsetMax = new Vector2(0, -200);
@@ -350,37 +369,87 @@ namespace Redesign0926
             var myFacts = PetText(mContent, "Facts0926", "", 44, Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
             myFacts.transform.SetAsLastSibling();
             Ensure<LayoutElement>(myFacts.gameObject).preferredHeight = 64;
+            // 12-12 닮은 견종 — 유리 칸 안에 「닮은 견종」 + 견종 · % · 막대 세 줄. 그 아래 「닮은 견종 카드 공유」(내 카드에만)
+            var brBox = FindOrCreate(mContent, "Breeds0926");
+            brBox.transform.SetAsLastSibling();
+            // 12-12 대표님 「우팡앱 배경 디자인에 맞게」 — 흰 7%(선형 색 공간이라 회색 판으로 보였다) 대신 보물찾기 줄과 같은 짙은 칸(창이 남색으로 맞춘다)
+            Img(brBox, Spr("r0926_pill"), Card, Image.Type.Sliced, 64f / 40f).raycastTarget = false;
+            var bvl = Ensure<VerticalLayoutGroup>(brBox);
+            bvl.padding = new RectOffset(52, 52, 34, 40); bvl.spacing = 18;
+            bvl.childControlWidth = true; bvl.childControlHeight = true; bvl.childForceExpandWidth = true; bvl.childForceExpandHeight = false;
+            EditorUtility.SetDirty(bvl);
+            var brTitle = PetText(brBox.transform, "Title0926", "닮은 견종", 38, Muted, TextAnchor.MiddleLeft, FontStyle.Bold);
+            brTitle.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(brTitle.gameObject).preferredHeight = 52;
+            Color[] fillCols = { new Color(1f, 0.361f, 0.541f, 1f), new Color(0.561f, 0.651f, 1f, 1f), new Color(0.765f, 0.8f, 0.941f, 1f) };   // #FF5C8A · #8FA6FF · #C3CCF0 (공유 카드와 같은 색)
+            var brRows = new Object[3]; var brNames = new Object[3]; var brPcts = new Object[3]; var brFills = new Object[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var row = FindOrCreate(brBox.transform, "Row" + i + "0926");
+                row.transform.SetAsLastSibling();
+                Ensure<LayoutElement>(row).preferredHeight = 88;
+                Ensure<R0926KeepSolid>(row);   // 물방울 모드에서도 막대 색 그대로 (칸 바탕만 비친다)
+                var nm = PetText(row.transform, "Name0926", "", 44, i == 0 ? Ink : Muted, TextAnchor.UpperLeft, i == 0 ? FontStyle.Bold : FontStyle.Normal);
+                SetRect(nm.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), Vector2.zero, new Vector2(-180, 60));
+                nm.horizontalOverflow = HorizontalWrapMode.Wrap;
+                nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 30; nm.resizeTextMaxSize = 44;   // 긴 견종 이름(웨스트 하이랜드 화이트 테리어)
+                var pc = PetText(row.transform, "Pct0926", "", 44, i == 0 ? fillCols[0] : Muted, TextAnchor.UpperRight, FontStyle.Bold);
+                SetRect(pc.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), Vector2.zero, new Vector2(170, 60));
+                var track = FindOrCreate(row.transform, "Track0926");
+                SetRect(RT(track), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(0, 16));
+                Img(track, Spr("r0926_pill"), new Color(1f, 1f, 1f, 0.10f), Image.Type.Sliced, 64f / 8f).raycastTarget = false;
+                var fill = FindOrCreate(track.transform, "Fill0926");
+                var fillRt = RT(fill);
+                fillRt.anchorMin = Vector2.zero; fillRt.anchorMax = new Vector2(0.5f, 1f); fillRt.pivot = new Vector2(0, 0.5f);
+                fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
+                EditorUtility.SetDirty(fillRt);
+                Img(fill, Spr("r0926_pill"), fillCols[i], Image.Type.Sliced, 64f / 8f).raycastTarget = false;
+                brRows[i] = row; brNames[i] = nm; brPcts[i] = pc; brFills[i] = fillRt;
+            }
+            var oldShare = mContent.Find("Share0926");
+            if (oldShare != null) oldShare.gameObject.SetActive(false);   // → 오른쪽 위 ShareTop0926
             var epBox = FindOrCreate(mContent, "EpisodeBox0926");
             epBox.transform.SetAsLastSibling();
-            Img(epBox, Spr("r0926_pill"), Glass7, Image.Type.Sliced, 64f / 40f).raycastTarget = false;
+            Img(epBox, Spr("r0926_pill"), Card, Image.Type.Sliced, 64f / 40f).raycastTarget = false;
             var evl = Ensure<VerticalLayoutGroup>(epBox);
             evl.padding = new RectOffset(52, 52, 40, 44); evl.spacing = 0;
             evl.childControlWidth = true; evl.childControlHeight = true; evl.childForceExpandWidth = true; evl.childForceExpandHeight = false;
             EditorUtility.SetDirty(evl);
             var myEpisode = PetText(epBox.transform, "Text0926", "", 44, Ink, TextAnchor.UpperLeft, FontStyle.Normal);
             myEpisode.lineSpacing = 1.2f;
+            // 12-12 대표님 「강아지 인증하는 것도 우팡앱 배경 디자인에 맞게 … 내 프로필 QR로 정리」 — 회색으로 보이던 흰 종이 스티커 대신
+            // 다른 칸과 같은 짙은 칸 하나: 「내 프로필 QR」 머리 · 흰 QR 판 · 아이디 + 인장 · 한 줄. QR 판만 물방울 모드에서도 흰색 그대로(찍히게)
             var sticker = FindOrCreate(mContent, "Sticker0926");
             sticker.transform.SetAsLastSibling();
-            Ensure<LayoutElement>(sticker).preferredHeight = 720;
+            Ensure<LayoutElement>(sticker).preferredHeight = 880;
             var paper = FindOrCreate(sticker.transform, "Paper0926");
-            SetRect(RT(paper), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780, 690));
-            Img(paper, Spr("r0926_pill"), Color.white, Image.Type.Sliced, 64f / 56f).raycastTarget = false;
+            SetRect(RT(paper), Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Img(paper, Spr("r0926_pill"), Card, Image.Type.Sliced, 64f / 40f).raycastTarget = false;
             var pPaw = FindOrCreate(paper.transform, "Paw0926");
             var pPawImg = Img(pPaw, Spr("r0926_c_pet"), Color.white, Image.Type.Simple);
             pPawImg.raycastTarget = false; pPawImg.preserveAspect = true;
-            SetRect(RT(pPaw), new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -40), new Vector2(64, 64));
-            var qrGo = FindOrCreate(paper.transform, "Qr0926");
-            SetRect(RT(qrGo), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -56), new Vector2(420, 420));
+            SetRect(RT(pPaw), new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(52, -46), new Vector2(56, 56));
+            var qrHead = PetText(paper.transform, "Head0926", "내 프로필 QR", 40, Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            SetRect(qrHead.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(124, -42), new Vector2(-176, 64));
+            var tile = FindOrCreate(paper.transform, "Tile0926");
+            tile.transform.SetSiblingIndex(Mathf.Min(paper.transform.childCount - 1, qrHead.transform.GetSiblingIndex() + 1));
+            SetRect(RT(tile), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -144), new Vector2(500, 500));
+            Img(tile, Spr("r0926_pill"), Color.white, Image.Type.Sliced, 64f / 40f).raycastTarget = false;
+            Ensure<R0926KeepSolid>(tile);
+            var oldQr = paper.transform.Find("Qr0926");   // 예전 스티커는 종이 바로 아래에 QR 이 있었다 — 흰 판 안으로 옮긴다
+            if (oldQr != null) oldQr.SetParent(tile.transform, false);
+            var qrGo = FindOrCreate(tile.transform, "Qr0926");
+            SetRect(RT(qrGo), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440, 440));
             var qr = Ensure<RawImage>(qrGo);
             qr.raycastTarget = false;
             EditorUtility.SetDirty(qr);
-            var myId = PetText(paper.transform, "Id0926", "", 54, Dark, TextAnchor.MiddleCenter, FontStyle.Bold);
-            // 아이디 + 인장이 종이 가운데 오게 — 인장 자리(글자 크기의 1.09배 ≈ 60)만큼 글 칸을 왼쪽으로
-            SetRect(myId.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-30, -496), new Vector2(640, 84));
+            var myId = PetText(paper.transform, "Id0926", "", 54, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            // 아이디 + 인장이 칸 가운데 오게 — 인장 자리(글자 크기의 1.09배 ≈ 60)만큼 글 칸을 왼쪽으로
+            SetRect(myId.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-30, -676), new Vector2(900, 84));
             myId.resizeTextForBestFit = true; myId.resizeTextMinSize = 34; myId.resizeTextMaxSize = 54;
             var myIdMark = PetMarkFor(myId, false, null);
-            var qrNote = PetText(paper.transform, "Note0926", "QR 을 찍으면 내 프로필로 와요", 34, new Color(0.45f, 0.47f, 0.5f, 1f), TextAnchor.MiddleCenter, FontStyle.Normal);
-            SetRect(qrNote.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(720, 60));
+            var qrNote = PetText(paper.transform, "Note0926", "QR 을 찍으면 우팡 앱에서 내 프로필이 열려요", 36, Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
+            SetRect(qrNote.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(-104, 64));
             var redo = PetButton(mContent, "Redo0926", "다시 인증하기", false, modal.Redo, false);
             redo.transform.SetAsLastSibling();
             Ensure<LayoutElement>(redo).preferredHeight = 130;
@@ -409,8 +478,13 @@ namespace Redesign0926
             SetArray(so.FindProperty("genderLabels"), chipLabels[0], chipLabels[1]);
             S("episodeCount", count); S("formMessage", msg); S("saveImage", saveImg); S("saveLabel", saveLabel); S("editMark", mark);
             S("done", done); S("doneCheck", RT(check)); S("doneName", dName);
-            S("myPet", my); S("myTitle", myTitle); SetArray(so.FindProperty("mineOnly"), sticker, redo); S("myScroll", mScroll); S("myPhoto", myPhoto); S("myName", myName); S("myFacts", myFacts); S("myEpisode", myEpisode);
+            S("myPet", my); S("myTitle", myTitle); SetArray(so.FindProperty("mineOnly"), sticker, redo, shareTop); S("myScroll", mScroll); S("myPhoto", myPhoto); S("myName", myName); S("myFacts", myFacts); S("myEpisode", myEpisode);
             S("myId", myId); S("myIdMark", myIdMark); S("myQr", qr); S("myQrNote", qrNote);
+            S("breedBox", brBox); S("breedTitle", brTitle);
+            SetArray(so.FindProperty("breedRows"), brRows); SetArray(so.FindProperty("breedNames"), brNames);
+            SetArray(so.FindProperty("breedPcts"), brPcts); SetArray(so.FindProperty("breedFills"), brFills);
+            S("shareLabel", null); S("shareIcon", stImg);
+            S("doneBreed", dBreed); S("doneShareHint", dHint);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var gso = new SerializedObject(gate);

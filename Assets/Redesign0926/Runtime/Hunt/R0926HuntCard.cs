@@ -71,6 +71,12 @@ public class R0926HuntCard : MonoBehaviour
     [SerializeField] private Text submitLabel;
     [SerializeField] private Text formMsg;
 
+    [Header("선물로 숨기기 (12-12 대표님 — 받는 한 사람에게 링크로 · 받는 사람은 반려동물 인증 없이)")]
+    [SerializeField] private Button giftButton;
+    [SerializeField] private Image giftBg;
+    [SerializeField] private Text giftLabel;
+    [SerializeField] private Text giftNote;
+
     [Header("보물 모양 (10-24 — 고르면 미리보기 · 사진·3D 모델은 숨길 때 올린다)")]
     [SerializeField] private RectTransform shapeChips;
     [SerializeField] private R0926HuntShapePreview shapePreview;
@@ -192,6 +198,15 @@ public class R0926HuntCard : MonoBehaviour
     // 코드만 고르면 picked["audience"] == "code" — 목록·알림에 안 나오는 예전 참가 코드 게임
     private bool withCode;
 
+    // 선물로 숨기기 (12-12) — 켜면 선물에 맞는 칩(선물상자 · 받는 사람 1명 · 참가 코드 · 하루 · 30m)으로 바꾸고, 끄면 켜기 전 칩으로 되돌린다.
+    // 서버는 gift 게임을 늘 코드 게임으로 두고, 선물 링크(g=1)로 들어온 사람에게 앱이 반려동물 인증을 묻지 않는다 (R0926HuntPush · R0926HuntTreasure)
+    private bool gift, postedGift;
+    private Dictionary<string, string> giftBefore;
+    private bool giftBeforeCode;
+    private static readonly (string key, string v)[] GiftPreset = { ("shape", "gift"), ("mode", "touch"), ("winners", "1"), ("players", "10"), ("visible", "30"), ("audience", "code"), ("start", "0"), ("duration", "1440") };
+    private R0926LocalizedText shareLoc;
+    private string shareKo;
+
     /// <summary>숨기기 확인 카드가 떠 있다 — 추가 창 옆으로 넘기기·아래로 밀어 닫기를 막는다 (SwipePanelController · R0926SwipeDismiss). 거짓이면 카드가 스스로 닫힌다 (R0926HuntReview)</summary>
     public static bool Reviewing { get; private set; }
 
@@ -247,10 +262,11 @@ public class R0926HuntCard : MonoBehaviour
         Wire(loginButton, () => { if (LoginManager.Instance != null) LoginManager.Instance.ShowLoginRequirementPopup(); });
         Wire(formBack, ShowHub);
         Wire(submitButton, OnSubmit);
+        Wire(giftButton, ToggleGift);
         Wire(reviewEdit, () => { if (!busy) HideReview(); });
         Wire(reviewGo, () => StartCoroutine(Post()));
         Wire(reviewDone, CloseDone);
-        Wire(reviewShare, () => Share(postedId, postedCode, postedTitle, postedPrize));
+        Wire(reviewShare, () => Share(postedId, postedCode, postedTitle, postedPrize, postedGift));
         Wire(reviewDim, OnReviewBack);
         Wire(shareButton, ShareCurrent);
         Wire(pickButton, OnPick);
@@ -674,6 +690,7 @@ public class R0926HuntCard : MonoBehaviour
         PaintShape();
         PaintPrize();
         PaintAudience();
+        PaintGift();
         PaintSubmit();
     }
 
@@ -686,7 +703,7 @@ public class R0926HuntCard : MonoBehaviour
     {
         if (!built) return;
         var d = new JSONObject();
-        bool any = withCode;
+        bool any = withCode || gift;
         foreach (var (key, field) in DraftFields)
         {
             string s = field != null ? field.text : "";
@@ -702,6 +719,7 @@ public class R0926HuntCard : MonoBehaviour
         }
         d["picked"] = p;
         if (withCode) d["with_code"] = true;
+        if (gift) d["gift"] = true;
         if (any) PlayerPrefs.SetString(DraftKey, d.ToString());
         else PlayerPrefs.DeleteKey(DraftKey);
     }
@@ -719,6 +737,8 @@ public class R0926HuntCard : MonoBehaviour
             if (chipValues.TryGetValue(key, out var ok) && ok.Contains(p[key].Value)) picked[key] = p[key].Value;   // 칩이 바뀌었으면(없는 값) 처음 값 그대로
         string audience = picked.TryGetValue("audience", out var a) ? a : "all";
         withCode = audience == "code" || d["with_code"].AsBool;   // 코드만 고른 게임은 늘 코드 (PickAudience 와 같은 규칙)
+        gift = d["gift"].AsBool;   // 켜기 전 칩은 모른다 — 끄면 처음 값으로
+        giftBefore = null;
         foreach (var kv in chipBoxes) PaintChips(kv.Value, kv.Key);
     }
 
@@ -839,6 +859,70 @@ public class R0926HuntCard : MonoBehaviour
     private void PaintAudience()
     {
         if (audienceNote != null) audienceNote.text = AudienceText(AudienceKey);
+    }
+
+    // ── 선물로 숨기기 (12-12 대표님 「보물 선물하기」) ──
+    private void ToggleGift()
+    {
+        if (busy) return;
+        if (!gift)
+        {
+            giftBefore = new Dictionary<string, string>(picked);
+            giftBeforeCode = withCode;
+            foreach (var (key, v) in GiftPreset) if (picked.ContainsKey(key)) picked[key] = v;
+            withCode = true;
+            gift = true;
+        }
+        else EndGift();
+        AfterGiftChips();
+    }
+
+    // 끄기 · 숨긴 뒤 — 켜기 전 칩으로 (앱을 껐다 켜서 모르면 처음 값으로)
+    private void EndGift()
+    {
+        var before = giftBefore ?? chipInit;
+        foreach (var (key, _) in GiftPreset)
+            if (picked.ContainsKey(key) && before.TryGetValue(key, out var v)) picked[key] = v;
+        withCode = (picked.TryGetValue("audience", out var a) && a == "code") || (giftBefore != null && giftBeforeCode);
+        giftBefore = null;
+        gift = false;
+    }
+
+    private void AfterGiftChips()
+    {
+        pickNote = null;
+        if (Shape != "model") StopChar();
+        foreach (var kv in chipBoxes) PaintChips(kv.Value, kv.Key);
+        PaintCodeBox();
+        PaintShape();
+        PaintAudience();
+        PaintGift();
+        SaveDraft();
+    }
+
+    private void PaintGift()
+    {
+        if (giftBg != null) giftBg.color = gift ? Gold : new Color(Gold.r, Gold.g, Gold.b, 0.16f);
+        if (giftLabel != null)
+        {
+            giftLabel.text = gift ? "선물로 숨기기 · 켜짐" : "선물로 숨기기";
+            giftLabel.color = gift ? new Color(0.1f, 0.08f, 0.02f, 1f) : Gold;
+        }
+        if (giftNote != null)
+            giftNote.text = gift ? "받는 사람 1명 · 참가 코드 · 하루 동안 · 30m 안에서 보이게 맞췄어요 — 숨긴 뒤 「선물 링크 보내기」로 받을 분께 보내 주세요"
+                                 : "링크를 받은 한 사람에게 주는 선물 보물이에요 — 받는 분은 반려동물 인증 없이 바로 받아요";
+    }
+
+    // 숨긴 뒤 오른쪽 버튼 — 선물이면 「선물 링크 보내기」 (다른 말은 원래 「공유하기」 그대로)
+    private void PaintShareLabel(bool forGift)
+    {
+        if (reviewShare == null) return;
+        if (shareLoc == null)
+        {
+            shareLoc = reviewShare.GetComponentInChildren<R0926LocalizedText>(true);
+            if (shareLoc != null) shareKo = shareLoc.ko;
+        }
+        if (shareLoc != null) shareLoc.Set(forGift ? "선물 링크 보내기" : shareKo, shareLoc.en, shareLoc.ja, shareLoc.zh, shareLoc.es);
     }
 
     private static string AudienceText(string a) => a switch
@@ -1222,6 +1306,13 @@ public class R0926HuntCard : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    /// <summary>플레이 시험 — 「선물로 숨기기」 상태 · 누르기</summary>
+    public bool EditorGift => gift;
+    public void EditorToggleGift() => ToggleGift();
+    public void EditorOpenForm() { rulesAccepted = true; OpenForm(); }
+    public string EditorPicked(string key) => picked.TryGetValue(key, out var v) ? v : null;
+    public bool EditorWithCode => withCode;
+
     /// <summary>플레이 시험 — 고르기 창 없이 사진(JPG·PNG)·3D 모델(GLB)을 고른 것처럼</summary>
     public void EditorPick(string kind, byte[] bytes)
     {
@@ -1346,6 +1437,7 @@ public class R0926HuntCard : MonoBehaviour
             (T("시작 · 진행", "Start · length", "開始 · 期間", "开始 · 时长", "Inicio · duración"), Pick(Starts, picked["start"]) + " · " + Pick(Durations, picked["duration"])),
             (T("숨길 자리", "Spot", "隠す場所", "藏宝位置", "Lugar"), T("지금 서 있는 자리", "Where you stand now", "今立っている場所", "你现在站的位置", "Donde estás ahora") + (acc > 0f ? T(" · 정확도 ", " · accuracy ", " · 精度 ", " · 精度 ", " · precisión ") + Mathf.RoundToInt(acc) + "m" : "")),
         };
+        if (gift) rows.Insert(0, ("선물", "링크를 받은 한 사람에게 — 반려동물 인증 없이 받아요"));
         if (reviewHead != null) reviewHead.text = T("이대로 숨길까요?", "Hide it like this?", "この内容で隠しますか？", "就这样藏起来吗？", "¿Lo escondemos así?");
         if (reviewSub != null) reviewSub.text = T("숨긴 뒤에는 내용을 고칠 수 없어요 — 한 번 더 확인해 주세요", "You can't edit it after hiding — please check once more", "隠した後は内容を修正できません — もう一度確認してください", "藏好后无法修改内容 — 请再确认一次", "No podrás editarlo después — revísalo una vez más");
         if (reviewNote != null) reviewNote.text = AudienceText(AudienceKey);
@@ -1398,9 +1490,15 @@ public class R0926HuntCard : MonoBehaviour
         if (reviewCodeBox != null) reviewCodeBox.SetActive(hasCode);
         if (reviewCode != null) reviewCode.text = postedCode ?? "";
         if (reviewNote != null) reviewNote.text = DoneText(postedAudience);
+        if (postedGift)
+        {
+            if (reviewHead != null) reviewHead.text = "선물 보물을 숨겼어요!";
+            if (reviewNote != null) reviewNote.text = "이 링크를 받은 사람만 참가할 수 있어요 — 「선물 링크 보내기」로 받을 분께 보내 주세요. 받는 분은 반려동물 인증 없이 바로 받아요";
+        }
         if (reviewWarn != null) reviewWarn.gameObject.SetActive(false);
         if (reviewMsg != null) { reviewMsg.text = ""; reviewMsg.gameObject.SetActive(false); }
         Set(reviewEdit, false); Set(reviewGo, false); Set(reviewShare, true); Set(reviewDone, true);
+        PaintShareLabel(postedGift);
     }
 
     private static string DoneText(string a) => a switch
@@ -1458,6 +1556,7 @@ public class R0926HuntCard : MonoBehaviour
         b["duration_min"] = int.Parse(picked["duration"]);
         b["lat"] = lat; b["lon"] = lon; b["acc"] = acc; b["mock"] = false;
         b["object_kind"] = shape;
+        if (gift) b["gift"] = true;
         if (reviewMsg != null) reviewMsg.gameObject.SetActive(false);
 
         busy = true; PaintSubmit();
@@ -1526,6 +1625,8 @@ public class R0926HuntCard : MonoBehaviour
             postedId = j["hunt"]["id"].AsInt;
             postedCode = j["join_code"];
             postedTitle = title; postedPrize = prize; postedAudience = string.IsNullOrEmpty(postedCode) ? audience : audienceKey;   // 코드를 못 받았으면 코드 안내를 하지 않는다
+            postedGift = gift && !string.IsNullOrEmpty(postedCode);
+            if (gift) { EndGift(); AfterGiftChips(); }   // 선물은 이 보물로 끝 — 다음 숨기기는 켜기 전 칩으로
             if (review != null && review.activeSelf) PaintDone();
             else CloseDone();
             yield break;
@@ -1537,15 +1638,17 @@ public class R0926HuntCard : MonoBehaviour
 
     // ── 공유하기 (10-26 대표님 — 카톡·문자·SNS 로 널리) ──
     // 링크는 woopang.com/hunt/<번호>(?c=참가 코드) — 앱이 있으면 '우팡 앱에서 열기', 없으면 스토어. 좌표는 싣지 않는다
-    private void Share(int id, string code, string title, string prize)
+    private void Share(int id, string code, string title, string prize, bool forGift = false)
     {
         if (id <= 0) return;
         bool hasCode = !string.IsNullOrEmpty(code);
-        var lines = new List<string> { T("[우팡 보물찾기] ", "[WOOPANG treasure hunt] ", "[WOOPANG 宝探し] ", "[WOOPANG 寻宝] ", "[WOOPANG búsqueda del tesoro] ") + title };
+        forGift = forGift && hasCode;   // 선물 링크(g=1)는 코드가 있어야 — 받는 사람이 인증 없이 바로 참가한다
+        var lines = new List<string> { (forGift ? "[우팡 보물 선물] " : T("[우팡 보물찾기] ", "[WOOPANG treasure hunt] ", "[WOOPANG 宝探し] ", "[WOOPANG 寻宝] ", "[WOOPANG búsqueda del tesoro] ")) + title };
+        if (forGift) lines.Add("보물을 숨겨 두었어요 — 링크를 열면 반려동물 인증 없이 바로 참가돼요");
         if (!string.IsNullOrEmpty(prize)) lines.Add(T("상품: ", "Prize: ", "賞品: ", "奖品: ", "Premio: ") + prize);
         if (hasCode) lines.Add(T("참가 코드: ", "Join code: ", "参加コード: ", "参加代码: ", "Código: ") + code);
-        lines.Add(R0926HuntApi.Url("hunt/" + id) + (hasCode ? "?c=" + code : ""));
-        if (R0926Share.Text(string.Join("\n", lines), T("보물찾기 공유하기", "Share treasure hunt", "宝探しを共有", "分享寻宝", "Compartir búsqueda del tesoro"))) return;
+        lines.Add(R0926HuntApi.Url("hunt/" + id) + (hasCode ? "?c=" + code : "") + (forGift ? "&g=1" : ""));
+        if (R0926Share.Text(string.Join("\n", lines), forGift ? "보물 선물 보내기" : T("보물찾기 공유하기", "Share treasure hunt", "宝探しを共有", "分享寻宝", "Compartir búsqueda del tesoro"))) return;
         string copied = T("링크를 복사했어요 — 붙여 넣어 보내 주세요", "Link copied — paste it to share", "リンクをコピーしました — 貼り付けて送ってください", "链接已复制 — 粘贴后发送即可", "Enlace copiado — pégalo para compartir");
         if (review != null && review.activeSelf) Warn(copied); else Toast(copied, 3f);
     }
@@ -1553,7 +1656,7 @@ public class R0926HuntCard : MonoBehaviour
     private void ShareCurrent()
     {
         if (current == null) return;
-        Share(current["id"].AsInt, current["is_host"].AsBool ? (string)current["join_code"] : null, current["title"], current["prize"]);
+        Share(current["id"].AsInt, current["is_host"].AsBool ? (string)current["join_code"] : null, current["title"], current["prize"], current["gift"].AsBool);
     }
 
     // ── 공유 링크로 열기 (R0926HuntPush 가 부른다) ──

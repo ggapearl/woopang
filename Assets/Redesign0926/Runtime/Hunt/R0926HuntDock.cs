@@ -43,6 +43,14 @@ public class R0926HuntDock : MonoBehaviour
     public void Open()
     {
         if (!R0926PetGate.Check()) return;   // 반려동물 인증 전 — 「인증 / 나중에」 (12-01 · 도크 덮개 R0926PetLock 이 먼저 받지만 알림 · 링크로 와도)
+        OpenCard();
+    }
+
+    /// <summary>선물 보물 링크(12-12)로 왔다 — 반려동물 인증을 묻지 않고 보물찾기 카드로 (R0926HuntPush)</summary>
+    public void OpenForGift() => OpenCard();
+
+    private void OpenCard()
+    {
         if (swipe == null || uploadPage == null || plusButton == null) return;
         if (uploadPage.activeInHierarchy)
         {

@@ -279,6 +279,21 @@ public class R0926PetGate : MonoBehaviour
         I.StartCoroutine(I.PromptJob(why));
     }
 
+    /// <summary>닮은 견종 카드 링크 화면의 「우리 아이도 찾아보기」(woopang://pet — 12-12) — 덮인 창을 닫고, 인증했으면 내 카드 · 아니면 인증 창</summary>
+    public static void OpenFromLink()
+    {
+        if (I == null || I.modal == null || I.modal.Showing) return;
+        I.StartCoroutine(I.LinkJob());
+    }
+
+    private IEnumerator LinkJob()
+    {
+        if (sky != null && sky.Pinned) sky.SetPinned(false);
+        yield return CloseCovering();
+        if (modal.Showing) yield break;
+        modal.Open(Reason.Profile);   // 인증했으면 「나의 반려동물」, 아니면 「반려동물 인증」 소개
+    }
+
     /// <summary>첫 설치 사용가이드가 닫혔다 — sec 초 뒤 권유 (FirstTimeGuide.AfterClose)</summary>
     public static void AfterGuide(float sec)
     {

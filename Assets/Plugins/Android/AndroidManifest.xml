@@ -39,6 +39,13 @@
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="woopang" android:host="profile" />
       </intent-filter>
+      <!-- 닮은 견종 카드 링크 woopang://pet (woopang.com/pet/<토큰> 의 「우리 아이도 찾아보기」 → 앱의 우리 아이 인증 · 12-12 R0926HuntPush) — 없으면 앱이 깔려 있어도 스토어로 갔다 -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="woopang" android:host="pet" />
+      </intent-filter>
       <!-- 장소 공유 링크 woopang://place?t=… (woopang.com/p/<토큰> 의 '우팡 앱에서 열기' · 12-04 R0926HuntPush.OpenPlaceLink) -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />

@@ -10,6 +10,8 @@ using UnityEngine.UI;
 /// 반려동물 인증 창 (12-01 대표님) — 한 창 안에서 차례로:
 ///   소개(「인증 / 나중에」) → 스캐너(QR 스캐너처럼 네모 안에 우리 아이를 비추면 알아본다) → 소개 쓰기(이름 · 나이 · 성별 · 에피소드 10자 이상) → 완료.
 /// 프로필 편집의 「나의 반려동물」은 인증한 내용 카드 + 내 아이디 QR 스티커 (MyPet).
+/// 12-12 닮은 견종 카드 — 카드에 닮은 견종 위 셋(「푸들 48%」 막대) · 오른쪽 위 공유 단추(ShareCard → /api/pet/share → woopang.com/pet/&lt;토큰&gt; · 카톡 미리보기 카드) ·
+///        인증 완료 창에 「푸들을 48% 닮았어요」 한 줄. 견종은 서버가 인증 사진으로 셈한다(pet_verify.breeds_of). 새 글은 한국어만 (CLAUDE.md 번역 규칙).
 /// 서버: /api/pet/scan (알아보기만 · 저장 안 함) · /api/pet/verify (사진 + 칸 → 인증) · /api/pet/photo · /api/profile/share (QR) — server/pet_verify.py.
 /// 스캔하는 동안은 메인 화면(도크 · 칩 · AR 물체)을 감추고 카메라 그림만 — 네모 안 그림을 그대로 잘라 보낸다.
 /// 오브젝트 · 연결은 Redesign0926ApplyPetModal 이 만든다.
@@ -134,6 +136,26 @@ public class R0926PetModal : MonoBehaviour
     [SerializeField] private RawImage myQr;
     [SerializeField] private Text myQrNote;
 
+    [Header("닮은 견종 (12-12)")]
+    [Tooltip("닮은 견종 묶음 — 견종을 아직 모르면 감춘다")]
+    [SerializeField] private GameObject breedBox;
+    [SerializeField] private Text breedTitle;
+    [SerializeField] private GameObject[] breedRows;
+    [SerializeField] private Text[] breedNames;
+    [SerializeField] private Text[] breedPcts;
+    [Tooltip("막대 채움 — 오른쪽 끝(anchorMax.x)을 % 로")]
+    [SerializeField] private RectTransform[] breedFills;
+    [Tooltip("막대가 아무리 짧아도 이만큼은 보이게 (0~1)")]
+    [SerializeField] private float breedFillMin = 0.03f;
+    [Tooltip("「닮은 견종 카드 공유」 단추 글 (12-12 오른쪽 위 그림 단추로 옮겨 비어 있다)")]
+    [SerializeField] private Text shareLabel;
+    [Tooltip("오른쪽 위 공유 단추 그림 — 카드를 만드는 동안 옅게 (12-12 대표님 「우측상단에 공유버튼」)")]
+    [SerializeField] private Graphic shareIcon;
+    [Tooltip("완료 창 — 「푸들을 48% 닮았어요」 (견종을 모르면 비운다)")]
+    [SerializeField] private Text doneBreed;
+    [Tooltip("완료 창 — 프로필에서 카드를 공유하라는 안내 (견종을 모르면 비운다)")]
+    [SerializeField] private Text doneShareHint;
+
     public const int NameMax = 20, EpisodeMin = 10, EpisodeMax = 300, AgeMax = 40;   // 서버 pet_verify.py 와 같게
     private const string ScanPath = "/api/pet/scan", VerifyPath = "/api/pet/verify";
 
@@ -159,6 +181,7 @@ public class R0926PetModal : MonoBehaviour
     private string photoFor = "";   // myPhotoTex 가 누구 아이 사진인지 (내 것이면 "")
     private bool cardBusy;
     private bool saving;
+    private bool shareBusy;
     private float sweepT0, flashT0 = -9f, popT0 = -9f;
     private bool hitLook;
     private enum Look { Idle, Miss, Maybe, Good }
@@ -673,7 +696,7 @@ public class R0926PetModal : MonoBehaviour
         {
             R0926PetGate.MarkVerified(j["pet"]);
             if (editMark != null) editMark.Clear();
-            ShowDone(fields["name"]);
+            ShowDone(fields["name"], j["pet"]);
             yield break;
         }
         string err = Str(j["error"]), msg = Str(j["message"]);
@@ -710,10 +733,13 @@ public class R0926PetModal : MonoBehaviour
 
     // ── 완료 ──
 
-    private void ShowDone(string name)
+    private void ShowDone(string name, JSONNode pet)
     {
         Show(Step.Done);
         if (doneName != null) doneName.text = name;
+        string line = BreedLine(pet);
+        if (doneBreed != null) doneBreed.text = line;
+        if (doneShareHint != null) doneShareHint.text = line.Length > 0 ? "프로필 「나의 반려동물」에서 카드를 공유해 보세요" : "";
         if (doneAutoClose > 0f) doneClose = StartCoroutine(DoneClose(session));
     }
 
@@ -754,6 +780,8 @@ public class R0926PetModal : MonoBehaviour
         if (myName != null) myName.text = Str(p["name"]);
         if (myFacts != null) myFacts.text = string.Format(L("{0} · {1}살 · {2}", "{0} · {1} yrs · {2}", "{0} · {1}歳 · {2}", "{0} · {1}岁 · {2}", "{0} · {1} años · {2}"), sp, p["age"].AsInt, gd);
         if (myEpisode != null) myEpisode.text = Str(p["episode"]);
+        FillBreeds(p);
+        if (shareLabel != null) shareLabel.text = ShareWord(p);
         if (myScroll != null) myScroll.verticalNormalizedPosition = 1f;
         if (photoFor != owner && myPhotoTex != null) { Destroy(myPhotoTex); myPhotoTex = null; }   // 다른 사람 아이 사진이 잠깐 비치지 않게
         photoFor = owner;
@@ -772,7 +800,7 @@ public class R0926PetModal : MonoBehaviour
             myQr.texture = have ? qrTex : null;
             myQr.color = have ? Color.white : new Color(0, 0, 0, 0.06f);
         }
-        if (myQrNote != null) myQrNote.text = L("QR 을 찍으면 내 프로필로 와요", "Scan the QR to open my profile", "QRを読み取るとプロフィールが開きます", "扫描二维码即可打开我的主页", "Escanea el QR para ver mi perfil");
+        if (myQrNote != null) myQrNote.text = L("QR 을 찍으면 우팡 앱에서 내 프로필이 열려요", "Scan the QR to open my profile", "QRを読み取るとプロフィールが開きます", "扫描二维码即可打开我的主页", "Escanea el QR para ver mi perfil");
         if (qrTex == null || qrFor != uid) StartCoroutine(LoadQr(session, uid));
     }
 
@@ -823,6 +851,98 @@ public class R0926PetModal : MonoBehaviour
         qrTex = t;
         qrFor = uid;
         if (s == session && myQr != null) { myQr.texture = t; myQr.color = Color.white; }
+    }
+
+    // ── 닮은 견종 (12-12) ──
+
+    private static bool IsCat(JSONNode p) => p != null && Str(p["species"]) == "cat";
+
+    private static string ShareWord(JSONNode p) => IsCat(p) ? "닮은 고양이 카드 공유" : "닮은 견종 카드 공유";
+
+    /// <summary>받침이 있으면 has(은 · 을), 없으면 no(는 · 를) — 한글이 아니면 no (서버 pet_og._josa 와 같다)</summary>
+    private static string Josa(string word, string has, string no)
+    {
+        if (string.IsNullOrEmpty(word)) return no;
+        char ch = word[word.Length - 1];
+        return ch >= '가' && ch <= '힣' && (ch - '가') % 28 != 0 ? has : no;
+    }
+
+    /// <summary>「푸들을 48% 닮았어요」 — 견종을 모르면 ""</summary>
+    private static string BreedLine(JSONNode p)
+    {
+        var b = p != null ? p["breeds"] : null;
+        if (b == null || !b.IsArray || b.Count == 0) return "";
+        string n = Str(b[0]["n"]);
+        if (n.Length == 0) return "";
+        return n + Josa(n, "을", "를") + " " + Mathf.Clamp(b[0]["p"].AsInt, 0, 100) + "% 닮았어요";
+    }
+
+    // 카드의 닮은 견종 막대 — 위 셋. 견종을 모르면(셈하기 전 · 실패) 묶음을 감춘다
+    private void FillBreeds(JSONNode p)
+    {
+        var b = p != null ? p["breeds"] : null;
+        int n = b != null && b.IsArray ? Mathf.Min(b.Count, breedRows != null ? breedRows.Length : 0) : 0;
+        if (breedBox != null && breedBox.activeSelf != (n > 0)) breedBox.SetActive(n > 0);
+        if (breedTitle != null) breedTitle.text = IsCat(p) ? "닮은 고양이" : "닮은 견종";
+        for (int i = 0; breedRows != null && i < breedRows.Length; i++)
+        {
+            bool on = i < n;
+            if (breedRows[i] != null && breedRows[i].activeSelf != on) breedRows[i].SetActive(on);
+            if (!on) continue;
+            int pct = Mathf.Clamp(b[i]["p"].AsInt, 0, 100);
+            if (breedNames != null && i < breedNames.Length && breedNames[i] != null) breedNames[i].text = Str(b[i]["n"]);
+            if (breedPcts != null && i < breedPcts.Length && breedPcts[i] != null) breedPcts[i].text = pct + "%";
+            if (breedFills != null && i < breedFills.Length && breedFills[i] != null)
+            {
+                var f = breedFills[i];
+                f.anchorMin = Vector2.zero;
+                f.anchorMax = new Vector2(Mathf.Max(breedFillMin, pct / 100f), 1f);
+                f.offsetMin = f.offsetMax = Vector2.zero;
+            }
+        }
+    }
+
+    /// <summary>「닮은 견종 카드 공유」 — 서버가 만든 링크(woopang.com/pet/&lt;토큰&gt;)와 글을 시스템 공유 창으로 (카톡에서 미리보기 카드가 뜬다)</summary>
+    public void ShareCard()
+    {
+        Feedback();
+        if (shareBusy) return;
+        StartCoroutine(ShareJob(session));
+    }
+
+    private IEnumerator ShareJob(int s)
+    {
+        shareBusy = true;
+        if (shareLabel != null) shareLabel.text = "카드 만드는 중 …";
+        if (shareIcon != null) shareIcon.color = new Color(shareIcon.color.r, shareIcon.color.g, shareIcon.color.b, 0.35f);
+        long code = 0; JSONNode j = null;
+#if UNITY_EDITOR
+        if (EditorPetShare != null) { yield return null; var r = EditorPetShare(); code = r.Item1; try { j = JSON.Parse(r.Item2); } catch (Exception) { j = null; } }
+        else
+#endif
+            yield return R0926HuntApi.Post("/api/pet/share", new JSONObject(), (c, n) => { code = c; j = n; });
+        shareBusy = false;
+        if (shareLabel != null) shareLabel.text = ShareWord(R0926PetGate.Pet);
+        if (shareIcon != null) shareIcon.color = new Color(shareIcon.color.r, shareIcon.color.g, shareIcon.color.b, 1f);
+        if (code == 401) yield break;   // 로그인이 끊겼다 — 다시 로그인하라는 안내는 R0926HuntApi(CheckUnauthorized)가 띄운다
+        string url = code == 200 && j != null ? Str(j["url"]) : "";
+        if (url.Length == 0)
+        {
+            Toast(code == 404 ? "우리 아이를 먼저 인증해 주세요" : code == 0 ? NetHint() : "카드를 만들지 못했어요 — 잠시 뒤 다시 해 주세요");
+            yield break;
+        }
+        // 서버가 다시 셈한 견종(12-12 전 인증 · CLIP 으로 바꾼 셈법) — 보낸 카드와 내 화면이 같게
+        var br = j["breeds"];
+        var pet = R0926PetGate.Pet;
+        if (br != null && br.IsArray && br.Count > 0 && pet != null && (pet["breeds"] == null || pet["breeds"].ToString() != br.ToString()))
+        {
+            pet["breeds"] = br;
+            R0926PetGate.MarkVerified(pet);
+            if (s == session && step == Step.MyPet) FillBreeds(pet);
+        }
+        string text = Str(j["text"]);
+        if (R0926Share.Text(text.Length > 0 ? text + "\n" + url : url, ShareWord(pet))) yield break;
+        Toast("링크를 복사했어요 — 붙여 넣어 보내 주세요", true);
     }
 
     /// <summary>나의 반려동물 「다시 인증」 — 사진 · 소개를 새로</summary>
@@ -1032,8 +1152,12 @@ public class R0926PetModal : MonoBehaviour
     public static Func<byte[]> EditorPhoto;
     /// <summary>남의 반려동물 카드 (회원번호 → 응답)</summary>
     public static Func<string, (long, string)> EditorCard;
+    /// <summary>플레이 시험 — /api/pet/share 대신 (응답 코드, 본문)</summary>
+    public static Func<(long, string)> EditorPetShare;
+    public string EditorDoneBreed => doneBreed != null ? doneBreed.text : "";
+    public bool EditorBreedShown => breedBox != null && breedBox.activeInHierarchy;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void EditorReset() { EditorFrame = null; EditorScan = null; EditorVerify = null; EditorShare = null; EditorQr = null; EditorPhoto = null; EditorCard = null; }
+    private static void EditorReset() { EditorFrame = null; EditorScan = null; EditorVerify = null; EditorShare = null; EditorQr = null; EditorPhoto = null; EditorCard = null; EditorPetShare = null; }
     public string EditorStep => step.ToString();
     public string EditorStatusText => scanStatus != null ? scanStatus.text : "";
     /// <summary>플레이 시험 — 꺾쇠 틀 상태 (Idle · Miss · Maybe · Good)</summary>

@@ -20,6 +20,7 @@ using UnityEngine.UI;
 /// 프로필 공유 링크(woopang://profile?t=&lt;토큰&gt; — woopang.com/u/&lt;토큰&gt; 의 '우팡 앱에서 열기')는 토큰으로 그 사람을 찾아 덮인 창을 다 닫고 그 프로필을 연다.
 /// 로그인 전이면 로그인 안내를 띄우고 로그인하면 이어서 연다 · 없는 링크면 안내만 (12-01, 11-30 대표님 「링크공유」).
 /// 장소 공유 링크(woopang://place?t=&lt;토큰&gt; — woopang.com/p/&lt;토큰&gt;)는 덮인 창을 다 닫고 그 장소를 두 번 누른 것과 같은 창으로 — 거리와 상관없이 · 로그인 없이 (12-04 · R0926PlaceLink).
+/// 닮은 견종 카드 링크 화면(woopang.com/pet/&lt;토큰&gt;)의 「우리 아이도 찾아보기」(woopang://pet)는 덮인 창을 닫고 인증했으면 내 카드 · 아니면 인증 창 (12-12 · R0926PetGate.OpenFromLink).
 /// </summary>
 public class R0926HuntPush : MonoBehaviour
 {
@@ -37,6 +38,7 @@ public class R0926HuntPush : MonoBehaviour
     private static float lastAt = -99f;
     private static bool pendingLink;        // 공유 링크로 열림 — 상세 대신 R0926HuntCard.OpenLink (코드가 있으면 바로 참가)
     private static string pendingLinkCode;
+    private static bool pendingLinkGift;    // 선물 보물 링크(g=1 · 12-12) — 반려동물 인증을 묻지 않고 바로 참가
     private static bool pendingChat;        // 보물찾기 대신 그 사람과의 대화방으로
     private static string pendingChatUser, pendingChatName;
     private static bool pendingShare;       // 보물찾기 대신 프로필 공유 링크의 그 사람 프로필로
@@ -45,6 +47,8 @@ public class R0926HuntPush : MonoBehaviour
     private static float waitShareAt;
     private static bool pendingPlace;       // 보물찾기 대신 장소 공유 링크의 그 장소 창으로 (12-04)
     private static string pendingPlaceToken;
+    private static bool pendingPet;         // 닮은 견종 카드 링크의 「우리 아이도 찾아보기」 — 인증 창 · 내 카드로 (12-12)
+    private static bool sharePet;           // 닮은 견종 카드 링크의 「프로필 보기」(woopang://profile?t=…&pet=1 · 12-12) — 그 프로필을 연 뒤 그 아이 카드까지
 
 #if UNITY_EDITOR
     /// <summary>플레이 시험 — 서버 대신 토큰 → (응답 코드 · 본문 JSON 글 — 에디터 쪽은 SimpleJSON 이름이 다른 꾸러미와 겹쳐 글로 넘긴다)</summary>
@@ -91,8 +95,8 @@ public class R0926HuntPush : MonoBehaviour
     /// 보물찾기 링크가 아니면 false. 같은 링크가 두 길로 와도(앱을 연 주소 · 링크 알림) 한 번만</summary>
     public static bool OpenLink(string url)
     {
-        if (!TryParseLink(url, out int id, out string code)) return false;
-        string key = "link|" + id + "|" + code;
+        if (!TryParseLink(url, out int id, out string code, out bool gift)) return false;
+        string key = "link|" + id + "|" + code + (gift ? "|g" : "");
         if (key == lastKey && Time.realtimeSinceStartup - lastAt < 10f) return true;
         lastKey = key;
         lastAt = Time.realtimeSinceStartup;
@@ -102,6 +106,7 @@ public class R0926HuntPush : MonoBehaviour
         pendingFollow = false;
         pendingLink = true;
         pendingLinkCode = code;
+        pendingLinkGift = gift && code != null;   // 선물은 코드로 들어오는 게임만
         pendingChat = false;
         ForgetShare();
         pending = true;
@@ -109,9 +114,12 @@ public class R0926HuntPush : MonoBehaviour
     }
 
     /// <summary>공유 링크에서 게임 번호와 참가 코드(영문·숫자만 · 대문자 · 12자까지)를 꺼낸다</summary>
-    public static bool TryParseLink(string url, out int id, out string code)
+    public static bool TryParseLink(string url, out int id, out string code) => TryParseLink(url, out id, out code, out _);
+
+    /// <summary>위와 같고, 선물 보물 링크(g=1 · 12-12 — 받는 사람은 반려동물 인증 없이 참가)인지도</summary>
+    public static bool TryParseLink(string url, out int id, out string code, out bool gift)
     {
-        id = 0; code = null;
+        id = 0; code = null; gift = false;
         if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)) return false;
         string scheme = uri.Scheme.ToLowerInvariant(), host = uri.Host.ToLowerInvariant(), idText;
         if (scheme == "woopang" && host == "hunt") idText = Query(uri.Query, "id");
@@ -123,6 +131,7 @@ public class R0926HuntPush : MonoBehaviour
         foreach (char ch in Query(uri.Query, "c") ?? "")
             if (sb.Length < 12 && ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9'))) sb.Append(char.ToUpperInvariant(ch));
         code = sb.Length > 0 ? sb.ToString() : null;
+        gift = Query(uri.Query, "g") == "1";
         return true;
     }
 
@@ -139,12 +148,20 @@ public class R0926HuntPush : MonoBehaviour
         pendingLink = false;
         pendingChat = false;
         pendingPlace = false;
+        pendingPet = false;
         pendingPlaceToken = null;
         waitShareToken = null;
         pendingShareToken = token;
+        sharePet = PetFlag(url);
         pendingShare = true;
         pending = true;
         return true;
+    }
+
+    // 닮은 견종 카드 링크 화면에서 연 프로필 링크(…&pet=1) — 프로필 위에 그 아이 카드까지 연다
+    private static bool PetFlag(string url)
+    {
+        return Uri.TryCreate((url ?? "").Trim(), UriKind.Absolute, out var uri) && Query(uri.Query, "pet") == "1";
     }
 
     /// <summary>장소 공유 링크로 앱이 열렸다 (woopang://place?t=&lt;토큰&gt; · https://woopang.com/p/&lt;토큰&gt;) — 그 장소 창으로.
@@ -162,6 +179,23 @@ public class R0926HuntPush : MonoBehaviour
         ForgetShare();
         pendingPlaceToken = token;
         pendingPlace = true;
+        pending = true;
+        return true;
+    }
+
+    /// <summary>닮은 견종 카드 링크 화면의 「우리 아이도 찾아보기」(woopang://pet) — 인증 창 · 내 카드로. 아니면 false</summary>
+    public static bool OpenPetLink(string url)
+    {
+        if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)) return false;
+        if (uri.Scheme.ToLowerInvariant() != "woopang" || uri.Host.ToLowerInvariant() != "pet") return false;
+        if (lastKey == "pet" && Time.realtimeSinceStartup - lastAt < 10f) return true;
+        lastKey = "pet";
+        lastAt = Time.realtimeSinceStartup;
+        pendingFollow = false;
+        pendingLink = false;
+        pendingChat = false;
+        ForgetShare();
+        pendingPet = true;
         pending = true;
         return true;
     }
@@ -186,7 +220,7 @@ public class R0926HuntPush : MonoBehaviour
     // 다른 알림 · 링크가 새로 오면 기다리던 프로필 · 장소 링크는 잊는다 (새것이 이긴다)
     private static void ForgetShare()
     {
-        pendingShare = pendingPlace = false;
+        pendingShare = pendingPlace = pendingPet = sharePet = false;
         pendingShareToken = waitShareToken = pendingPlaceToken = null;
     }
 
@@ -283,7 +317,7 @@ public class R0926HuntPush : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnLaunch()
     {
-        pending = pendingProfile = pendingFollow = pendingLink = pendingChat = pendingShare = pendingPlace = false;
+        pending = pendingProfile = pendingFollow = pendingLink = pendingLinkGift = pendingChat = pendingShare = pendingPlace = pendingPet = sharePet = false;
         pendingHunt = pendingHost = pendingFollower = pendingLinkCode = pendingChatUser = pendingChatName = lastKey = null;
         pendingShareToken = waitShareToken = pendingPlaceToken = null;
         lastAt = -99f;
@@ -295,7 +329,7 @@ public class R0926HuntPush : MonoBehaviour
     private void Start() => OnDeepLink(Application.absoluteURL);
     private static void OnDeepLink(string url)
     {
-        if (!OpenLink(url) && !OpenProfileLink(url)) OpenPlaceLink(url);
+        if (!OpenLink(url) && !OpenProfileLink(url) && !OpenPlaceLink(url)) OpenPetLink(url);
     }
 
     private void Update()
@@ -361,10 +395,12 @@ public class R0926HuntPush : MonoBehaviour
         string hunt = pendingHunt, host = pendingHost, follower = pendingFollower;
         bool toProfile = pendingProfile, toFollowers = pendingFollow, link = pendingLink;
         string linkCode = pendingLinkCode, chatUser = pendingChatUser, chatName = pendingChatName;
+        bool linkGift = link && pendingLinkGift && !string.IsNullOrEmpty(linkCode);
+        pendingLinkGift = false;
         bool toChat = pendingChat;
-        bool toShare = pendingShare, toPlace = pendingPlace;
+        bool toShare = pendingShare, toPlace = pendingPlace, toPet = pendingPet;
         string shareToken = pendingShareToken, placeToken = pendingPlaceToken;
-        pendingFollow = pendingLink = pendingChat = pendingShare = pendingPlace = false;
+        pendingFollow = pendingLink = pendingChat = pendingShare = pendingPlace = pendingPet = false;
         pendingLinkCode = pendingChatUser = pendingChatName = pendingShareToken = pendingPlaceToken = null;
         if (toPlace)
         {
@@ -372,9 +408,17 @@ public class R0926HuntPush : MonoBehaviour
             running = false;
             yield break;
         }
+        if (toPet)
+        {
+            R0926PetGate.OpenFromLink();
+            running = false;
+            yield break;
+        }
         if (toShare)
         {
-            yield return OpenShared(shareToken);
+            bool petToo = sharePet;
+            sharePet = false;
+            yield return OpenShared(shareToken, petToo);
             running = false;
             yield break;
         }
@@ -386,9 +430,10 @@ public class R0926HuntPush : MonoBehaviour
             running = false;
             yield break;
         }
-        // 반려동물 인증 전 — 대화방(우팡 고객센터 말고) · 보물찾기는 보던 화면을 그대로 두고 「인증 / 나중에」만 (12-01)
+        // 반려동물 인증 전 — 대화방(우팡 고객센터 말고) · 보물찾기는 보던 화면을 그대로 두고 「인증 / 나중에」만 (12-01).
+        // 선물 보물 링크는 묻지 않고 바로 (12-12 대표님 「선물은 인증 없이 열기」)
         bool toHunt = !toChat && !toFollowers && !toProfile && card != null && int.TryParse(hunt, out _);
-        if (((toChat && chatUser != MessagePanelManager.WoopangId) || toHunt) && !R0926PetGate.Check()) { running = false; yield break; }
+        if (((toChat && chatUser != MessagePanelManager.WoopangId) || (toHunt && !linkGift)) && !R0926PetGate.Check()) { running = false; yield break; }
         // 프로필·팔로우 목록·대화방은 열어 준 곳으로 돌아가지 않고 바로 닫는다 — 팔로우 목록 → 프로필, 대화방 → 메시지 목록이
         // 닫히며 앞 창을 되살려 상세 위에 겹쳤다 (10-13 대표님). 나머지 창은 뒤로가기 순서대로
         if (FollowManager.Instance != null) FollowManager.Instance.CloseAway();
@@ -415,7 +460,7 @@ public class R0926HuntPush : MonoBehaviour
         }
         else if (card != null && int.TryParse(hunt, out int id))
         {
-            if (R0926HuntDock.Instance != null) R0926HuntDock.Instance.Open();   // 도크 '보물찾기' 칸을 누른 것처럼 — 보물찾기 카드 한 장으로 (11-09)
+            if (R0926HuntDock.Instance != null) { if (linkGift) R0926HuntDock.Instance.OpenForGift(); else R0926HuntDock.Instance.Open(); }   // 도크 '보물찾기' 칸을 누른 것처럼 — 보물찾기 카드 한 장으로 (11-09)
             else if (uploadPage != null && !uploadPage.activeInHierarchy && plusButton != null) plusButton.onClick.Invoke();
             yield return null;
             yield return null;   // 추가 창이 켜지며 첫 장으로 돌아간 뒤에 넘긴다
@@ -429,10 +474,10 @@ public class R0926HuntPush : MonoBehaviour
 
     // 프로필 공유 링크 — 토큰으로 그 사람을 찾는다(로그인 필요 · 서로 차단했으면 없다고 온다). 찾으면 덮인 창을 다 닫고(닫으면 메인으로) 연다 · 내 링크면 내 프로필.
     // 못 찾으면 보던 화면은 그대로 두고 안내만
-    private IEnumerator OpenShared(string token)
+    private IEnumerator OpenShared(string token, bool pet)
     {
         if (string.IsNullOrEmpty(token)) yield break;
-        if (!R0926HuntApi.CanCall) { WaitLogin(token); yield break; }
+        if (!R0926HuntApi.CanCall) { WaitLogin(token); sharePet = pet; yield break; }
         long code = 0;
         SimpleJSON.JSONNode j = null;
         bool stub = false;
@@ -469,8 +514,14 @@ public class R0926HuntPush : MonoBehaviour
         var pm = ProfileManager.Instance;
         if (pm == null) yield break;
         var me = LoginManager.Instance != null ? LoginManager.Instance.CurrentUser : null;
-        if (me != null && me.id == uid && pm.OpenMine(null, null)) yield break;
-        pm.ShowProfile(uid);
+        bool mine = me != null && me.id == uid;
+        if (!(mine && pm.OpenMine(null, null))) pm.ShowProfile(uid);
+        if (!pet) yield break;
+        // 닮은 견종 카드 링크에서 왔다 — 프로필이 뜬 뒤 그 아이 카드를 위에 (‹ · 밀기로 닫으면 그 프로필)
+        float until = Time.unscaledTime + 0.45f;
+        while (Time.unscaledTime < until) yield return null;
+        var modal = FindAnyObjectByType<R0926PetModal>(FindObjectsInactive.Include);
+        if (modal != null) modal.OpenCard(mine ? null : uid, j != null ? (string)j["username"] : null);
     }
 
     // 장소 공유 링크 — 토큰을 풀고 그 장소 자료를 받은 뒤에 덮인 창을 닫고(닫으면 메인으로) 두 번 누른 것과 같은 창을 연다.

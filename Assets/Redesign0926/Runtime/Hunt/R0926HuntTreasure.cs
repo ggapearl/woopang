@@ -47,6 +47,7 @@ public class R0926HuntTreasure : MonoBehaviour
         public int id;
         public string title;
         public bool host;            // 내가 연 게임 — 보이기만 하고 찾기는 없다
+        public bool gift;            // 선물 보물 (12-12) — 받는 사람은 반려동물 인증 없이 연다
         public string prize;         // 상품 (null = 아직 모름 — 앱을 다시 켜면 카드가 다시 알려 줄 때까지)
         public string hostName;
         public long startsAt;        // 예약 게임 — 이 시각(유닉스 초)부터 묻는다
@@ -108,6 +109,7 @@ public class R0926HuntTreasure : MonoBehaviour
         hunts.Add(t);   // 최근에 본 게임이 뒤로 — 다섯 개가 넘으면 가장 오래된 것부터 놓는다
         t.title = h["title"];
         t.host = host;
+        t.gift = h["gift"].AsBool;
         if (h.HasKey("prize")) t.prize = h["prize"];
         if (h["host"].HasKey("username")) t.hostName = h["host"]["username"];
         t.startsAt = status == "scheduled" ? Unix(h["starts_at"]) : 0;
@@ -462,7 +464,7 @@ public class R0926HuntTreasure : MonoBehaviour
         if (t == null) return;
         if (UIFeedbackManager.Instance != null) UIFeedbackManager.Instance.HandleTouchFeedbackDirect();
         Chest(t)?.Nudge();
-        if (!R0926PetGate.Check()) { tapId = 0; return; }   // 반려동물 인증 전 — 보물은 상자만 흔들리고 「인증 / 나중에」 (12-01)
+        if (!t.gift && !R0926PetGate.Check()) { tapId = 0; return; }   // 반려동물 인증 전 — 보물은 상자만 흔들리고 「인증 / 나중에」 (12-01) · 선물 보물은 그대로 (12-12)
         if (t.host)
         {
             tapId = 0;
@@ -646,7 +648,7 @@ public class R0926HuntTreasure : MonoBehaviour
         return null;
     }
 
-    // 한 줄에 게임 하나: id · 시작 시각 · 제목 (내가 연 게임은 끝에 'h' 한 칸 더)
+    // 한 줄에 게임 하나: id · 시작 시각 · 제목 (끝에 한 칸 더 — 내가 연 게임 'h' · 선물 보물 'g')
     private static void Load()
     {
         if (loaded) return;
@@ -657,7 +659,7 @@ public class R0926HuntTreasure : MonoBehaviour
         {
             var p = line.Split(new[] { '\t' }, 4);
             if (p.Length >= 3 && int.TryParse(p[0], out int id) && long.TryParse(p[1], out long at) && Get(id) == null)
-                hunts.Add(new Hunt { id = id, startsAt = at, title = p[2], host = p.Length == 4 && p[3] == "h" });
+                hunts.Add(new Hunt { id = id, startsAt = at, title = p[2], host = p.Length == 4 && p[3].Contains("h"), gift = p.Length == 4 && p[3].Contains("g") });
         }
     }
 
@@ -668,7 +670,7 @@ public class R0926HuntTreasure : MonoBehaviour
         {
             if (sb.Length > 0) sb.Append('\n');
             sb.Append(t.id).Append('\t').Append(t.startsAt).Append('\t').Append((t.title ?? "").Replace('\n', ' ').Replace('\t', ' '));
-            if (t.host) sb.Append("\th");
+            if (t.host || t.gift) sb.Append('\t').Append(t.host ? "h" : "").Append(t.gift ? "g" : "");
         }
         string s = sb.ToString();
         if (s == saved) return;

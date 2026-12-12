@@ -206,6 +206,7 @@ namespace Redesign0926
             else if (mode == "placeshare") PlanPlaceShare();   // 12-04 장소 「공유」 (근처 카드 X 왼쪽 위 · 공유 오른쪽 위 · 링크로 멀리 있는 곳도 두 번 누른 창)
             else if (mode == "profileshare") PlanProfileShare();   // 12-01 프로필 「링크공유」 (X 자리 알약 · 공유 글 · 링크로 열기 · 로그인 전 이어서)
             else if (mode == "petgate") PlanPetGate();   // 12-01 반려동물 인증 (권유 창 · 막힌 탭 · 스캐너 · 소개 쓰기 · 완료 · 아이디 옆 인장 · 나의 반려동물 · 남의 반려동물 카드)
+            else if (mode == "landup") PlanLandUp();   // 12-12 가로 · 폴더블 추가 창 (장소 추가 · 3D 모델 · 보물찾기 · 정보 수정 — 넘겨 보는 판)
             else if (mode == "dockicons") PlanDockIcons();
             else if (mode == "adslot") PlanAdSlot();
             else if (mode == "listphoto") PlanListPhoto();
@@ -7145,7 +7146,7 @@ namespace Redesign0926
             }
             Check(() => Mathf.Abs(addMeasure[0] - 44f) < 3f && Mathf.Abs(addMeasure[3] - 110f) < 3f, "장소: 그대로 — 왼쪽에 붙고 3D모델이 오른쪽에 살짝");
             Check(() => Mathf.Abs(addMeasure[4] - addMeasure[5]) < 2f && addMeasure[6] > 20f && addMeasure[7] < 1f, "3D모델: 가운데 · 장소가 왼쪽에 살짝 · 오른쪽엔 없음 (보물찾기는 따로)");
-            Check(() => Mathf.Abs(addMeasure[8] - addMeasure[9]) < 2f && Mathf.Abs(addMeasure[8] - 60f) < 3f && addMeasure[10] < 1f && addMeasure[11] < 1f, "보물찾기: 한 장 — 가운데 · 좌우 여백 60 · 옆 카드 없음");
+            Check(() => Mathf.Abs(addMeasure[8] - addMeasure[9]) < 2f && Mathf.Abs(addMeasure[8] - 24f) < 3f && addMeasure[10] < 1f && addMeasure[11] < 1f, "보물찾기: 한 장 — 가운데 · 좌우 여백 24(목록과 같다 · 12-01) · 옆 카드 없음");
             Do(() => swipe?.SwitchToPanel(0));
             Sleep(1.0f);
             Check(() => swipe != null && Mathf.Abs(edges(swipe.panel1).x - 44f) < 3f, "다시 장소로 넘기면 제자리");

@@ -68,7 +68,8 @@ public class SwipePanelController : MonoBehaviour
     private static readonly List<RaycastResult> hits = new List<RaycastResult>();
 
     private float Scale => rootCanvas != null ? rootCanvas.scaleFactor : 1f;
-    private float EdgeStep => panelWidth + EdgeGap;
+    private float EdgeStep => edgeWidth + EdgeGap;
+    private float edgeWidth;   // 이어 넘길 때 보물찾기 카드가 떨어져 붙는 폭 (세로 = 시트 폭 · 가로 = 화면 폭)
 
     [Header("Settings")]
     [Tooltip("다음 패널 미리보기 간격 (픽셀 단위).")]
@@ -114,15 +115,14 @@ public class SwipePanelController : MonoBehaviour
 
     void Start()
     {
-        var c = GetComponentInParent<Canvas>(true);
-        rootCanvas = c != null ? c.rootCanvas : null;
+        rootCanvas = FindCanvas();
         CalculateDimensions();
         currentAnchoredX = TargetX(currentPanel);
     }
 
     // 첫 카드는 baseOffsetX 자리(왼쪽에 붙이고 다음 카드를 오른쪽에 살짝), 두 번째부터는 가운데 —
     // 옆 카드가 양쪽에(마지막 카드는 왼쪽에) 살짝 보인다 (2026-10-13 대표님)
-    private float TargetX(int panel) => -panel * panelDistance - (panel > 0 ? baseOffsetX : 0f);
+    private float TargetX(int panel) => -panel * panelDistance - (panel > 0 ? OffsetX : 0f);
 
     private void CalculateDimensions()
     {
@@ -140,6 +140,31 @@ public class SwipePanelController : MonoBehaviour
 
         if (panelWidth <= 0) panelWidth = Screen.width;
         panelDistance = panelWidth - panelPreviewAmount;
+        edgeWidth = panelWidth;
+
+        // 가로 화면 — 시트가 왼쪽 카드 폭으로 좁아지면 옆 카드가 화면 가운데에 통째로 보이고 도크를 가렸다.
+        // 화면(캔버스)이 시트보다 넓으면 화면 폭만큼 띄워 옆 카드를 화면 밖에 둔다 (세로는 시트 = 화면 폭이라 그대로)
+        if (rootCanvas == null) rootCanvas = FindCanvas();
+        float screenW = rootCanvas != null ? ((RectTransform)rootCanvas.transform).rect.width : 0f;
+        wide = R0926Orientation.IsLandscape && screenW > panelWidth + 1f;
+        if (wide)
+        {
+            panelDistance = screenW;
+            edgeWidth = screenW;
+        }
+    }
+
+    // 가로에선 옆 카드가 보이지 않으니 첫 카드를 왼쪽으로 미는 자리도 쓰지 않는다 — 세 카드가 같은 자리
+    private bool wide;
+    private float OffsetX => wide ? 0f : baseOffsetX;
+
+    // 이 컴포넌트는 장면 맨 위(캔버스 밖) 오브젝트에 붙어 있다 — 카드 쪽 캔버스를 쓴다.
+    // (예전엔 못 찾아 배율이 늘 1 → 캔버스 배율이 1 이 아닌 화면 · 가로에선 카드가 손가락과 다르게 끌렸다)
+    private Canvas FindCanvas()
+    {
+        var c = GetComponentInParent<Canvas>(true);
+        if (c == null && panel1 != null) c = panel1.GetComponentInParent<Canvas>(true);
+        return c != null ? c.rootCanvas : null;
     }
 
     void Update()
@@ -258,14 +283,14 @@ public class SwipePanelController : MonoBehaviour
             bool aside = panel3Alone && !alone && !fading;
             float x12 = alone && fading ? jumpFromX : currentAnchoredX;
             float x3 = !alone && fading ? jumpFromX : currentAnchoredX;
-            panel1.anchoredPosition = new Vector2(away12 ? -Away : x12 + baseOffsetX, 0);
+            panel1.anchoredPosition = new Vector2(away12 ? -Away : x12 + OffsetX, 0);
 
             if (panel2 != null)
             {
                 // panel2는 항상 panel1 기준의 상대 위치를 유지 (동기화)
-                panel2.anchoredPosition = new Vector2(away12 ? -Away : x12 + baseOffsetX + panelDistance, 0);
+                panel2.anchoredPosition = new Vector2(away12 ? -Away : x12 + OffsetX + panelDistance, 0);
             }
-            if (panel3 != null) panel3.anchoredPosition = new Vector2(aside ? Away : x3 + baseOffsetX + panelDistance * 2f, 0);
+            if (panel3 != null) panel3.anchoredPosition = new Vector2(aside ? Away : x3 + OffsetX + panelDistance * 2f, 0);
         }
     }
 

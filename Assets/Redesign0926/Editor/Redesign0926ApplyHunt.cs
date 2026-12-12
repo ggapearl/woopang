@@ -133,6 +133,13 @@ namespace Redesign0926
             S("form", formView); S("formScroll", formSr);
             S("formBack", HuntHead(formView, "이 위치에 보물 숨기기", "Hide a treasure here"));   // 12-03 대표님 「'보물찾기' 아래 '<이 위치에 보물 숨기기'」
             S("gpsText", HLabel(form, "Gps", 0, "", null, 40, Muted, FontStyle.Bold));
+            // 선물로 숨기기 (12-12 대표님 「보물 선물하기」) — 위치 줄 바로 아래. 누르면 선물에 맞는 칩으로 바뀌고 다시 누르면 되돌린다 (R0926HuntCard)
+            var giftB = HButton(form, "Gift0926", 124, new Color(HuntGold.r, HuntGold.g, HuntGold.b, 0.16f), "선물로 숨기기", null, 46, HuntGold, FontStyle.Bold, out var giftLabel);
+            var giftNote = HLabel(form, "GiftNote0926", 0, "링크를 받은 한 사람에게 주는 선물 보물이에요 — 받는 분은 반려동물 인증 없이 바로 받아요", null, 38, Muted, FontStyle.Normal);
+            int gi = form.Find("Gps").GetSiblingIndex();
+            giftB.transform.SetSiblingIndex(gi + 1);
+            giftNote.transform.SetSiblingIndex(gi + 2);
+            S("giftButton", giftB); S("giftBg", giftB.GetComponent<Image>()); S("giftLabel", giftLabel); S("giftNote", giftNote);
             HLabel(form, "LTitle", 72, "제목", "Title", 44, Muted, FontStyle.Bold);
             var tIn = HInput(form, "TitleInput", 132, "예: 시청 앞 가을 보물", "e.g. Autumn treasure at City Hall", false, 40); S("titleInput", tIn);
             HLabel(form, "LHint", 72, "힌트 (선택)", "Hint (optional)", 44, Muted, FontStyle.Bold);
