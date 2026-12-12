@@ -194,6 +194,7 @@ public static class R0926HuntApi
             case "object": case "object_url": case "file": return L("보물 모양을 다시 골라 주세요", "Please choose the treasure's look again", "宝の見た目をもう一度選んでください", "请重新选择宝藏外观", "Vuelve a elegir el aspecto del tesoro");
             case "file_type": return L("이 파일은 쓸 수 없어요 — 사진(JPG·PNG) 또는 GLB 한 파일로 골라 주세요", "Can't use this file — choose a photo (JPG/PNG) or a single GLB", "このファイルは使えません — 写真（JPG・PNG）か GLB 1ファイルを選んでください", "无法使用此文件 — 请选择照片（JPG/PNG）或单个 GLB", "No se puede usar este archivo — elige una foto (JPG/PNG) o un solo GLB");
             case "file_size": return L("파일이 너무 커요 — 3D 모델은 10MB 까지예요", "File too large — 3D models up to 10MB", "ファイルが大きすぎます — 3Dモデルは10MBまでです", "文件太大 — 3D 模型最大 10MB", "Archivo demasiado grande — modelos 3D hasta 10 MB");
+            case "prize_required": return "기프트 카드, 쿠폰 등의 선물을 첨부해주세요";   // 12-12 — 선물 · 일반 보물 모두 상품 사진 필수 (새 글은 한국어만)
             case "prize_photo": return L("상품 사진을 다시 골라 주세요", "Please choose the prize photo again", "賞品の写真をもう一度選んでください", "请重新选择奖品照片", "Vuelve a elegir la foto del premio");
             case "upload_limit": return L("오늘은 더 올릴 수 없어요 — 내일 다시 해 주세요", "Upload limit reached for today", "今日はこれ以上アップロードできません", "今天无法再上传了", "Has alcanzado el límite de subidas de hoy");
             default: return L("잠시 뒤 다시 해 주세요", "Please try again shortly", "少ししてからもう一度お試しください", "请稍后再试", "Inténtalo de nuevo en breve");

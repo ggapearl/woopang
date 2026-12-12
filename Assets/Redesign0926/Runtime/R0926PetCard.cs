@@ -12,20 +12,46 @@ using UnityEngine.UI;
 /// 글은 서버 breed_mix(pet_breed_info.mix — 미리 써 둔 문장 사전 pet_card_bank 에서 아이 정보로 고른 것). 사진 · 이름 · 나이 · 견종 막대 · 이야기는 R0926PetModal 이 채운다.
 /// 성격 카드가 없으면(옛 서버 · 못 불러옴) 성격 쪽 칸만 감춘다. 견종을 모르면 서버가 기본 성격으로 만든다(plain — 닮은 견종 칸만 빠진다).
 /// 12-12 대표님 「영어 일본어 중국어 스페인어로 번역하자」 — 서버 글은 앱 언어(X-Lang)로 오고, 여기 고정 글도 다섯 언어.
+/// 12-12 밤 대표님 「견종까지 해서 견BTI 넣어서 보이도록」 · 「다른 사람이 봤을 때도 이 화면으로 … 나도, 다른사람들도 같이」 — 웹 공유 화면(woopang.com/pet/…)과 같은 차례:
+/// 사진 → 「콩이의 견BTI는」 → 네 글자 → 유형 이름♥ → 한 줄 → 강아지 · 3살 · 남아 → 네 축 → 닮은 견종 → 우팡 성격 카드(카드 이름 · #태그 · 한마디) → 찰떡 친구 → 성격 · 키우기 ….
+/// 카드 이름 · 한마디는 한 줄에 들게 글자를 줄이고(너무 길면 그때만 두 줄), #태그는 한 줄에 드는 것만 남긴다 (웹과 같은 규칙). 내 카드 · 남의 카드 모두 같은 모양.
+/// 견BTI(breed_mix.bti)가 없는 옛 서버면 견BTI 칸만 감추고 이름을 크게 보인다.
 /// </summary>
 public class R0926PetCard : MonoBehaviour
 {
-    [SerializeField] private Text tagLabel;              // 「닮은 견종 카드」 · 고양이 「닮은 고양이 카드」
-    [SerializeField] private Text nickname;              // 「영리한 애교쟁이」
-    [SerializeField] private Text tags;                  // #산책러버  #한창때 …
+    [SerializeField] private Text tagLabel;              // 「견BTI 카드」 · 견BTI 가 없으면 「닮은 견종 카드」 · 고양이 「닮은 고양이 카드」
+    [SerializeField] private Text nickname;              // 「영리한 애교쟁이」 — 우팡 성격 카드 칸 안, 한 줄
     [SerializeField] private Text voiceHead;             // 「콩이의 한마디」
-    [SerializeField] private Text voice;                 // 아이 목소리 두 줄
+    [SerializeField] private Text voice;                 // 아이 목소리 두 줄 — 줄마다 한 줄에 들게
     [SerializeField] private Text traits;                // 성격 낱말 — 영리 · 활발 …
     [SerializeField] private Text story;                 // 닮은 견종을 섞은 글
     [SerializeField] private Text life;                  // 나이 · 에피소드 글 (없으면 감춘다)
     [SerializeField] private Text foot;                  // 맺음말 — 「닮은 견종 · 나이 · 이야기로 짐작한 성격이에요」 (견종을 모르면 「나이 · 이야기로」)
-    [Tooltip("성격 카드가 없으면(견종을 아직 모름) 감출 것 — 카드 이름 · 태그 · 한마디 · 성격 · 키우기 · 이렇게 키워 주세요 · 맺음말")]
+    [Tooltip("성격 카드가 없으면(견종을 아직 모름) 감출 것 — 우팡 성격 카드 · 성격 · 키우기 · 이렇게 키워 주세요 · 맺음말")]
     [SerializeField] private GameObject[] mixOnly;
+    [Header("#태그 — 한 줄에 드는 것만")]
+    [SerializeField] private GameObject[] tagChips;      // 알약 하나씩 (HorizontalLayoutGroup — 안쪽 여백은 그 padding)
+    [SerializeField] private Text[] tagChipTexts;
+    [SerializeField] private float tagGap = 16f;         // 알약 사이 (줄의 HorizontalLayoutGroup spacing 과 같게)
+    [Header("한 줄 맞춤 — 글자 크기 범위")]
+    [SerializeField] private int nickMaxSize = 60;
+    [SerializeField] private int nickMinSize = 38;
+    [SerializeField] private int voiceMaxSize = 44;
+    [SerializeField] private int voiceMinSize = 32;
+    [Header("견BTI (12-12 밤)")]
+    [Tooltip("견BTI 가 있을 때만 보일 것 — 「콩이의 견BTI는」 · 네 글자 · 유형 이름 · 한 줄 · 네 축 · 찰떡 친구")]
+    [SerializeField] private GameObject[] btiOnly;
+    [Tooltip("견BTI 가 있으면 감출 것 — 큰 이름 (「콩이의 견BTI는」에 이름이 들어간다)")]
+    [SerializeField] private GameObject nameRow;
+    [SerializeField] private Text btiKick;               // 콩이의 견BTI는
+    [SerializeField] private Text[] btiLetters;          // E · N · T · P
+    [SerializeField] private Text btiName;               // 장난 천재 개그견♥
+    [SerializeField] private Text btiLine;               // 새 장난감은 5분 만에 공략 완료. …
+    [SerializeField] private Text[] axisLeft;            // E 인싸파 71%
+    [SerializeField] private Text[] axisRight;           // 집콕파 I
+    [SerializeField] private RectTransform[] axisFills;  // 고른 쪽 끝에서 % 만큼
+    [SerializeField] private Text mateCode;              // INTJ  밀당 고수 전략견
+    [SerializeField] private Text mateNote;              // 친구네 아이가 INTJ라면 찰떡궁합!
     [Header("키우기")]
     [SerializeField] private Text[] meterLabels;         // 0 활동량 · 1 털 빠짐 · 2 훈련 쉬움 / 사람 좋아함
     [SerializeField] private Text[] meterWords;
@@ -39,6 +65,9 @@ public class R0926PetCard : MonoBehaviour
 
     private static readonly Color SegOn = new Color(1f, 0.361f, 0.541f, 1f);          // #FF5C8A — 닮은 견종 첫 막대와 같은 색
     private static readonly Color SegOff = new Color(1f, 1f, 1f, 0.10f);
+    private static readonly Color AxisOn = new Color(0.953f, 0.961f, 0.965f, 1f);     // 고른 쪽 — 카드 글자색
+    private static readonly Color AxisOff = new Color(0.549f, 0.584f, 0.616f, 1f);    // 안 고른 쪽 — 회색
+    private const string Pink = "#FF5C8A";
 
     // 키우기 막대 낱말 — 언어마다 (ko · en · ja · zh · es) × 1~5
     private static readonly string[][] EnergyWords = {
@@ -73,7 +102,10 @@ public class R0926PetCard : MonoBehaviour
         switch (R0926LocalizedText.Lang()) { case "ko": return 0; case "ja": return 2; case "zh": return 3; case "es": return 4; default: return 1; }
     }
 
-    private bool has;
+    private bool has, hasBti;
+    private string[] tagWords = new string[0];
+    private bool fitDirty;
+    private float fitWidth = -1f;
 
     /// <summary>카드를 채울 때 (R0926PetModal.FillCard · 공유로 견종을 다시 받았을 때)</summary>
     public void Fill(JSONNode p)
@@ -82,13 +114,25 @@ public class R0926PetCard : MonoBehaviour
         has = m != null && m.IsObject && Str(m["title"]).Length > 0;
         bool cat = p != null && Str(p["species"]) == "cat";
         bool plain = has && m["plain"].AsBool;   // 견종을 모를 때 서버가 기본 성격으로 만든 카드
+        var bt = has ? m["bti"] : null;
+        hasBti = bt != null && bt.IsObject && Str(bt["code"]).Length == 4;
+        string label = hasBti ? Str(bt["label"]) : "";
         if (tagLabel != null)
-            tagLabel.text = plain ? L("우리 아이 성격 카드", "Personality card", "性格カード", "性格卡片", "Tarjeta de personalidad")
+            tagLabel.text = hasBti ? string.Format(L("{0} 카드", "{0} card", "{0}カード", "{0}卡片", "Tarjeta {0}"), label)
+                : plain ? L("우리 아이 성격 카드", "Personality card", "性格カード", "性格卡片", "Tarjeta de personalidad")
                 : cat ? L("닮은 고양이 카드", "Cat look-alike card", "そっくり猫種カード", "相似猫咪卡片", "Tarjeta de gato parecido")
                 : L("닮은 견종 카드", "Breed look-alike card", "そっくり犬種カード", "相似品种卡片", "Tarjeta de raza parecida");
         if (mixOnly != null) foreach (var g in mixOnly) if (g != null && g.activeSelf != has) g.SetActive(has);
+        if (btiOnly != null) foreach (var g in btiOnly) if (g != null && g.activeSelf != hasBti) g.SetActive(hasBti);
+        if (nameRow != null && nameRow.activeSelf == hasBti) nameRow.SetActive(!hasBti);
         if (foot != null)
-            foot.text = plain ? L("나이 · 이야기로 짐작한 성격이에요 · 아이마다 달라요", "Guessed from age and your story · every pet is unique",
+            foot.text = hasBti
+                ? string.Format(plain
+                    ? L("{0}는 나이 · 이야기로 재미 삼아 본 성격 유형이에요 · 아이마다 달라요", "{0} is a just-for-fun type based on age and your story · every pet is unique",
+                        "{0}は年齢・エピソードから楽しく占った性格タイプです・性格は一匹ずつ違います", "{0}是根据年龄和故事趣味推测的性格类型 · 每只宝贝都不一样", "El {0} es un tipo para divertirse, según la edad y su historia · cada mascota es única")
+                    : L("{0}는 닮은 견종 · 나이 · 이야기로 재미 삼아 본 성격 유형이에요 · 아이마다 달라요", "{0} is a just-for-fun type based on look-alike breeds, age and your story · every pet is unique",
+                        "{0}は似ている犬種・年齢・エピソードから楽しく占った性格タイプです・性格は一匹ずつ違います", "{0}是根据相似品种、年龄和故事趣味推测的性格类型 · 每只宝贝都不一样", "El {0} es un tipo para divertirse, según razas parecidas, edad e historia · cada mascota es única"), label)
+                : plain ? L("나이 · 이야기로 짐작한 성격이에요 · 아이마다 달라요", "Guessed from age and your story · every pet is unique",
                     "年齢・エピソードから推測した性格です・性格は一匹ずつ違います", "根据年龄和故事推测的性格 · 每只宝贝都不一样", "Personalidad estimada por edad e historia · cada mascota es única")
                 : L("닮은 견종 · 나이 · 이야기로 짐작한 성격이에요 · 아이마다 달라요", "Guessed from look-alike breeds, age and your story · every pet is unique",
                     "似ている犬種・年齢・エピソードから推測した性格です・性格は一匹ずつ違います", "根据相似品种、年龄和故事推测的性格 · 每只宝贝都不一样", "Personalidad estimada por razas parecidas, edad e historia · cada mascota es única");
@@ -96,13 +140,15 @@ public class R0926PetCard : MonoBehaviour
 
         string call = Str(m["call"]);
         if (call.Length == 0) call = Str(p["name"]);
-        if (nickname != null) nickname.text = Str(m["title"]);
-        if (tags != null) tags.text = Join(m["tags"], "   ", "#");
+        string who = call.Length > 0 ? call : cat ? L("우리 고양이", "Your kitty", "うちの猫", "我家猫咪", "Tu gatito") : L("우리 아이", "Your pup", "うちの子", "我家宝贝", "Tu peludito");
+        if (hasBti) FillBti(bt, call.Length > 0 ? call : cat ? L("우리 고양이", "Your kitty", "うちの猫", "我家猫咪", "tu gatito") : L("우리 아이", "Your pup", "うちの子", "我家宝贝", "tu peludito"), label);   // 스페인어만 문장 가운데라 작은 글자
+
+        if (nickname != null) nickname.text = string.Format(L("「{0}」", "“{0}”", "「{0}」", "「{0}」", "“{0}”"), Str(m["title"]));
+        tagWords = Words(m["tags"]);
+        for (int i = 0; tagChipTexts != null && i < tagChipTexts.Length; i++)
+            if (tagChipTexts[i] != null) tagChipTexts[i].text = i < tagWords.Length ? "#" + tagWords[i] : "";
         if (voiceHead != null)
-        {
-            string who = call.Length > 0 ? call : cat ? L("우리 고양이", "Your kitty", "うちの猫", "我家猫咪", "Tu gatito") : L("우리 아이", "Your pup", "うちの子", "我家宝贝", "Tu peludito");
             voiceHead.text = string.Format(call.Length > 0 ? L("{0}의 한마디", "{0} says", "{0}のひとこと", "{0}想说", "{0} dice") : L("{0} 한마디", "{0} says", "{0}のひとこと", "{0}想说", "{0} dice"), who);
-        }
         if (voice != null) voice.text = Join(m["voice"], "\n", "", "“", "”");   // “산책 가자는 말, 오늘은 언제 해 줄 거야?”
         if (traits != null) traits.text = Join(m["traits"], "  ·  ", "");
         if (story != null) story.text = Str(m["story"]);
@@ -144,6 +190,125 @@ public class R0926PetCard : MonoBehaviour
             int si = id == "walk" || id == "play" ? 0 : id == "coat" ? 1 : id == "teach" ? 2 : id == "talk" ? 3 : id == "health" ? 4 : id == "age" ? 6 : 5;
             if (careIcons != null && r < careIcons.Length && careIcons[r] != null && careSprites != null && si < careSprites.Length) careIcons[r].sprite = careSprites[si];
         }
+        fitDirty = true;
+        Fit();   // 칸 넓이를 이미 알면 바로 (모르면 LateUpdate 가 레이아웃 뒤에)
+    }
+
+    // 견BTI — 「콩이의 견BTI는」 · 네 글자 · 유형 이름♥ · 한 줄 · 네 축 · 찰떡 친구 (서버 pet_bti.of — 앱 언어)
+    private void FillBti(JSONNode bt, string who, string label)
+    {
+        string code = Str(bt["code"]);
+        if (btiKick != null) btiKick.text = string.Format(L("{0}의 {1}는", "{0}'s {1} is", "{0}の{1}は", "{0}的{1}是", "El {1} de {0} es"), who, label);
+        for (int i = 0; btiLetters != null && i < btiLetters.Length; i++)
+            if (btiLetters[i] != null) btiLetters[i].text = i < code.Length ? code[i].ToString() : "";
+        if (btiName != null) btiName.text = Str(bt["name"]) + "<color=" + Pink + ">♥</color>";
+        if (btiLine != null) btiLine.text = Str(bt["line"]);
+        var axes = bt["axes"];
+        for (int i = 0; i < 4; i++)
+        {
+            var a = axes != null && axes.IsArray && i < axes.Count ? axes[i] : null;
+            if (a == null) continue;
+            bool left = Str(a["pick"]) == Str(a["l"]);
+            int pct = Mathf.Clamp(a["pct"].AsInt, 0, 100);
+            string pctTxt = "<color=" + Pink + ">" + pct + "%</color>";
+            if (axisLeft != null && i < axisLeft.Length && axisLeft[i] != null)
+            {
+                axisLeft[i].text = Str(a["l"]) + " " + Str(a["lk"]) + (left ? " " + pctTxt : "");
+                axisLeft[i].color = left ? AxisOn : AxisOff;
+            }
+            if (axisRight != null && i < axisRight.Length && axisRight[i] != null)
+            {
+                axisRight[i].text = (left ? "" : pctTxt + " ") + Str(a["rk"]) + " " + Str(a["r"]);
+                axisRight[i].color = left ? AxisOff : AxisOn;
+            }
+            if (axisFills != null && i < axisFills.Length && axisFills[i] != null)
+            {
+                var f = axisFills[i];
+                float w = pct / 100f;
+                f.anchorMin = new Vector2(left ? 0f : 1f - w, 0f);
+                f.anchorMax = new Vector2(left ? w : 1f, 1f);
+                f.offsetMin = f.offsetMax = Vector2.zero;
+            }
+        }
+        string best = Str(bt["best"]);
+        if (mateCode != null) mateCode.text = "<color=" + Pink + ">" + best + "</color>  " + Str(bt["best_name"]);
+        if (mateNote != null)
+            mateNote.text = string.Format(L("친구네 아이가 {0}라면 찰떡궁합!", "If a friend's pet is {0}, it's a perfect match!", "友だちの子が{0}なら相性ぴったり！",
+                "朋友家的宝贝是{0}的话，就是天生一对！", "Si la mascota de un amigo es {0}, ¡son la pareja perfecta!"), best);
+    }
+
+    // ── 한 줄 맞춤 (웹 공유 화면의 fit · tags 와 같은 규칙) ──
+
+    private void LateUpdate()
+    {
+        if (!has) return;
+        float w = nickname != null ? nickname.rectTransform.rect.width : 0f;
+        if (fitDirty || (w > 10f && Mathf.Abs(w - fitWidth) > 1f)) Fit();
+    }
+
+    private void Fit()
+    {
+        float w = nickname != null ? nickname.rectTransform.rect.width : 0f;
+        if (w <= 10f) return;   // 아직 레이아웃 전
+        fitDirty = false;
+        fitWidth = w;
+        FitLines(nickname, nickMaxSize, nickMinSize);
+        FitLines(voice, voiceMaxSize, voiceMinSize);
+        FitChips();
+    }
+
+    // 줄마다 한 줄에 들 때까지 글자를 줄인다 — 가장 작게 해도 넘치면 그때만 줄을 바꾼다
+    private static void FitLines(Text t, int max, int min)
+    {
+        if (t == null || max <= 0) return;
+        float w = t.rectTransform.rect.width;
+        if (w <= 10f) return;
+        t.horizontalOverflow = HorizontalWrapMode.Wrap;
+        string[] lines = t.text.Split('\n');
+        int size = max;
+        for (; size > min; size--)
+        {
+            t.fontSize = size;
+            if (Widest(t, lines) <= w) break;
+        }
+        t.fontSize = size;
+    }
+
+    private static float Widest(Text t, string[] lines)
+    {
+        var s = t.GetGenerationSettings(Vector2.zero);
+        s.horizontalOverflow = HorizontalWrapMode.Overflow;
+        s.resizeTextForBestFit = false;
+        float ppu = t.pixelsPerUnit > 0f ? t.pixelsPerUnit : 1f;
+        float most = 0f;
+        foreach (var line in lines) most = Mathf.Max(most, t.cachedTextGeneratorForLayout.GetPreferredWidth(line, s) / ppu);
+        return most;
+    }
+
+    // #태그 — 앞에서부터 한 줄에 드는 만큼만 (적어도 하나)
+    private void FitChips()
+    {
+        if (tagChips == null || tagChips.Length == 0 || tagChips[0] == null) return;
+        var row = tagChips[0].transform.parent as RectTransform;
+        float w = row != null ? row.rect.width : 0f;
+        float used = 0f;
+        bool full = false;
+        int shown = 0;
+        for (int i = 0; i < tagChips.Length; i++)
+        {
+            var chip = tagChips[i];
+            if (chip == null) continue;
+            bool on = false;
+            if (!full && i < tagWords.Length && tagChipTexts != null && i < tagChipTexts.Length && tagChipTexts[i] != null)
+            {
+                var hl = chip.GetComponent<HorizontalLayoutGroup>();
+                float cw = tagChipTexts[i].preferredWidth + (hl != null ? hl.padding.horizontal : 0);
+                float next = used + (shown > 0 ? tagGap : 0f) + cw;
+                if (shown == 0 || w <= 10f || next <= w) { on = true; used = next; shown++; }
+                else full = true;
+            }
+            if (chip.activeSelf != on) chip.SetActive(on);
+        }
     }
 
     // 글 묶음 → 한 줄 — prefix 「#」면 띄어쓰기를 붙인다 (#사람좋아함). open · close 는 줄마다 감싸는 따옴표
@@ -160,19 +325,53 @@ public class R0926PetCard : MonoBehaviour
         return sb.ToString();
     }
 
+    // #태그 낱말 — 띄어쓰기를 붙여서 (#사람좋아함)
+    private static string[] Words(JSONNode a)
+    {
+        var list = new System.Collections.Generic.List<string>();
+        for (int i = 0; a != null && a.IsArray && i < a.Count; i++)
+        {
+            string t = Str(a[i]).Replace(" ", "");
+            if (t.Length > 0) list.Add(t);
+        }
+        return list.ToArray();
+    }
+
     private static string Str(JSONNode n) => n == null || n.IsNull ? "" : n.Value;
 
 #if UNITY_EDITOR
     public bool EditorHas => has;
+    public bool EditorHasBti => hasBti;
     public string EditorTag => tagLabel != null ? tagLabel.text : "";
     public string EditorNickname => nickname != null ? nickname.text : "";
-    public string EditorTags => tags != null ? tags.text : "";
+    /// <summary>보이는 #태그 — 한 줄에 든 것만 「#a   #b」</summary>
+    public string EditorTags
+    {
+        get
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; tagChips != null && i < tagChips.Length; i++)
+                if (tagChips[i] != null && tagChips[i].activeSelf && tagChipTexts[i] != null) { if (sb.Length > 0) sb.Append("   "); sb.Append(tagChipTexts[i].text); }
+            return sb.ToString();
+        }
+    }
+    public int EditorTagWords => tagWords.Length;
     public string EditorVoiceHead => voiceHead != null ? voiceHead.text : "";
     public string EditorVoice => voice != null ? voice.text : "";
+    public Text EditorVoiceText => voice;
+    public Text EditorNickText => nickname;
     public string EditorTraits => traits != null ? traits.text : "";
     public string EditorStory => story != null ? story.text : "";
     public string EditorLife => life != null && life.gameObject.activeSelf ? life.text : "";
     public string EditorFoot => foot != null ? foot.text : "";
+    public string EditorKick => btiKick != null ? btiKick.text : "";
+    public string EditorCode { get { var sb = new StringBuilder(); if (btiLetters != null) foreach (var t in btiLetters) if (t != null) sb.Append(t.text); return sb.ToString(); } }
+    public string EditorBtiName => btiName != null ? btiName.text : "";
+    public string EditorBtiLine => btiLine != null ? btiLine.text : "";
+    public string EditorAxis(int i) => axisLeft != null && i < axisLeft.Length && axisLeft[i] != null ? axisLeft[i].text + "|" + axisRight[i].text : "";
+    public RectTransform EditorAxisFill(int i) => axisFills != null && i < axisFills.Length ? axisFills[i] : null;
+    public string EditorMate => mateCode != null ? mateCode.text + "|" + (mateNote != null ? mateNote.text : "") : "";
+    public bool EditorBtiShown { get { if (btiOnly == null || btiOnly.Length == 0) return false; foreach (var g in btiOnly) if (g != null && !g.activeSelf) return false; return true; } }
     public string EditorMeter(int r) => meterLabels != null && r < meterLabels.Length && meterLabels[r] != null ? meterLabels[r].text + "|" + meterWords[r].text : "";
     public bool EditorMixShown { get { if (mixOnly != null) foreach (var g in mixOnly) if (g != null && !g.activeSelf) return false; return true; } }
     public int EditorCareCount { get { int c = 0; if (careRows != null) foreach (var r in careRows) if (r != null && r.activeSelf) c++; return c; } }

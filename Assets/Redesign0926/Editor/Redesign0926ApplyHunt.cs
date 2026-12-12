@@ -223,9 +223,12 @@ namespace Redesign0926
             var ppDle = Ensure<LayoutElement>(ppDel.gameObject); ppDle.preferredWidth = 200; ppDle.flexibleWidth = 0;
             var ppNote = HLabel(form, "PrizePhotoNote", 0, "할인쿠폰·QR 코드 캡처 등 — 보물을 찾은 사람과 나만 볼 수 있어요",
                 "Coupon or QR code screenshot — only finders and you can see it", 38, Muted, FontStyle.Normal);
+            // 12-12 대표님 「선물용 보물찾기도 일반 보물찾기도 사진첨부 필수 · '기프트 카드, 쿠폰 등의 선물을 첨부해주세요' 라는 안내」 (새 글은 한국어만 — CLAUDE.md 2.0.7)
+            var ppGuide = HLabel(form, "PrizePhotoGuide", 0, "기프트 카드, 쿠폰 등의 선물을 첨부해주세요 (필수)", null, 40, HuntGold, FontStyle.Bold);
             int ppi = form.Find("PrizeInput").GetSiblingIndex();
-            ppRow.SetSiblingIndex(ppi + 1);
-            ppNote.transform.SetSiblingIndex(ppi + 2);
+            ppGuide.transform.SetSiblingIndex(ppi + 1);
+            ppRow.SetSiblingIndex(ppi + 2);
+            ppNote.transform.SetSiblingIndex(ppi + 3);
             ppThumb.SetActive(false);
             ppDel.gameObject.SetActive(false);
             S("prizePhotoButton", ppPick); S("prizePhotoLabel", ppLabel); S("prizePhotoRemove", ppDel); S("prizePhotoThumb", ppRaw);

@@ -29,13 +29,13 @@ namespace Redesign0926
         private static bool pgGiftCode;
         private const string PgPc = "MyPet0926/Card0926/View0926/Viewport/Content/PetCard0926/";   // 12-12 저녁 — 성격 카드 한 장 (뒷면 없음)
         private const string PgBr = PgPc + "Breeds0926/";
-        // 서버 pet_breed_info.mix 가 콩이(푸들 48 · 말티즈 31 · 포메라니안 12 · 3살 · 남아 · 「산책 나가면 꼭 같은 나무에 인사해요」)에 돌려주는 성격 카드 그대로 (12-12 저녁 — 이름 · 나이 · 에피소드 반영)
-        private const string PgBreedMix = ",\"breed_mix\":{\"title\":\"눈치 빠른 애교 요정\",\"call\":\"콩이\",\"story\":\"푸들의 영리함에 말티즈의 애교가 더해졌어요. 새 놀이와 규칙을 금방 익히고, 애교로 가족을 사르르 녹여요. 포메라니안을 조금 닮아 늘 밝은 얼굴로 가족을 반겨요. 다만 낯선 소리엔 먼저 짖어 알릴 수 있어요.\",\"life\":\"콩이는 지금 3살, 성격이 자리 잡고 가족과 손발이 척척 맞는 시기예요. 콩이의 하루 중 가장 신나는 시간은 단연 산책이에요.\",\"voice\":[\"산책 가자는 말, 오늘은 언제 해 줄 거야?\",\"오늘도 같이 신나게 보내자!\"],\"tags\":[\"산책러버\",\"팔팔청춘\",\"애교쟁이\",\"우리집왕자\",\"에너자이저\"],\"traits\":[\"활발\",\"영리\",\"애교\",\"사람 좋아함\"],\"stage\":\"한창때\",\"energy\":3.5,\"shed\":1.4,\"third\":4.1,\"care\":[{\"k\":\"산책\",\"t\":\"하루 산책 1~2시간 — 공놀이 · 노즈워크로 힘을 빼 주세요\"},{\"k\":\"털 관리\",\"t\":\"털은 잘 안 빠지지만 계속 자라 엉키기 쉬워요 — 자주 빗질하고 4~6주마다 미용해 주세요\"},{\"k\":\"훈련\",\"t\":\"칭찬 · 간식으로 가르치면 잘 따라와요 — 하루 10분씩 꾸준히\"},{\"k\":\"나이\",\"t\":\"3살 · 한창때 — 가장 튼튼한 때예요. 1년에 한 번 건강검진 · 예방접종 · 치석 관리를 챙겨 두면 오래 건강해요\"},{\"k\":\"건강\",\"t\":\"푸들 · 말티즈 모두 무릎(슬개골)이 약한 편이에요 — 미끄럼 방지 매트를 깔고 높은 곳에서 뛰어내리지 않게 해 주세요\"}]}";
+        // 서버 pet_breed_info.mix 가 콩이(푸들 48 · 말티즈 31 · 포메라니안 12 · 3살 · 남아 · 「산책 나가면 꼭 같은 나무에 인사해요」)에 돌려주는 성격 카드 그대로 (12-12 저녁 — 이름 · 나이 · 에피소드 반영 · 12-12 밤 견BTI ENTP)
+        private const string PgBreedMix = ",\"breed_mix\":{\"title\":\"눈치 빠른 애교 요정\",\"call\":\"콩이\",\"story\":\"푸들의 영리함에 말티즈의 애교가 더해졌어요. 새 놀이와 규칙을 금방 익히고, 애교로 가족을 사르르 녹여요. 포메라니안을 조금 닮아 늘 밝은 얼굴로 가족을 반겨요. 다만 낯선 소리엔 먼저 짖어 알릴 수 있어요.\",\"life\":\"콩이는 지금 3살, 성격이 자리 잡고 가족과 손발이 척척 맞는 시기예요. 콩이의 하루 중 가장 신나는 시간은 단연 산책이에요.\",\"voice\":[\"산책 가자는 말, 오늘은 언제 해 줄 거야?\",\"오늘도 같이 신나게 보내자!\"],\"tags\":[\"산책러버\",\"팔팔청춘\",\"애교쟁이\",\"우리집왕자\",\"에너자이저\"],\"traits\":[\"활발\",\"영리\",\"애교\",\"사람 좋아함\"],\"stage\":\"한창때\",\"energy\":3.5,\"shed\":1.4,\"third\":4.1,\"care\":[{\"k\":\"산책\",\"t\":\"하루 산책 1~2시간 — 공놀이 · 노즈워크로 힘을 빼 주세요\"},{\"k\":\"털 관리\",\"t\":\"털은 잘 안 빠지지만 계속 자라 엉키기 쉬워요 — 자주 빗질하고 4~6주마다 미용해 주세요\"},{\"k\":\"훈련\",\"t\":\"칭찬 · 간식으로 가르치면 잘 따라와요 — 하루 10분씩 꾸준히\"},{\"k\":\"나이\",\"t\":\"3살 · 한창때 — 가장 튼튼한 때예요. 1년에 한 번 건강검진 · 예방접종 · 치석 관리를 챙겨 두면 오래 건강해요\"},{\"k\":\"건강\",\"t\":\"푸들 · 말티즈 모두 무릎(슬개골)이 약한 편이에요 — 미끄럼 방지 매트를 깔고 높은 곳에서 뛰어내리지 않게 해 주세요\"}],\"bti\":{\"label\":\"견BTI\",\"code\":\"ENTP\",\"name\":\"장난 천재 개그견\",\"line\":\"새 장난감은 5분 만에 공략 완료. 머리 쓰는 장난이 특기예요.\",\"axes\":[{\"l\":\"E\",\"r\":\"I\",\"pick\":\"E\",\"pct\":71,\"lk\":\"인싸파\",\"rk\":\"집콕파\"},{\"l\":\"N\",\"r\":\"S\",\"pick\":\"N\",\"pct\":70,\"lk\":\"탐험파\",\"rk\":\"현실파\"},{\"l\":\"T\",\"r\":\"F\",\"pick\":\"T\",\"pct\":70,\"lk\":\"머리파\",\"rk\":\"마음파\"},{\"l\":\"J\",\"r\":\"P\",\"pick\":\"P\",\"pct\":92,\"lk\":\"루틴파\",\"rk\":\"즉흥파\"}],\"best\":\"INTJ\",\"best_name\":\"밀당 고수 전략견\",\"lang\":\"ko\"}}";
         private static R0926HuntCard PgHunt() => UnityEngine.Object.FindAnyObjectByType<R0926HuntCard>();
         private static readonly string[] PgGiftKeys = { "shape", "mode", "winners", "players", "visible", "audience", "start", "duration" };
 
         // 12-12 밤 — 서버가 영어(X-Lang en)로 만든 같은 아이 카드 (pet_breed_info.mix · Coco · 푸들 48 · 말티즈 31 · 포메라니안 12)
-        private const string PgEnMix = ",\"breed_mix\":{\"title\":\"Brainy Charm Fairy\",\"call\":\"Coco\",\"story\":\"Poodle smarts with a dash of Maltese charm. Picks up new games and rules in no time, and melts the whole family with irresistible cuteness. Has a bit of Pomeranian in the mix, too, and greets the family with a sunny smile every time. Just a heads-up: unfamiliar sounds may set off a round of alert barking.\",\"life\":\"At 3, Coco is in the prime of life — healthy and strong, inside and out. The best part of Coco's day is, hands down, walk time.\",\"voice\":[\"Let's go all the way to the end of that street today!\",\"This is my prime. I can do anything!\"],\"tags\":[\"WalkLover\",\"InMyPrime\",\"CutiePie\",\"PuppyPrince\",\"LiveWire\"],\"traits\":[\"Lively\",\"Smart\",\"Charming\",\"Loves people\"],\"stage\":\"Prime Time\",\"energy\":3.5,\"shed\":1.4,\"third\":4.1,\"care\":[{\"id\":\"walk\",\"k\":\"Walks\",\"t\":\"1–2 hours of walking a day — burn off energy with fetch and nose work\"},{\"id\":\"coat\",\"k\":\"Coat\",\"t\":\"Sheds very little but keeps growing and tangles easily — brush often and groom every 4–6 weeks\"},{\"id\":\"teach\",\"k\":\"Training\",\"t\":\"Learns well with praise and treats — 10 minutes a day, every day\"},{\"id\":\"age\",\"k\":\"Age\",\"t\":\"Age 3 · Prime Time — At peak health. Keep up yearly checkups, vaccines and dental care for a long, healthy life\"},{\"id\":\"health\",\"k\":\"Health\",\"t\":\"From the Poodle · Maltese side: knees (kneecaps) tend to be weak — lay down non-slip mats and discourage jumping from high places\"}],\"plain\":false,\"lang\":\"en\"}";
+        private const string PgEnMix = ",\"breed_mix\":{\"title\":\"Brainy Charm Fairy\",\"call\":\"Coco\",\"story\":\"Poodle smarts with a dash of Maltese charm. Picks up new games and rules in no time, and melts the whole family with irresistible cuteness. Has a bit of Pomeranian in the mix, too, and greets the family with a sunny smile every time. Just a heads-up: unfamiliar sounds may set off a round of alert barking.\",\"life\":\"At 3, Coco is in the prime of life — healthy and strong, inside and out. The best part of Coco's day is, hands down, walk time.\",\"voice\":[\"Let's go all the way to the end of that street today!\",\"This is my prime. I can do anything!\"],\"tags\":[\"WalkLover\",\"InMyPrime\",\"CutiePie\",\"PuppyPrince\",\"LiveWire\"],\"traits\":[\"Lively\",\"Smart\",\"Charming\",\"Loves people\"],\"stage\":\"Prime Time\",\"energy\":3.5,\"shed\":1.4,\"third\":4.1,\"care\":[{\"id\":\"walk\",\"k\":\"Walks\",\"t\":\"1–2 hours of walking a day — burn off energy with fetch and nose work\"},{\"id\":\"coat\",\"k\":\"Coat\",\"t\":\"Sheds very little but keeps growing and tangles easily — brush often and groom every 4–6 weeks\"},{\"id\":\"teach\",\"k\":\"Training\",\"t\":\"Learns well with praise and treats — 10 minutes a day, every day\"},{\"id\":\"age\",\"k\":\"Age\",\"t\":\"Age 3 · Prime Time — At peak health. Keep up yearly checkups, vaccines and dental care for a long, healthy life\"},{\"id\":\"health\",\"k\":\"Health\",\"t\":\"From the Poodle · Maltese side: knees (kneecaps) tend to be weak — lay down non-slip mats and discourage jumping from high places\"}],\"plain\":false,\"lang\":\"en\",\"bti\":{\"label\":\"DogBTI\",\"code\":\"ENTP\",\"name\":\"Class Clown Genius\",\"line\":\"New toys get figured out in 5 minutes flat. Brainy mischief is the specialty.\",\"axes\":[{\"l\":\"E\",\"r\":\"I\",\"pick\":\"E\",\"pct\":71,\"lk\":\"Party animal\",\"rk\":\"Homebody\"},{\"l\":\"N\",\"r\":\"S\",\"pick\":\"N\",\"pct\":70,\"lk\":\"Explorer\",\"rk\":\"Down-to-earth\"},{\"l\":\"T\",\"r\":\"F\",\"pick\":\"T\",\"pct\":70,\"lk\":\"Brainy\",\"rk\":\"Big-hearted\"},{\"l\":\"J\",\"r\":\"P\",\"pick\":\"P\",\"pct\":92,\"lk\":\"Routine lover\",\"rk\":\"Free spirit\"}],\"best\":\"INTJ\",\"best_name\":\"Hard-to-Get Strategist\",\"lang\":\"en\"}}";
         private static R0926PetModal PgModal() => UnityEngine.Object.FindAnyObjectByType<R0926PetModal>(FindObjectsInactive.Include);
         private static string PgStep() { var m = PgModal(); return m != null ? m.EditorStep : "-"; }
         private static Text PgText(string path) => Find(PgRoot + "/" + path)?.GetComponent<Text>();
@@ -345,9 +345,10 @@ namespace Redesign0926
                          && (PgText(PgPc + "Episode0926/Text0926")?.text ?? "") == "창가에서 하루 종일 새를 구경해요",
                 () => $"다른 사람 인장 누름 — 「{PgOtherName}님의 반려동물」 · 보리 · 고양이 · 5살 · 여아 (단계 {PgStep()} · 제목 {PgText("MyPet0926/Card0926/Title0926")?.text} · {PgText(PgPc + "Facts0926")?.text})");
             DfLive(() => PgModal().EditorPetCard != null && !PgModal().EditorPetCard.EditorHas && PgModal().EditorPetCard.EditorTag == "닮은 고양이 카드"
-                         && !Active(PgRoot + "/" + PgPc + "Voice0926") && !Active(PgRoot + "/" + PgPc + "Story0926") && !Active(PgRoot + "/" + PgPc + "Care0926")
-                         && !Active(PgRoot + "/" + PgPc + "Nick0926") && !PgModal().EditorBreedShown && Active(PgRoot + "/" + PgPc + "Episode0926"),
-                () => $"  └ 견종을 아직 모르는 카드 — 「닮은 고양이 카드」 · 사진 · 이름 · 이야기만 (성격 · 한마디 · 닮은 견종 칸은 감춤 · 띠 {PgModal().EditorPetCard?.EditorTag})");
+                         && !Active(PgRoot + "/" + PgPc + "Pc0926") && !Active(PgRoot + "/" + PgPc + "Story0926") && !Active(PgRoot + "/" + PgPc + "Care0926")
+                         && !Active(PgRoot + "/" + PgPc + "BtiKick0926") && !Active(PgRoot + "/" + PgPc + "Axes0926") && !Active(PgRoot + "/" + PgPc + "Mate0926")
+                         && Active(PgRoot + "/" + PgPc + "Name0926") && !PgModal().EditorBreedShown && Active(PgRoot + "/" + PgPc + "Episode0926"),
+                () => $"  └ 견종을 아직 모르는 카드 — 「닮은 고양이 카드」 · 사진 · 이름 · 이야기만 (성격 카드 · 견BTI · 닮은 견종 칸은 감춤 · 이름은 크게 · 띠 {PgModal().EditorPetCard?.EditorTag})");
             DfLive(() => !Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926") && !Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Redo0926")
                          && !Active(PgRoot + "/MyPet0926/Card0926/ShareTop0926")
                          && Find(PgRoot + "/" + PgPc + "Hero0926/Photo0926/Pic0926")?.GetComponent<RawImage>()?.texture != null,
@@ -671,8 +672,16 @@ namespace Redesign0926
                        && Find(card + "/BackView0926") == null && Find(PgRoot + "/" + PgBr + "Flip0926") == null
                        && Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/PhotoWrap0926") == null && Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Breeds0926") == null
                        && PgText("MyPet0926/Card0926/Title0926")?.text == "나의 반려동물"
-                       && pc.EditorTag == "닮은 견종 카드" && pc.EditorNickname == "눈치 빠른 애교 요정"
-                       && pc.EditorTags == "#산책러버   #팔팔청춘   #애교쟁이   #우리집왕자   #에너자이저"
+                       && pc.EditorTag == "견BTI 카드" && pc.EditorNickname == "「눈치 빠른 애교 요정」"
+                       && pc.EditorTags.StartsWith("#산책러버   #팔팔청춘") && pc.EditorTagWords == 5
+                       && pc.EditorHasBti && pc.EditorBtiShown && !Active(PgRoot + "/" + PgPc + "Name0926")
+                       && pc.EditorKick == "콩이의 견BTI는" && pc.EditorCode == "ENTP" && pc.EditorBtiName.StartsWith("장난 천재 개그견") && pc.EditorBtiLine.StartsWith("새 장난감은 5분 만에")
+                       && pc.EditorAxis(0).StartsWith("E 인싸파 ") && pc.EditorAxis(0).Contains("71%") && pc.EditorAxis(0).EndsWith("|집콕파 I")
+                       && pc.EditorAxis(3).StartsWith("J 루틴파|") && pc.EditorAxis(3).Contains("92%") && pc.EditorAxis(3).EndsWith("즉흥파 P")
+                       && pc.EditorAxisFill(0) != null && Mathf.Abs(pc.EditorAxisFill(0).anchorMax.x - 0.71f) < 0.001f && pc.EditorAxisFill(0).anchorMin.x == 0f
+                       && pc.EditorAxisFill(3) != null && Mathf.Abs(pc.EditorAxisFill(3).anchorMin.x - 0.08f) < 0.001f && pc.EditorAxisFill(3).anchorMax.x == 1f
+                       && pc.EditorMate.Contains("INTJ") && pc.EditorMate.Contains("밀당 고수 전략견") && pc.EditorMate.EndsWith("친구네 아이가 INTJ라면 찰떡궁합!")
+                       && pc.EditorFoot.StartsWith("견BTI는 닮은 견종")
                        && pc.EditorVoiceHead == "콩이의 한마디" && pc.EditorVoice == "\u201C산책 가자는 말, 오늘은 언제 해 줄 거야?\u201D\n\u201C오늘도 같이 신나게 보내자!\u201D"
                        && pc.EditorTraits == "활발  ·  영리  ·  애교  ·  사람 좋아함"
                        && pc.EditorStory.StartsWith("푸들의 영리함에 말티즈의 애교가 더해졌어요.") && pc.EditorLife == ("콩이는 지금 3살, 성격이 자리 잡고 가족과 손발이 척척 맞는 시기예요. 콩이의 하루 중 가장 신나는 시간은 단연 산책이에요.") && !pc.EditorStory.Contains("콩이는 지금")
@@ -686,8 +695,8 @@ namespace Redesign0926
             }, () =>
             {
                 var pc = PgModal().EditorPetCard;
-                return $"성격 카드 한 장 — 띠 · 「눈치 빠른 애교 요정」 · #태그 다섯 · 「콩이의 한마디」 두 줄 · 성격 낱말 · 섞은 글 + 나이 · 에피소드 글 · 칸 4·1·4 · 키우기 다섯(나이 줄) · 사진 "
-                       + $"({pc?.EditorTag} · {pc?.EditorNickname} · {pc?.EditorTags} · {pc?.EditorVoiceHead} · {pc?.EditorVoice?.Replace("\n", " ⏎ ")} · {pc?.EditorTraits} · 칸 {PgSegs(0)}·{PgSegs(1)}·{PgSegs(2)} · 줄 {pc?.EditorCareCount} · {pc?.EditorCare(3)})";
+                return $"성격 카드 한 장 — 띠 「견BTI 카드」 · 콩이의 견BTI는 ENTP · 네 축 · 찰떡 친구 INTJ · 「눈치 빠른 애교 요정」 · #태그(한 줄) · 「콩이의 한마디」 두 줄 · 성격 낱말 · 섞은 글 + 나이 · 에피소드 글 · 칸 4·1·4 · 키우기 다섯(나이 줄) · 사진 "
+                       + $"({pc?.EditorTag} · {pc?.EditorKick} {pc?.EditorCode} {pc?.EditorBtiName} · {pc?.EditorAxis(0)} · {pc?.EditorMate} · {pc?.EditorNickname} · {pc?.EditorTags} · {pc?.EditorVoiceHead} · {pc?.EditorVoice?.Replace("\n", " ⏎ ")} · {pc?.EditorTraits} · 칸 {PgSegs(0)}·{PgSegs(1)}·{PgSegs(2)} · 줄 {pc?.EditorCareCount} · {pc?.EditorCare(3)})";
             });
             DfLive(() =>
             {
@@ -699,13 +708,24 @@ namespace Redesign0926
                     if (r.xMax > right + 1f || r.xMin < left - 1f) return false;
                     if (t.horizontalOverflow == HorizontalWrapMode.Overflow && t.preferredWidth > t.rectTransform.rect.width + 2f) return false;
                 }
-                var nick = PgText(PgPc + "Nick0926");
+                var nick = PgText(PgPc + "Pc0926/Nick0926");
+                var pcv = PgModal().EditorPetCard;
+                var chips = Find(PgRoot + "/" + PgPc + "Pc0926/TagChips0926") as RectTransform;
+                int chipsOn = 0; float lastRight = 0f;
+                if (chips != null) for (int i = 0; i < chips.childCount; i++) { var c = chips.GetChild(i) as RectTransform; if (c.gameObject.activeSelf) { chipsOn++; lastRight = Mathf.Max(lastRight, ScreenRect(c).xMax); } }
+                var vt = pcv != null ? pcv.EditorVoiceText : null;
+                string[] order = { "Cover0926", "Top0926", "Hero0926", "Name0926", "BtiKick0926", "BtiCode0926", "BtiName0926", "BtiLine0926", "Facts0926", "Axes0926", "Breeds0926", "Pc0926", "Mate0926", "Story0926", "Meters0926", "Care0926", "Episode0926", "Foot0926" };
+                bool ordered = true;
+                for (int i = 1; i < order.Length; i++) { var a = cardRt.Find(order[i - 1]); var b = cardRt.Find(order[i]); if (a == null || b == null || a.GetSiblingIndex() >= b.GetSiblingIndex()) ordered = false; }
                 var cover = Find(PgRoot + "/" + PgPc + "Cover0926") as RectTransform;
                 var content = Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content");
-                return nick != null && nick.cachedTextGenerator.lineCount == 1 && cover != null && Mathf.Abs(cover.rect.height / cover.rect.width - 1000f / 960f) < 0.01f
+                return nick != null && nick.cachedTextGenerator.lineCount == 1 && ordered
+                       && chips != null && chipsOn >= 2 && chipsOn <= 5 && lastRight <= ScreenRect(chips).xMax + 1f
+                       && vt != null && vt.cachedTextGenerator.lineCount == 2 && vt.fontSize >= 32
+                       && cover != null && Mathf.Abs(cover.rect.height / cover.rect.width - 1000f / 960f) < 0.01f
                        && cardRt.GetComponent<Mask>() != null && cardRt.GetComponent<R0926KeepSolid>() != null && cardRt.GetSiblingIndex() == 0
                        && content != null && content.GetChild(content.childCount - 1).name == "Redo0926";
-            }, () => "  └ 카드 글이 모두 카드 안 · 카드 이름 한 줄 · 우주 바탕 비율 그대로 · 둥근 카드 안으로 잘림 · 물방울 모드에서도 제 색 · 맨 위 카드 · 맨 아래 「다시 인증하기」");
+            }, () => $"  └ 카드 글이 모두 카드 안 · 웹과 같은 차례 · 카드 이름 한 줄 · #태그 알약 한 줄({PgModal().EditorPetCard?.EditorTags}) · 한마디 두 줄(글자 {PgModal().EditorPetCard?.EditorVoiceText?.fontSize}) · 우주 바탕 비율 그대로 · 둥근 카드 안으로 잘림 · 물방울 모드에서도 제 색 · 맨 위 카드 · 맨 아래 「다시 인증하기」");
             Shot("pet_card");
             Do(() => PgScrollMid(PgRoot + "/MyPet0926/Card0926/View0926"));
             Sleep(0.3f);
@@ -731,17 +751,20 @@ namespace Redesign0926
             DfLive(() =>
             {
                 var pc = PgModal().EditorPetCard;
-                return pc != null && pc.EditorHas && pc.EditorTag == "Breed look-alike card" && pc.EditorVoiceHead == "Coco says"
+                return pc != null && pc.EditorHas && pc.EditorTag == "DogBTI card" && pc.EditorVoiceHead == "Coco says"
+                       && pc.EditorKick == "Coco's DogBTI is" && pc.EditorBtiName.StartsWith("Class Clown Genius") && pc.EditorAxis(0).StartsWith("E Party animal ")
+                       && pc.EditorMate.EndsWith("If a friend's pet is INTJ, it's a perfect match!") && PgText(PgPc + "Pc0926/Head0926")?.text == "WOOPANG personality card"
+                       && PgText(PgPc + "Mate0926/Head0926")?.text == "Best match" && pc.EditorNickname == "\u201CBrainy Charm Fairy\u201D"
                        && PgText(PgBr + "Head0926")?.text == "Breed look-alikes" && PgText(PgBr + "Row00926/Name0926")?.text == "Poodle"
                        && PgText(PgPc + "Story0926/Head0926")?.text == "Personality" && PgText(PgPc + "Care0926/Head0926")?.text == "Care tips"
                        && PgText(PgPc + "Meters0926/Meter00926/Label0926")?.text == "Energy" && PgText(PgPc + "Meters0926/Meter20926/Label0926")?.text == "Trainability"
-                       && pc.EditorFoot.StartsWith("Guessed from look-alike breeds") && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Redo0926/Label0926")?.text == "Verify again" && pc.EditorCareCount == 5 && pc.EditorCare(0).StartsWith("Walks|")
+                       && pc.EditorFoot.StartsWith("DogBTI is a just-for-fun type based on look-alike breeds") && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Redo0926/Label0926")?.text == "Verify again" && pc.EditorCareCount == 5 && pc.EditorCare(0).StartsWith("Walks|")
                        && pc.EditorCareIcon(3) != null && pc.EditorCareIcon(3).name == "r0926_f_party"
-                       && !System.Text.RegularExpressions.Regex.IsMatch(pc.EditorNickname + pc.EditorTags + pc.EditorVoice + pc.EditorStory + pc.EditorLife + pc.EditorTraits, "[가-힣]");
+                       && !System.Text.RegularExpressions.Regex.IsMatch(pc.EditorNickname + pc.EditorTags + pc.EditorVoice + pc.EditorStory + pc.EditorLife + pc.EditorTraits + pc.EditorKick + pc.EditorBtiName + pc.EditorBtiLine + pc.EditorAxis(0) + pc.EditorAxis(1) + pc.EditorAxis(2) + pc.EditorAxis(3) + pc.EditorMate + pc.EditorFoot, "[가-힣]");
             }, () =>
             {
                 var pc = PgModal().EditorPetCard;
-                return $"영어 카드 — 띠 · 「Coco says」 · 견종 Poodle · 머리 글 · 키우기 · 맺음말 · 한글 없음 ({pc?.EditorTag} · {pc?.EditorVoiceHead} · {PgText(PgBr + "Row00926/Name0926")?.text} · {PgText(PgPc + "Story0926/Head0926")?.text} · {pc?.EditorMeter(0)} · {pc?.EditorFoot} · {pc?.EditorNickname})";
+                return $"영어 카드 — 띠 「DogBTI card」 · 「Coco's DogBTI is」 {pc?.EditorBtiName} · 네 축 {pc?.EditorAxis(0)} · 찰떡 친구 · 「Coco says」 · 견종 Poodle · 머리 글 · 키우기 · 맺음말 · 한글 없음 ({pc?.EditorTag} · {pc?.EditorVoiceHead} · {PgText(PgBr + "Row00926/Name0926")?.text} · {PgText(PgPc + "Story0926/Head0926")?.text} · {pc?.EditorMeter(0)} · {pc?.EditorFoot} · {pc?.EditorNickname})";
             });
             Do(() => PgScrollMid(PgRoot + "/MyPet0926/Card0926/View0926"));
             Sleep(0.3f);
@@ -757,8 +780,8 @@ namespace Redesign0926
                 PgScrollMid(PgRoot + "/MyPet0926/Card0926/View0926");
             });
             Sleep(0.3f);
-            DfLive(() => PgModal().EditorPetCard.EditorTag == "닮은 견종 카드" && PgModal().EditorPetCard.EditorVoiceHead == "콩이의 한마디" && PgText(PgPc + "Story0926/Head0926")?.text == "성격",
-                () => "  └ 한국어로 되돌림 — 「닮은 견종 카드」 · 「콩이의 한마디」 · 「성격」");
+            DfLive(() => PgModal().EditorPetCard.EditorTag == "견BTI 카드" && PgModal().EditorPetCard.EditorKick == "콩이의 견BTI는" && PgModal().EditorPetCard.EditorVoiceHead == "콩이의 한마디" && PgText(PgPc + "Story0926/Head0926")?.text == "성격",
+                () => "  └ 한국어로 되돌림 — 「견BTI 카드」 · 「콩이의 견BTI는」 · 「콩이의 한마디」 · 「성격」");
         }
 
         // 나의 반려동물을 다시 채운다 (언어를 바꾼 뒤) — 머리 글(R0926LocalizedText)도 그 언어로

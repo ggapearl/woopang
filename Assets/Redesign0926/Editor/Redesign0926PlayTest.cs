@@ -9981,6 +9981,7 @@ namespace Redesign0926
             {
                 R0926HuntApi.EditorBase = Stub;
                 R0926HuntApi.EditorTestUser = "hunt_stub_host";
+                PlayerPrefs.DeleteKey("r0926_hunt_draft");   // 앞 시험이 남긴 쓰던 숨기기 — 빈 양식에서 시작
                 stub("?reset=1");
                 var g = UnityEngine.Object.FindAnyObjectByType<FirstTimeGuide>(FindObjectsInactive.Include);
                 if (g != null && g.Showing) UnityEngine.Object.FindAnyObjectByType<R0926GuideOverlay>(FindObjectsInactive.Include)?.Skip();
@@ -10003,8 +10004,9 @@ namespace Redesign0926
             Check(() =>
             {
                 int pi = Find(F + "PrizeInput").GetSiblingIndex();
-                return Find(F + "PrizePhotoRow").GetSiblingIndex() == pi + 1 && Find(F + "PrizePhotoNote").GetSiblingIndex() == pi + 2;
-            }, "상품 칸 바로 아래 '상품 사진' 줄 · 안내 줄");
+                return Find(F + "PrizePhotoGuide").GetSiblingIndex() == pi + 1 && Find(F + "PrizePhotoRow").GetSiblingIndex() == pi + 2 && Find(F + "PrizePhotoNote").GetSiblingIndex() == pi + 3;
+            }, "상품 칸 바로 아래 금빛 안내 · '상품 사진' 줄 · 안내 줄");
+            Check(() => TextOf(F + "PrizePhotoGuide") == "기프트 카드, 쿠폰 등의 선물을 첨부해주세요 (필수)", "안내 「기프트 카드, 쿠폰 등의 선물을 첨부해주세요 (필수)」 (12-12)");
             Check(() => TextOf(F + "PrizePhotoRow/Pick/Label") == "＋ 상품 사진 (쿠폰·QR)" && !Active(F + "PrizePhotoRow/Thumb") && !Active(F + "PrizePhotoRow/Remove")
                         && TextOf(F + "PrizePhotoNote").Contains("찾은 사람과 나만"), "고르기 전 — '＋ 상품 사진 (쿠폰·QR)' 하나 · 안내 '찾은 사람과 나만 볼 수 있어요'");
             Do(() => card.EditorPick("prize", coupon));
@@ -10022,6 +10024,11 @@ namespace Redesign0926
             Do(() => Click(F + "PrizePhotoRow/Remove"));
             Sleep(0.2f);
             Check(() => !Active(F + "PrizePhotoRow/Thumb") && !Active(F + "PrizePhotoRow/Remove") && TextOf(F + "PrizePhotoRow/Pick/Label") == "＋ 상품 사진 (쿠폰·QR)", "'빼기' → 사진 빠짐");
+            // 12-12 대표님 「선물용 보물찾기도 일반 보물찾기도 사진첨부 필수」 — 사진 없이 숨기기 → 안내 · 확인 카드 안 뜸
+            Do(() => { Find(F + "TitleInput").GetComponent<InputField>().text = "상품 사진 시험"; Click(F + "Submit"); });
+            Sleep(0.4f);
+            Check(() => Active(F + "Submit") && !Active(RV) && TextOf(F + "Msg") == "기프트 카드, 쿠폰 등의 선물을 첨부해주세요", "사진 없이 숨기기 → '기프트 카드, 쿠폰 등의 선물을 첨부해주세요' (확인 카드 안 뜸)");
+            Shot("hp_need_prize");
             Do(() => card.EditorPick("prize", coupon));
             Do(() =>
             {
@@ -16434,6 +16441,7 @@ namespace Redesign0926
             Sleep(1.5f);
             Shot("hunt_form");
             Check(() => Active(H + "Form"), "동의 → 숨기기 양식");
+            HfPrize();
             const string F = HfForm, RV = HuntReview;
             Check(() => ActiveChildren(F + "PlayerChips") == 5, "참가 인원 칩 5개(10·20·30·50·100)");
             // 기본값 (10-26 대표님) — 고른 칩만 굵은 글자
@@ -16511,7 +16519,7 @@ namespace Redesign0926
             {
                 foreach (var r in new[] { "제목", "상품", "힌트", "보물 모양", "찾는 방식", "당첨 · 참가", "보이는 거리", "참가 범위", "누구에게", "시작 · 진행", "숨길 자리" })
                     log.Add("  카드 " + r + ": " + ReviewRow(r).Replace("\n", " ⏎ "));
-                return ReviewRow("제목") == "시험 보물 (플레이 시험)" && ReviewRow("상품") == "커피 쿠폰 (시험)" && ReviewRow("힌트") == "충남도청 앞 분수대 근처"
+                return ReviewRow("제목") == "시험 보물 (플레이 시험)" && ReviewRow("상품") == "커피 쿠폰 (시험)\n사진 1장 — 찾은 사람에게만 보여요" && ReviewRow("힌트") == "충남도청 앞 분수대 근처"
                        && ReviewRow("보물 모양") == "보물상자" && ReviewRow("찾는 방식") == "먼저 터치" && ReviewRow("당첨 · 참가") == "1명 · 최대 100명"
                        && ReviewRow("보이는 거리") == "50m" && ReviewRow("참가 범위") == "10km" && ReviewRow("누구에게") == "모두" && ReviewRow("시작 · 진행") == "바로 · 1시간"
                        && ReviewRow("숨길 자리").StartsWith("지금 서 있는 자리");
@@ -17877,7 +17885,7 @@ namespace Redesign0926
             Do(() => Click(F + "Submit"));
             Sleep(0.6f);
             Shot("share_code_review");
-            Check(() => Active(RV) && ReviewRow("누구에게") == "참가 코드" && ReviewRow("참가 범위") == "코드를 받은 사람은 어디서든" && ReviewRow("상품") == "없음" && ReviewRow("힌트") == "없음"
+            Check(() => Active(RV) && ReviewRow("누구에게") == "참가 코드" && ReviewRow("참가 범위") == "코드를 받은 사람은 어디서든" && ReviewRow("상품") == "사진 1장 — 찾은 사람에게만 보여요" && ReviewRow("힌트") == "없음"
                         && TextOf(RV + "/Sheet0926/Note").Contains("참가 코드가 만들어지고"),
                 "참가 코드 게임 확인 카드 — 참가 범위 '코드를 받은 사람은 어디서든' · 상품·힌트 '없음' · 코드 안내");
             Do(() => { R0926Share.EditorLast = null; Click(RV + "/Sheet0926/Buttons/Go"); });
@@ -18364,6 +18372,14 @@ namespace Redesign0926
             Do(() => { if (Active(H + "Rules")) Click(H + "Rules/Viewport/Content/AgreeButton"); });
             Wait(() => Active(H + "Form"), 8f, "숨기기 양식");
             Sleep(0.6f);
+            HfPrize();
+        }
+
+        // 12-12 — 상품 사진(기프트 카드 · 쿠폰)이 있어야 숨긴다. 숨기기를 누르는 시험은 양식을 연 뒤 시험 쿠폰 한 장을 고른 것처럼
+        private static void HfPrize()
+        {
+            Do(() => UnityEngine.Object.FindAnyObjectByType<R0926HuntCard>(FindObjectsInactive.Include)?.EditorPick("prize", SamplePhoto(600, 900, new Color32(255, 214, 120, 255))));
+            Sleep(0.2f);
         }
         // 숨긴 게임의 내 AR 보물 — 주최자는 자기 보물이 보인다. 추가 창을 닫고 그 보물이 고른 모양으로 붙는지
         private static void HfArChest(string kind)
@@ -23170,6 +23186,7 @@ namespace Redesign0926
             {
                 R0926HuntApi.EditorBase = "http://127.0.0.1:5097";   // 부르지 않는다 — 양식은 서버 없이 연다 (운영 DB 를 안 쓴다)
                 R0926HuntApi.EditorTestUser = "pt_char_host";
+                PlayerPrefs.DeleteKey("r0926_hunt_draft");   // 앞 시험이 남긴 쓰던 숨기기 — 빈 양식에서 시작
                 var g = UnityEngine.Object.FindAnyObjectByType<FirstTimeGuide>(FindObjectsInactive.Include);
                 if (g != null && g.Showing) UnityEngine.Object.FindAnyObjectByType<R0926GuideOverlay>(FindObjectsInactive.Include)?.Skip();
                 ptFocusWas = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -23189,6 +23206,19 @@ namespace Redesign0926
             });
             Wait(() => Active(HuntCardPath + "Form"), 8f, "숨기기 양식 (서버 없이)");
             Sleep(0.6f);
+            // 12-12 대표님 「선물용 보물찾기도 일반 보물찾기도 사진첨부 필수」 — 상품 칸 아래 금빛 안내 · 사진 없이 숨기기 → 안내 · 확인 카드 안 뜸
+            Do(() => Click(F + "ShapeChips/Chip_chest"));   // 앞 시험이 남긴 쓰던 숨기기(3D 모델 등)와 상관없이 기본 보물상자에서
+            Sleep(0.2f);
+            Do(() => ScrollToChild(F + "PrizePhotoGuide"));
+            Sleep(0.3f);
+            Shot("huntchar_prize_guide");
+            Check(() => Active(F + "PrizePhotoGuide") && TextOf(F + "PrizePhotoGuide") == "기프트 카드, 쿠폰 등의 선물을 첨부해주세요 (필수)", "상품 칸 아래 금빛 안내 「기프트 카드, 쿠폰 등의 선물을 첨부해주세요 (필수)」");
+            Do(() => { Find(F + "TitleInput").GetComponent<InputField>().text = "상품 사진 시험"; Click(F + "Submit"); });
+            Sleep(0.4f);
+            Check(() => Active(F + "Submit") && !Active(HuntReview) && TextOf(F + "Msg") == "기프트 카드, 쿠폰 등의 선물을 첨부해주세요", "사진 없이 숨기기 → '기프트 카드, 쿠폰 등의 선물을 첨부해주세요' (확인 카드 안 뜸)");
+            Shot("huntchar_need_prize");
+            Do(() => Find(F + "TitleInput").GetComponent<InputField>().text = "");
+            HfPrize();
             Do(() => hfPreview = Find(F + "ShapePreview")?.GetComponent<R0926HuntShapePreview>());
             Do(() => ScrollToChild(F + "LShape"));
             Sleep(0.3f);

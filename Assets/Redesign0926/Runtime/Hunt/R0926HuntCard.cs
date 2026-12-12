@@ -1368,6 +1368,9 @@ public class R0926HuntCard : MonoBehaviour
         if (shape == "model" && shapePreview != null && shapePreview.Loading) { Warn(T("3D 모델을 불러오는 중이에요 — 잠시만요", "Still loading the 3D model — one moment", "3Dモデルを読み込み中です — 少々お待ちください", "正在加载 3D 模型 — 请稍候", "Cargando el modelo 3D — un momento")); return false; }
         // 비밀번호는 4자 — 비밀번호 힌트는 선택 (10-26 대표님 — 힌트는 모두 선택으로 통일 · 서버도 같은 규칙)
         if (picked["mode"] == "code" && Letters(codeInput != null ? codeInput.text : "") != R0926HuntApi.CodeLen) { Warn(R0926HuntApi.ErrorText("code", Lang)); return false; }
+        // 12-12 대표님 「어떤 사진을 숨기든 뭔가 내용이 있어야하는데 아예 글만 있으면 좀 썰렁 · 선물용 보물찾기도 일반 보물찾기도 사진첨부 필수」 —
+        // 상품 사진(기프트 카드 · 쿠폰) 없이는 숨기지 않는다 (서버도 같은 규칙 — prize_required). 다른 칸을 먼저 알려 주고 맨 끝에 묻는다
+        if (prizeData == null) { Warn(R0926HuntApi.ErrorText("prize_required", Lang)); return false; }
         return true;
     }
 
