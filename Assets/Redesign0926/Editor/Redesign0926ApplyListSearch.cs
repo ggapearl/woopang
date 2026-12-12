@@ -44,28 +44,28 @@ namespace Redesign0926
             EditorUtility.SetDirty(group);
 
             var icon = FindOrCreate(bar.transform, "Icon");
-            SetRect(RT(icon), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(36, 0), new Vector2(54, 54));
+            SetRect(RT(icon), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(32, 0), new Vector2(InputBarEmojiIcon, InputBarEmojiIcon));   // 12-12 밤 「글자랑 이모지 여전히 작은데?」 · 「다른 채팅창이랑 동일하게」 — 돋보기 54 → 68 (대화 입력줄 이모지 · 마이크 그림과 같게)
             Img(icon, Spr("r0926_i_search"), Muted, Image.Type.Simple).raycastTarget = false;
 
-            const float ClearW = 100f, MicW = 100f;
+            const float ClearW = 100f, MicW = InputBarEmojiKey;   // 마이크 단추 108 = 대화 입력칸 마이크 단추
             var field = FindOrCreate(bar.transform, "Input");
             var frt = RT(field);
             frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.pivot = c;
-            frt.offsetMin = new Vector2(108, 4); frt.offsetMax = new Vector2(-(MicW + ClearW + 6), -4);
+            frt.offsetMin = new Vector2(32 + InputBarEmojiIcon + 20, 4); frt.offsetMax = new Vector2(-(MicW + ClearW + 6), -4);
             EditorUtility.SetDirty(frt);
             var fImg = Img(field, null, new Color(0, 0, 0, 0), Image.Type.Simple);
             fImg.raycastTarget = true;
             var txt = FindOrCreate(field.transform, "Text");
             Stretch(RT(txt));
-            var t = Txt(txt, "", 46, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);   // 12-12 밤 — 칸 140 · 글 46 (보물 숨기기 칸과 같은 크기)
+            var t = Txt(txt, "", InputBarFont, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);   // 12-12 밤 「다른 채팅창이랑 동일하게」 — 칸 160 · 글 64 (대화 · 댓글 · 키보드 위 입력줄과 같은 값)
             t.supportRichText = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var ph = FindOrCreate(field.transform, "Placeholder");
             Stretch(RT(ph));
-            // 12-11 짧게 · 입력 글(46)과 거의 같은 크기로 — 아주 좁은 폰에서만 34 까지 줄인다
-            var pt = Txt(ph, "이름 · 초성으로 검색 (예: ㅎㄷㅇㄱ)", 44, Muted, TextAnchor.MiddleLeft, FontStyle.Normal);
+            // 12-11 짧게 · 안내 글도 대화 입력줄과 같은 58 — 아주 좁은 폰에서만 46 까지 줄인다
+            var pt = Txt(ph, "이름 · 초성으로 검색 (예: ㅎㄷㅇㄱ)", InputBarHintFont, Muted, TextAnchor.MiddleLeft, FontStyle.Normal);
             pt.horizontalOverflow = HorizontalWrapMode.Wrap;
-            pt.resizeTextForBestFit = true; pt.resizeTextMinSize = 34; pt.resizeTextMaxSize = 44;   // 좁은 폰에서도 한 줄
+            pt.resizeTextForBestFit = true; pt.resizeTextMinSize = 46; pt.resizeTextMaxSize = InputBarHintFont;   // 좁은 폰에서도 한 줄
             var input = Ensure<InputField>(field);
             input.textComponent = t;
             input.placeholder = pt;
@@ -86,7 +86,7 @@ namespace Redesign0926
             var cnav = clear.navigation; cnav.mode = Navigation.Mode.None; clear.navigation = cnav;
             EditorUtility.SetDirty(clear);
             var cg = FindOrCreate(cb.transform, "Glyph");
-            SetRect(RT(cg), c, c, c, Vector2.zero, new Vector2(38, 38));
+            SetRect(RT(cg), c, c, c, Vector2.zero, new Vector2(52, 52));   // × 38 → 52
             Img(cg, Spr("r0926_i_close"), Soft, Image.Type.Simple).raycastTarget = false;
             Ensure<UITouchForwarder>(cb);
             cb.SetActive(false);   // 글이 있을 때만 (R0926ListSearch)
@@ -100,12 +100,13 @@ namespace Redesign0926
             var mnav = micBtn.navigation; mnav.mode = Navigation.Mode.None; micBtn.navigation = mnav;
             EditorUtility.SetDirty(micBtn);
             var ring = FindOrCreate(mb.transform, "Ring");
-            SetRect(RT(ring), c, c, c, Vector2.zero, new Vector2(84, 84));
+            SetRect(RT(ring), c, c, c, Vector2.zero, new Vector2(VoiceKeyRing, VoiceKeyRing));
             var ringImg = Img(ring, Spr("r0926_circle"), new Color(Pink.r, Pink.g, Pink.b, 0f), Image.Type.Simple);
             ringImg.raycastTarget = false;
             var mg = FindOrCreate(mb.transform, "Glyph");
-            SetRect(RT(mg), c, c, c, Vector2.zero, new Vector2(50, 50));
+            SetRect(RT(mg), c, c, c, Vector2.zero, new Vector2(VoiceKeyGlyph, VoiceKeyGlyph));   // 마이크 50 → 68 (대화 · 댓글 입력칸 마이크와 같게)
             var mgImg = Img(mg, Spr("r0926_i_mic"), Muted, Image.Type.Simple);
+            mgImg.preserveAspect = true;
             mgImg.raycastTarget = false;
             Ensure<UITouchForwarder>(mb);
             mb.SetActive(true);

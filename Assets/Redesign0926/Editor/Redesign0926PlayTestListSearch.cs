@@ -71,14 +71,27 @@ namespace Redesign0926
                 return bar.height > 0 && (head.height <= 0 || bar.yMax <= head.yMin + 1f) && bar.yMin >= sl.yMax + 4f && sl.yMin >= chips.yMax - 1f
                        && bar.xMin >= sheet.xMin && bar.xMax <= sheet.xMax;
             }, "자리: 제목줄 아래 · 거리 막대 위 · 겹침 없음 · 시트 안 (좌우 밀림 없음)");
-            // 12-12 밤 대표님 「목록탭 검색창에 사이즈 좀 더 위아래 크게 (다른 텍스트입력창처럼)」 — 프로필 편집 칸(140)과 같은 높이 · 글 46
+            // 12-12 밤 대표님 「목록탭 검색창에 사이즈 좀 더 위아래 크게 (다른 텍스트입력창처럼)」 — 프로필 편집 칸(140)과 같은 높이
+            // 같은 밤 「검색창에 발생하는 글자랑 이모지 여전히 작은데?」 — 「다른 채팅창이랑 동일하게」 칸 160 · 글 64 · 안내 글 58(실제로 그려진 크기 · 한 줄) · 돋보기 68 · 마이크 68 (대화 입력줄 값)
             Check(() =>
             {
-                float h = (Find(Bar) as RectTransform)?.rect.height ?? 0f;
+                var barT = Find(Bar);
+                float h = (barT as RectTransform)?.rect.height ?? 0f;
                 int fs = ls != null && ls.EditorInput != null && ls.EditorInput.textComponent != null ? ls.EditorInput.textComponent.fontSize : 0;
-                log.Add($"  검색창 칸 높이 {h:0} · 입력 글 {fs}");
-                return h >= 139.5f && fs >= 46;
-            }, "검색창 칸 높이 140 · 글 46 (다른 입력칸처럼 — 12-12 밤)");
+                var ph = ls != null && ls.EditorInput != null ? ls.EditorInput.placeholder as Text : null;
+                int phUsed = 0, phLines = 0;
+                if (ph != null)
+                {
+                    var g = ph.cachedTextGenerator;   // fontSizeUsedForBestFit 은 화면 픽셀 — 캔버스 배율로 나눠 글자 크기로
+                    float sf = ph.canvas != null && ph.canvas.scaleFactor > 0f ? ph.canvas.scaleFactor : 1f;
+                    phUsed = ph.resizeTextForBestFit ? Mathf.RoundToInt(g.fontSizeUsedForBestFit / sf) : ph.fontSize;
+                    phLines = g.lineCount;
+                }
+                float icon = (barT != null ? barT.Find("Icon") as RectTransform : null)?.rect.width ?? 0f;
+                float mic = (barT != null ? barT.Find("Mic/Glyph") as RectTransform : null)?.rect.width ?? 0f;
+                log.Add($"  검색창 칸 높이 {h:0} · 입력 글 {fs} · 안내 글 그려진 크기 {phUsed} ({phLines}줄) · 돋보기 {icon:0} · 마이크 {mic:0}");
+                return h >= 159.5f && fs >= 64 && phUsed >= 56 && phLines == 1 && icon >= 68f && mic >= 68f;
+            }, "검색창 = 대화 입력줄 값: 칸 160 · 글 64 · 안내 글 58 한 줄 · 돋보기 68 · 마이크 68 (12-12 밤)");
             Check(() =>
             {
                 int n = UnityEngine.Object.FindObjectsByType<R0926ListSearch>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
