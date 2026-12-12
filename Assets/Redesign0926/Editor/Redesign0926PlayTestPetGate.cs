@@ -27,10 +27,15 @@ namespace Redesign0926
         private static byte[] pgJpg;
         private static string[] pgGiftBefore;   // 「선물로 숨기기」 켜기 전 칩 (12-12)
         private static bool pgGiftCode;
-        private const string PgBr = "MyPet0926/Card0926/View0926/Viewport/Content/Breeds0926/";
+        private const string PgPc = "MyPet0926/Card0926/View0926/Viewport/Content/PetCard0926/";   // 12-12 저녁 — 성격 카드 한 장 (뒷면 없음)
+        private const string PgBr = PgPc + "Breeds0926/";
+        // 서버 pet_breed_info.mix 가 콩이(푸들 48 · 말티즈 31 · 포메라니안 12 · 3살 · 남아 · 「산책 나가면 꼭 같은 나무에 인사해요」)에 돌려주는 성격 카드 그대로 (12-12 저녁 — 이름 · 나이 · 에피소드 반영)
+        private const string PgBreedMix = ",\"breed_mix\":{\"title\":\"눈치 빠른 애교 요정\",\"call\":\"콩이\",\"story\":\"푸들의 영리함에 말티즈의 애교가 더해졌어요. 새 놀이와 규칙을 금방 익히고, 애교로 가족을 사르르 녹여요. 포메라니안을 조금 닮아 늘 밝은 얼굴로 가족을 반겨요. 다만 낯선 소리엔 먼저 짖어 알릴 수 있어요.\",\"life\":\"콩이는 지금 3살, 성격이 자리 잡고 가족과 손발이 척척 맞는 시기예요. 콩이의 하루 중 가장 신나는 시간은 단연 산책이에요.\",\"voice\":[\"산책 가자는 말, 오늘은 언제 해 줄 거야?\",\"오늘도 같이 신나게 보내자!\"],\"tags\":[\"산책러버\",\"팔팔청춘\",\"애교쟁이\",\"우리집왕자\",\"에너자이저\"],\"traits\":[\"활발\",\"영리\",\"애교\",\"사람 좋아함\"],\"stage\":\"한창때\",\"energy\":3.5,\"shed\":1.4,\"third\":4.1,\"care\":[{\"k\":\"산책\",\"t\":\"하루 산책 1~2시간 — 공놀이 · 노즈워크로 힘을 빼 주세요\"},{\"k\":\"털 관리\",\"t\":\"털은 잘 안 빠지지만 계속 자라 엉키기 쉬워요 — 자주 빗질하고 4~6주마다 미용해 주세요\"},{\"k\":\"훈련\",\"t\":\"칭찬 · 간식으로 가르치면 잘 따라와요 — 하루 10분씩 꾸준히\"},{\"k\":\"나이\",\"t\":\"3살 · 한창때 — 가장 튼튼한 때예요. 1년에 한 번 건강검진 · 예방접종 · 치석 관리를 챙겨 두면 오래 건강해요\"},{\"k\":\"건강\",\"t\":\"푸들 · 말티즈 모두 무릎(슬개골)이 약한 편이에요 — 미끄럼 방지 매트를 깔고 높은 곳에서 뛰어내리지 않게 해 주세요\"}]}";
         private static R0926HuntCard PgHunt() => UnityEngine.Object.FindAnyObjectByType<R0926HuntCard>();
         private static readonly string[] PgGiftKeys = { "shape", "mode", "winners", "players", "visible", "audience", "start", "duration" };
 
+        // 12-12 밤 — 서버가 영어(X-Lang en)로 만든 같은 아이 카드 (pet_breed_info.mix · Coco · 푸들 48 · 말티즈 31 · 포메라니안 12)
+        private const string PgEnMix = ",\"breed_mix\":{\"title\":\"Brainy Charm Fairy\",\"call\":\"Coco\",\"story\":\"Poodle smarts with a dash of Maltese charm. Picks up new games and rules in no time, and melts the whole family with irresistible cuteness. Has a bit of Pomeranian in the mix, too, and greets the family with a sunny smile every time. Just a heads-up: unfamiliar sounds may set off a round of alert barking.\",\"life\":\"At 3, Coco is in the prime of life — healthy and strong, inside and out. The best part of Coco's day is, hands down, walk time.\",\"voice\":[\"Let's go all the way to the end of that street today!\",\"This is my prime. I can do anything!\"],\"tags\":[\"WalkLover\",\"InMyPrime\",\"CutiePie\",\"PuppyPrince\",\"LiveWire\"],\"traits\":[\"Lively\",\"Smart\",\"Charming\",\"Loves people\"],\"stage\":\"Prime Time\",\"energy\":3.5,\"shed\":1.4,\"third\":4.1,\"care\":[{\"id\":\"walk\",\"k\":\"Walks\",\"t\":\"1–2 hours of walking a day — burn off energy with fetch and nose work\"},{\"id\":\"coat\",\"k\":\"Coat\",\"t\":\"Sheds very little but keeps growing and tangles easily — brush often and groom every 4–6 weeks\"},{\"id\":\"teach\",\"k\":\"Training\",\"t\":\"Learns well with praise and treats — 10 minutes a day, every day\"},{\"id\":\"age\",\"k\":\"Age\",\"t\":\"Age 3 · Prime Time — At peak health. Keep up yearly checkups, vaccines and dental care for a long, healthy life\"},{\"id\":\"health\",\"k\":\"Health\",\"t\":\"From the Poodle · Maltese side: knees (kneecaps) tend to be weak — lay down non-slip mats and discourage jumping from high places\"}],\"plain\":false,\"lang\":\"en\"}";
         private static R0926PetModal PgModal() => UnityEngine.Object.FindAnyObjectByType<R0926PetModal>(FindObjectsInactive.Include);
         private static string PgStep() { var m = PgModal(); return m != null ? m.EditorStep : "-"; }
         private static Text PgText(string path) => Find(PgRoot + "/" + path)?.GetComponent<Text>();
@@ -70,14 +75,14 @@ namespace Redesign0926
                 pgScanPet = "";
                 R0926PetGate.EditorOn = true;
                 R0926PetGate.EditorStatus = () => (200, pgVerified
-                    ? "{\"ok\":true,\"required\":true,\"verified\":true,\"pet\":{\"species\":\"dog\",\"name\":\"콩이\",\"age\":3,\"gender\":\"male\",\"episode\":\"산책 나가면 꼭 같은 나무에 인사해요\",\"photo\":\"/api/pet/photo?v=1\",\"breeds\":[{\"n\":\"푸들\",\"p\":48},{\"n\":\"말티즈\",\"p\":31},{\"n\":\"포메라니안\",\"p\":12}]}}"
+                    ? "{\"ok\":true,\"required\":true,\"verified\":true,\"pet\":{\"species\":\"dog\",\"name\":\"콩이\",\"age\":3,\"gender\":\"male\",\"episode\":\"산책 나가면 꼭 같은 나무에 인사해요\",\"photo\":\"/api/pet/photo?v=1\",\"breeds\":[{\"n\":\"푸들\",\"p\":48},{\"n\":\"말티즈\",\"p\":31},{\"n\":\"포메라니안\",\"p\":12}]" + PgBreedMix + "}}"
                     : "{\"ok\":true,\"required\":true,\"verified\":false}");
                 R0926PetModal.EditorFrame = () => pgJpg;
                 R0926PetModal.EditorScan = () => (200, pgScanPet.Length > 0 ? "{\"ok\":true,\"pet\":\"" + pgScanPet + "\",\"score\":0.93}" : "{\"ok\":true,\"pet\":null,\"score\":0.1}");
                 R0926PetModal.EditorVerify = f =>
                 {
                     pgSent = new Dictionary<string, string>(f);
-                    return (200, "{\"ok\":true,\"verified\":true,\"pet\":{\"species\":\"dog\",\"name\":\"" + f["name"] + "\",\"age\":" + f["age"] + ",\"gender\":\"" + f["gender"] + "\",\"episode\":\"" + f["episode"] + "\",\"photo\":\"/api/pet/photo?v=2\",\"breeds\":[{\"n\":\"푸들\",\"p\":48},{\"n\":\"말티즈\",\"p\":31},{\"n\":\"포메라니안\",\"p\":12}]}}");
+                    return (200, "{\"ok\":true,\"verified\":true,\"pet\":{\"species\":\"dog\",\"name\":\"" + f["name"] + "\",\"age\":" + f["age"] + ",\"gender\":\"" + f["gender"] + "\",\"episode\":\"" + f["episode"] + "\",\"photo\":\"/api/pet/photo?v=2\",\"breeds\":[{\"n\":\"푸들\",\"p\":48},{\"n\":\"말티즈\",\"p\":31},{\"n\":\"포메라니안\",\"p\":12}]" + PgBreedMix + "}}");
                 };
                 R0926PetModal.EditorShare = () => (200, "{\"ok\":true,\"qr\":\"/api/profile/qr.png\",\"url\":\"https://woopang.com/u/PetTok123456\"}");
                 R0926PetModal.EditorQr = PgQrPng;
@@ -231,8 +236,9 @@ namespace Redesign0926
             Wait(() => PgStep() == "MyPet", 3f, "인장 → 나의 반려동물");
             Sleep(0.6f);
             DfLive(() => PgStep() == "MyPet" && PgText("MyPet0926/Card0926/Title0926")?.text == "나의 반려동물"
-                         && Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926") && Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Redo0926"),
-                () => $"내 인장 누름 — 「나의 반려동물」 (QR 스티커 · 다시 인증하기 있음 · 단계 {PgStep()} · 제목 {PgText("MyPet0926/Card0926/Title0926")?.text})");
+                         && !Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926") && Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Redo0926")
+                         && Active(PgRoot + "/" + PgPc.TrimEnd('/')),
+                () => $"내 인장 누름 — 「나의 반려동물」 = 성격 카드 · 다시 인증하기 (QR 칸은 꺼짐 · 단계 {PgStep()} · 제목 {PgText("MyPet0926/Card0926/Title0926")?.text})");
             Back();
             Wait(() => !Active(PgRoot), 2f, "뒤로가기로 닫힘");
             Sleep(0.3f);
@@ -250,25 +256,20 @@ namespace Redesign0926
             Do(() => Click("FullProfilePanel/ProfileEdit0926/Card0926/Form0926/Viewport/Content/F_username/IdRow0926/Pet0926"));
             Wait(() => PgStep() == "MyPet", 3f, "나의 반려동물");
             Sleep(1.0f);
-            DfLive(() => PgStep() == "MyPet" && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text == "콩이"
-                         && (PgText("MyPet0926/Card0926/View0926/Viewport/Content/Facts0926")?.text ?? "") == "강아지 · 3살 · 남아"
-                         && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926/Paper0926/Id0926")?.text == "@" + PgName,
-                () => $"「나의 반려동물」 — 이름 · 강아지 · 3살 · 남아 · @아이디 (단계 {PgStep()} · {PgText("MyPet0926/Card0926/View0926/Viewport/Content/Facts0926")?.text})");
-            DfLive(() => Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926/Paper0926/Tile0926/Qr0926")?.GetComponent<RawImage>()?.texture != null
-                         && Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/PhotoWrap0926/Photo0926/Pic0926")?.GetComponent<RawImage>()?.texture != null,
-                () => "  └ QR · 사진이 들어왔다");
-            // 12-12 「내 프로필 QR」 칸 — 짙은 칸(흰 종이 아님) · 머리 · 흰 QR 판(물방울 모드에서도 흰색 — R0926KeepSolid) · 한 줄
+            DfLive(() => PgStep() == "MyPet" && PgText(PgPc + "Name0926")?.text == "콩이" && (PgText(PgPc + "Facts0926")?.text ?? "") == "강아지 · 3살 · 남아"
+                         && (PgText(PgPc + "Episode0926/Text0926")?.text ?? "") == "산책 나가면 꼭 같은 나무에 인사해요",
+                () => $"「나의 반려동물」 카드 — 이름 · 강아지 · 3살 · 남아 · 보호자 이야기 (단계 {PgStep()} · {PgText(PgPc + "Facts0926")?.text} · {PgText(PgPc + "Episode0926/Text0926")?.text})");
+            DfLive(() => Find(PgRoot + "/" + PgPc + "Hero0926/Photo0926/Pic0926")?.GetComponent<RawImage>()?.texture != null, () => "  └ 카드 사진이 들어왔다");
+            // 12-12 저녁 「QR과 인디케이터 사이에 쓸데없이 여백이 많은데 … 내 프로필 QR이 필요할까?」 — QR 칸은 꺼 두고(받으러 가지도 않는다) 판은 QR 에 붙여 둔다
             DfLive(() =>
             {
                 const string st = "MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926/Paper0926/";
-                var paper = Find(PgRoot + "/" + st.TrimEnd('/'))?.GetComponent<Image>();
-                var tile = Find(PgRoot + "/" + st + "Tile0926");
-                return PgText(st + "Head0926")?.text == "내 프로필 QR"
-                       && PgText(st + "Note0926")?.text == "QR 을 찍으면 우팡 앱에서 내 프로필이 열려요"
-                       && paper != null && paper.color.r < 0.3f
-                       && tile != null && tile.GetComponent<R0926KeepSolid>() != null && tile.GetComponent<Image>().color == Color.white;
-            }, () => "  └ 「내 프로필 QR」 칸 — 짙은 칸 · 머리 · 흰 QR 판(그대로 흰색) · 「QR 을 찍으면 우팡 앱에서 내 프로필이 열려요」");
-            DfLive(() => PgModal().EditorBreedShown && PgText(PgBr + "Title0926")?.text == "닮은 견종"
+                var tile = Find(PgRoot + "/" + st + "Tile0926") as RectTransform;
+                var qr = Find(PgRoot + "/" + st + "Tile0926/Qr0926") as RectTransform;
+                return !Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926") && tile != null && qr != null
+                       && Mathf.Abs(tile.sizeDelta.x - 476f) < 0.5f && Mathf.Abs(qr.sizeDelta.x - 440f) < 0.5f && qr.GetComponent<RawImage>().texture == null;
+            }, () => "  └ 「내 프로필 QR」 칸은 꺼짐 · QR 을 받지 않음 · 판 476 (QR 440 과 사이 18)");
+            DfLive(() => PgModal().EditorBreedShown && PgText(PgBr + "Head0926")?.text == "닮은 견종"
                          && PgText(PgBr + "Row00926/Name0926")?.text == "푸들" && PgText(PgBr + "Row00926/Pct0926")?.text == "48%"
                          && PgText(PgBr + "Row10926/Name0926")?.text == "말티즈" && PgText(PgBr + "Row20926/Pct0926")?.text == "12%"
                          && Mathf.Abs((Find(PgRoot + "/" + PgBr + "Row00926/Track0926/Fill0926")?.GetComponent<RectTransform>()?.anchorMax.x ?? 0f) - 0.48f) < 0.01f,
@@ -294,10 +295,12 @@ namespace Redesign0926
                        && !Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Share0926");
             }, () => $"오른쪽 위 공유 단추(‹ 와 같은 높이) — 서버가 준 글 ⏎ 링크를 공유 창으로 · 끝나면 그림 다시 진하게 · 가운데 예전 단추 없음 ({(R0926Share.EditorLast ?? "-").Replace("\n", " ⏎ ")} · 누름 {TopHit(PgRoot + "/MyPet0926/Card0926/ShareTop0926")})");
             Do(() => R0926PetModal.EditorPetShare = null);
+            PgCardFront();
             Shot("pet_mypet");
             Do(() => PgScrollEnd(PgRoot + "/MyPet0926/Card0926/View0926"));
             Sleep(0.3f);
             Shot("pet_mypet_end");
+            PgCardLang();
             Back();
             Wait(() => !Active(PgRoot), 2f, "뒤로가기로 닫힘");
             DfLive(() => !Active(PgRoot) && Active("FullProfilePanel/ProfileEdit0926"), () => "뒤로가기 — 나의 반려동물만 닫히고 편집은 그대로");
@@ -337,13 +340,17 @@ namespace Redesign0926
             Wait(() => PgStep() == "MyPet", 3f, "인장 → 그 사람의 반려동물 카드");
             Sleep(0.8f);
             DfLive(() => PgStep() == "MyPet" && PgText("MyPet0926/Card0926/Title0926")?.text == PgOtherName + "님의 반려동물"
-                         && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text == "보리"
-                         && (PgText("MyPet0926/Card0926/View0926/Viewport/Content/Facts0926")?.text ?? "") == "고양이 · 5살 · 여아"
-                         && (PgText("MyPet0926/Card0926/View0926/Viewport/Content/EpisodeBox0926/Text0926")?.text ?? "") == "창가에서 하루 종일 새를 구경해요",
-                () => $"다른 사람 인장 누름 — 「{PgOtherName}님의 반려동물」 · 보리 · 고양이 · 5살 · 여아 (단계 {PgStep()} · 제목 {PgText("MyPet0926/Card0926/Title0926")?.text} · {PgText("MyPet0926/Card0926/View0926/Viewport/Content/Facts0926")?.text})");
+                         && PgText(PgPc + "Name0926")?.text == "보리"
+                         && (PgText(PgPc + "Facts0926")?.text ?? "") == "고양이 · 5살 · 여아"
+                         && (PgText(PgPc + "Episode0926/Text0926")?.text ?? "") == "창가에서 하루 종일 새를 구경해요",
+                () => $"다른 사람 인장 누름 — 「{PgOtherName}님의 반려동물」 · 보리 · 고양이 · 5살 · 여아 (단계 {PgStep()} · 제목 {PgText("MyPet0926/Card0926/Title0926")?.text} · {PgText(PgPc + "Facts0926")?.text})");
+            DfLive(() => PgModal().EditorPetCard != null && !PgModal().EditorPetCard.EditorHas && PgModal().EditorPetCard.EditorTag == "닮은 고양이 카드"
+                         && !Active(PgRoot + "/" + PgPc + "Voice0926") && !Active(PgRoot + "/" + PgPc + "Story0926") && !Active(PgRoot + "/" + PgPc + "Care0926")
+                         && !Active(PgRoot + "/" + PgPc + "Nick0926") && !PgModal().EditorBreedShown && Active(PgRoot + "/" + PgPc + "Episode0926"),
+                () => $"  └ 견종을 아직 모르는 카드 — 「닮은 고양이 카드」 · 사진 · 이름 · 이야기만 (성격 · 한마디 · 닮은 견종 칸은 감춤 · 띠 {PgModal().EditorPetCard?.EditorTag})");
             DfLive(() => !Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926") && !Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Redo0926")
                          && !Active(PgRoot + "/MyPet0926/Card0926/ShareTop0926")
-                         && Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/PhotoWrap0926/Photo0926/Pic0926")?.GetComponent<RawImage>()?.texture != null,
+                         && Find(PgRoot + "/" + PgPc + "Hero0926/Photo0926/Pic0926")?.GetComponent<RawImage>()?.texture != null,
                 () => "  └ 남의 카드 — QR 스티커 · 「다시 인증하기」 · 오른쪽 위 공유 없음 · 사진은 들어옴");
             Shot("pet_other_card");
             Back();
@@ -371,7 +378,7 @@ namespace Redesign0926
             Sleep(0.8f);
             DfLive(() => Active("FullProfilePanel") && ProfileManager.Instance.EditorShowing?.id == PgOther && Active(PgRoot) && PgStep() == "MyPet"
                          && PgText("MyPet0926/Card0926/Title0926")?.text == PgOtherName + "님의 반려동물"
-                         && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text == "보리",
+                         && PgText(PgPc + "Name0926")?.text == "보리",
                 () => $"닮은 견종 링크(…&pet=1) — 그 사람 프로필 위에 「{PgOtherName}님의 반려동물」 (프로필 {ProfileManager.Instance?.EditorShowing?.id} · 단계 {PgStep()} · 제목 {PgText("MyPet0926/Card0926/Title0926")?.text})");
             Shot("pet_link_card");
             Back();
@@ -389,9 +396,9 @@ namespace Redesign0926
             Do(() => PgTapAt(PgSeal()));
             Wait(() => PgStep() == "MyPet", 3f, "내 인장 → 나의 반려동물");
             Sleep(0.4f);
-            DfLive(() => PgStep() == "MyPet" && PgText("MyPet0926/Card0926/Title0926")?.text == "나의 반려동물" && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text == "콩이"
-                         && Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926"),
-                () => $"남의 카드를 본 뒤 내 인장 — 다시 「나의 반려동물」 · 콩이 · QR 스티커 (제목 {PgText("MyPet0926/Card0926/Title0926")?.text} · 이름 {PgText("MyPet0926/Card0926/View0926/Viewport/Content/Name0926")?.text})");
+            DfLive(() => PgStep() == "MyPet" && PgText("MyPet0926/Card0926/Title0926")?.text == "나의 반려동물" && PgText(PgPc + "Name0926")?.text == "콩이"
+                         && Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Redo0926") && PgModal().EditorPetCard.EditorHas,
+                () => $"남의 카드를 본 뒤 내 인장 — 다시 「나의 반려동물」 · 콩이 · 다시 인증하기 · 성격 카드 (제목 {PgText("MyPet0926/Card0926/Title0926")?.text} · 이름 {PgText(PgPc + "Name0926")?.text})");
             // 12-05 밤 — 카드 왼쪽 위 ‹ · 오른쪽으로 밀어 프로필로 (카드는 닫히고 프로필은 열린 채로 돌아온다)
             PlanPetSwipe();
             Back();
@@ -516,16 +523,19 @@ namespace Redesign0926
             ExecuteEvents.Execute(h, new PointerEventData(EventSystem.current) { position = at, button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
         }
 
+        private static string pgHitWhy = "";
         private static GameObject PgHitAt(RectTransform rt, out Vector2 at)
         {
             at = Vector2.zero;
             var es = EventSystem.current;
+            pgHitWhy = es == null ? "EventSystem.current 없음" : rt == null ? "대상 없음" : "";
             if (rt == null || es == null) return null;
             var c = new Vector3[4];
             rt.GetWorldCorners(c);
             at = (c[0] + c[2]) / 2f;
             var hits = new List<RaycastResult>();
             es.RaycastAll(new PointerEventData(es) { position = at }, hits);
+            pgHitWhy = $"맞은 수 {hits.Count} · 자리 {at.x:0},{at.y:0} · 화면 {Screen.width}×{Screen.height} · ES {es.name}";
             return hits.Count > 0 ? hits[0].gameObject : null;
         }
 
@@ -648,26 +658,144 @@ namespace Redesign0926
             return ok && frameOk && oldCorners == 0 && Mathf.Abs(r.width - r.height) < 1f;
         }
 
+        // 12-12 저녁 대표님 「QR 안보여주고 바로 성격분석해서 카드 보여주는 게 앞면에 바로 (뒷면필요x) · 입력한 정보값을 반영해서 … 적절히 대화를」 —
+        // 「나의 반려동물」을 열면 바로 성격 카드 한 장: 띠 · 사진 · 이름 · 카드 이름 · #태그 · 「콩이의 한마디」 · 닮은 견종 · 성격(+ 나이 · 에피소드 글) · 키우기 · 이렇게 키워 주세요(나이 줄) · 보호자 이야기
+        private static void PgCardFront()
+        {
+            const string card = PgRoot + "/MyPet0926/Card0926";
+            DfLive(() =>
+            {
+                var pc = PgModal().EditorPetCard;
+                var photo = Find(PgRoot + "/" + PgPc + "Hero0926/Photo0926/Pic0926")?.GetComponent<RawImage>();
+                return pc != null && pc.EditorHas && pc.EditorMixShown
+                       && Find(card + "/BackView0926") == null && Find(PgRoot + "/" + PgBr + "Flip0926") == null
+                       && Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/PhotoWrap0926") == null && Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Breeds0926") == null
+                       && PgText("MyPet0926/Card0926/Title0926")?.text == "나의 반려동물"
+                       && pc.EditorTag == "닮은 견종 카드" && pc.EditorNickname == "눈치 빠른 애교 요정"
+                       && pc.EditorTags == "#산책러버   #팔팔청춘   #애교쟁이   #우리집왕자   #에너자이저"
+                       && pc.EditorVoiceHead == "콩이의 한마디" && pc.EditorVoice == "\u201C산책 가자는 말, 오늘은 언제 해 줄 거야?\u201D\n\u201C오늘도 같이 신나게 보내자!\u201D"
+                       && pc.EditorTraits == "활발  ·  영리  ·  애교  ·  사람 좋아함"
+                       && pc.EditorStory.StartsWith("푸들의 영리함에 말티즈의 애교가 더해졌어요.") && pc.EditorLife == ("콩이는 지금 3살, 성격이 자리 잡고 가족과 손발이 척척 맞는 시기예요. 콩이의 하루 중 가장 신나는 시간은 단연 산책이에요.") && !pc.EditorStory.Contains("콩이는 지금")
+                       && PgText(PgPc + "Meters0926/Meter00926/Label0926")?.text == "활동량" && PgText(PgPc + "Meters0926/Meter00926/Word0926")?.text == "활발"
+                       && PgText(PgPc + "Meters0926/Meter10926/Word0926")?.text == "거의 없음" && PgText(PgPc + "Meters0926/Meter20926/Label0926")?.text == "훈련 쉬움"
+                       && PgSegs(0) == 4 && PgSegs(1) == 1 && PgSegs(2) == 4
+                       && pc.EditorCareCount == 5 && pc.EditorCare(0).StartsWith("산책|하루 산책 1~2시간")
+                       && pc.EditorCare(3).StartsWith("나이|3살 · 한창때 — ") && pc.EditorCareIcon(3) != null && pc.EditorCareIcon(3).name == "r0926_f_party"
+                       && pc.EditorCare(4).StartsWith("건강|푸들 · 말티즈 모두 무릎(슬개골)")
+                       && photo != null && photo.texture != null;
+            }, () =>
+            {
+                var pc = PgModal().EditorPetCard;
+                return $"성격 카드 한 장 — 띠 · 「눈치 빠른 애교 요정」 · #태그 다섯 · 「콩이의 한마디」 두 줄 · 성격 낱말 · 섞은 글 + 나이 · 에피소드 글 · 칸 4·1·4 · 키우기 다섯(나이 줄) · 사진 "
+                       + $"({pc?.EditorTag} · {pc?.EditorNickname} · {pc?.EditorTags} · {pc?.EditorVoiceHead} · {pc?.EditorVoice?.Replace("\n", " ⏎ ")} · {pc?.EditorTraits} · 칸 {PgSegs(0)}·{PgSegs(1)}·{PgSegs(2)} · 줄 {pc?.EditorCareCount} · {pc?.EditorCare(3)})";
+            });
+            DfLive(() =>
+            {
+                var cardRt = Find(PgRoot + "/" + PgPc.TrimEnd('/')) as RectTransform;
+                float right = ScreenRect(cardRt).xMax, left = ScreenRect(cardRt).xMin;
+                foreach (var t in cardRt.GetComponentsInChildren<Text>())
+                {
+                    var r = ScreenRect(t.rectTransform);
+                    if (r.xMax > right + 1f || r.xMin < left - 1f) return false;
+                    if (t.horizontalOverflow == HorizontalWrapMode.Overflow && t.preferredWidth > t.rectTransform.rect.width + 2f) return false;
+                }
+                var nick = PgText(PgPc + "Nick0926");
+                var cover = Find(PgRoot + "/" + PgPc + "Cover0926") as RectTransform;
+                var content = Find(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content");
+                return nick != null && nick.cachedTextGenerator.lineCount == 1 && cover != null && Mathf.Abs(cover.rect.height / cover.rect.width - 1000f / 960f) < 0.01f
+                       && cardRt.GetComponent<Mask>() != null && cardRt.GetComponent<R0926KeepSolid>() != null && cardRt.GetSiblingIndex() == 0
+                       && content != null && content.GetChild(content.childCount - 1).name == "Redo0926";
+            }, () => "  └ 카드 글이 모두 카드 안 · 카드 이름 한 줄 · 우주 바탕 비율 그대로 · 둥근 카드 안으로 잘림 · 물방울 모드에서도 제 색 · 맨 위 카드 · 맨 아래 「다시 인증하기」");
+            Shot("pet_card");
+            Do(() => PgScrollMid(PgRoot + "/MyPet0926/Card0926/View0926"));
+            Sleep(0.3f);
+            Shot("pet_card_mid");
+        }
+
+        // 12-12 밤 대표님 「영어 일본어 중국어 스페인어로 번역하자」 — 앱 언어를 영어로 두고 서버가 영어로 준 카드(진짜 서버 글 PgEnMix)를 채우면
+        // 띠 · 「Coco says」 · 닮은 견종 머리 글 · 견종 이름(t) · 키우기 낱말 · 머리 글(R0926LocalizedText) · 맺음말이 모두 영어. 끝나면 한국어 · 콩이로 되돌린다
+        private static object pgKoPet;   // SimpleJSON 이 두 어셈블리에 있어 에디터 쪽에선 이름으로 못 쓴다 — 반사로 넘긴다
+        private static void PgMarkPet(object pet) => typeof(R0926PetGate).GetMethod("MarkVerified").Invoke(null, new[] { pet });
+        private static object PgParse(string json) => typeof(R0926PetGate).Assembly.GetType("SimpleJSON.JSON").GetMethod("Parse", new[] { typeof(string) }).Invoke(null, new object[] { json });
+        private static void PgCardLang()
+        {
+            Do(() =>
+            {
+                pgKoPet = R0926PetGate.Pet;
+                AppLanguage.EditorOverride = "en";
+                PgMarkPet(PgParse("{\"species\":\"dog\",\"name\":\"Coco\",\"age\":3,\"gender\":\"male\",\"episode\":\"Loves walks and always says hi to the same tree\",\"photo\":\"/api/pet/photo?v=1\","
+                    + "\"breeds\":[{\"n\":\"푸들\",\"p\":48,\"t\":\"Poodle\"},{\"n\":\"말티즈\",\"p\":31,\"t\":\"Maltese\"},{\"n\":\"포메라니안\",\"p\":12,\"t\":\"Pomeranian\"}]" + PgEnMix + "}"));
+                PgRefill();
+            });
+            Sleep(0.3f);
+            DfLive(() =>
+            {
+                var pc = PgModal().EditorPetCard;
+                return pc != null && pc.EditorHas && pc.EditorTag == "Breed look-alike card" && pc.EditorVoiceHead == "Coco says"
+                       && PgText(PgBr + "Head0926")?.text == "Breed look-alikes" && PgText(PgBr + "Row00926/Name0926")?.text == "Poodle"
+                       && PgText(PgPc + "Story0926/Head0926")?.text == "Personality" && PgText(PgPc + "Care0926/Head0926")?.text == "Care tips"
+                       && PgText(PgPc + "Meters0926/Meter00926/Label0926")?.text == "Energy" && PgText(PgPc + "Meters0926/Meter20926/Label0926")?.text == "Trainability"
+                       && pc.EditorFoot.StartsWith("Guessed from look-alike breeds") && PgText("MyPet0926/Card0926/View0926/Viewport/Content/Redo0926/Label0926")?.text == "Verify again" && pc.EditorCareCount == 5 && pc.EditorCare(0).StartsWith("Walks|")
+                       && pc.EditorCareIcon(3) != null && pc.EditorCareIcon(3).name == "r0926_f_party"
+                       && !System.Text.RegularExpressions.Regex.IsMatch(pc.EditorNickname + pc.EditorTags + pc.EditorVoice + pc.EditorStory + pc.EditorLife + pc.EditorTraits, "[가-힣]");
+            }, () =>
+            {
+                var pc = PgModal().EditorPetCard;
+                return $"영어 카드 — 띠 · 「Coco says」 · 견종 Poodle · 머리 글 · 키우기 · 맺음말 · 한글 없음 ({pc?.EditorTag} · {pc?.EditorVoiceHead} · {PgText(PgBr + "Row00926/Name0926")?.text} · {PgText(PgPc + "Story0926/Head0926")?.text} · {pc?.EditorMeter(0)} · {pc?.EditorFoot} · {pc?.EditorNickname})";
+            });
+            Do(() => PgScrollMid(PgRoot + "/MyPet0926/Card0926/View0926"));
+            Sleep(0.3f);
+            Shot("pet_card_en");
+            Do(() => PgScrollEnd(PgRoot + "/MyPet0926/Card0926/View0926"));
+            Sleep(0.3f);
+            Shot("pet_card_en_end");
+            Do(() =>
+            {
+                AppLanguage.EditorOverride = null;
+                PgMarkPet(pgKoPet);
+                PgRefill();
+                PgScrollMid(PgRoot + "/MyPet0926/Card0926/View0926");
+            });
+            Sleep(0.3f);
+            DfLive(() => PgModal().EditorPetCard.EditorTag == "닮은 견종 카드" && PgModal().EditorPetCard.EditorVoiceHead == "콩이의 한마디" && PgText(PgPc + "Story0926/Head0926")?.text == "성격",
+                () => "  └ 한국어로 되돌림 — 「닮은 견종 카드」 · 「콩이의 한마디」 · 「성격」");
+        }
+
+        // 나의 반려동물을 다시 채운다 (언어를 바꾼 뒤) — 머리 글(R0926LocalizedText)도 그 언어로
+        private static void PgRefill()
+        {
+            var m = PgModal();
+            typeof(R0926PetModal).GetMethod("FillMyPet", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(m, null);
+            foreach (var l in m.GetComponentsInChildren<R0926LocalizedText>(true)) l.Set(l.ko, l.en, l.ja, l.zh, l.es);
+        }
+
+        // 카드 키우기 줄 m 의 켜진 칸 수
+        private static int PgSegs(int m)
+        {
+            int n = 0;
+            for (int s = 0; s < 5; s++)
+            {
+                var img = Find(PgRoot + "/" + PgPc + "Meters0926/Meter" + m + "0926/Segs0926/Seg" + s + "0926")?.GetComponent<Image>();
+                if (img != null && img.color.a > 0.5f) n++;
+            }
+            return n;
+        }
+
         private static void PgScrollEnd(string path)
         {
             var sr = Find(path)?.GetComponent<ScrollRect>();
             if (sr != null) sr.verticalNormalizedPosition = 0f;
         }
 
-        // 가짜 QR 그림 (검정 · 흰 칸 격자)
-        private static byte[] PgQrPng()
+        private static void PgScrollMid(string path)
         {
-            var t = new Texture2D(29, 29, TextureFormat.RGB24, false);
-            for (int y = 0; y < 29; y++) for (int x = 0; x < 29; x++)
-            {
-                bool finder = (x < 7 && y < 7) || (x > 21 && y < 7) || (x < 7 && y > 21);
-                bool on = finder ? (x % 6 == 0 || y % 6 == 0 || (x % 22 > 1 && x % 22 < 5 && y % 22 > 1 && y % 22 < 5)) : ((x * 7 + y * 13) % 5 < 2);
-                t.SetPixel(x, y, on ? Color.black : Color.white);
-            }
-            t.Apply();
-            var b = t.EncodeToPNG();
-            UnityEngine.Object.DestroyImmediate(t);
-            return b;
+            var sr = Find(path)?.GetComponent<ScrollRect>();
+            if (sr != null) sr.verticalNormalizedPosition = 0.5f;
         }
+
+        // 진짜 QR 그림 — 서버 /u/<토큰>/qr.png 와 같은 모양 (qrcode · 오류 복원 H · box 16 · border 2 · 「https://woopang.com/u/AbCdEfGh12」 · 회색조 PNG).
+        // 12-12 흰 QR + 가운데 사진으로 바꾸며 — 찍힌 화면을 다시 읽어 볼 수 있게 가짜 격자 대신 진짜 QR
+        private const string PgQrB64 = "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";
+        private static byte[] PgQrPng() => System.Convert.FromBase64String(PgQrB64);
     }
 }

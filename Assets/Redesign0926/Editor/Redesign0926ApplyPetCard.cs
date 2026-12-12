@@ -1,0 +1,300 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Redesign0926
+{
+    // 반려동물 카드 — 성격 카드 한 장 (12-12 대표님 「종만 나오는게 아니라 성격이나 … 활동량 등에 대한 정보값」 · 「카드 자체도 디자인을 해서 보여줘야지」 ·
+    // 같은 날 저녁 「QR 안보여주고 바로 성격분석해서 카드 보여주는 게 앞면에 바로 나오면 될 것 같거든? (뒷면필요x) · 입력한 정보값을 반영해서 … 적절히 대화를」).
+    // 「나의 반려동물」 스크롤 맨 위 PetCard0926 — 공유 카드와 같은 남색 우주 바탕(r0926_petcard_cover) · 꺾쇠 틀 + 금빛 테두리 사진 + 발바닥 배지 ·
+    // 이름 · 분홍 카드 이름 · 강아지 · 3살 · 남아 · #태그 · 「콩이의 한마디」 말풍선 · 닮은 견종 막대 · 성격 · 키우기 다섯 칸 · 이렇게 키워 주세요 · 보호자가 들려준 이야기.
+    // 같은 날 오후의 앞면(사진 · 이름 · 닮은 견종 · 이야기 칸)과 뒷면(BackView0926 · 「성격 카드」 뒤집기)은 이 한 장으로 합쳐 걷어 낸다.
+    public static partial class Redesign0926Apply
+    {
+        private static readonly Color PetPink = new Color(1f, 0.361f, 0.541f, 1f);          // #FF5C8A — 닮은 견종 첫 막대
+        private static readonly Color PetCardBody = new Color(0.047f, 0.063f, 0.188f, 1f);  // #0C1030 — 우주 바탕 아래 끝과 같은 색
+        private static readonly Color PetCardPanel = new Color(0.090f, 0.110f, 0.282f, 1f); // #171C48
+        private static readonly Color PetCardChip = new Color(0.141f, 0.169f, 0.400f, 1f);  // #242B66
+        private static readonly Color PetPinkSoft = new Color(1f, 0.561f, 0.690f, 1f);      // #FF8FB0
+
+        private struct PetCardParts
+        {
+            public R0926PetCard card;
+            public RawImage photo;
+            public Text name, facts, episode, breedTitle;
+            public GameObject breedBox;
+            public Object[] rows, names, pcts, fills;
+        }
+
+        private static PetCardParts PetCardFront(GameObject mCard, Transform content)
+        {
+            // 같은 날 오후의 앞면 칸들 · 뒷면 — 카드 한 장으로 합치며 걷어 낸다 (QR 칸 Sticker0926 은 감춰 둔다)
+            foreach (var n in new[] { "PhotoWrap0926", "Name0926", "Facts0926", "Breeds0926", "EpisodeBox0926" })
+            {
+                var old = content.Find(n);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
+            var oldBack = mCard.transform.Find("BackView0926");
+            if (oldBack != null) Object.DestroyImmediate(oldBack.gameObject);
+
+            var pc = FindOrCreate(content, "PetCard0926");
+            pc.transform.SetSiblingIndex(0);
+            var pcard = Ensure<R0926PetCard>(pc);
+            Img(pc, Spr("r0926_pill"), PetCardBody, Image.Type.Sliced, 64f / 48f).raycastTarget = false;
+            Ensure<Mask>(pc).showMaskGraphic = true;
+            Ensure<R0926KeepSolid>(pc);   // 물방울 모드에서도 카드는 제 색 그대로
+            var vl = Ensure<VerticalLayoutGroup>(pc);
+            vl.padding = new RectOffset(44, 44, 36, 40); vl.spacing = 24;
+            vl.childControlWidth = true; vl.childControlHeight = true; vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
+            EditorUtility.SetDirty(vl);
+
+            // 우주 바탕 — 카드 폭에 맞춰 비율 그대로 (가로 화면에서도 별이 늘어나지 않게)
+            var cover = FindOrCreate(pc.transform, "Cover0926");
+            Ensure<LayoutElement>(cover).ignoreLayout = true;
+            SetRect(RT(cover), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 1000));
+            Img(cover, Spr("r0926_petcard_cover"), Color.white, Image.Type.Simple).raycastTarget = false;
+            var arf = Ensure<AspectRatioFitter>(cover);
+            arf.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight; arf.aspectRatio = 960f / 1000f;
+            EditorUtility.SetDirty(arf);
+            var oldTurn = pc.transform.Find("Top0926/Turn0926");   // 뒷면 시절 「앞면」 단추
+            if (oldTurn != null) Object.DestroyImmediate(oldTurn.gameObject);
+            foreach (var n in new[] { "Lead0926", "Mix0926" })      // 뒷면 시절 「콩이는」 · 섞인 비율 막대 → 이름 · 닮은 견종 칸
+            {
+                var old = pc.transform.Find(n);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
+
+            // 위 줄 — 왼쪽 「닮은 견종 카드」 띠
+            var top = PetRow(pc.transform, "Top0926", 72);
+            var tag = FindOrCreate(top.transform, "Tag0926");
+            SetRect(RT(tag), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(380, 64));   // 「닮은 고양이 카드」 32 ≈ 270
+            Img(tag, Spr("r0926_pill"), new Color(PetPink.r, PetPink.g, PetPink.b, 0.18f), Image.Type.Sliced, 64f / 32f).raycastTarget = false;
+            var tagPaw = FindOrCreate(tag.transform, "Icon0926");
+            var tagPawImg = Img(tagPaw, Spr("r0926_c_pet"), Color.white, Image.Type.Simple);
+            tagPawImg.raycastTarget = false; tagPawImg.preserveAspect = true;
+            SetRect(RT(tagPaw), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(22, 0), new Vector2(36, 36));
+            var tagText = PetText(tag.transform, "Label0926", "닮은 견종 카드", 32, PetPinkSoft, TextAnchor.MiddleLeft, FontStyle.Bold);
+            SetRect(tagText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(-88, 0));
+
+            // 사진 — 꺾쇠 틀 · 금빛 테두리 · 오른쪽 아래 발바닥 배지 (공유 카드와 같은 모양)
+            var hero = PetRow(pc.transform, "Hero0926", 420);
+            var frame = FindOrCreate(hero.transform, "Frame0926");
+            SetRect(RT(frame), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(404, 404));
+            var frameImg = Img(frame, Spr("r0926_scan_frame"), new Color(1, 1, 1, 0.88f), Image.Type.Simple);
+            frameImg.raycastTarget = false; frameImg.preserveAspect = true;
+            var ring = FindOrCreate(hero.transform, "Ring0926");
+            SetRect(RT(ring), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(316, 316));
+            Img(ring, Spr("r0926_circle"), PetGold, Image.Type.Simple).raycastTarget = false;
+            var photo = PetPhoto(hero.transform, "Photo0926", new Vector2(0.5f, 0.5f), Vector2.zero, 296);
+            var badge = FindOrCreate(hero.transform, "Badge0926");
+            badge.transform.SetAsLastSibling();
+            SetRect(RT(badge), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(112, -112), new Vector2(88, 88));
+            Img(badge, Spr("r0926_circle"), PetGold, Image.Type.Simple).raycastTarget = false;
+            var badgeIn = FindOrCreate(badge.transform, "In0926");
+            SetRect(RT(badgeIn), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(76, 76));
+            Img(badgeIn, Spr("r0926_circle"), PetCardPanel, Image.Type.Simple).raycastTarget = false;
+            var badgePaw = FindOrCreate(badgeIn.transform, "Icon0926");
+            SetRect(RT(badgePaw), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46, 46));
+            var badgePawImg = Img(badgePaw, Spr("r0926_c_pet"), Color.white, Image.Type.Simple);
+            badgePawImg.raycastTarget = false; badgePawImg.preserveAspect = true;
+
+            // 이름 · 카드 이름 · 강아지 · 3살 · 남아 · #태그
+            var name = PetText(pc.transform, "Name0926", "", 72, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            name.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(name.gameObject).preferredHeight = 92;
+            name.resizeTextForBestFit = true; name.resizeTextMinSize = 44; name.resizeTextMaxSize = 72;   // 이름은 20자까지
+            var nick = PetText(pc.transform, "Nick0926", "", 60, PetPink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            nick.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(nick.gameObject).preferredHeight = 80;
+            nick.resizeTextForBestFit = true; nick.resizeTextMinSize = 40; nick.resizeTextMaxSize = 60;   // 궁금한 게 많은 자유로운 영혼 (14자)
+            var facts = PetText(pc.transform, "Facts0926", "", 40, Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
+            facts.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(facts.gameObject).preferredHeight = 56;
+            var tags = PetText(pc.transform, "Tags0926", "", 36, PetGold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            tags.transform.SetAsLastSibling();
+            tags.lineSpacing = 1.25f;
+            Ensure<LayoutElement>(tags.gameObject).minHeight = 56;
+
+            // 「콩이의 한마디」 — 분홍 말풍선 (아이 목소리 두 줄)
+            var vBox = FindOrCreate(pc.transform, "Voice0926");
+            vBox.transform.SetAsLastSibling();
+            Img(vBox, Spr("r0926_pill"), new Color(PetPink.r, PetPink.g, PetPink.b, 0.14f), Image.Type.Sliced, 64f / 36f).raycastTarget = false;
+            var vvl = Ensure<VerticalLayoutGroup>(vBox);
+            vvl.padding = new RectOffset(44, 44, 30, 38); vvl.spacing = 12;
+            vvl.childControlWidth = true; vvl.childControlHeight = true; vvl.childForceExpandWidth = true; vvl.childForceExpandHeight = false;
+            EditorUtility.SetDirty(vvl);
+            var vHead = FindOrCreate(vBox.transform, "Head0926");
+            vHead.transform.SetSiblingIndex(0);
+            Ensure<LayoutElement>(vHead).preferredHeight = 50;
+            var vIc = FindOrCreate(vHead.transform, "Icon0926");
+            var vIcImg = Img(vIc, Spr("r0926_c_pet"), Color.white, Image.Type.Simple);
+            vIcImg.raycastTarget = false; vIcImg.preserveAspect = true;
+            SetRect(RT(vIc), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(38, 38));
+            var vHeadText = PetText(vHead.transform, "Label0926", "", 36, PetPinkSoft, TextAnchor.MiddleLeft, FontStyle.Bold);
+            SetRect(vHeadText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(27, 0), new Vector2(-54, 0));
+            var voice = PetText(vBox.transform, "Text0926", "", 44, Ink, TextAnchor.UpperLeft, FontStyle.Normal);
+            voice.transform.SetSiblingIndex(1);
+            voice.lineSpacing = 1.3f;
+
+            // 닮은 견종 — 견종 · % · 막대 세 줄 (R0926PetModal.FillBreeds 가 채운다 — 견종을 모르면 칸째 감춘다)
+            var brBox = PetCardBox(pc.transform, "Breeds0926", "닮은 견종");
+            var brTitle = brBox.transform.Find("Head0926").GetComponent<Text>();
+            Color[] fillCols = { PetPink, new Color(0.561f, 0.651f, 1f, 1f), new Color(0.765f, 0.8f, 0.941f, 1f) };   // #FF5C8A · #8FA6FF · #C3CCF0 (공유 카드와 같은 색)
+            var brRows = new Object[3]; var brNames = new Object[3]; var brPcts = new Object[3]; var brFills = new Object[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var row = PetRow(brBox.transform, "Row" + i + "0926", 88);
+                var nm = PetText(row.transform, "Name0926", "", 42, i == 0 ? Ink : Muted, TextAnchor.UpperLeft, i == 0 ? FontStyle.Bold : FontStyle.Normal);
+                SetRect(nm.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), Vector2.zero, new Vector2(-170, 58));
+                nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 30; nm.resizeTextMaxSize = 42;   // 긴 견종 이름(웨스트 하이랜드 화이트 테리어)
+                var pct = PetText(row.transform, "Pct0926", "", 42, i == 0 ? fillCols[0] : Muted, TextAnchor.UpperRight, FontStyle.Bold);
+                SetRect(pct.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), Vector2.zero, new Vector2(160, 58));
+                var track = FindOrCreate(row.transform, "Track0926");
+                SetRect(RT(track), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(0, 16));
+                Img(track, Spr("r0926_pill"), new Color(1f, 1f, 1f, 0.10f), Image.Type.Sliced, 64f / 8f).raycastTarget = false;
+                var fill = FindOrCreate(track.transform, "Fill0926");
+                var fillRt = RT(fill);
+                fillRt.anchorMin = Vector2.zero; fillRt.anchorMax = new Vector2(0.5f, 1f); fillRt.pivot = new Vector2(0, 0.5f);
+                fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
+                EditorUtility.SetDirty(fillRt);
+                Img(fill, Spr("r0926_pill"), fillCols[i], Image.Type.Sliced, 64f / 8f).raycastTarget = false;
+                brRows[i] = row; brNames[i] = nm; brPcts[i] = pct; brFills[i] = fillRt;
+            }
+
+            // 성격 — 낱말 + 닮은 견종을 섞은 글 · 나이 · 에피소드 글
+            var sBox = PetCardBox(pc.transform, "Story0926", "성격");
+            Loc(sBox.transform.Find("Head0926").gameObject, "성격", "Personality", "性格", "性格", "Personalidad");   // 12-12 카드 번역
+            var traits = PetText(sBox.transform, "Traits0926", "", 38, PetGold, TextAnchor.UpperLeft, FontStyle.Bold);
+            traits.transform.SetAsLastSibling();
+            traits.lineSpacing = 1.15f;
+            var story = PetText(sBox.transform, "Text0926", "", 42, Ink, TextAnchor.UpperLeft, FontStyle.Normal);
+            story.transform.SetAsLastSibling();
+            story.lineSpacing = 1.3f;
+            var life = PetText(sBox.transform, "Life0926", "", 42, Ink, TextAnchor.UpperLeft, FontStyle.Normal);   // 나이 · 에피소드 글 — 칸 간격만큼 띄워 따로
+            life.transform.SetAsLastSibling();
+            life.lineSpacing = 1.3f;
+            Ensure<LayoutElement>(life.gameObject).minHeight = 0;
+
+            // 키우기 — 활동량 · 털 빠짐 · 훈련 쉬움(고양이는 사람 좋아함) 다섯 칸
+            var mBox = PetCardBox(pc.transform, "Meters0926", "키우기");
+            Loc(mBox.transform.Find("Head0926").gameObject, "키우기", "At a glance", "飼いやすさ", "饲养指数", "De un vistazo");
+            var meterLabels = new Object[3]; var meterWords = new Object[3]; var mSegs = new Object[15];
+            for (int m = 0; m < 3; m++)
+            {
+                var row = PetRow(mBox.transform, "Meter" + m + "0926", 64);
+                var lab = PetText(row.transform, "Label0926", "", 40, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);
+                SetRect(lab.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), Vector2.zero, new Vector2(250, 0));
+                lab.resizeTextForBestFit = true; lab.resizeTextMinSize = 38; lab.resizeTextMaxSize = 40;   // 사람 좋아함 (앱 글자 맞춤은 38 아래로 줄이지 않는다)
+                var segRow = FindOrCreate(row.transform, "Segs0926");
+                SetRect(RT(segRow), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(250, 0), new Vector2(5 * 48 + 4 * 12, 22));
+                for (int s = 0; s < 5; s++)
+                {
+                    var seg = FindOrCreate(segRow.transform, "Seg" + s + "0926");
+                    SetRect(RT(seg), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(s * 60, 0), new Vector2(48, 22));
+                    var si = Img(seg, Spr("r0926_pill"), new Color(1, 1, 1, 0.10f), Image.Type.Sliced, 64f / 11f);
+                    si.raycastTarget = false;
+                    mSegs[m * 5 + s] = si;
+                }
+                var word = PetText(row.transform, "Word0926", "", 36, Muted, TextAnchor.MiddleRight, FontStyle.Normal);
+                SetRect(word.rectTransform, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, new Vector2(236, 0));
+                word.resizeTextForBestFit = false;
+                word.horizontalOverflow = HorizontalWrapMode.Overflow;   // 「아주 어려움」 36 ≈ 200 — 한 줄로
+                meterLabels[m] = lab; meterWords[m] = word;
+            }
+
+            // 이렇게 키워 주세요 — 둥근 그림 + 머리(분홍) + 글, 최대 여섯 줄 (산책 · 털 관리 · 훈련 · 나이 · 건강 · 알아 두기)
+            var cBox = PetCardBox(pc.transform, "Care0926", "이렇게 키워 주세요");
+            Loc(cBox.transform.Find("Head0926").gameObject, "이렇게 키워 주세요", "Care tips", "お世話のコツ", "养育小贴士", "Consejos de cuidado");
+            var cvl = Ensure<VerticalLayoutGroup>(cBox);
+            cvl.spacing = 28;
+            EditorUtility.SetDirty(cvl);
+            const int careN = 6;
+            var careRows = new Object[careN]; var careIcons = new Object[careN]; var careKeys = new Object[careN]; var careTexts = new Object[careN];
+            for (int r = 0; r < careN; r++)
+            {
+                var row = FindOrCreate(cBox.transform, "Row" + r + "0926");
+                row.transform.SetAsLastSibling();
+                var hl = Ensure<HorizontalLayoutGroup>(row);
+                hl.spacing = 26; hl.childAlignment = TextAnchor.UpperLeft;
+                hl.childControlWidth = true; hl.childControlHeight = true; hl.childForceExpandWidth = false; hl.childForceExpandHeight = false;
+                EditorUtility.SetDirty(hl);
+                var iconBox = FindOrCreate(row.transform, "IconBox0926");
+                iconBox.transform.SetSiblingIndex(0);
+                var ile = Ensure<LayoutElement>(iconBox);
+                ile.preferredWidth = ile.minWidth = 76; ile.preferredHeight = ile.minHeight = 76; ile.flexibleWidth = 0;   // 글이 길어도 동그라미가 찌그러지지 않게
+                Img(iconBox, Spr("r0926_circle"), PetCardChip, Image.Type.Simple).raycastTarget = false;
+                var ic = FindOrCreate(iconBox.transform, "Icon0926");
+                SetRect(RT(ic), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46, 46));
+                var icImg = Img(ic, Spr("r0926_c_pet"), Color.white, Image.Type.Simple);
+                icImg.raycastTarget = false; icImg.preserveAspect = true;
+                var body = FindOrCreate(row.transform, "Body0926");
+                body.transform.SetSiblingIndex(1);
+                Ensure<LayoutElement>(body).flexibleWidth = 1;
+                var bvl = Ensure<VerticalLayoutGroup>(body);
+                bvl.padding = new RectOffset(0, 0, 2, 0); bvl.spacing = 6;
+                bvl.childControlWidth = true; bvl.childControlHeight = true; bvl.childForceExpandWidth = true; bvl.childForceExpandHeight = false;
+                EditorUtility.SetDirty(bvl);
+                var key = PetText(body.transform, "Key0926", "", 34, PetPinkSoft, TextAnchor.UpperLeft, FontStyle.Bold);
+                key.transform.SetSiblingIndex(0);
+                var txt = PetText(body.transform, "Text0926", "", 40, Ink, TextAnchor.UpperLeft, FontStyle.Normal);
+                txt.transform.SetSiblingIndex(1);
+                txt.lineSpacing = 1.22f;
+                careRows[r] = row; careIcons[r] = icImg; careKeys[r] = key; careTexts[r] = txt;
+            }
+
+            // 보호자가 들려준 이야기 — 인증 때 쓴 에피소드 그대로
+            var eBox = PetCardBox(pc.transform, "Episode0926", "보호자가 들려준 이야기");
+            Loc(eBox.transform.Find("Head0926").gameObject, "보호자가 들려준 이야기", "In their human's words", "飼い主さんのエピソード", "主人讲的故事", "Lo que cuenta su familia");
+            var episode = PetText(eBox.transform, "Text0926", "", 42, Ink, TextAnchor.UpperLeft, FontStyle.Normal);
+            episode.transform.SetAsLastSibling();
+            episode.lineSpacing = 1.25f;
+
+            var foot = PetText(pc.transform, "Foot0926", "닮은 견종 · 나이 · 이야기로 짐작한 성격이에요 · 아이마다 달라요", 30, Muted, TextAnchor.MiddleCenter, FontStyle.Normal);
+            foot.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(foot.gameObject).minHeight = 52;
+            cover.transform.SetSiblingIndex(0);
+
+            var so = new SerializedObject(pcard);
+            void S(string n, Object v) { so.FindProperty(n).objectReferenceValue = v; }
+            S("tagLabel", tagText); S("nickname", nick); S("tags", tags); S("voiceHead", vHeadText); S("voice", voice); S("traits", traits); S("story", story); S("life", life); S("foot", foot);
+            SetArray(so.FindProperty("mixOnly"), nick.gameObject, tags.gameObject, vBox, sBox, mBox, cBox, foot.gameObject);
+            SetArray(so.FindProperty("meterLabels"), meterLabels); SetArray(so.FindProperty("meterWords"), meterWords);
+            SetArray(so.FindProperty("meterSegs"), mSegs);
+            SetArray(so.FindProperty("careRows"), careRows); SetArray(so.FindProperty("careIcons"), careIcons);
+            SetArray(so.FindProperty("careKeys"), careKeys); SetArray(so.FindProperty("careTexts"), careTexts);
+            SetArray(so.FindProperty("careSprites"), Spr("r0926_c_pet"), Spr("r0926_f_sparkle"), Spr("r0926_f_sport"), Spr("r0926_re_heart"), Spr("r0926_c_medical"), Spr("r0926_i_flag"), Spr("r0926_f_party"));
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return new PetCardParts
+            {
+                card = pcard, photo = photo, name = name, facts = facts, episode = episode, breedTitle = brTitle, breedBox = brBox,
+                rows = brRows, names = brNames, pcts = brPcts, fills = brFills,
+            };
+        }
+
+        // 성격 카드 안의 칸 하나 — 머리 글(회색) + 아래로 쌓기
+        private static GameObject PetCardBox(Transform parent, string name, string headText)
+        {
+            var box = FindOrCreate(parent, name);
+            box.transform.SetAsLastSibling();
+            Img(box, Spr("r0926_pill"), PetCardPanel, Image.Type.Sliced, 64f / 36f).raycastTarget = false;
+            var vl = Ensure<VerticalLayoutGroup>(box);
+            vl.padding = new RectOffset(40, 40, 32, 38); vl.spacing = 16;
+            vl.childControlWidth = true; vl.childControlHeight = true; vl.childForceExpandWidth = true; vl.childForceExpandHeight = false;
+            EditorUtility.SetDirty(vl);
+            var head = PetText(box.transform, "Head0926", headText, 36, Muted, TextAnchor.MiddleLeft, FontStyle.Bold);
+            head.transform.SetSiblingIndex(0);
+            Ensure<LayoutElement>(head.gameObject).preferredHeight = 48;
+            return box;
+        }
+
+        // 높이가 정해진 줄 하나 (안의 것은 앵커로 놓는다)
+        private static GameObject PetRow(Transform parent, string name, float h)
+        {
+            var row = FindOrCreate(parent, name);
+            row.transform.SetAsLastSibling();
+            Ensure<LayoutElement>(row).preferredHeight = h;
+            return row;
+        }
+    }
+}

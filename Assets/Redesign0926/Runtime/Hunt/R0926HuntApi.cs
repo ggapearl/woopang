@@ -77,6 +77,7 @@ public static class R0926HuntApi
         {
             req.timeout = timeout;
             LoginManager.ApplyAuth(req);
+            req.SetRequestHeader("X-Lang", AppLanguage.Code);   // 앱 언어 — 서버가 반려동물 성격 카드 · 견종 이름을 그 언어로 (12-12)
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(EditorTestUser)) req.SetRequestHeader("X-Test-User", EditorTestUser);
 #endif
@@ -98,6 +99,7 @@ public static class R0926HuntApi
         {
             req.timeout = 20;
             LoginManager.ApplyAuth(req);
+            req.SetRequestHeader("X-Lang", AppLanguage.Code);   // 앱 언어 — 서버가 반려동물 성격 카드 · 견종 이름을 그 언어로 (12-12)
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(EditorTestUser)) req.SetRequestHeader("X-Test-User", EditorTestUser);
 #endif
@@ -137,6 +139,7 @@ public static class R0926HuntApi
             req.downloadHandler = new DownloadHandlerBuffer();
             req.timeout = 15;
             LoginManager.ApplyAuth(req);
+            req.SetRequestHeader("X-Lang", AppLanguage.Code);   // 앱 언어 — 서버가 반려동물 성격 카드 · 견종 이름을 그 언어로 (12-12)
 #if UNITY_EDITOR
             if (!string.IsNullOrEmpty(EditorTestUser)) req.SetRequestHeader("X-Test-User", EditorTestUser);
 #endif

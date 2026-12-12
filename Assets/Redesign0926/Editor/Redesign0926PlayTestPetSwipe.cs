@@ -129,7 +129,7 @@ namespace Redesign0926
             bool topLeft = (cb[0].x - cc[0].x) / s < 120f && (cc[2].y - cb[2].y) / s < 120f && cb[0].x >= cc[0].x - 0.5f;
             var hit = PgHitAt(b, out _);
             bool hits = hit != null && hit.transform.IsChildOf(b);
-            why = $"그림 {icon?.sprite?.name} · 동그라미 투명 {clear} · 왼쪽 위 {topLeft} · 누르면 맞는 것 {hit?.name}";
+            why = $"그림 {icon?.sprite?.name} · 동그라미 투명 {clear} · 왼쪽 위 {topLeft} · 누르면 맞는 것 {hit?.name} ({pgHitWhy})";
             return sprite && clear && topLeft && hits;
         }
     }
