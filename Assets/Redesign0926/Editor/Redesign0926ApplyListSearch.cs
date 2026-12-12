@@ -43,29 +43,31 @@ namespace Redesign0926
             group.alpha = 1f; group.blocksRaycasts = true; group.interactable = true;
             EditorUtility.SetDirty(group);
 
+            // 12-13 대표님 「야 너무 키웠다. '장소추가' 에서 장소이름 보이는 정도면 돼」 — 칸 · 글 · 안내 글은 장소 이름 칸 값(NameFieldH · NameFieldFont · NameFieldHintFont)
+            //  · 「마이크 버튼 ㅇ너무 우측에 있고 좀 작은데 사이즈 더 키워주고 살짝 왼쪽으로」 — 장소 이름 칸 마이크와 같은 FieldMic 값 (오른쪽 끝에서 22 안쪽 · 그림 80)
+            const float ClearW = 100f, MicW = FieldMicBox, SearchIconX = 34f, SearchIcon = 58f;
             var icon = FindOrCreate(bar.transform, "Icon");
-            SetRect(RT(icon), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(32, 0), new Vector2(InputBarEmojiIcon, InputBarEmojiIcon));   // 12-12 밤 「글자랑 이모지 여전히 작은데?」 · 「다른 채팅창이랑 동일하게」 — 돋보기 54 → 68 (대화 입력줄 이모지 · 마이크 그림과 같게)
+            SetRect(RT(icon), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(SearchIconX, 0), new Vector2(SearchIcon, SearchIcon));   // 12-13 대표님 「너무 키웠다」 — 돋보기 68 → 58 (칸 140 에 맞게)
             Img(icon, Spr("r0926_i_search"), Muted, Image.Type.Simple).raycastTarget = false;
 
-            const float ClearW = 100f, MicW = InputBarEmojiKey;   // 마이크 단추 108 = 대화 입력칸 마이크 단추
             var field = FindOrCreate(bar.transform, "Input");
             var frt = RT(field);
             frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one; frt.pivot = c;
-            frt.offsetMin = new Vector2(32 + InputBarEmojiIcon + 20, 4); frt.offsetMax = new Vector2(-(MicW + ClearW + 6), -4);
+            frt.offsetMin = new Vector2(SearchIconX + SearchIcon + 18, 4); frt.offsetMax = new Vector2(-(FieldMicRight + MicW + ClearW + 2), -4);
             EditorUtility.SetDirty(frt);
             var fImg = Img(field, null, new Color(0, 0, 0, 0), Image.Type.Simple);
             fImg.raycastTarget = true;
             var txt = FindOrCreate(field.transform, "Text");
             Stretch(RT(txt));
-            var t = Txt(txt, "", InputBarFont, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);   // 12-12 밤 「다른 채팅창이랑 동일하게」 — 칸 160 · 글 64 (대화 · 댓글 · 키보드 위 입력줄과 같은 값)
+            var t = Txt(txt, "", NameFieldFont, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);   // 12-13 — 칸 140 · 글 48 (장소 추가 이름 칸과 같은 값)
             t.supportRichText = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var ph = FindOrCreate(field.transform, "Placeholder");
             Stretch(RT(ph));
-            // 12-11 짧게 · 안내 글도 대화 입력줄과 같은 58 — 아주 좁은 폰에서만 46 까지 줄인다
-            var pt = Txt(ph, "이름 · 초성으로 검색 (예: ㅎㄷㅇㄱ)", InputBarHintFont, Muted, TextAnchor.MiddleLeft, FontStyle.Normal);
+            // 12-11 짧게 · 안내 글은 장소 이름 칸 안내 글과 같은 44 — 아주 좁은 폰에서만 36 까지 줄인다
+            var pt = Txt(ph, "이름 · 초성으로 검색 (예: ㅎㄷㅇㄱ)", NameFieldHintFont, Muted, TextAnchor.MiddleLeft, FontStyle.Normal);
             pt.horizontalOverflow = HorizontalWrapMode.Wrap;
-            pt.resizeTextForBestFit = true; pt.resizeTextMinSize = 46; pt.resizeTextMaxSize = InputBarHintFont;   // 좁은 폰에서도 한 줄
+            pt.resizeTextForBestFit = true; pt.resizeTextMinSize = 36; pt.resizeTextMaxSize = NameFieldHintFont;   // 좁은 폰에서도 한 줄
             var input = Ensure<InputField>(field);
             input.textComponent = t;
             input.placeholder = pt;
@@ -79,32 +81,32 @@ namespace Redesign0926
             EditorUtility.SetDirty(input);
 
             var cb = FindOrCreate(bar.transform, "Clear");
-            SetRect(RT(cb), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-(4 + MicW), 0), new Vector2(ClearW, ClearW));
+            SetRect(RT(cb), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-(FieldMicRight + MicW), 0), new Vector2(ClearW, ClearW));
             Img(cb, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
             var clear = Ensure<Button>(cb);
             clear.transition = Selectable.Transition.None;
             var cnav = clear.navigation; cnav.mode = Navigation.Mode.None; clear.navigation = cnav;
             EditorUtility.SetDirty(clear);
             var cg = FindOrCreate(cb.transform, "Glyph");
-            SetRect(RT(cg), c, c, c, Vector2.zero, new Vector2(52, 52));   // × 38 → 52
+            SetRect(RT(cg), c, c, c, Vector2.zero, new Vector2(44, 44));   // × 44 (칸 140 에 맞게)
             Img(cg, Spr("r0926_i_close"), Soft, Image.Type.Simple).raycastTarget = false;
             Ensure<UITouchForwarder>(cb);
             cb.SetActive(false);   // 글이 있을 때만 (R0926ListSearch)
 
             // 마이크 — 맨 오른쪽. 듣는 동안 분홍 원(Ring)이 소리 크기만큼 커지고 마이크는 흰색 (R0926ListSearch.PaintVoice)
             var mb = FindOrCreate(bar.transform, "Mic");
-            SetRect(RT(mb), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-4, 0), new Vector2(MicW, MicW));
+            SetRect(RT(mb), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-FieldMicRight, 0), new Vector2(MicW, MicW));
             Img(mb, null, new Color(0, 0, 0, 0), Image.Type.Simple).raycastTarget = true;
             var micBtn = Ensure<Button>(mb);
             micBtn.transition = Selectable.Transition.None;
             var mnav = micBtn.navigation; mnav.mode = Navigation.Mode.None; micBtn.navigation = mnav;
             EditorUtility.SetDirty(micBtn);
             var ring = FindOrCreate(mb.transform, "Ring");
-            SetRect(RT(ring), c, c, c, Vector2.zero, new Vector2(VoiceKeyRing, VoiceKeyRing));
+            SetRect(RT(ring), c, c, c, Vector2.zero, new Vector2(FieldMicRing, FieldMicRing));
             var ringImg = Img(ring, Spr("r0926_circle"), new Color(Pink.r, Pink.g, Pink.b, 0f), Image.Type.Simple);
             ringImg.raycastTarget = false;
             var mg = FindOrCreate(mb.transform, "Glyph");
-            SetRect(RT(mg), c, c, c, Vector2.zero, new Vector2(VoiceKeyGlyph, VoiceKeyGlyph));   // 마이크 50 → 68 (대화 · 댓글 입력칸 마이크와 같게)
+            SetRect(RT(mg), c, c, c, Vector2.zero, new Vector2(FieldMicGlyph, FieldMicGlyph));   // 마이크 그림 80 (장소 이름 칸 마이크와 같게)
             var mgImg = Img(mg, Spr("r0926_i_mic"), Muted, Image.Type.Simple);
             mgImg.preserveAspect = true;
             mgImg.raycastTarget = false;

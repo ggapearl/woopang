@@ -184,8 +184,8 @@ namespace Redesign0926
             if (name != null)
             {
                 Img(name.gameObject, Spr("r0926_pill"), InputBg, Image.Type.Sliced, 64f / 34f);
-                Row(name.gameObject, nameY - 66, 140, UP);
-                StyleInputTexts(name.gameObject, 48, 44);
+                Row(name.gameObject, nameY - 66, NameFieldH, UP);
+                StyleInputTexts(name.gameObject, NameFieldFont, NameFieldHintFont);
                 // 안내 글 — 예전엔 'Enter text' (키보드 위 입력줄에도 이 글이 그대로 뜬다)
                 var nf = name.GetComponent<InputField>();
                 if (nf != null && nf.placeholder != null)
@@ -511,6 +511,10 @@ namespace Redesign0926
             At(go, x, y, 600, 60);
             Loc(go, words[0], words[1], words[2], words[3], words[4]);
         }
+
+        // 장소 · 3D 모델 이름 칸 — 12-13 대표님 「'장소추가' 에서 장소이름 보이는 정도면 돼」: 목록 검색창도 이 값을 쓴다 (Redesign0926ApplyListSearch)
+        internal const float NameFieldH = 140f;
+        internal const int NameFieldFont = 48, NameFieldHintFont = 44;
 
         private static void StyleInputTexts(GameObject input, int textSize, int placeholderSize)
         {

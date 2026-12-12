@@ -493,6 +493,7 @@ namespace Redesign0926
             Do(() => Click("Dock0926/PlusButton"));
             Sleep(1.2f);
             Shot("upload_open");
+            UploadNameMicChecks();
             Do(() =>
             {
                 foreach (var n in new[] { "UploadPage/UploadSheet0926", "UploadPage/UploadSheet0926/CubeUploadPage", "UploadPage/UploadSheet0926/ModelUploadPage" })
@@ -510,6 +511,61 @@ namespace Redesign0926
                     }
                 log.Add($"  screen={Screen.width}x{Screen.height} canvasScale={CanvasRoot()?.GetComponent<Canvas>()?.scaleFactor}");
             });
+        }
+
+        // 12-13 대표님 「장소이름 추가할 때도 여기 마이크 버튼 달아서 타이핑 하도록 하자 … (3D모델 추가 포함)」 · 「마이크 버튼 누르면 '듣고 있어요' 만 나오도록」
+        private const string CubeNamePath = "UploadPage/Clip0926/UploadSheet0926/CubeUploadPage/Panel/NameInput";
+        private const string ModelNamePath = "UploadPage/Clip0926/UploadSheet0926/ModelUploadPage/Panel/NameInput";
+        private static void UploadNameMicChecks()
+        {
+            foreach (var path in new[] { CubeNamePath, ModelNamePath })
+            {
+                string p = path;
+                Check(() =>
+                {
+                    var f = Find(p)?.GetComponent<InputField>();
+                    var key = Find(p + "/VoiceButton0926") as RectTransform;
+                    var vk = key != null ? key.GetComponent<R0926VoiceKey>() : null;
+                    var g = key != null ? key.Find("Glyph") as RectTransform : null;
+                    var ph = f != null ? f.placeholder as Text : null;
+                    var kc = new Vector3[4]; var pc = new Vector3[4]; var fc = new Vector3[4];
+                    if (key != null) key.GetWorldCorners(kc);
+                    if (ph != null) ph.rectTransform.GetWorldCorners(pc);
+                    if (f != null) ((RectTransform)f.transform).GetWorldCorners(fc);
+                    bool inside = key != null && f != null && kc[0].x >= fc[0].x && kc[2].x <= fc[2].x + 0.5f && kc[0].y >= fc[0].y - 0.5f && kc[2].y <= fc[2].y + 0.5f;
+                    bool clear = ph != null && key != null && pc[2].x <= kc[0].x + 0.5f;
+                    log.Add($"  {p.Split('/')[3]} 이름 칸 마이크 {(vk != null ? "있음" : "없음")} · 칸 오른쪽 끝에서 {(key != null ? -key.anchoredPosition.x : -1):0} · 누르는 칸 {(key != null ? key.rect.width : -1):0} · 그림 {(g != null ? g.rect.width : -1):0} · 키보드 위 입력줄 {(vk?.EditorMirror != null ? "연결" : "없음")} · 칸 안 {inside} · 안내 글이 마이크 앞에서 끝남 {clear}");
+                    return vk != null && vk.EditorInput == f && vk.EditorMirror != null && key.rect.width >= 119f && g != null && g.rect.width >= 79f && inside && clear;
+                }, (p == CubeNamePath ? "장소" : "3D 모델") + " 이름 칸 오른쪽 끝 마이크 (목록 검색창 마이크와 같은 크기 · 키보드 위 입력줄 연결 · 글과 안 겹침)");
+            }
+            // 장소 이름 칸 — 키보드 위 입력줄로 치다가 마이크를 누르면 줄을 닫고 듣는다 · 안내는 「듣고 있어요」만 · 말한 글이 칸에
+            InputField nf = null; R0926VoiceKey nk = null; UploadInputMirror um = null; string ph0 = null;
+            Do(() =>
+            {
+                nf = Find(CubeNamePath)?.GetComponent<InputField>();
+                nk = Find(CubeNamePath + "/VoiceButton0926")?.GetComponent<R0926VoiceKey>();
+                um = nk != null ? nk.EditorMirror : null;
+                if (nf != null) { nf.text = ""; ph0 = (nf.placeholder as Text)?.text; }
+                nf?.GetComponent<MirrorSourceTap>()?.onTap?.Invoke();   // 칸을 눌렀다 뗀 것처럼
+            });
+            Wait(() => um != null && nf != null && um.ActiveSource == nf, 4f, "장소 이름 칸 → 키보드 위 입력줄");
+            Sleep(0.6f);
+            Do(() => nk?.EditorTap());
+            Sleep(0.5f);
+            Check(() =>
+            {
+                log.Add($"  마이크 누름 → 듣는 중 {nk?.EditorVoice} · 받아쓰기 {R0926Voice.Listening} · 입력줄 {(um != null && um.ActiveSource == nf ? "열림" : "닫힘")} · 안내 「{nk?.EditorPlaceholder}」");
+                return nk != null && nk.EditorVoice && R0926Voice.Listening && R0926Voice.IsFor(nk) && um.ActiveSource != nf && nk.EditorPlaceholder == "듣고 있어요";
+            }, "장소 이름 칸 마이크를 누르면 키보드 위 입력줄이 닫히고 듣는 중 — 안내는 「듣고 있어요」만");
+            Shot("upload_name_mic_listening");
+            Do(() => UnityEngine.Object.FindAnyObjectByType<R0926Voice>()?.OnVoicePartial("우팡이네 카페"));
+            Sleep(0.3f);
+            Check(() => { log.Add($"  말하는 중 → 칸 「{nf?.text}」"); return nf != null && nf.text == "우팡이네 카페" && nk.EditorVoice; }, "말하는 동안 장소 이름 칸에 바로 들어감");
+            Do(() => UnityEngine.Object.FindAnyObjectByType<R0926Voice>()?.OnVoiceFinal("우팡이네 카페\n우팡이네카페"));
+            Sleep(0.4f);
+            Check(() => { log.Add($"  다 말함 → 칸 「{nf?.text}」 · 듣는 중 {nk?.EditorVoice} · 안내 「{nk?.EditorPlaceholder}」"); return nf != null && nf.text == "우팡이네 카페" && !nk.EditorVoice && !R0926Voice.Busy && nk.EditorPlaceholder == ph0; }, "말이 끝나면 첫 후보로 · 마이크 · 안내 글 원래대로");
+            Shot("upload_name_mic_done");
+            Do(() => { if (nf != null) nf.text = ""; });
         }
 
         // 0930 시안 둘러보기 — 창마다 열어 찍는다 (칩 상태·탭 넘김·페이드·안내·상태 알약)

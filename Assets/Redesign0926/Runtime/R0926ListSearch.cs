@@ -30,7 +30,7 @@ public class R0926ListSearch : MonoBehaviour
     [Tooltip("키보드 위 입력줄 — 이 칸을 누르면 뜬다 (목록 창 ListPanel 의 UploadInputMirror)")]
     [SerializeField] private UploadInputMirror mirror;
 
-    private const string ListeningHint = "듣고 있어요 — 장소 이름을 말해 주세요";
+    private const string ListeningHint = "듣고 있어요";   // 12-13 대표님 「마이크 버튼 누르면 '듣고 있어요' 만 나오도록」
     private bool voice;                    // 말로 찾기 중 (마이크를 눌렀고 아직 결과 전)
     private string placeholderText;
     private Color glyphIdle;

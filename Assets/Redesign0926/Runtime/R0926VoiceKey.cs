@@ -4,6 +4,8 @@ using UnityEngine.UI;
 /// <summary>
 /// 입력칸 마이크 — 말로 쓰기 (12-11 대표님 「다른 채팅창에서도 마이크 버튼 있어서 입력을 말로 할 수 있도록 해줘.
 /// 누르고 그냥 입력되면 떼는 식으로 하면 돼. (지금 검색창에서 발생하는 것처럼)」). 대화방 · 댓글 입력칸 안, 이모지 단추 왼쪽.
+/// 12-13 대표님 「'장소추가' 의 이름 입력하는 창에도 마이크버튼 달아주고, (3D모델 추가 포함)」 — 장소 · 3D 모델 이름 칸에도 (키보드 위 입력줄(mirror)이 떠 있으면 닫고 듣는다).
+/// 「텍스트입력필드에 마이크 버튼 누르면 '듣고 있어요' 만 나오도록」 — 듣는 동안 안내 글은 「듣고 있어요」 한마디.
 /// 목록 검색창 마이크(R0926ListSearch)와 같은 동작 — 휴대폰 받아쓰기(R0926Voice)로:
 ///  · 누르면 듣기 시작 (키보드 · 이모지 창은 내린다). 말하는 동안 알아들은 글이 칸에 바로 들어가고, 말이 멈추면 저절로 끝난다.
 ///  · 다시 누르면 바로 끝. 칸을 눌러 치기 시작하면 그만 (그때까지 들어간 글은 둔다).
@@ -18,7 +20,9 @@ public class R0926VoiceKey : MonoBehaviour
     [SerializeField] private MobileKeyboardHandler keyboard;
     [SerializeField] private Image glyph;
     [SerializeField] private Image ring;
-    [SerializeField] private string listeningHint = "듣고 있어요 — 말씀하세요";
+    [Tooltip("이 칸을 키보드 위 입력줄로 치는 곳(장소 추가 등) — 누를 때 그 줄을 닫고, 다시 열면(치기 시작) 말로 쓰기는 그만")]
+    [SerializeField] private UploadInputMirror mirror;
+    [SerializeField] private string listeningHint = "듣고 있어요";
 
     private bool voice;              // 말로 쓰기 중 (눌렀고 아직 결과 전)
     private string prefix = "";      // 누르기 전에 쓰여 있던 글 (+ 띄어쓰기)
@@ -48,7 +52,7 @@ public class R0926VoiceKey : MonoBehaviour
             bool focused = input != null && input.isFocused;
             if (!focused) focusedAtStart = false;
             if (!R0926Voice.IsFor(this)) { voice = false; Paint(); }       // 다른 마이크가 듣기를 넘겨받음
-            else if (focused && !focusedAtStart) R0926Voice.Cancel();      // 칸을 눌러 치기 시작 — 말로 쓰기는 그만
+            else if (focused && !focusedAtStart || Typing()) R0926Voice.Cancel();   // 칸을 눌러 치기 시작 — 말로 쓰기는 그만
             else AnimateRing();
         }
         if (glyph != null && !voice)
@@ -70,6 +74,7 @@ public class R0926VoiceKey : MonoBehaviour
         // 이모지 창 · 키보드를 내리고 듣는다 (말하는 동안 대화가 보이게)
         if (R0926EmojiPanel.IsOpenFor(input)) FindAnyObjectByType<R0926EmojiPanel>(FindObjectsInactive.Include)?.CloseByBack();
         if (keyboard != null && keyboard.KeyboardUp) keyboard.DismissBySwipe();
+        if (Typing()) mirror.CloseBySwipe();   // 키보드 위 입력줄로 치던 중 — 줄을 닫고 듣는다 (닫히는 중이면 ActiveSource 는 null)
         focusedAtStart = input.isFocused;
         string before = (input.text ?? "").TrimEnd();
         prefix = before.Length > 0 ? before + " " : "";
@@ -116,6 +121,9 @@ public class R0926VoiceKey : MonoBehaviour
         }
     }
 
+    // 키보드 위 입력줄이 이 칸을 치고 있다
+    private bool Typing() => mirror != null && input != null && mirror.ActiveSource == input;
+
     // 누르기 전 글 + 알아들은 글 (칸의 글자 수 제한 안에서)
     private void Put(string heard)
     {
@@ -158,6 +166,7 @@ public class R0926VoiceKey : MonoBehaviour
     public bool EditorVoice => voice;
     public InputField EditorInput => input;
     public string EditorPlaceholder => input != null && input.placeholder is Text ph ? ph.text : "";
+    public UploadInputMirror EditorMirror => mirror;
     /// <summary>플레이 시험 — 칸 · 키보드 처리기를 바꿔 끼운다 (시험용 칸)</summary>
     public void EditorWire(InputField f, Image g, Image r)
     {

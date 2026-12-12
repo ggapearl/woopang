@@ -72,7 +72,8 @@ namespace Redesign0926
                        && bar.xMin >= sheet.xMin && bar.xMax <= sheet.xMax;
             }, "자리: 제목줄 아래 · 거리 막대 위 · 겹침 없음 · 시트 안 (좌우 밀림 없음)");
             // 12-12 밤 대표님 「목록탭 검색창에 사이즈 좀 더 위아래 크게 (다른 텍스트입력창처럼)」 — 프로필 편집 칸(140)과 같은 높이
-            // 같은 밤 「검색창에 발생하는 글자랑 이모지 여전히 작은데?」 — 「다른 채팅창이랑 동일하게」 칸 160 · 글 64 · 안내 글 58(실제로 그려진 크기 · 한 줄) · 돋보기 68 · 마이크 68 (대화 입력줄 값)
+            // 12-13 「야 너무 키웠다. '장소추가' 에서 장소이름 보이는 정도면 돼」 — 칸 140 · 글 48 · 안내 글 44(실제로 그려진 크기 · 한 줄) · 돋보기 58
+            //  · 「마이크 버튼 … 사이즈 더 키워주고 살짝 왼쪽으로」 — 그림 80 · 칸 오른쪽 끝에서 22 안쪽
             Check(() =>
             {
                 var barT = Find(Bar);
@@ -89,9 +90,13 @@ namespace Redesign0926
                 }
                 float icon = (barT != null ? barT.Find("Icon") as RectTransform : null)?.rect.width ?? 0f;
                 float mic = (barT != null ? barT.Find("Mic/Glyph") as RectTransform : null)?.rect.width ?? 0f;
-                log.Add($"  검색창 칸 높이 {h:0} · 입력 글 {fs} · 안내 글 그려진 크기 {phUsed} ({phLines}줄) · 돋보기 {icon:0} · 마이크 {mic:0}");
-                return h >= 159.5f && fs >= 64 && phUsed >= 56 && phLines == 1 && icon >= 68f && mic >= 68f;
-            }, "검색창 = 대화 입력줄 값: 칸 160 · 글 64 · 안내 글 58 한 줄 · 돋보기 68 · 마이크 68 (12-12 밤)");
+                float micIn = -((barT != null ? barT.Find("Mic") as RectTransform : null)?.anchoredPosition.x ?? 0f);
+                var up = Find("UploadPage/Clip0926/UploadSheet0926/CubeUploadPage/Panel/NameInput")?.GetComponent<InputField>();
+                float uh = up != null ? ((RectTransform)up.transform).rect.height : -1f;
+                int uf = up != null && up.textComponent != null ? up.textComponent.fontSize : -1, upf = up != null && up.placeholder is Text upt ? upt.fontSize : -1;
+                log.Add($"  검색창 칸 높이 {h:0} (장소 이름 칸 {uh:0}) · 입력 글 {fs} ({uf}) · 안내 글 그려진 크기 {phUsed} ({upf} · {phLines}줄) · 돋보기 {icon:0} · 마이크 {mic:0} · 오른쪽 끝에서 {micIn:0}");
+                return Mathf.Abs(h - uh) < 0.5f && fs == uf && phUsed >= upf - 1 && phLines == 1 && icon >= 57f && mic >= 79f && micIn >= 21f;
+            }, "검색창 = 장소 추가 이름 칸 크기(칸 140 · 글 48 · 안내 글 44 한 줄) · 마이크 그림 80 · 오른쪽 끝에서 22 안쪽 (12-13)");
             Check(() =>
             {
                 int n = UnityEngine.Object.FindObjectsByType<R0926ListSearch>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
@@ -258,9 +263,9 @@ namespace Redesign0926
                 bool hinted = pick == null || Array.IndexOf(hints, pick) >= 0;
                 var ring = Find(Bar + "/Mic/Ring")?.GetComponent<Image>();
                 log.Add($"  듣는 중 · 안내 「{ls.EditorPlaceholder}」 {used:0.#} · {lines}줄 · 언어 {R0926Voice.EditorLocale} · 힌트 {hints.Length}개 (시험 장소 {(hinted ? "있음" : "없음")}) · 분홍 원 {(ring != null ? ring.color.a : -1f):0.##}");
-                return ls.EditorVoice && R0926Voice.Listening && voice != null && ls.EditorPlaceholder.StartsWith("듣고 있어요") && used >= 34f - 0.6f && lines == 1
+                return ls.EditorVoice && R0926Voice.Listening && voice != null && ls.EditorPlaceholder == "듣고 있어요" && used >= 36f - 0.6f && lines == 1
                        && hinted && hints.Length > 0 && ring != null && ring.color.a > 0.5f;
-            }, "마이크를 누르면 듣는 중 — 「듣고 있어요」 · 분홍 원 · 지금 목록 이름을 받아쓰기 힌트로");
+            }, "마이크를 누르면 듣는 중 — 안내는 「듣고 있어요」만 · 분홍 원 · 지금 목록 이름을 받아쓰기 힌트로");
             Shot("listsearch_voice_listening");
             Do(() => voice?.OnVoicePartial(pick + " 찾아"));
             Wait(() => pick == null || Plm().ShownEntries.Count > 0 && Plm().ShownEntries.Count < before, 4f, "말하는 동안 거른 목록");
@@ -366,7 +371,7 @@ namespace Redesign0926
             Check(() => { log.Add($"  다 말함 → 칸 「{tf.text}」 · 듣는 중 {tk.EditorVoice}"); return tf.text == "안녕하세요 오늘 몇 시에 와요?" && !tk.EditorVoice && !R0926Voice.Busy; }, "말이 끝나면 첫 후보로 · 마이크는 원래대로 (보내기는 원래 단추로)");
             Do(() => { tf.text = ""; tk.EditorTap(); });
             Sleep(0.3f);
-            Check(() => { log.Add($"  빈 칸 → 안내 「{tk.EditorPlaceholder}」"); return tk.EditorVoice && tk.EditorPlaceholder.StartsWith("듣고 있어요"); }, "빈 칸이면 듣는 동안 「듣고 있어요 …」 안내");
+            Check(() => { log.Add($"  빈 칸 → 안내 「{tk.EditorPlaceholder}」"); return tk.EditorVoice && tk.EditorPlaceholder == "듣고 있어요"; }, "빈 칸이면 듣는 동안 안내는 「듣고 있어요」만");
             Do(() => ls.EditorMic());   // 그 사이 검색창 마이크를 누름 — 듣기를 넘겨받는다
             Sleep(0.3f);
             Check(() => { log.Add($"  검색창 마이크가 넘겨받음 → 대화 마이크 {tk.EditorVoice} · 안내 「{tk.EditorPlaceholder}」 · 검색창 {ls.EditorVoice}"); return !tk.EditorVoice && tk.EditorPlaceholder == "메시지 보내기" && ls.EditorVoice && R0926Voice.IsFor(ls); }, "다른 마이크가 듣기를 넘겨받으면 이쪽은 원래대로 (안내 글도)");
