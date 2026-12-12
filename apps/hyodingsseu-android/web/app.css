@@ -456,6 +456,11 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 .drow-wrap.drag .drow-act,.drow-wrap.open .drow-act{visibility:visible}
 .da{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;color:#fff}
 .da svg{width:20px;height:20px}
+/* 승인함 메일 초안 — 삭제 단추 하나뿐이라 폭이 좁다 (2026-12-12 대표님) */
+.drow-wrap.one .drow-act{width:76px}
+.drow-wrap.one.open .drow2{transform:translateX(-76px)}
+.pitem.open .drow-wrap.drag .drow2,.pitem.open .drow-wrap.open .drow2{background:var(--surface)}
+.drow-wrap.one .drow2.prow{width:100%}
 .da.pin{background:var(--pink)}
 .da.del{background:#D32F2F}
 .da:active{filter:brightness(.92)}

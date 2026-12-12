@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-05d';
+  const WEB_VERSION = '2026-12-12a';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -2817,7 +2817,7 @@
       on = false; tgt = ev.target;
       if (ev.touches.length !== 1 || pages[pages.length - 1] !== page || layers.length) return;
       const t = ev.target;
-      if (t.closest && t.closest('input,textarea,select,[contenteditable]')) return;
+      if (t.closest && t.closest('input,textarea,select,[contenteditable],.drow-wrap.open')) return;      // 밀어 연 카드를 오른쪽으로 밀어 닫는 손짓이 화면 닫기로 새지 않게 (2026-12-12)
       for (let n = t; n && n !== page; n = n.parentElement) {
         if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return;
       }
@@ -5241,17 +5241,95 @@
       });
     }
 
+    /** 아직 보내지 않은 메일 초안(대기·보류·보내지 못함·예약·의견 반영 중)은 「버리기」가 되는 것 — 밀면 삭제 단추 (2026-12-12 대표님) */
+    const canDrop = it => it.kind === 'mail' && (it.acts || []).includes('no');
+
+    // 카드 밀기 — 문서함과 같은 틀: 오른쪽→왼쪽으로 밀면 삭제 단추가 나오고, 단추를 눌러야 지워진다
+    const SW_W = 76;
+    let openWrap = null;
+    const closeSwipe = except => { if (openWrap && openWrap !== except) { openWrap.classList.remove('open'); openWrap = null; } };
+    content.addEventListener('touchstart', ev => { if (openWrap && !openWrap.contains(ev.target)) closeSwipe(); }, { passive: true });
+
+    function bindSwipe(wrap, rowEl) {
+      let x0 = 0, y0 = 0, base = 0, live = false, drag = false, dxNow = 0;
+      const clampX = v => Math.max(-SW_W, Math.min(0, v));
+      rowEl.addEventListener('touchstart', ev => {
+        live = ev.touches.length === 1;
+        if (!live) return;
+        x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; drag = false; dxNow = 0;
+        base = wrap.classList.contains('open') ? -SW_W : 0;
+        closeSwipe(wrap);
+      }, { passive: true });
+      rowEl.addEventListener('touchmove', ev => {
+        if (!live) return;
+        const dx = ev.touches[0].clientX - x0, dy = ev.touches[0].clientY - y0;
+        if (!drag) {
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) { drag = true; wrap.classList.add('drag'); }   // 옆으로 미는 중 — 카드를 따라 움직인다
+          else if (Math.hypot(dx, dy) > 10) { live = false; return; }                                                // 위아래로 밀면 그냥 스크롤
+        }
+        if (drag) { dxNow = dx; rowEl.style.transform = 'translateX(' + clampX(base + dx) + 'px)'; }
+      }, { passive: true });
+      rowEl.addEventListener('touchend', () => {
+        if (!drag) { live = false; return; }
+        live = false; drag = false;
+        const isOpen2 = clampX(base + dxNow) < -SW_W / 2;
+        wrap.classList.remove('drag');
+        rowEl.style.transform = '';
+        wrap.classList.toggle('open', isOpen2);
+        openWrap = isOpen2 ? wrap : (openWrap === wrap ? null : openWrap);
+        swallowUntil = Date.now() + 450;                                  // 손가락을 뗄 때 생기는 클릭이 카드를 펼치지 않게
+        if (isOpen2 && !base) haptic('tap');
+      }, { passive: true });
+      rowEl.addEventListener('touchcancel', () => {
+        live = false;
+        if (drag) { drag = false; wrap.classList.remove('drag'); rowEl.style.transform = ''; }
+      }, { passive: true });
+    }
+
+    /** 삭제 — 서버의 「버리기」와 같다(승인함 「거절」 칸에 기록이 남는다). 카드를 바로 치우고, 못 하면 되돌린다 */
+    function dropMail(it) {
+      closeSwipe();
+      const b = { items: items.slice(), counts: Object.assign({}, counts), total };
+      items = items.filter(x => x.id !== it.id);
+      if (open === it.id) open = '';
+      const st0 = it.status || 'pending';
+      if (counts[st0]) counts[st0] -= 1;
+      counts.rejected = (counts.rejected || 0) + 1;
+      if (st0 === 'pending') takeAppr(counts.pending || 0);
+      haptic('tap'); sfx.play('del');
+      toast('삭제했어요');
+      drawChips();
+      draw();
+      api.post('proposals/decide', { id: it.id, dec: 'no', kind: 'mail' }).then(r => {
+        if (r && r.counts && typeof r.counts.pending === 'number') takeAppr(r.counts.pending);
+        if (alive) load(true);
+      }).catch(e => {
+        items = b.items; counts = b.counts; total = b.total;
+        takeAppr(counts.pending || 0);
+        if (alive) { drawChips(); draw(); show(e); load(true); }
+      });
+    }
+
     function row(it) {
       const st = it.status || 'pending', isOpen = open === it.id, noun = it.noun || '제안';
       // 메일 초안(kind 'mail', 2026-10-21)은 thumb·status_word·sub·fields·acts·labels·done 을 스스로 준다 — 제안은 없으면 예전 그대로
       const sub = it.sub || (it.horizon ? it.horizon + ' 단위' : '');
-      const head = h('button', { class: 'drow2 prow', 'aria-expanded': isOpen ? 'true' : 'false', onclick: () => { open = isOpen ? '' : it.id; draw(); } },
+      const swipeable = canDrop(it);
+      let wrapSw = null;
+      const head = h('button', { class: 'drow2 prow', 'aria-expanded': isOpen ? 'true' : 'false',
+        onclick: () => { if (wrapSw && openWrap === wrapSw) { closeSwipe(); return; } open = isOpen ? '' : it.id; draw(); } },
         h('div', { class: 'dthumb ic ph', text: it.thumb || (it.horizon || '').slice(0, 2) || '제안' }),
         h('div', { class: 'dtx' },
           h('b', { text: it.title || '(제목 없음)' }),
           h('small', null, h('span', { class: 'pst', text: it.status_word || APPR_WORD[st] || st }), ' · ' + timeOnly(it.ts) + (sub ? ' · ' + sub : ''))),
         svg('chev'));
-      const wrap = h('div', { class: 'pitem ' + st + (isOpen ? ' open' : '') }, head);
+      if (swipeable) {
+        wrapSw = h('div', { class: 'drow-wrap one' },
+          h('div', { class: 'drow-act' }, h('button', { class: 'da del', 'aria-label': '이 메일 초안 삭제', onclick: () => dropMail(it) }, svg('trash'), '삭제')),
+          head);
+        bindSwipe(wrapSw, head);
+      }
+      const wrap = h('div', { class: 'pitem ' + st + (isOpen ? ' open' : '') }, wrapSw || head);
       if (!isOpen) return wrap;
       const body = h('div', { class: 'pbody' });
       (it.fields || [['왜 (근거)', it.why], ['무엇을', it.how], ['대표님이 하실 것', it.needs], ['메모', it.note]]).forEach(([t, v]) => {
@@ -5292,8 +5370,10 @@
     }
 
     function draw() {
-      totalEl.textContent = loaded ? '대기 ' + (counts.pending || 0) + '건' + (counts.revising ? ' · 의견 반영 중 ' + counts.revising + '건' : '') + ' · 전체 ' + total + '건' : '';
+      totalEl.textContent = loaded ? '대기 ' + (counts.pending || 0) + '건' + (counts.revising ? ' · 의견 반영 중 ' + counts.revising + '건' : '') + ' · 전체 ' + total + '건'
+        + (items.some(canDrop) ? ' · 메일은 왼쪽으로 밀면 삭제' : '') : '';
       listEl2.textContent = '';
+      openWrap = null;                                    // 목록을 새로 그리면 밀어 둔 카드도 닫힌 모양으로 돌아온다
       if (loading && !items.length) { listEl2.append(h('div', { class: 'empty' }, h('i', { class: 'spinner', style: 'display:inline-block' }))); return; }
       if (!items.length) {
         listEl2.append(h('div', { class: 'doc-empty', text: q || status !== 'pending' ? '찾는 제안이 없어요' : '기다리는 제안·메일이 없어요 — 효딩쓰가 승인이 필요한 일(제안·메일 초안)을 올리면 여기 모입니다' }));
