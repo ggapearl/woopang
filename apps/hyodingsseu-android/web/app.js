@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-12a';
+  const WEB_VERSION = '2026-12-13a';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -2990,13 +2990,14 @@
       const cancel = () => { clearTimeout(timer); timer = 0; };
       const clampX = v => Math.max(-ACT_W, Math.min(0, v));
       row.addEventListener('touchstart', ev => {
-        live = ev.touches.length === 1 && !ev.target.closest('.dl-btn');
+        live = ev.touches.length === 1;
         if (!live) return;
+        const onBtn = !!ev.target.closest('.dl-btn');                // 공유 단추 위에서 시작한 밀기도 카드가 같이 밀린다 (2026-12-13)
         x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; drag = false; dxNow = 0;
         base = wrap.classList.contains('open') ? -ACT_W : 0;
         closeSwipe(wrap);
         cancel();
-        if (base) return;                                            // 열려 있는 카드는 꾹 누르기 없음(닫기만)
+        if (base || onBtn) return;                                   // 열려 있는 카드·공유 단추 위는 꾹 누르기 없음
         timer = setTimeout(() => {                                   // 꾹 누르기 — 손가락을 뗄 때 생기는 클릭은 열기로 새지 않게 막는다
           timer = 0; live = false;
           lastFire = Date.now();
@@ -3091,12 +3092,8 @@
           h('b', null, pin ? svg('tack') : null, it.title || '(제목 없음)'),
           h('small', { text: timeOnly(it.ts) + (countLabel(it) ? ' · ' + countLabel(it) : '') })),
         files.some(f => f.url)
-          ? h('button', { class: 'dl-btn', 'aria-label': '내려받기', html: ICON.download,
-              onclick: ev => { ev.stopPropagation(); sfx.play('tap'); downloadRow(files); } })
-          : null,
-        files.some(f => f.url)
           ? h('button', { class: 'dl-btn', 'aria-label': '공유', html: ICON.share,
-              onclick: ev => { ev.stopPropagation(); sfx.play('tap'); shareFiles(files, it.title || ''); } })
+              onclick: ev => { ev.stopPropagation(); if (Date.now() < swallowUntil) return; sfx.play('tap'); shareFiles(files, it.title || ''); } })
           : null);
       if (!it.id) { wrap.append(row); return wrap; }
       wrap.append(
