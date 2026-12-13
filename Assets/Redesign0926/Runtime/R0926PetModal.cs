@@ -9,6 +9,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 반려동물 인증 창 (12-01 대표님) — 한 창 안에서 차례로:
 ///   소개(「인증 / 나중에」) → 스캐너(QR 스캐너처럼 네모 안에 우리 아이를 비추면 알아본다) → 소개 쓰기(이름 · 나이 · 성별 · 에피소드 10자 이상) → 완료.
+/// 12-13 완료 창 대신 바로 「나의 반려동물」 카드가 보물찾기 축하처럼 짜잔 + 「우리 아이의 견BTI가 도착했어요」 (R0926PetReveal · Arrive). 소개 쓰기는 이름 · 나이 한 줄.
 /// 프로필 편집의 「나의 반려동물」은 인증한 내용 카드 + 내 아이디 QR 스티커 (MyPet).
 /// 12-12 닮은 견종 카드 — 카드에 닮은 견종 위 셋(「푸들 48%」 막대) · 오른쪽 위 공유 단추(ShareCard → /api/pet/share → woopang.com/pet/&lt;토큰&gt; · 카톡 미리보기 카드) ·
 ///        인증 완료 창에 「푸들을 48% 닮았어요」 한 줄. 견종은 서버가 인증 사진으로 셈한다(pet_verify.breeds_of). 새 글은 한국어만 (CLAUDE.md 번역 규칙).
@@ -158,6 +159,8 @@ public class R0926PetModal : MonoBehaviour
     [SerializeField] private R0926PetCard petCard;
     [Tooltip("완료 창 — 프로필에서 카드를 공유하라는 안내 (견종을 모르면 비운다)")]
     [SerializeField] private Text doneShareHint;
+    [Tooltip("인증 직후 카드 짜잔 (12-13) — 있으면 완료 창 대신 「나의 반려동물」 카드가 보물찾기 축하처럼 솟는다. 비우면 예전 완료 창")]
+    [SerializeField] private R0926PetReveal reveal;
 
     public const int NameMax = 20, EpisodeMin = 10, EpisodeMax = 300, AgeMax = 40;   // 서버 pet_verify.py 와 같게
     private const string ScanPath = "/api/pet/scan", VerifyPath = "/api/pet/verify";
@@ -191,6 +194,7 @@ public class R0926PetModal : MonoBehaviour
     private Look look;
     private Image sweepImage;
     private Coroutine doneClose;
+    private bool arrived;   // 인증 직후 짜잔 카드 — 닫을 때 「이제 다 쓸 수 있어요」 알림 (카드 위 안내 줄과 겹치지 않게 메인 화면으로 돌아갈 때)
 
     public bool Showing => panel != null && panel.activeSelf;
     /// <summary>인증 창에서 「로그인하고 인증하기」를 눌러 로그인을 기다린다 — 로그인되면 바로 스캐너 (R0926PetGate 가 권유 창을 따로 띄우지 않게)</summary>
@@ -300,6 +304,8 @@ public class R0926PetModal : MonoBehaviour
 
     public void Close()
     {
+        bool hint = arrived && step == Step.MyPet;
+        arrived = false;
         session++;
         saving = false;
         if (doneClose != null) { StopCoroutine(doneClose); doneClose = null; }
@@ -307,6 +313,7 @@ public class R0926PetModal : MonoBehaviour
         step = Step.None;
         if (panel != null) panel.SetActive(false);
         if (editMark != null) editMark.Clear();
+        if (hint) Toast("인증 완료! 이제 추가 · 보물찾기 · 메세지를 쓸 수 있어요", true);
     }
 
     private void OnDisable()
@@ -318,6 +325,8 @@ public class R0926PetModal : MonoBehaviour
     {
         session++;
         step = s;
+        arrived = false;
+        if (reveal != null) reveal.Stop();   // 다시 열면 늘 그대로의 카드 (짜잔은 Arrive 가 Show 뒤에 튼다)
         if (panel != null && !panel.activeSelf)
         {
             panel.SetActive(true);
@@ -699,7 +708,8 @@ public class R0926PetModal : MonoBehaviour
         {
             R0926PetGate.MarkVerified(j["pet"]);
             if (editMark != null) editMark.Clear();
-            ShowDone(fields["name"], j["pet"]);
+            if (reveal != null && myPet != null && R0926PetGate.Pet != null) Arrive();
+            else ShowDone(fields["name"], j["pet"]);
             yield break;
         }
         string err = Str(j["error"]), msg = Str(j["message"]);
@@ -735,6 +745,23 @@ public class R0926PetModal : MonoBehaviour
     }
 
     // ── 완료 ──
+
+    // 12-13 대표님 「인증 완료되면 바로 축하모션 발생하면서 카드가 짜잔 … '우리 아이의 견BTI가 도착했어요' 라는 안내와 함께」 —
+    // 완료 창 없이 바로 「나의 반려동물」 카드가 보물찾기 축하처럼 솟는다. 「이제 다 쓸 수 있어요」는 카드를 닫고 메인 화면으로 돌아갈 때 알림 한 줄로
+    // (내려앉을 때 띄우면 알림이 카드 위 안내 줄을 덮는다). 새 글은 한국어만 (번역 규칙)
+    private void Arrive()
+    {
+        Show(Step.MyPet);
+        FillMyPet();
+        reveal.Play(ArriveLine(), null);
+        arrived = true;
+    }
+
+    private string ArriveLine()
+    {
+        if (petCard == null || !petCard.HasBti) return "우리 아이 카드가 도착했어요";
+        return IsCat(R0926PetGate.Pet) ? "우리 아이의 냥BTI가 도착했어요" : "우리 아이의 견BTI가 도착했어요";
+    }
 
     private void ShowDone(string name, JSONNode pet)
     {
@@ -1182,6 +1209,7 @@ public class R0926PetModal : MonoBehaviour
     public string EditorDoneBreed => doneBreed != null ? doneBreed.text : "";
     public bool EditorBreedShown => breedBox != null && breedBox.activeInHierarchy;
     public R0926PetCard EditorPetCard => petCard;
+    public R0926PetReveal EditorReveal => reveal;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void EditorReset() { EditorFrame = null; EditorScan = null; EditorVerify = null; EditorShare = null; EditorQr = null; EditorPhoto = null; EditorCard = null; EditorPetShare = null; }
     public string EditorStep => step.ToString();

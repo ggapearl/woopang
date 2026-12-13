@@ -467,6 +467,9 @@ public class R0926PetCard : MonoBehaviour
 
     private static string Str(JSONNode n) => n == null || n.IsNull ? "" : n.Value;
 
+    /// <summary>마지막으로 채운 카드에 견BTI(냥BTI)가 있나 — 인증 직후 「우리 아이의 견BTI가 도착했어요」 (R0926PetModal.Arrive)</summary>
+    public bool HasBti => hasBti;
+
 #if UNITY_EDITOR
     public bool EditorHas => has;
     public bool EditorHasBti => hasBti;

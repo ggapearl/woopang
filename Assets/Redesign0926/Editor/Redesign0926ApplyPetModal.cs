@@ -20,6 +20,8 @@ namespace Redesign0926
         private static readonly Color PetWarn = new Color(1f, 0.55f, 0.66f, 1f);
         private const float PetDialogSide = 52f;
         private const float ScanFrameOut = 40f;   // 꺾쇠 틀이 네모보다 사방으로 큰 만큼 — r0926_scan_frame 의 E (그림자 자리)
+        // 12-13 이름 · 나이 한 줄 — 나이 칸은 숫자 두 자리(46 글자 + 양옆 36)가 넉넉히 · 「살」 한 글자
+        private const float PetNameAgeGap = 24f, PetAgeInputW = 240f, PetAgeGap = 16f, PetAgeUnitW = 56f;
 
         private static string[] K(string ko) => new[] { ko, ko, ko, ko, ko };
 
@@ -228,12 +230,32 @@ namespace Redesign0926
             rlr.anchorMin = Vector2.zero; rlr.anchorMax = Vector2.one; rlr.offsetMin = new Vector2(96, 0); rlr.offsetMax = new Vector2(-28, 0);
             PetWire(retake, rImg, modal.Retake);
             // 이름 · 나이 · 성별 · 에피소드
-            var nameIn = PeInput(PeGroup(fContent, "F_name", K("이름")), "Input", 140, K("우리 아이 이름"), false, R0926PetModal.NameMax, InputField.ContentType.Standard, TouchScreenKeyboardType.Default);
-            var ageGroup = PeGroup(fContent, "F_age", K("나이"));
+            // 12-13 대표님 「'이름' 옆에 그냥 바로 '나이' 입력하도록 … 쓸데없이 아랫칸으로 내리지 않아도」 — 이름 · 나이를 한 줄에 (이름은 남는 폭 · 나이는 숫자 두 자리 + 「살」)
+            var nameAge = FindOrCreate(fContent, "NameAge0926");
+            nameAge.transform.SetAsLastSibling();
+            nameAge.transform.localScale = Vector3.one;
+            var nhl = Ensure<HorizontalLayoutGroup>(nameAge);
+            nhl.spacing = PetNameAgeGap; nhl.padding = new RectOffset(0, 0, 0, 0); nhl.childAlignment = TextAnchor.UpperLeft;
+            nhl.childControlWidth = true; nhl.childControlHeight = true; nhl.childForceExpandWidth = false; nhl.childForceExpandHeight = false;
+            EditorUtility.SetDirty(nhl);
+            foreach (var n in new[] { "F_name", "F_age" })   // 예전 장면 — 아랫줄에 따로 있던 칸을 이 줄 안으로 옮긴다 (새로 만들면 칸이 둘씩 된다)
+            {
+                var old = fContent.Find(n);
+                if (old != null) old.SetParent(nameAge.transform, false);
+            }
+            var nameGroup = PeGroup(nameAge.transform, "F_name", K("이름"));
+            var nle = Ensure<LayoutElement>(nameGroup.gameObject);
+            nle.minWidth = 0; nle.preferredWidth = -1; nle.flexibleWidth = 1;
+            EditorUtility.SetDirty(nle);
+            var nameIn = PeInput(nameGroup, "Input", 140, K("우리 아이 이름"), false, R0926PetModal.NameMax, InputField.ContentType.Standard, TouchScreenKeyboardType.Default);
+            var ageGroup = PeGroup(nameAge.transform, "F_age", K("나이"));
+            var agle = Ensure<LayoutElement>(ageGroup.gameObject);
+            agle.minWidth = PetAgeInputW + PetAgeGap + PetAgeUnitW; agle.preferredWidth = agle.minWidth; agle.flexibleWidth = 0;
+            EditorUtility.SetDirty(agle);
             var ageRow = FindOrCreate(ageGroup, "AgeRow0926");
             ageRow.transform.SetSiblingIndex(1);
             var ahl = Ensure<HorizontalLayoutGroup>(ageRow);
-            ahl.spacing = 24; ahl.padding = new RectOffset(0, 0, 0, 0);
+            ahl.spacing = PetAgeGap; ahl.padding = new RectOffset(0, 0, 0, 0);
             ahl.childControlWidth = true; ahl.childControlHeight = true; ahl.childForceExpandWidth = false; ahl.childForceExpandHeight = true;
             EditorUtility.SetDirty(ahl);
             Ensure<LayoutElement>(ageRow).preferredHeight = 140;
@@ -241,11 +263,13 @@ namespace Redesign0926
             ageIn.keyboardType = TouchScreenKeyboardType.NumberPad;
             EditorUtility.SetDirty(ageIn);
             var ale = Ensure<LayoutElement>(ageIn.gameObject);
-            ale.preferredWidth = 320; ale.flexibleWidth = 0;
+            ale.preferredWidth = PetAgeInputW; ale.flexibleWidth = 0;
+            EditorUtility.SetDirty(ale);
             var unit = PetText(ageRow.transform, "Unit0926", "살", 46, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);
             unit.transform.SetAsLastSibling();
             var ule = Ensure<LayoutElement>(unit.gameObject);
-            ule.preferredWidth = 120; ule.flexibleWidth = 1;
+            ule.preferredWidth = PetAgeUnitW; ule.flexibleWidth = 1;
+            EditorUtility.SetDirty(ule);
             var genderGroup = PeGroup(fContent, "F_gender", K("성별"));
             var gRow = FindOrCreate(genderGroup, "GenderRow0926");
             gRow.transform.SetSiblingIndex(1);
@@ -446,6 +470,9 @@ namespace Redesign0926
             Loc(redo.transform.Find("Label0926").gameObject, "다시 인증하기", "Verify again", "もう一度認証する", "重新认证", "Verificar de nuevo");   // 12-12 카드 번역
             redo.transform.SetAsLastSibling();
             Ensure<LayoutElement>(redo).preferredHeight = 130;
+            // 12-13 대표님 「인증 완료되면 바로 축하모션 발생하면서 카드가 짜잔 … 보물찾기에서 보물찾았을 때의 모션 … '우리 아이의 견BTI가 도착했어요' 라는 안내와 함께」 —
+            // 인증이 끝나면 완료 창(Done0926) 대신 이 카드가 보물찾기 축하처럼 솟으며 뒤집혀 앞면 (R0926PetReveal · 그림은 보물찾기 축하와 같은 것)
+            var petReveal = PetRevealParts(my, mCard, myTitle, mScroll);
 
             // ── 연결 ──
             var so = new SerializedObject(modal);
@@ -478,6 +505,7 @@ namespace Redesign0926
             SetArray(so.FindProperty("breedPcts"), brPcts); SetArray(so.FindProperty("breedFills"), brFills);
             S("shareLabel", null); S("shareIcon", stImg);
             S("doneBreed", dBreed); S("doneShareHint", dHint); S("petCard", pcParts.card);
+            S("reveal", petReveal);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var gso = new SerializedObject(gate);
@@ -502,6 +530,96 @@ namespace Redesign0926
         }
 
         // ── 부품 ────────────────────────────────────────────
+
+        // 인증 직후 카드 짜잔 (12-13) — 보물찾기 축하(HuntCelebrate)와 같은 그림 · 같은 꽃가루.
+        // 단계(MyPet0926) 아래: Dim0926 위에 RevealBack0926(어둠 한 겹 · 빛줄기 둘 · 번짐) → 카드 → RevealFront0926(꽃가루 · 번쩍)
+        // 카드 안: Arrive0926(제목 자리 금색 안내) · RevealShine0926(반짝임 — 카드 안쪽만) · RevealBackFace0926(금박 뒷면 · 노란 별 인장 — 맨 위)
+        private static R0926PetReveal PetRevealParts(GameObject step, GameObject card, Text title, ScrollRect scroll)
+        {
+            GameObject Layer(Transform parent, string name, Sprite sp, Color c, Vector2 size)
+            {
+                var g = FindOrCreate(parent, name);
+                g.transform.localScale = Vector3.one;
+                SetRect(RT(g), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
+                var im = Img(g, sp, c, Image.Type.Simple);
+                im.raycastTarget = false; im.preserveAspect = true;
+                return g;
+            }
+
+            var back = FindOrCreate(step.transform, "RevealBack0926");
+            back.transform.SetSiblingIndex(1);
+            back.transform.localScale = Vector3.one;
+            Stretch(RT(back));
+            var shade = FindOrCreate(back.transform, "Shade0926");
+            shade.transform.SetSiblingIndex(0);
+            Stretch(RT(shade));
+            var shadeImg = Img(shade, null, new Color(0.02f, 0.02f, 0.04f, 0f), Image.Type.Simple);
+            shadeImg.raycastTarget = false;
+            var rays = Layer(back.transform, "Rays0926", Spr("r0926_rays"), new Color(HuntGold.r, HuntGold.g, HuntGold.b, 0f), new Vector2(1500, 1500));
+            var rays2 = Layer(back.transform, "Rays20926", Spr("r0926_rays"), new Color(HuntAmber.r, HuntAmber.g, HuntAmber.b, 0f), new Vector2(1020, 1020));
+            RT(rays2).localEulerAngles = new Vector3(0, 0, 13f);
+            var glow = Layer(back.transform, "Glow0926", Spr("r0926_glow"), new Color(1f, 0.82f, 0.45f, 0f), new Vector2(900, 900));
+
+            var arrive = PetText(card.transform, "Arrive0926", "우리 아이의 견BTI가 도착했어요", 56, PetGold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Row(arrive.gameObject, -64, 120);
+            arrive.resizeTextForBestFit = true; arrive.resizeTextMinSize = 36; arrive.resizeTextMaxSize = 56;
+            arrive.raycastTarget = false;
+            var arr = arrive.rectTransform;
+            arr.offsetMin = new Vector2(170, arr.offsetMin.y); arr.offsetMax = new Vector2(-170, arr.offsetMax.y);   // 왼쪽 위 ‹ · 오른쪽 위 공유를 피해
+            EditorUtility.SetDirty(arr);
+            arrive.gameObject.SetActive(false);
+
+            var clip = FindOrCreate(card.transform, "RevealShine0926");
+            clip.transform.SetAsLastSibling();
+            Stretch(RT(clip));
+            RT(clip).offsetMin = new Vector2(24, 24); RT(clip).offsetMax = new Vector2(-24, -24);   // 둥근 모서리 밖으로 새지 않게
+            Ensure<RectMask2D>(clip);
+            var shine = Layer(clip.transform, "Shine0926", Spr("r0926_shine"), new Color(1f, 1f, 1f, 0.22f), new Vector2(210, 4200));
+            RT(shine).localEulerAngles = new Vector3(0, 0, -22f);
+            RT(shine).anchoredPosition = new Vector2(-4000, 0);
+            shine.GetComponent<Image>().preserveAspect = false;
+
+            var face = FindOrCreate(card.transform, "RevealBackFace0926");
+            face.transform.SetAsLastSibling();
+            face.transform.localScale = Vector3.one;
+            Stretch(RT(face));
+            Img(face, Spr("r0926_pill"), CardBg, Image.Type.Sliced, 64f / 104f).raycastTarget = false;   // 금박 카드는 가운데가 비친다 — 밑에 카드와 같은 짙은 판 (앞면 글씨가 비치지 않게)
+            Ensure<R0926SkinIgnore>(face);   // 창 꾸밈(R0926WindowFill)이 창을 다 덮는 같은 색 판을 「창 바탕」으로 보고 지우지 않게 — 뒷면 · 금박 · 인장은 제 모양 그대로
+            var foil = FindOrCreate(face.transform, "Foil0926");
+            foil.transform.SetSiblingIndex(0);
+            foil.transform.localScale = Vector3.one;
+            Stretch(RT(foil));
+            Img(foil, Spr("r0926_card"), Color.white, Image.Type.Sliced, 1.5625f).raycastTarget = false;
+            Layer(face.transform, "Rays0926", Spr("r0926_rays"), new Color(HuntGold.r, HuntGold.g, HuntGold.b, 0.22f), new Vector2(1300, 1300));
+            Layer(face.transform, "Seal0926", Spr("r0926_petseal_l"), Color.white, new Vector2(460, 460));
+            face.SetActive(false);
+
+            var front = FindOrCreate(step.transform, "RevealFront0926");
+            front.transform.SetAsLastSibling();
+            front.transform.localScale = Vector3.one;
+            Stretch(RT(front));
+            var fx = FindOrCreate(front.transform, "Fx0926");
+            fx.transform.SetSiblingIndex(0);
+            Stretch(RT(fx));
+            var flash = FindOrCreate(front.transform, "Flash0926");
+            flash.transform.SetAsLastSibling();
+            Stretch(RT(flash));
+            var flashImg = Img(flash, null, new Color(1f, 0.97f, 0.88f, 0f), Image.Type.Simple);
+            flashImg.raycastTarget = false;
+
+            var rv = Ensure<R0926PetReveal>(step);
+            var so = new SerializedObject(rv);
+            void S(string n, Object v) { so.FindProperty(n).objectReferenceValue = v; }
+            var cardGroup = Ensure<CanvasGroup>(card);   // 솟기 전엔 투명 (크기 0 은 카드 안 스크롤을 깨뜨린다)
+            cardGroup.alpha = 1f; cardGroup.interactable = true; cardGroup.blocksRaycasts = true;
+            EditorUtility.SetDirty(cardGroup);
+            S("card", RT(card)); S("cardGroup", cardGroup); S("scroll", scroll); S("backFace", face); S("shade", shadeImg);
+            S("rays", RT(rays)); S("rays2", RT(rays2)); S("glow", RT(glow)); S("shine", RT(shine));
+            S("title", title); S("headline", arrive); S("fx", RT(fx)); S("flash", flashImg);
+            S("confettiRound", Spr("r0926_circle")); S("glintSprite", Spr("r0926_glint")); S("coinSprite", Spr("r0926_coin"));
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return rv;
+        }
 
         // 한 단계(소개 · 스캐너 · 소개 쓰기 · 완료 · 나의 반려동물) — 화면 가득, 필요하면 어두운 바탕
         private static GameObject PetStep(Transform panel, string name, bool dim)

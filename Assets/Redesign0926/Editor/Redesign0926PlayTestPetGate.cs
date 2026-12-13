@@ -175,6 +175,8 @@ namespace Redesign0926
             DfLive(() => PgSameFrame(PgRoot + "/Form0926/Card0926", "FullProfilePanel/Content", out _),
                 () => { PgSameFrame(PgRoot + "/Form0926/Card0926", "FullProfilePanel/Content", out string why); return "소개 쓰기 창 = 프로필 · 목록 창과 같은 틀 (" + why + ")"; });
             Shot("pet_form");
+            // 12-13 대표님 「'이름' 옆에 그냥 바로 '나이'」 — 한 줄
+            DfLive(() => PgNameAgeRow(out _), () => { PgNameAgeRow(out string why); return "이름 · 나이 한 줄 — 이름 칸 오른쪽에 나이 칸 · 「살」 · 같은 높이 · 안 겹침 · 창 안 (" + why + ")"; });
 
             // 7) 칸 확인 — 이름 · 나이 · 성별 · 에피소드 10자
             Do(() => Click(PgRoot + "/Form0926/Card0926/Save0926"));
@@ -183,8 +185,8 @@ namespace Redesign0926
             Do(() =>
             {
                 var m = PgModal();
-                PgInput("Form0926/Card0926/View0926/Viewport/Content/F_name/Input").text = "콩이";
-                PgInput("Form0926/Card0926/View0926/Viewport/Content/F_age/AgeRow0926/Input").text = "3";
+                PgInput("Form0926/Card0926/View0926/Viewport/Content/NameAge0926/F_name/Input").text = "콩이";
+                PgInput("Form0926/Card0926/View0926/Viewport/Content/NameAge0926/F_age/AgeRow0926/Input").text = "3";
                 Click(PgRoot + "/Form0926/Card0926/Save0926");
             });
             Sleep(0.2f);
@@ -205,23 +207,66 @@ namespace Redesign0926
             Do(() =>
             {
                 PgInput("Form0926/Card0926/View0926/Viewport/Content/F_episode/Input").text = "산책 나가면 꼭 같은 나무에 인사해요";
+                R0926PetReveal.EditorHoldOpen = 0.8f;   // 사진 — 터지는 순간 · 뒷면 · 뒤집히는 순간에 멈춰 찍는다
+                R0926PetReveal.EditorHoldRise = 0.3f;
                 Click(PgRoot + "/Form0926/Card0926/Save0926");
             });
-            Wait(() => PgStep() == "Done", 4f, "인증 완료");
-            Sleep(0.6f);
+            // 12-13 대표님 「인증 완료되면 바로 축하모션 발생하면서 카드가 짜잔 … '우리 아이의 견BTI가 도착했어요'」 — 완료 창 없이 바로 「나의 반려동물」 카드가 보물찾기 축하처럼
+            Wait(() => PgStep() == "MyPet", 4f, "인증 완료 → 카드 짜잔");
+            Sleep(0.25f);
+            Shot("pet_reveal_burst");   // 번쩍 · 꽃가루 · 빛줄기 (카드는 아직 안 보임)
+            DfLive(() => { var r = PgModal().EditorReveal; return r != null && r.EditorPhase != "None" && r.EditorPieces > 20 && r.EditorShade > 0.3f && R0926PetReveal.EditorBuzz >= 1 && !Active(PgRoot + "/Done0926"); },
+                () => { var r = PgModal().EditorReveal; return $"짜잔 — 완료 창 없이 어둠 · 꽃가루 · 강한 진동 (단계 {r?.EditorPhase} · 꽃가루 {r?.EditorPieces} · 어둠 {r?.EditorShade:0.00} · 진동 {R0926PetReveal.EditorBuzz} · 완료 창 {Active(PgRoot + "/Done0926")})"; });
+            DfLive(() => PgModal().EditorReveal?.EditorCardAlpha == 0f, () => $"  └ 터지는 동안 카드는 아직 안 보임 (투명도 {PgModal().EditorReveal?.EditorCardAlpha:0.00})");
+            Do(() => R0926PetReveal.EditorHoldOpen = -1f);
+            Wait(() => PgModal().EditorReveal?.EditorPhase == "Rise", 2f, "카드가 솟기 시작");
+            Sleep(0.3f);
+            DfLive(() => PgModal().EditorReveal.EditorBackFace && PgModal().EditorReveal.EditorCardAlpha == 1f,
+                () => $"솟는 카드 — 처음엔 금박 뒷면 · 노란 별 인장 (뒷면 {PgModal().EditorReveal?.EditorBackFace})");
+            Shot("pet_reveal_back");    // 솟으며 뒤집히기 전 — 금박 뒷면
+            Do(() => R0926PetReveal.EditorHoldRise = 0.62f);
+            Sleep(0.3f);
+            DfLive(() => !PgModal().EditorReveal.EditorBackFace, () => "  └ 반쯤 돌면 앞면 (나의 반려동물 카드)");
+            Shot("pet_reveal_flip");    // 뒤집히며 앞면
+            Do(() => R0926PetReveal.EditorHoldRise = -1f);
+            Wait(() => PgModal().EditorReveal?.EditorPhase == "Rest", 3f, "카드가 내려앉음");
+            Sleep(0.3f);
             DfLive(() => pgSent != null && pgSent["name"] == "콩이" && pgSent["age"] == "3" && pgSent["gender"] == "male" && pgSent["episode"] == "산책 나가면 꼭 같은 나무에 인사해요",
                 () => "보낸 칸 — 이름 · 나이 · 성별 · 에피소드 (" + (pgSent == null ? "-" : string.Join(" · ", pgSent.Values)) + ")");
-            DfLive(() => PgStep() == "Done" && R0926PetGate.Verified && R0926PetGate.Allowed && PgText("Done0926/Card0926/Name0926")?.text == "콩이"
-                         && Find(PgRoot + "/Done0926/Card0926/Check0926")?.GetComponent<Image>()?.sprite?.name == "r0926_petseal_l"
-                         && Find(PgRoot + "/Done0926/Card0926/PetMark0926") == null,
-                () => $"인증 완료 — 완료 창 · 큰 노란 인장 · 이제 다 열림 (단계 {PgStep()} · 인증 {R0926PetGate.Verified} · 그림 {Find(PgRoot + "/Done0926/Card0926/Check0926")?.GetComponent<Image>()?.sprite?.name})");
-            DfLive(() => PgModal().EditorDoneBreed == "푸들을 48% 닮았어요" && PgText("Done0926/Card0926/ShareHint0926")?.text == "프로필 「나의 반려동물」에서 카드를 공유해 보세요",
-                () => $"완료 창 — 닮은 견종 한 줄 · 카드 공유 안내 ({PgModal().EditorDoneBreed} · {PgText("Done0926/Card0926/ShareHint0926")?.text})");
-            Shot("pet_done");
+            DfLive(() =>
+            {
+                var r = PgModal().EditorReveal;
+                var card = Find(PgRoot + "/MyPet0926/Card0926") as RectTransform;
+                var title = PgText("MyPet0926/Card0926/Title0926");
+                return R0926PetGate.Verified && R0926PetGate.Allowed && PgModal().EditorPetCard != null && PgModal().EditorPetCard.EditorHasBti
+                       && Active(PgRoot + "/MyPet0926/Card0926/Arrive0926") && PgText("MyPet0926/Card0926/Arrive0926")?.text == "우리 아이의 견BTI가 도착했어요"
+                       && title != null && !title.enabled && !Active(PgRoot + "/MyPet0926/Card0926/RevealBackFace0926")
+                       && card != null && Mathf.Abs(card.localScale.x - 1f) < 0.001f && Mathf.Abs(card.localScale.y - 1f) < 0.001f && Mathf.Abs(Mathf.DeltaAngle(card.localEulerAngles.z, 0f)) < 0.01f
+                       && r.EditorMoved == Vector2.zero && r.EditorRays > 0.2f && R0926PetReveal.EditorBuzz >= 2 && r.EditorScrollTop > 0.99f;
+            }, () =>
+            {
+                var r = PgModal().EditorReveal;
+                var card = Find(PgRoot + "/MyPet0926/Card0926") as RectTransform;
+                return $"카드가 내려앉음 — 제목 자리에 「{PgText("MyPet0926/Card0926/Arrive0926")?.text}」 · 견BTI 카드 · 뒷면 감춤 · 제자리 · 빛줄기 (인증 {R0926PetGate.Verified} · 크기 {card?.localScale} · 기울기 {card?.localEulerAngles.z:0.00} · 옮김 {r?.EditorMoved} · 빛 {r?.EditorRays:0.00} · 진동 {R0926PetReveal.EditorBuzz} · 스크롤 {r?.EditorScrollTop:0.00} — 1 이면 맨 위)";
+            });
+            DfLive(() => PgSameFrame(PgRoot + "/MyPet0926/Card0926", "FullProfilePanel/Content", out _),
+                () => { PgSameFrame(PgRoot + "/MyPet0926/Card0926", "FullProfilePanel/Content", out string why); return "  └ 내려앉은 카드 = 프로필 · 목록 창과 같은 틀 (" + why + ")"; });
+            DfLive(() => !ToastHas("인증 완료!"), () => "  └ 카드를 보는 동안엔 알림 없음 (안내 줄을 덮지 않게)");
+            Shot("pet_reveal");
+            Sleep(1.6f);
+            Shot("pet_reveal_rest");    // 빛줄기가 옅어진 뒤 — 카드를 볼 때의 모습
             Do(() => pgVerified = true);
-            Do(() => Click(PgRoot + "/Done0926/Card0926/Ok0926"));
+            Do(() => Click(PgRoot + "/MyPet0926/Card0926/Close0926"));
             Sleep(0.4f);
-            DfLive(() => !Active(PgRoot) && !PgModal().EditorWorldHidden && PgMainAlpha() == 1f, () => $"확인 — 창 닫힘 · 메인 화면 다시 보임 (메인 투명도 {PgMainAlpha():0.00})");
+            DfLive(() => !Active(PgRoot) && !PgModal().EditorWorldHidden && PgMainAlpha() == 1f, () => $"‹ — 창 닫힘 · 메인 화면 다시 보임 (메인 투명도 {PgMainAlpha():0.00})");
+            DfLive(() => ToastHas("인증 완료! 이제 추가 · 보물찾기 · 메세지를 쓸 수 있어요"), () => "  └ 닫으면 알림 — 「인증 완료! 이제 추가 · 보물찾기 · 메세지를 쓸 수 있어요」");
+            DfLive(() =>
+            {
+                var r = PgModal().EditorReveal;
+                var title = PgText("MyPet0926/Card0926/Title0926");
+                return r != null && r.EditorPhase == "None" && r.EditorPieces == 0 && r.EditorRays == 0f && r.EditorShade == 0f && title != null && title.enabled
+                       && !Active(PgRoot + "/MyPet0926/Card0926/Arrive0926");
+            }, () => { var r = PgModal().EditorReveal; return $"  └ 닫으면 다 치움 — 꽃가루 · 빛줄기 · 어둠 · 안내 줄 (단계 {r?.EditorPhase} · 꽃가루 {r?.EditorPieces} · 빛 {r?.EditorRays:0.00} · 어둠 {r?.EditorShade:0.00})"; });
 
             // 8) 인증 뒤 — 프로필 아이디 오른쪽 노란 인장 · 배지 사라짐 · 도크 프로필 칸은 사진만
             Sleep(0.4f);
@@ -239,6 +284,9 @@ namespace Redesign0926
                          && !Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Sticker0926") && Active(PgRoot + "/MyPet0926/Card0926/View0926/Viewport/Content/Redo0926")
                          && Active(PgRoot + "/" + PgPc.TrimEnd('/')),
                 () => $"내 인장 누름 — 「나의 반려동물」 = 성격 카드 · 다시 인증하기 (QR 칸은 꺼짐 · 단계 {PgStep()} · 제목 {PgText("MyPet0926/Card0926/Title0926")?.text})");
+            DfLive(() => PgModal().EditorReveal?.EditorPhase == "None" && PgText("MyPet0926/Card0926/Title0926")?.enabled == true && !Active(PgRoot + "/MyPet0926/Card0926/Arrive0926")
+                         && PgModal().EditorReveal.EditorRays == 0f,
+                () => $"  └ 다시 열면 짜잔 없이 그대로의 카드 (짜잔 {PgModal().EditorReveal?.EditorPhase} · 안내 줄 {Active(PgRoot + "/MyPet0926/Card0926/Arrive0926")})");
             Back();
             Wait(() => !Active(PgRoot), 2f, "뒤로가기로 닫힘");
             Sleep(0.3f);
@@ -510,6 +558,7 @@ namespace Redesign0926
                 R0926PetGate.EditorOn = false;
                 R0926PetGate.EditorStatus = null;
                 R0926PetModal.EditorFrame = null; R0926PetModal.EditorScan = null; R0926PetModal.EditorVerify = null;
+                R0926PetReveal.EditorHoldOpen = -1f; R0926PetReveal.EditorHoldRise = -1f;
                 R0926PetModal.EditorShare = null; R0926PetModal.EditorQr = null; R0926PetModal.EditorPhoto = null; R0926PetModal.EditorCard = null;
                 R0926HuntPush.EditorResolve = null;
                 ProfileManager.EditorMine = null;
@@ -653,6 +702,23 @@ namespace Redesign0926
             float d = Mathf.Max(Mathf.Abs(x.xMin - y.xMin), Mathf.Abs(x.xMax - y.xMax), Mathf.Abs(x.yMin - y.yMin), Mathf.Abs(x.yMax - y.yMax));
             why = $"{x.width:0}×{x.height:0} / {y.width:0}×{y.height:0} · 가장자리 차이 {d:0.0}";
             return d < 2f;
+        }
+
+        // 12-13 소개 쓰기 — 이름 칸 오른쪽에 나이 칸 · 「살」 (같은 높이 · 안 겹침 · 보이는 창 안 · 예전 아랫줄 칸 없음)
+        private static bool PgNameAgeRow(out string why)
+        {
+            const string c = PgRoot + "/Form0926/Card0926/View0926/Viewport/Content/";
+            var n = Find(c + "NameAge0926/F_name/Input") as RectTransform;
+            var a = Find(c + "NameAge0926/F_age/AgeRow0926/Input") as RectTransform;
+            var u = Find(c + "NameAge0926/F_age/AgeRow0926/Unit0926") as RectTransform;
+            var vp = Find(PgRoot + "/Form0926/Card0926/View0926/Viewport") as RectTransform;
+            if (n == null || a == null || u == null || vp == null) { why = "칸 없음"; return false; }
+            var rn = PsRect(n); var ra = PsRect(a); var ru = PsRect(u); var rv = PsRect(vp);
+            bool oldGone = Find(c + "F_name") == null && Find(c + "F_age") == null;
+            why = $"이름 {rn.xMin:0}~{rn.xMax:0} · 나이 {ra.xMin:0}~{ra.xMax:0} · 살 {ru.xMin:0}~{ru.xMax:0} · 높이 {rn.center.y:0}/{ra.center.y:0} · 창 {rv.xMin:0}~{rv.xMax:0} · 예전 칸 {(oldGone ? "없음" : "남음")}";
+            return oldGone && Mathf.Abs(rn.center.y - ra.center.y) < 1f && Mathf.Abs(rn.height - ra.height) < 1f
+                   && rn.xMax <= ra.xMin - 10f && ra.xMax <= ru.xMin + 1f && ru.xMax <= rv.xMax + 1f && rn.xMin >= rv.xMin - 1f
+                   && rn.width > ra.width * 2f && ra.width >= 200f;
         }
 
         private static bool PgIdRowOk(out string why)
