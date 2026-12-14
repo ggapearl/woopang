@@ -1,0 +1,5 @@
+/* PiumCut — textos de permisos */
+"CFBundleDisplayName" = "PiumCut";
+"NSCameraUsageDescription" = "Usa la cámara para grabar el material que quieres enviar a editar.";
+"NSMicrophoneUsageDescription" = "Usa el micrófono para grabar el sonido del material que filmas.";
+"NSPhotoLibraryUsageDescription" = "Accede a tu fototeca para que puedas elegir el material (vídeos) que quieres subir.";

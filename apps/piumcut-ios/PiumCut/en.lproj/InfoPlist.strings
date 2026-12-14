@@ -1,0 +1,5 @@
+/* PiumCut — permission texts (project.yml has the same English base). Keep all 5 languages in sync. */
+"CFBundleDisplayName" = "PiumCut";
+"NSCameraUsageDescription" = "Uses the camera when you record footage to send for editing.";
+"NSMicrophoneUsageDescription" = "Uses the microphone to record sound with the footage you film.";
+"NSPhotoLibraryUsageDescription" = "Lets you choose footage (videos) from your photo library to upload.";

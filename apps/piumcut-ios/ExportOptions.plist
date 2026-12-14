@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 피움컷 TestFlight 업로드 설정 — IOS_BUILD_HANDOFF.md 요청서의 xcodebuild -exportArchive 가 쓴다(우기와 같은 내용).
+     testFlightInternalTestingOnly 를 끈 까닭: 나중에 외부 테스터나 앱스토어 심사로 넘길 수 있게.
+     외부 테스터 · 심사 제출은 대표님이 따로 요청할 때만. -->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>upload</string>
+	<key>teamID</key>
+	<string>DDX8R79VU2</string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+	<key>testFlightInternalTestingOnly</key>
+	<false/>
+	<key>uploadSymbols</key>
+	<true/>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+</dict>
+</plist>

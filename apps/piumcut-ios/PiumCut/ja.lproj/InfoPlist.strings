@@ -1,0 +1,5 @@
+/* PiumCut — 権限の説明 */
+"CFBundleDisplayName" = "PiumCut";
+"NSCameraUsageDescription" = "編集を依頼する素材をその場で撮影するために、カメラを使用します。";
+"NSMicrophoneUsageDescription" = "撮影する素材の音声を録音するために、マイクを使用します。";
+"NSPhotoLibraryUsageDescription" = "アップロードする素材（動画）を写真ライブラリから選ぶために使用します。";

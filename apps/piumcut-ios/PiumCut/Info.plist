@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  project.yml 의 INFOPLIST_KEY_* 로 만들 수 없는 키만 둔다. 나머지는 GENERATE_INFOPLIST_FILE 이 만들고 빌드 때 합쳐진다(우기 iOS 와 같은 방식).
+  - CFBundleURLTypes: 로그인을 사파리 쪽에서 마쳤을 때 서버가 보내는 com.que.piumcut://auth?t=<1회용 코드> 로 이 앱이 열리게(PiumcutApp.swift onOpenURL)
+  - CFBundleLocalizations / CFBundleAllowMixedLocalizations: 5개 언어(APP_BUILD_GUIDE 6장) — 꾹 눌러 나오는 메뉴가 기기 언어로
+  - UILaunchScreen: 시작 화면 = 웹 바탕색(#E7E6E2) 가운데 꽃
+  - UIBackgroundModes remote-notification: 알림(APNs)
+-->
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.que.piumcut</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.que.piumcut</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ko</string>
+		<string>ja</string>
+		<string>es</string>
+		<string>zh-Hans</string>
+	</array>
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchLogo</string>
+	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+</dict>
+</plist>

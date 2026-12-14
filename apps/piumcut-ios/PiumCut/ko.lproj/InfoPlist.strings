@@ -1,0 +1,5 @@
+/* 피움컷 — 권한 창 문구 · 홈 화면 이름 (5개 언어를 같이 고친다) */
+"CFBundleDisplayName" = "피움컷";
+"NSCameraUsageDescription" = "편집을 맡길 촬영본을 바로 찍으려면 카메라가 필요합니다.";
+"NSMicrophoneUsageDescription" = "촬영본을 찍을 때 소리도 함께 녹음하려면 마이크가 필요합니다.";
+"NSPhotoLibraryUsageDescription" = "사진 보관함에서 올릴 촬영본(영상)을 고르려면 필요합니다.";
