@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-15d';
+  const WEB_VERSION = '2026-12-15e';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -16,13 +16,14 @@
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, ev => ev.preventDefault(), { passive: false }));
   document.addEventListener('touchmove', ev => { if (ev.touches && ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
 
-  /** 읽어 주는 목소리 — 바로 읽는 「폰 목소리」가 기본 (2026-12-15 대표님 「목소리가 중요한 게 아니라 바로 읽어주는 게 중요」).
-      PC 소희는 쉬고 있으면 다시 올라오는 데 1분 가까이 걸려, 예전에 「PC」로 골라 둔 폰도 한 번만 폰 목소리로 되돌린다(다시 고르면 그대로 둔다). */
+  /** 읽어 주는 목소리 — 자연스러운 PC 목소리가 기본 (2026-12-15 대표님 「폰 목소리는 바로 읽지만 너무 부자연스럽다」).
+      PC 가 소희가 꺼져 있으면 빠른 목소리로 2~3초 안에 시작하고, 8초 안에 소리가 안 오면 폰 목소리로 바로 읽는다.
+      폰에 저장된 예전 선택은 한 번만 이 기본으로 돌린다(그 뒤 다시 고르면 그대로 둔다). */
   function voiceEngineInit() {
     try {
-      if (localStorage.getItem('voiceEngineV') !== '2') { localStorage.setItem('voiceEngineV', '2'); localStorage.setItem('voiceEngine', 'phone'); }
-      return localStorage.getItem('voiceEngine') === 'pc' ? 'pc' : 'phone';
-    } catch (e) { return 'phone'; }
+      if (localStorage.getItem('voiceEngineV') !== '3') { localStorage.setItem('voiceEngineV', '3'); localStorage.setItem('voiceEngine', 'pc'); }
+      return localStorage.getItem('voiceEngine') === 'phone' ? 'phone' : 'pc';
+    } catch (e) { return 'pc'; }
   }
 
   // ── 저장 (이 폰의 웹뷰 안에만 — 앱은 백업·기기 옮기기에서 빠진다) ──
@@ -51,7 +52,7 @@
   // ── 모양 (Models.swift) ────────────────
   const MODEL_DEFAULTS = [{ key: 'fast', label: '빠르게' }, { key: 'normal', label: '보통' }, { key: 'deep', label: '깊게' }];
   const REPLY_VOICE = [['off', '듣지 않기'], ['voiceOnly', '말로 물었을 때만'], ['always', '항상']];
-  const VOICE_ENGINE = [['phone', '폰 목소리 · 바로'], ['pc', 'PC 소희 목소리 · 조금 늦음']];
+  const VOICE_ENGINE = [['pc', '자연스러운 목소리 (PC) · 2~3초'], ['phone', '폰 기본 목소리 · 바로']];
   const THEMES = [['system', '폰 설정대로'], ['light', '라이트'], ['dark', '다크']];
   const CLOSED = { allow: '허락했습니다', always: '이번 대화에선 계속 허락했습니다', deny: '거절했습니다',
     timeout: '답이 없어 하지 않았습니다', answer: '답했습니다' };
@@ -1022,6 +1023,8 @@
     speakReply(item.text, true, item.id);
   }
 
+  const FIRST_WAIT = 8000;                                         // PC 목소리 첫 소리를 기다리는 최대 시간(ms) — 넘으면 폰 목소리로
+
   async function speakReply(text, full, itemId) {
     const clean = speechText(text, full ? 6000 : 300);
     if (!clean) return;
@@ -1033,7 +1036,8 @@
     // PC 소희 — 앞 묶음부터 받아 읽고, 읽는 동안 다음 묶음을 받는다 (2026-10-21 — 예전엔 글 전체가 다 만들어질 때까지 1분 넘게 기다렸다)
     const viaPC = async () => {
       if (full) toast('소희 목소리를 만드는 중이에요 — 앞부분부터 읽어 드려요');
-      const first = await api.request('tts', { method: 'POST', body: JSON.stringify({ text, full: !!full, parts: true }), timeout: 100000, as: 'blob' });
+      const late = () => new Promise((_, no) => setTimeout(() => no(new Error('PC 목소리가 늦어요')), FIRST_WAIT));
+      const first = await Promise.race([api.request('tts', { method: 'POST', body: JSON.stringify({ text, full: !!full, parts: true }), timeout: 100000, as: 'blob' }), late()]);   // PC 가 안 닿으면 8초 뒤 폰 목소리로
       if (!alive()) return;
       if (!/json/.test(first.type)) return speaker.play(first);       // 예전 PC 효딩쓰 — 글 전체 소리가 한 번에 왔다
       const plan = JSON.parse(await first.text());
@@ -1054,7 +1058,9 @@
       }
       for (let i = 0; i < plan.n; i++) {
         let blob = null;
-        try { blob = await parts[i]; } catch (e) { if (i === 0) throw e; }   // 첫 묶음이 안 되면 폰 목소리로 · 중간 묶음은 건너뛴다
+        try {
+          blob = i === 0 ? await Promise.race([parts[0], new Promise((_, no) => setTimeout(() => no(new Error('PC 목소리가 늦어요')), FIRST_WAIT))]) : await parts[i];
+        } catch (e) { if (i === 0) throw e; }   // 첫 묶음이 안 되거나 8초 넘게 늦으면 폰 목소리로 · 중간 묶음은 건너뛴다
         if (!alive()) return;
         const last = i === plan.n - 1;
         if (!blob) { if (last) speaker.stop(); continue; }

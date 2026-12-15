@@ -31,7 +31,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/__ctl/reset') reset(d.events || []);
     if (u.pathname === '/__ctl/emit') emit(d.events || []);
     if (u.pathname === '/__ctl/webver') desk.webver = d.v;
-    if (u.pathname === '/__ctl/peek') return json(res, { reports: desk.reports, lists: desk.lists, checks: desk.checks, skips: desk.skips });
+    if (u.pathname === '/__ctl/peek') return json(res, { tts: desk.tts || 0, reports: desk.reports, lists: desk.lists, checks: desk.checks, skips: desk.skips });
     if (u.pathname === '/__ctl/clear') { desk.reports = []; desk.lists = 0; desk.photos = []; desk.skips = []; desk.already = []; desk.checks = []; }
     if (u.pathname === '/__ctl/skips') { desk.skips = d.skips || []; desk.already = d.already || []; }
     if (u.pathname === '/__ctl/photos') desk.photos = d.items || [];
@@ -65,6 +65,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (sub === 'photos/timeline') return json(res, { months: desk.photos.length ? [{ m: '2026-12', n: desk.photos.length }] : [], total: desk.photos.length });
     if (sub === 'photos') { desk.lists++; return json(res, { items: u.searchParams.get('page') > 1 ? [] : desk.photos, more: false, total: desk.photos.length, stats: { photos: desk.photos.length, videos: 0 } }); }
+    if (sub === 'tts') { desk.tts = (desk.tts || 0) + 1; return; }                  // PC 가 늦다 — 끝내 답하지 않는다
     if (sub === 'office/workers') return json(res, { workers: [] });
     return json(res, { ok: true });
   }
@@ -100,6 +101,7 @@ async function main() {
     const send = (method, params = {}) => new Promise(r => { const i = ++id; pending[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
     const ev = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails)); return r.result.result.value; };
     await send('Page.enable'); await send('Runtime.enable');
+    const ctl = (p, body) => fetch(base + '/__ctl/' + p, { method: 'POST', body: JSON.stringify(body || {}) });
     await send('Emulation.setDeviceMetricsOverride', { width: 520, height: 700, deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url: base + '/blank' }); await sleep(500);
     await ev(`(() => { const f = document.createElement('iframe'); f.id = 'f'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0'; f.src = '${base}/AI/desk-app/index.html?embed=photos#tk=T'; document.body.append(f); return 1; })()`);
@@ -149,13 +151,23 @@ async function main() {
     await ev(`document.querySelector('#main .bar button.settings').click(); 0`); await sleep(500);
     check('설정 단추를 누르면 설정 화면이 열린다', await ev(`!![...document.querySelectorAll('.page .bar.sub .who b')].find(b => b.textContent === '설정')`));
     await send('Emulation.setDeviceMetricsOverride', { width: 520, height: 700, deviceScaleFactor: 1, mobile: false });
-    // 목소리 — 예전에 PC 로 골라 둔 폰도 한 번 폰 목소리로
-    await ev(`localStorage.clear(); localStorage.setItem('desk-token','T'); localStorage.setItem('voiceEngine','pc'); 0`);
+    // 목소리 — 기본은 자연스러운 PC 목소리 · 예전 선택은 한 번만 이 기본으로 · 늦으면 폰 목소리로 바로
+    await ev(`localStorage.clear(); localStorage.setItem('desk-token','T'); localStorage.setItem('voiceEngine','phone'); 0`);
     await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(1200);
-    check('예전에 PC 목소리로 골라 둔 폰이 폰 목소리(바로)로 돌아온다', await ev(`localStorage.getItem('voiceEngine')`) === 'phone', await ev(`localStorage.getItem('voiceEngine')`));
+    check('예전에 폰 목소리로 두었던 폰도 자연스러운 PC 목소리(기본)로 한 번 바뀐다', await ev(`localStorage.getItem('voiceEngine')`) === 'pc', await ev(`localStorage.getItem('voiceEngine')`));
+    await ev(`localStorage.setItem('voiceEngine','phone'); 0`);
+    await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(1200);
+    check('그 뒤 다시 폰 목소리로 고르면 그대로 둔다', await ev(`localStorage.getItem('voiceEngine')`) === 'phone');
+    // PC 목소리가 8초 안에 소리를 못 내면 폰 목소리로 바로 읽는다
     await ev(`localStorage.setItem('voiceEngine','pc'); 0`);
-    await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(1200);
-    check('그 뒤 다시 PC 로 고르면 그대로 둔다', await ev(`localStorage.getItem('voiceEngine')`) === 'pc');
+    await ctl('reset', { events: [{ type: 'text', text: '안녕하세요. 시험입니다.', ts: Math.floor(Date.now() / 1000), mid: 'aaaaaaaaaa01' }] });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { window.__spoke = []; try { const SU = function (t) { this.text = t; }; window.SpeechSynthesisUtterance = SU; Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { cancel() {}, speak(u) { window.__spoke.push(u.text); }, getVoices() { return []; } } }); } catch (e) {} })();` });
+    await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(1800);
+    await ev(`(document.querySelector('.read') || {click(){}}).click(); 0`); await sleep(1500);
+    check('PC 목소리를 먼저 부른다', ((await (await fetch(base + '/__ctl/peek', { method: 'POST', body: '{}' })).json()).tts || 0) >= 1);
+    check('아직(1.5초)은 폰 목소리로 가지 않는다 — PC 소리를 기다린다', (await ev(`(window.__spoke || []).length`)) === 0);
+    await sleep(8000);
+    check('8초 안에 PC 소리가 없으면 폰 목소리로 바로 읽는다', (await ev(`(window.__spoke || []).length`)) >= 1, await ev(`window.__spoke`));
   } finally {
     try { ws && ws.close(); } catch (e) { /* 이미 닫힘 */ }
     edge.kill(); server.close();
