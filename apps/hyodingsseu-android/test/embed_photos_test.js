@@ -151,6 +151,22 @@ async function main() {
     await ev(`document.querySelector('#main .bar button.settings').click(); 0`); await sleep(500);
     check('설정 단추를 누르면 설정 화면이 열린다', await ev(`!![...document.querySelectorAll('.page .bar.sub .who b')].find(b => b.textContent === '설정')`));
     await send('Emulation.setDeviceMetricsOverride', { width: 520, height: 700, deviceScaleFactor: 1, mobile: false });
+    // 읽기 단추 — 알림 카드에도 · 한 번 누르면 · 스피너 · 이모지는 선 아이콘
+    await send('Emulation.setDeviceMetricsOverride', { width: 422, height: 760, deviceScaleFactor: 1, mobile: true });
+    await ctl('reset', { events: [{ type: 'text', text: '첫 번째 답입니다. ✅ 끝났어요.', ts: Math.floor(Date.now() / 1000) - 30, mid: 'aaaaaaaaaa01' }, { type: 'incoming', kind: 'channel', text: '알림 글입니다. ⚠️ 확인 📱', source: '채널', ts: Math.floor(Date.now() / 1000) - 20, mid: 'aaaaaaaaaa02' }] });
+    await ev(`localStorage.clear(); localStorage.setItem('desk-token','T'); localStorage.setItem('voiceEngine','pc'); 0`);
+    await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(1800);
+    const reads = () => ev(`[...document.querySelectorAll('#main .read')].map(b => b.dataset.st || '')`);
+    check('답 카드와 알림 카드 모두 읽기 단추가 있다', (await reads()).length === 2, await reads());
+    await ev(`document.querySelectorAll('#main .read')[1].click(); 0`); await sleep(300);
+    check('한 번 누르면 바로 스피너(준비)', JSON.stringify(await reads()) === JSON.stringify(['', 'load']) && await ev(`!!document.querySelectorAll('#main .read')[1].querySelector('.spinner')`), await reads());
+    await ev(`document.querySelectorAll('#main .read')[0].click(); 0`); await sleep(300);
+    check('읽는 중 다른 카드를 한 번 누르면 이 카드로 바로 옮겨 간다', JSON.stringify(await reads()) === JSON.stringify(['load', '']), await reads());
+    await ev(`document.querySelectorAll('#main .read')[0].click(); 0`); await sleep(300);
+    check('같은 카드를 다시 누르면 멈춘다', JSON.stringify(await reads()) === JSON.stringify(['', '']), await reads());
+    check('글 속 이모지(✅ ⚠️ 📱)가 선 아이콘으로 바뀐다', await ev(`(() => { const t = document.querySelector('#main .items').textContent; return !/[✅⚠📱]/.test(t) && document.querySelectorAll('#main .items svg.ico[data-e]').length >= 3; })()`), await ev(`document.querySelector('#main .items').textContent`));
+    await ev(`document.querySelectorAll('#main .read')[1].click(); 0`); await sleep(300); await shot('mobile_cards');
+    await ev(`document.querySelectorAll('#main .read')[1].click(); 0`);
     // 목소리 — 기본은 자연스러운 PC 목소리 · 예전 선택은 한 번만 이 기본으로 · 늦으면 폰 목소리로 바로
     await ev(`localStorage.clear(); localStorage.setItem('desk-token','T'); localStorage.setItem('voiceEngine','phone'); 0`);
     await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(1200);

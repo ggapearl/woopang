@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-15e';
+  const WEB_VERSION = '2026-12-15f';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -44,6 +44,66 @@
     try { if (document.referrer) embedFrom = new URL(document.referrer).origin; } catch (e) { /* 모르면 '*' */ }
     document.documentElement.classList.add('embed');
   }
+  /* 컬러 이모지(✅📱🔔…)는 글자색을 따르는 한 색 선 아이콘으로 — 보낼 때·받을 때 어느 글이든 (2026-12-15 대표님). PC 창(ui.html)과 같은 표를 쓴다 */
+var IC_P = {
+  read:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  stop:'<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+  doc:'<path d="M6.5 3.5h7.5l3.5 3.5v13.5h-11z"/><path d="M14 3.5v3.5h3.5"/><path d="M9 12h6M9 15.5h6"/>',
+  image:'<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l4.6-4.4a1.6 1.6 0 0 1 2.2 0L15 16.5l1.8-1.7a1.6 1.6 0 0 1 2.2 0l1.5 1.5"/>',
+  video:'<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M10.5 9.5l4 2.5-4 2.5z"/>',
+  pin:'<path d="M9 4h6l-1 5 3 3v1.5H7V12l3-3z"/><path d="M12 13.5V20"/>',
+  phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  chat:'<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4 3.5v-3.5h-.5a2 2 0 0 1-2-2z"/>',
+  bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  signal:'<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
+  bot:'<rect x="5" y="8" width="14" height="10" rx="3"/><path d="M12 4.5V8"/><circle cx="9.5" cy="12.5" r=".8"/><circle cx="14.5" cy="12.5" r=".8"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+  mic:'<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
+  bolt:'<path d="M13 3.5L6 13.5h5l-1 7 7-10h-5z"/>',
+  unlock:'<rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 6.8-1.2"/>',
+  clip:'<path d="M15.5 8.5l-6 6a2 2 0 0 0 2.8 2.8l6.2-6.2a4 4 0 0 0-5.6-5.6L6.5 11.8a6 6 0 0 0 8.5 8.5l4-4"/>',
+  inbox:'<path d="M3.5 13l2-7a1.5 1.5 0 0 1 1.4-1h10.2a1.5 1.5 0 0 1 1.4 1l2 7v5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 18z"/><path d="M3.5 13h5l1 2.5h5l1-2.5h5"/>',
+  check:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>',
+  warn:'<path d="M12 4l9 15.5H3z"/><path d="M12 10v4.2M12 17v.2"/>',
+  xc:'<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/>'
+};
+function ic(n){ return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC_P[n] || IC_P.doc) + '</svg>'; }
+var EMO_MAP = {'✅':'check','☑':'check','✔':'check','⚠':'warn','❌':'xc','✖':'xc','📱':'phone','✉':'mail','📧':'mail','📨':'mail','💌':'mail','📄':'doc','📃':'doc','📝':'doc','📋':'doc','📎':'clip','📌':'pin','🔔':'bell','⏰':'clock','⏳':'clock','⌛':'clock','🕐':'clock','🔊':'read','🔉':'read','🎙':'mic','🎤':'mic','⚡':'bolt','🤖':'bot','⚙':'gear','📥':'inbox','📦':'inbox','🎬':'video','🎥':'video','🖼':'image','📷':'image','💬':'chat','🗨':'chat','🔓':'unlock','📡':'signal','⏹':'stop'};
+var EMO_RX = /(?:\p{Extended_Pictographic}\uFE0F?)(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+var EMO_BMP = [0x2705,0x274C,0x274E,0x2728,0x2B50,0x2B55,0x23F0,0x23F3,0x231A,0x231B,0x26A1,0x2614,0x2615,0x2753,0x2754,0x2755,0x2757,0x26D4,0x2693,0x26AA,0x26AB,0x23E9,0x23EA,0x23EB,0x23EC,0x25FD,0x25FE];
+function isColorEmoji(g){ var cp = g.codePointAt(0); return cp >= 0x1F000 || g.indexOf('\uFE0F') >= 0 || EMO_BMP.indexOf(cp) >= 0; }
+function simpleEmo(root){
+  if(!root || root.nodeType === 8) return;
+  var rx = EMO_RX, w = document.createTreeWalker(root.nodeType === 3 ? root.parentNode : root, NodeFilter.SHOW_TEXT, {acceptNode: function(n){
+    var p = n.parentNode; if(!p || /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE|SVG|TITLE)$/i.test(p.nodeName) || (p.classList && p.classList.contains('emo-g'))) return NodeFilter.FILTER_REJECT;
+    return /[^\x00-\u2000]/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; }}), list = [], n;
+  if(root.nodeType === 3){ if(w.currentNode) list = [root]; } else while((n = w.nextNode())) list.push(n);
+  list.forEach(function(t){
+    var v = t.nodeValue, last = 0, m, frag = null; rx.lastIndex = 0;
+    while((m = rx.exec(v))){
+      var g = m[0]; if(!isColorEmoji(g)) continue;
+      frag = frag || document.createDocumentFragment();
+      if(m.index > last) frag.appendChild(document.createTextNode(v.slice(last, m.index)));
+      var key = g.replace(/\uFE0F/g, ''), name = EMO_MAP[key] || EMO_MAP[Array.from(key)[0]];
+      if(name){ var tpl = document.createElement('span'); tpl.innerHTML = ic(name); var sv = tpl.firstChild; sv.setAttribute('data-e', g); frag.appendChild(sv); }
+      else { var sp = document.createElement('span'); sp.className = 'emo-g'; sp.textContent = g; frag.appendChild(sp); }
+      last = rx.lastIndex;
+    }
+    if(frag){ if(last < v.length) frag.appendChild(document.createTextNode(v.slice(last))); t.parentNode.replaceChild(frag, t); }
+  });
+}
+(function(){
+  var q = [], busy = false;
+  function run(){ busy = false; var list = q; q = []; list.forEach(function(n){ if(n.isConnected) simpleEmo(n); }); }
+  function push(n){ q.push(n); if(!busy){ busy = true; requestAnimationFrame(run); } }
+  new MutationObserver(function(ms){ ms.forEach(function(m){
+    if(m.type === 'characterData') push(m.target);
+    else m.addedNodes.forEach(function(n){ if(n.nodeType === 1 || n.nodeType === 3) push(n); });
+  }); }).observe(document.documentElement, {childList: true, subtree: true, characterData: true});
+  if (document.body) simpleEmo(document.body); else document.addEventListener('DOMContentLoaded', function(){ simpleEmo(document.body); });
+})();
   const toParent = msg => { try { window.parent.postMessage(msg, embedFrom); } catch (e) { /* 부모가 없으면 할 일 없음 */ } };
 
   const DEFAULT_BASE = /^https?:$/.test(location.protocol) && location.hostname !== 'localhost'
@@ -1019,7 +1079,7 @@
 
   /** 답 옆 「읽기」 — 끝까지 읽는다. 읽는 중에 누르면 멈춘다. */
   function readAloud(item) {
-    if (speaker.speaking || speaker.itemId != null) { speaker.stop(); return; }
+    if (speaker.itemId === item.id) { speaker.stop(); return; }      // 이 카드가 읽는 중(준비 중 포함)이면 멈춤 · 아니면 다른 것은 끊고 바로 이 카드를 읽는다 — 두 번 누르지 않게 (2026-12-15)
     speakReply(item.text, true, item.id);
   }
 
@@ -1035,7 +1095,6 @@
     renderReadButtons();
     // PC 소희 — 앞 묶음부터 받아 읽고, 읽는 동안 다음 묶음을 받는다 (2026-10-21 — 예전엔 글 전체가 다 만들어질 때까지 1분 넘게 기다렸다)
     const viaPC = async () => {
-      if (full) toast('소희 목소리를 만드는 중이에요 — 앞부분부터 읽어 드려요');
       const late = () => new Promise((_, no) => setTimeout(() => no(new Error('PC 목소리가 늦어요')), FIRST_WAIT));
       const first = await Promise.race([api.request('tts', { method: 'POST', body: JSON.stringify({ text, full: !!full, parts: true }), timeout: 100000, as: 'blob' }), late()]);   // PC 가 안 닿으면 8초 뒤 폰 목소리로
       if (!alive()) return;
@@ -1072,7 +1131,7 @@
     const viaPhone = async () => { if (alive()) await speaker.phone(clean, S.speed); };
     try {
       if (S.voiceEngine === 'pc') {
-        try { await viaPC(); } catch (e) { await viaPhone(); }      // PC 목소리가 안 되면 폰 목소리로
+        try { await viaPC(); } catch (e) { if (alive()) toast('PC 목소리가 늦어 폰 목소리로 읽어요'); await viaPhone(); }      // PC 목소리가 안 되면 폰 목소리로
       } else {
         try { await viaPhone(); } catch (e) { await viaPC(); }      // 폰에 한국어 목소리가 없으면 PC 로
       }
@@ -1697,7 +1756,7 @@
       case 'question': return questionCard(it.card);
       case 'incoming':
         return h('div', { class: 'inbox' + (it.auto ? ' auto' : '') + (it.out ? ' out' : '') },
-          h('b', { text: it.source }), it.text ? h('div', { class: foldCls(it) || null }, linkified(it.text)) : null, foldBtn(it),
+          h('div', { class: 'inbox-head' }, h('b', { text: it.source }), it.text && it.text.trim() ? readButton(it) : null), it.text ? h('div', { class: foldCls(it) || null }, linkified(it.text)) : null, foldBtn(it),
           attachments(it), stamp(it), buttonRow(it));
       case 'note': return h('div', { class: 'note', text: it.text });
       case 'error': return h('div', { class: 'err', text: it.text });
@@ -1832,24 +1891,31 @@
       h('i', { class: 'dot' }), h('span', { class: 'nm', text: S.name }), it.streaming ? null : stamp(it),
       it.local ? h('span', { class: 'badge', text: '로컬 LLM' }) : null,
       h('span', { class: 'grow' }),
-      !it.streaming && it.text ? h('button', {
-        class: 'read' + (reading ? ' on' : ''), 'data-read': it.id, 'aria-label': reading ? '읽기 멈추기' : '이 답을 소리로 읽기',
-        onclick: () => readAloud(it),
-      }, reading ? svg('stop') : svg('speaker'), reading ? '멈춤' : '읽기') : null);
+      !it.streaming && it.text ? readButton(it) : null);
     const body = it.streaming ? h('div', { class: 'ai-body stream', text: it.text + ' ▍' })
       : h('div', { class: 'ai-body md' + (isLong(it) ? ' ' + foldCls(it) : ''), html: markdown(it.text) });
     return h('div', { class: 'ai' }, head, body, foldBtn(it), it.meta ? h('div', { class: 'meta', text: it.meta }) : null);
   }
 
+  /** 읽기 단추 상태 — '' 쉬는 중 · 'load' 소리를 준비하는 중(스피너) · 'play' 읽는 중(멈춤) */
+  const readState = id => String(speaker.itemId) !== String(id) ? '' : (speaker.speaking ? 'play' : 'load');
+  function readFill(b, st) {
+    b.dataset.st = st;
+    b.classList.toggle('on', !!st);
+    b.textContent = '';
+    b.append(st === 'load' ? h('i', { class: 'spinner' }) : svg(st === 'play' ? 'stop' : 'speaker'), st === 'load' ? '준비' : st === 'play' ? '멈춤' : '읽기');
+    b.setAttribute('aria-label', st === 'load' ? '소리 준비 중 — 누르면 취소' : st === 'play' ? '읽기 멈추기' : '소리로 읽기');
+  }
+  function readButton(it) {
+    const b = h('button', { class: 'read', 'data-read': it.id, onclick: () => readAloud(it) });
+    readFill(b, readState(it.id));
+    return b;
+  }
   function renderReadButtons() {
     if (!listEl) return;
     listEl.querySelectorAll('.read').forEach(b => {
-      const on = String(speaker.itemId) === b.dataset.read;
-      if (b.classList.contains('on') === on) return;
-      b.classList.toggle('on', on);
-      b.textContent = '';
-      b.append(svg(on ? 'stop' : 'speaker'), on ? '멈춤' : '읽기');
-      b.setAttribute('aria-label', on ? '읽기 멈추기' : '이 답을 소리로 읽기');
+      const st = readState(b.dataset.read);
+      if ((b.dataset.st || '') !== st) readFill(b, st);
     });
   }
 

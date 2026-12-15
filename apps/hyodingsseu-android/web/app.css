@@ -187,6 +187,12 @@ html.embed .ph-content .doc-chips .dchip{height:30px;padding:0 13px;font-size:13
 .read{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--ink-2);padding:3px 8px;border:1px solid var(--line);border-radius:999px}
 .read svg{width:12px;height:12px}
 .read.on{color:var(--pink-deep);border-color:var(--pink-line);background:var(--pink-soft)}
+.read .spinner{width:12px;height:12px;border-width:1.8px}
+.inbox-head{display:flex;align-items:center;gap:8px;min-height:22px}
+.inbox-head b{flex:1;min-width:0}
+.inbox-head .read{flex:none}
+.ico{display:inline-block;width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
+.emo-g{filter:grayscale(1);opacity:.7}
 .ai-body{color:var(--ink);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 .ai-body.stream{white-space:pre-wrap}
 .meta{font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
