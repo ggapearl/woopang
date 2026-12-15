@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-15g';
+  const WEB_VERSION = '2026-12-15h';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -1083,7 +1083,8 @@ function simpleEmo(root){
     speakReply(item.text, true, item.id);
   }
 
-  const FIRST_WAIT = 8000;                                         // PC 목소리 첫 소리를 기다리는 최대 시간(ms) — 넘으면 폰 목소리로
+  const FIRST_WAIT = 8000, FIRST_WAIT_WARMING = 22000;             // PC 목소리 첫 소리를 기다리는 최대 시간(ms) — 넘으면 폰 목소리로 (PC 목소리 서버를 막 켰으면 모델을 올리느라 더 걸려 길게)
+  const lateErr = () => Object.assign(new Error('PC 목소리가 늦어요'), { late: true });
 
   async function speakReply(text, full, itemId) {
     const clean = speechText(text, full ? 6000 : 300);
@@ -1095,7 +1096,7 @@ function simpleEmo(root){
     renderReadButtons();
     // PC 목소리 — 앞 묶음부터 받아 읽고, 읽는 동안 다음 묶음을 받는다 (2026-10-21 — 예전엔 글 전체가 다 만들어질 때까지 1분 넘게 기다렸다)
     const viaPC = async () => {
-      const late = () => new Promise((_, no) => setTimeout(() => no(new Error('PC 목소리가 늦어요')), FIRST_WAIT));
+      const late = () => new Promise((_, no) => setTimeout(() => no(lateErr()), FIRST_WAIT));
       const first = await Promise.race([api.request('tts', { method: 'POST', body: JSON.stringify({ text, full: !!full, parts: true }), timeout: 100000, as: 'blob' }), late()]);   // PC 가 안 닿으면 8초 뒤 폰 목소리로
       if (!alive()) return;
       if (!/json/.test(first.type)) return speaker.play(first);       // 예전 PC 효딩쓰 — 글 전체 소리가 한 번에 왔다
@@ -1118,7 +1119,7 @@ function simpleEmo(root){
       for (let i = 0; i < plan.n; i++) {
         let blob = null;
         try {
-          blob = i === 0 ? await Promise.race([parts[0], new Promise((_, no) => setTimeout(() => no(new Error('PC 목소리가 늦어요')), FIRST_WAIT))]) : await parts[i];
+          blob = i === 0 ? await Promise.race([parts[0], new Promise((_, no) => setTimeout(() => no(lateErr()), plan.warming ? FIRST_WAIT_WARMING : FIRST_WAIT))]) : await parts[i];
         } catch (e) { if (i === 0) throw e; }   // 첫 묶음이 안 되거나 8초 넘게 늦으면 폰 목소리로 · 중간 묶음은 건너뛴다
         if (!alive()) return;
         const last = i === plan.n - 1;
@@ -1131,7 +1132,7 @@ function simpleEmo(root){
     const viaPhone = async () => { if (alive()) await speaker.phone(clean, S.speed); };
     try {
       if (S.voiceEngine === 'pc') {
-        try { await viaPC(); } catch (e) { if (alive()) toast('PC 목소리가 늦어 폰 목소리로 읽어요'); await viaPhone(); }      // PC 목소리가 안 되면 폰 목소리로
+        try { await viaPC(); } catch (e) { if (alive()) toast(e && e.late ? 'PC 목소리가 늦어 폰 목소리로 읽어요' : 'PC 목소리를 쓸 수 없어 폰 목소리로 읽어요'); await viaPhone(); }      // PC 목소리가 안 되면 폰 목소리로
       } else {
         try { await viaPhone(); } catch (e) { await viaPC(); }      // 폰에 한국어 목소리가 없으면 PC 로
       }

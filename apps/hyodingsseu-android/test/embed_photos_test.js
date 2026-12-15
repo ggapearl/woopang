@@ -31,6 +31,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/__ctl/reset') reset(d.events || []);
     if (u.pathname === '/__ctl/emit') emit(d.events || []);
     if (u.pathname === '/__ctl/webver') desk.webver = d.v;
+    if (u.pathname === '/__ctl/tts') desk.ttsMode = d.mode || '';
     if (u.pathname === '/__ctl/peek') return json(res, { tts: desk.tts || 0, reports: desk.reports, lists: desk.lists, checks: desk.checks, skips: desk.skips });
     if (u.pathname === '/__ctl/clear') { desk.reports = []; desk.lists = 0; desk.photos = []; desk.skips = []; desk.already = []; desk.checks = []; }
     if (u.pathname === '/__ctl/skips') { desk.skips = d.skips || []; desk.already = d.already || []; }
@@ -65,7 +66,14 @@ const server = http.createServer(async (req, res) => {
     }
     if (sub === 'photos/timeline') return json(res, { months: desk.photos.length ? [{ m: '2026-12', n: desk.photos.length }] : [], total: desk.photos.length });
     if (sub === 'photos') { desk.lists++; return json(res, { items: u.searchParams.get('page') > 1 ? [] : desk.photos, more: false, total: desk.photos.length, stats: { photos: desk.photos.length, videos: 0 } }); }
-    if (sub === 'tts') { desk.tts = (desk.tts || 0) + 1; return; }                  // PC 가 늦다 — 끝내 답하지 않는다
+    if (sub === 'tts') {
+      desk.tts = (desk.tts || 0) + 1;
+      let body = ''; for await (const c of req) body += c;
+      const d = body ? JSON.parse(body) : {};
+      if (desk.ttsMode === 'err') return json(res, { error: '목소리를 만들지 못했습니다' }, 503);     // 합성이 실패했다
+      if (desk.ttsMode === 'warm') { if (d.parts) return json(res, { id: 'w1', n: 2, warming: true }); return; }   // 목소리 서버를 막 켰다 — 계획은 주고 소리는 아직
+      return;                                                                         // PC 가 늦다 — 끝내 답하지 않는다
+    }
     if (sub === 'office/workers') return json(res, { workers: [] });
     return json(res, { ok: true });
   }
@@ -184,6 +192,18 @@ async function main() {
     check('아직(1.5초)은 폰 목소리로 가지 않는다 — PC 소리를 기다린다', (await ev(`(window.__spoke || []).length`)) === 0);
     await sleep(8000);
     check('8초 안에 PC 소리가 없으면 폰 목소리로 바로 읽는다', (await ev(`(window.__spoke || []).length`)) >= 1, await ev(`window.__spoke`));
+    const toastText = () => ev(`(document.querySelector('#toast') || {}).textContent || ''`);
+    const reload1 = async () => { await ctl('reset', { events: [{ type: 'text', text: '안녕하세요. 시험입니다.', ts: Math.floor(Date.now() / 1000), mid: 'aaaaaaaaaa01' }] }); await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(1800); await ev(`window.__spoke = []; 0`); };
+    // 합성 실패 — 「늦어요」가 아니라 「쓸 수 없어」로 알리고 폰 목소리로 바로
+    await ctl('tts', { mode: 'err' }); await ev(`localStorage.setItem('voiceEngine','pc'); 0`); await reload1();
+    await ev(`(document.querySelector('#main .read') || {click(){}}).click(); 0`); await sleep(1500);
+    check('PC 합성이 실패하면 기다리지 않고 폰 목소리로 읽는다', (await ev(`(window.__spoke || []).length`)) >= 1, await ev(`window.__spoke`));
+    check('실패는 「늦어요」가 아니라 「쓸 수 없어」로 알린다', /쓸 수 없어/.test(await toastText()) && !/늦어/.test(await toastText()), await toastText());
+    // PC 목소리 서버를 막 켜서 준비 중 — 8초에 포기하지 않고 더 기다린다
+    await ctl('tts', { mode: 'warm' }); await reload1();
+    await ev(`(document.querySelector('#main .read') || {click(){}}).click(); 0`); await sleep(10500);
+    check('PC 가 「준비 중」이라 알리면 8초가 넘어도 폰 목소리로 서둘러 넘어가지 않는다', (await ev(`(window.__spoke || []).length`)) === 0 && /준비/.test(await ev(`(document.querySelector('#main .read') || {}).textContent || ''`)), await ev(`window.__spoke`));
+    await ctl('tts', { mode: '' });
   } finally {
     try { ws && ws.close(); } catch (e) { /* 이미 닫힘 */ }
     edge.kill(); server.close();
