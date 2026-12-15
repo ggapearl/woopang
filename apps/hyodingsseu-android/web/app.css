@@ -72,6 +72,19 @@ svg{display:block}
   html.embed body{background:var(--ground)}
   html.embed #app{left:0;right:0;width:auto;transform:none;box-shadow:none}
 }
+/* PC 창 안의 사진첩 — 문서함·승인함과 같은 모양 (2026-12-15 대표님). 어두운 제목줄·오른쪽에서 밀려 오는 움직임은 없애고(PC 창이 왼쪽에서 밀어 낸다),
+   「사진첩」은 왼쪽 · X 는 오른쪽 · 바로 아래 검색창 · 그 아래 분류 칩은 잘리지 않게 줄바꿈 */
+html.embed .page{transform:none;transition:none;box-shadow:none}
+html.embed .bar.sub{height:auto;background:var(--ground);color:var(--ink);padding:12px 10px 2px 18px;gap:10px}
+html.embed .bar.sub .spacer{display:none}
+html.embed .bar.sub .who{text-align:left}
+html.embed .bar.sub .who b{font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+html.embed .bar.sub .icon{width:40px;height:40px;color:var(--ink-2)}
+html.embed .bar.sub .icon:active{background:var(--surface-2);color:var(--ink)}
+html.embed .ph-content .doc-head{padding:8px 14px 0}
+html.embed .ph-content .doc-head input[type=search]{border-radius:11px;padding:8px 12px}
+html.embed .ph-content .doc-chips{flex-wrap:wrap;overflow:visible;min-height:0;gap:6px;padding:10px 14px 4px}
+html.embed .ph-content .doc-chips .dchip{height:30px;padding:0 13px;font-size:13px}
 .screen{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;background:var(--ground);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 

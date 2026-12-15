@@ -106,6 +106,8 @@ async function main() {
     const inF = expr => ev(`(() => { const d = document.getElementById('f').contentDocument; return ${expr}; })()`);
     for (let i = 0; i < 40 && !(await inF(`!!d.querySelector('.ph-content')`)); i++) await sleep(150);
     check('사진첩 화면이 뜬다', await inF(`!!d.querySelector('.ph-content')`));
+    const shot = async name => { if (!process.env.SHOTS) return; const r = await send('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(process.env.SHOTS, { recursive: true }); fs.writeFileSync(path.join(process.env.SHOTS, name + '.png'), Buffer.from(r.result.data, 'base64')); };
+    await sleep(600); await shot('embed_520');
     check('왼쪽 ☰ 메뉴 단추가 없다', await inF(`![...d.querySelectorAll('.bar.sub button')].some(b => b.getAttribute('aria-label') === '메뉴')`));
     check('위쪽에 분류 칩 줄이 있다', await inF(`d.querySelectorAll('.ph-content .doc-chips .dchip').length >= 8`), await inF(`d.querySelectorAll('.dchip').length`));
     check('「전체」가 눌려 있다', await inF(`(d.querySelector('.ph-content .doc-chips .dchip.on') || {}).textContent`) === '전체');
@@ -113,6 +115,10 @@ async function main() {
     await inF(`[...d.querySelectorAll('.ph-content .doc-chips .dchip')].find(b => b.textContent === '동영상').click()`); await sleep(500);
     check('칩을 누르면 그 분류가 눌린다', await inF(`(d.querySelector('.ph-content .doc-chips .dchip.on') || {}).textContent`) === '동영상', await inF(`(d.querySelector('.ph-content .doc-chips .dchip.on') || {}).textContent`));
     check('칩 줄이 있어 「지금 분류」 칩은 따로 안 뜬다', await inF(`d.querySelector('.ph-filt').hidden`));
+    check('제목은 왼쪽 · X 는 오른쪽 · 어두운 제목줄 없음', await inF(`(() => { const b = d.querySelector('.bar.sub'), w = b.querySelector('.who').getBoundingClientRect(), x = b.querySelector('button.icon').getBoundingClientRect(); return w.left < 60 && x.right > d.defaultView.innerWidth - 20 && getComputedStyle(b).backgroundImage === 'none'; })()`), await inF(`getComputedStyle(d.querySelector('.bar.sub')).backgroundImage`));
+    check('검색창이 제목 바로 아래', await inF(`(() => { const b = d.querySelector('.bar.sub').getBoundingClientRect(), q = d.querySelector('.ph-content input[type=search]').getBoundingClientRect(); return q.top - b.bottom < 24; })()`));
+    check('분류 칩이 한 줄로 잘리지 않고 줄바꿈으로 다 보인다', await inF(`(() => { const c = d.querySelector('.ph-content .doc-chips'), w = d.defaultView.innerWidth; return c.scrollWidth <= c.clientWidth && [...c.children].every(k => { const r = k.getBoundingClientRect(); return r.left >= 0 && r.right <= w; }); })()`));
+    check('안쪽 화면이 오른쪽에서 밀려 오지 않는다(움직임 없음)', await inF(`getComputedStyle(d.querySelector('.screen.page')).transitionDuration === '0s'`));
     check('가로로 밀리는 곳 외엔 좌우 넘침이 없다', await inF(`d.documentElement.scrollWidth - d.defaultView.innerWidth <= 0`));
     // 폰 앱(embed 아님)은 ☰ 그대로
     await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(400);
