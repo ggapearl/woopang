@@ -139,6 +139,16 @@ async function main() {
     await ev(`(() => { const b = [...document.querySelectorAll('button.icon.photos')][0]; if (b) b.click(); return 1; })()`); await sleep(900);
     check('폰 앱(PC 창 아님)의 사진첩은 ☰ 메뉴가 그대로 있다', await ev(`[...document.querySelectorAll('.bar.sub button')].some(b => b.getAttribute('aria-label') === '메뉴')`));
     check('폰 앱 사진첩에는 칩 줄을 추가하지 않았다', await ev(`!document.querySelector('.ph-content .doc-chips')`));
+    // 폰 앱 오른쪽 위에 설정 단추
+    for (const w of [422, 390, 360]) {
+      await send('Emulation.setDeviceMetricsOverride', { width: w, height: 760, deviceScaleFactor: 1, mobile: true });
+      await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(1500);
+      const g = await ev(`(() => { const bar = document.querySelector('#main .bar'), b = bar.querySelector('button.settings'); if (!b) return null; const r = b.getBoundingClientRect(), who = bar.querySelector('.who').getBoundingClientRect(), last = [...bar.children].pop().getBoundingClientRect(); return { right: Math.round(r.right), vw: innerWidth, who: Math.round(who.width), lastIsGear: last.left === r.left, over: document.documentElement.scrollWidth - innerWidth, ics: [...bar.querySelectorAll('button.icon')].map(x => Math.round(x.getBoundingClientRect().right)).every(x => x <= innerWidth) }; })()`);
+      check('폰 앱 ' + w + 'px — 오른쪽 맨 끝에 설정 단추, 화면 안에 다 들어온다', !!g && g.lastIsGear && g.ics && g.over <= 0 && g.who >= 90, g);
+    }
+    await ev(`document.querySelector('#main .bar button.settings').click(); 0`); await sleep(500);
+    check('설정 단추를 누르면 설정 화면이 열린다', await ev(`!![...document.querySelectorAll('.page .bar.sub .who b')].find(b => b.textContent === '설정')`));
+    await send('Emulation.setDeviceMetricsOverride', { width: 520, height: 700, deviceScaleFactor: 1, mobile: false });
     // 목소리 — 예전에 PC 로 골라 둔 폰도 한 번 폰 목소리로
     await ev(`localStorage.clear(); localStorage.setItem('desk-token','T'); localStorage.setItem('voiceEngine','pc'); 0`);
     await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(1200);

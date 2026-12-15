@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-15c';
+  const WEB_VERSION = '2026-12-15d';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -2625,7 +2625,8 @@
       h('button', { class: 'icon docs', 'aria-label': '문서함', onclick: () => { sfx.play('tap'); openDocs(); } },
         svg('folder'), h('span', { class: 'nbadge', hidden: true })),
       h('button', { class: 'icon appr', 'aria-label': '승인함', onclick: () => { sfx.play('tap'); openAppr(); } },
-        svg('inbox'), h('span', { class: 'nbadge', hidden: true })));
+        svg('inbox'), h('span', { class: 'nbadge', hidden: true })),
+      h('button', { class: 'icon settings', 'aria-label': '설정', onclick: () => { sfx.play('tap'); openSettings(); } }, svg('gear')));      // 오른쪽 위에도 설정 (2026-12-15 대표님 — ☰ 메뉴 안에만 있었다)
 
     app.append(h('div', { class: 'screen', id: 'main' },
       bar,

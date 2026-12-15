@@ -103,7 +103,8 @@ html.embed .ph-content .doc-chips .dchip{height:30px;padding:0 13px;font-size:13
 .bar .icon:active{background:rgba(255,255,255,.12)}
 .bar .icon svg{width:22px;height:22px}
 /* 위 줄 단추가 넷(메뉴·사진·문서함·승인함)이 된 뒤(2026-11-20) — 360~400px 에서도 「효딩쓰」와 모델 알약이 안 잘리게 좁은 폭에서만 단추를 조금 좁힌다 */
-@media (max-width:400px){#main .bar{gap:2px;padding-right:8px}#main .bar .icon{width:40px}}
+@media (max-width:460px){#main .bar{gap:3px;padding-right:8px}#main .bar .icon{width:38px}}   /* 오른쪽 위 단추가 다섯(메뉴·사진·문서함·승인함·설정)이라 조금 좁게 (2026-12-15) */
+@media (max-width:380px){#main .bar{gap:2px}#main .bar .icon{width:36px}}
 .who{min-width:0;flex:1}
 .who b{display:block;font-size:17px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
 .who small{display:block;font-size:12px;line-height:1.35;color:var(--bar-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
