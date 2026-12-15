@@ -81,9 +81,13 @@ html.embed .bar.sub .who{text-align:left}
 html.embed .bar.sub .who b{font-size:15.5px;font-weight:700;letter-spacing:-.01em}
 html.embed .bar.sub .icon{width:40px;height:40px;color:var(--ink-2)}
 html.embed .bar.sub .icon:active{background:var(--surface-2);color:var(--ink)}
+html.embed .bar.sub .who{flex:none}
+html.embed .bar.sub .ph-search{flex:1;min-width:0}
+html.embed .bar.sub .ph-search input[type=search]{width:100%;height:36px;border:1.5px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);padding:0 12px;font-size:14px;outline:none;-webkit-appearance:none}
+html.embed .bar.sub .ph-search input[type=search]:focus{border-color:var(--navy)}
 html.embed .ph-content .doc-head{padding:8px 14px 0}
 html.embed .ph-content .doc-head input[type=search]{border-radius:11px;padding:8px 12px}
-html.embed .ph-content .doc-chips{flex-wrap:wrap;overflow:visible;min-height:0;gap:6px;padding:10px 14px 4px}
+html.embed .ph-content .doc-chips{flex-wrap:wrap;overflow:visible;min-height:0;gap:6px;padding:8px 14px 4px}
 html.embed .ph-content .doc-chips .dchip{height:30px;padding:0 13px;font-size:13px}
 .screen{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;background:var(--ground);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}

@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-15b';
+  const WEB_VERSION = '2026-12-15c';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -3456,7 +3456,7 @@
     function drawFilt() {
       if (tabsEl) {
         tabsEl.textContent = '';
-        [...PH_TABS, ...PH_MORE].forEach(([k, label]) => tabsEl.append(h('button', { class: 'dchip' + (tab === k && !filt ? ' on' : ''), 'aria-pressed': tab === k && !filt ? 'true' : 'false', text: label, onclick: () => pick(k) })));
+        [...PH_TABS, ...PH_MORE].filter(t => t[0] !== 'image' && t[0] !== 'recent').forEach(([k, label]) => tabsEl.append(h('button', { class: 'dchip' + (tab === k && !filt ? ' on' : ''), 'aria-pressed': tab === k && !filt ? 'true' : 'false', text: label, onclick: () => pick(k) })));
       }
       const chip = filt ? { label: filt.label, off: () => { filt = null; clearBefore(); endSel(); draw(); if (!isList()) reload(); } }
         : tab !== 'all' && !tabsEl ? { label: tabLabel(tab), off: () => pick('all') } : null;
@@ -4822,6 +4822,10 @@
 
     const pg = pushPage('사진첩', content, () => { alive = false; clearTimeout(bkFresh); if (bkSub) bkSub.remove(); endSel(); clearTimeout(whenTimer); clearTimeout(scrollPump); cancelAnimationFrame(liveRaf); ['pointerup', 'pointercancel'].forEach(n => window.removeEventListener(n, endDrag)); }, { close: true, menu: EMBED ? null : openMenu });
     pg.append(selBar, whenEl, trackEl, latestEl);
+    if (EMBED) {                                                  // PC 창 — 「사진첩」 바로 옆에 검색창, 오른쪽 끝에 X (2026-12-15 대표님)
+      const bar = pg.querySelector('.bar.sub'), ps = content.querySelector('.ph-search'), dh = content.querySelector('.doc-head');
+      if (bar && ps) { bar.insertBefore(ps, bar.querySelector('button.icon')); if (dh) dh.remove(); }
+    }
     drawFilt();
     bodyEl.append(skel(16));
     loadMonths().then(() => { if (alive) reload(); });      // 달별 장수를 먼저 받아 칸을 깔고(실패하면 예전처럼 목록으로)
@@ -6169,6 +6173,17 @@
     if (!embedTk) { embedNote('사진첩 열쇠가 없어요 — 효딩쓰 창을 껐다 켜 주세요'); return; }
     $('#app').append(h('div', { class: 'toast', id: 'toast', role: 'status', 'aria-live': 'polite' }));      // 알림 칸은 대화 화면(showMain)이 만들던 것
     openPhotos();
+    /* 마우스 뒤로·앞으로 단추 · Alt+←/→ (2026-12-15 대표님 — 누르면 사진첩이 하얀 빈 화면으로 사라졌다).
+       브라우저 기록으로 가지 않는다. 뒤로 = Esc 와 같다(열린 창 → 한 단계 뒤로 → 사진첩 닫기). 앞으로 = 아무 일도 없음 */
+    const backKey = ev => (ev.altKey && ev.key === 'ArrowLeft') || ev.key === 'BrowserBack';
+    const fwdKey = ev => (ev.altKey && ev.key === 'ArrowRight') || ev.key === 'BrowserForward';
+    const goBack = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    ['mousedown', 'mouseup', 'auxclick'].forEach(t => window.addEventListener(t, ev => {
+      if (ev.button !== 3 && ev.button !== 4) return;
+      ev.preventDefault(); ev.stopPropagation();
+      if (t === 'mouseup' && ev.button === 3) goBack();
+    }, true));
+    window.addEventListener('keydown', ev => { if (backKey(ev)) { ev.preventDefault(); goBack(); } else if (fwdKey(ev)) ev.preventDefault(); }, true);
     document.addEventListener('keydown', ev => {
       if (ev.key !== 'Escape' || ev.defaultPrevented || document.querySelector('.viewer')) return;      // 큰 사진 보기는 자기 Esc 가 있다
       if (ev.target && ev.target.closest && ev.target.closest('input,textarea')) { ev.target.blur(); return; }

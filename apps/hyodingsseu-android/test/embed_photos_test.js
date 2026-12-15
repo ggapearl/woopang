@@ -116,10 +116,22 @@ async function main() {
     check('칩을 누르면 그 분류가 눌린다', await inF(`(d.querySelector('.ph-content .doc-chips .dchip.on') || {}).textContent`) === '동영상', await inF(`(d.querySelector('.ph-content .doc-chips .dchip.on') || {}).textContent`));
     check('칩 줄이 있어 「지금 분류」 칩은 따로 안 뜬다', await inF(`d.querySelector('.ph-filt').hidden`));
     check('제목은 왼쪽 · X 는 오른쪽 · 어두운 제목줄 없음', await inF(`(() => { const b = d.querySelector('.bar.sub'), w = b.querySelector('.who').getBoundingClientRect(), x = b.querySelector('button.icon').getBoundingClientRect(); return w.left < 60 && x.right > d.defaultView.innerWidth - 20 && getComputedStyle(b).backgroundImage === 'none'; })()`), await inF(`getComputedStyle(d.querySelector('.bar.sub')).backgroundImage`));
-    check('검색창이 제목 바로 아래', await inF(`(() => { const b = d.querySelector('.bar.sub').getBoundingClientRect(), q = d.querySelector('.ph-content input[type=search]').getBoundingClientRect(); return q.top - b.bottom < 24; })()`));
+    check('검색창이 「사진첩」 바로 옆(같은 줄)이고 X 는 오른쪽 끝', await inF(`(() => { const b = d.querySelector('.bar.sub'), w = b.querySelector('.who').getBoundingClientRect(), q = b.querySelector('input[type=search]').getBoundingClientRect(), x = b.querySelector('button.icon').getBoundingClientRect(); return q.left >= w.right - 2 && q.left - w.right < 40 && Math.abs((q.top + q.bottom) / 2 - (w.top + w.bottom) / 2) < 14 && q.right <= x.left + 2 && x.right > d.defaultView.innerWidth - 20; })()`), await inF(`(() => { const b = d.querySelector('.bar.sub'); return [...b.children].map(c => c.className + ':' + Math.round(c.getBoundingClientRect().left) + '-' + Math.round(c.getBoundingClientRect().right)); })()`));
+    check('「사진」·「최근 추가」 칩은 없다', await inF(`![...d.querySelectorAll('.ph-content .doc-chips .dchip')].some(b => b.textContent === '사진' || b.textContent === '최근 추가')`));
+    check('필요한 칩은 남아 있다(전체·동영상·보관함·휴지통)', await inF(`['전체','동영상','보관함','휴지통'].every(t => [...d.querySelectorAll('.ph-content .doc-chips .dchip')].some(b => b.textContent === t))`));
+    check('이름·날짜 검색창은 문서함 머리가 따로 안 남는다', await inF(`!d.querySelector('.ph-content .doc-head')`));
     check('분류 칩이 한 줄로 잘리지 않고 줄바꿈으로 다 보인다', await inF(`(() => { const c = d.querySelector('.ph-content .doc-chips'), w = d.defaultView.innerWidth; return c.scrollWidth <= c.clientWidth && [...c.children].every(k => { const r = k.getBoundingClientRect(); return r.left >= 0 && r.right <= w; }); })()`));
     check('안쪽 화면이 오른쪽에서 밀려 오지 않는다(움직임 없음)', await inF(`getComputedStyle(d.querySelector('.screen.page')).transitionDuration === '0s'`));
     check('가로로 밀리는 곳 외엔 좌우 넘침이 없다', await inF(`d.documentElement.scrollWidth - d.defaultView.innerWidth <= 0`));
+    // 뒤로가기(마우스 뒤로 단추) — 하얀 빈 화면으로 가지 않는다
+    const href0 = await ev(`document.getElementById('f').contentWindow.location.href`);
+    const hl0 = await ev(`history.length`);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 200, y: 300, button: 'forward', buttons: 16, clickCount: 1 }); await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 200, y: 300, button: 'forward', buttons: 0, clickCount: 1 }); await sleep(400);
+    check('앞으로 단추를 눌러도 아무 일이 없다', await ev(`document.getElementById('f').contentWindow.location.href`) === href0 && await inF(`!!d.querySelector('.ph-content')`));
+    check('사진첩 안쪽 이동 기록이 쌓이지 않는다', hl0 <= 2, hl0);
+    await ev(`window.__msgs = []; window.addEventListener('message', e => window.__msgs.push(e.data)); 0`);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 200, y: 300, button: 'back', buttons: 8, clickCount: 1 }); await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 200, y: 300, button: 'back', buttons: 0, clickCount: 1 }); await sleep(500);
+    check('뒤로 단추 = 사진첩을 닫는다고 PC 창에 알린다(기록으로 가지 않음)', JSON.stringify(await ev(`window.__msgs`)).includes('photos-close') && await ev(`document.getElementById('f').contentWindow.location.href`) === href0, await ev(`window.__msgs`));
     // 폰 앱(embed 아님)은 ☰ 그대로
     await send('Page.navigate', { url: base + '/AI/desk-app/index.html' }); await sleep(400);
     await ev(`localStorage.setItem('desk-token','T'); 0`);
