@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-13a';
+  const WEB_VERSION = '2026-12-15a';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -15,6 +15,15 @@
   // 아이폰 웹뷰가 뷰포트 설정을 무시해도 제스처 사건·두 손가락 터치를 여기서 막는다.
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, ev => ev.preventDefault(), { passive: false }));
   document.addEventListener('touchmove', ev => { if (ev.touches && ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
+
+  /** 읽어 주는 목소리 — 바로 읽는 「폰 목소리」가 기본 (2026-12-15 대표님 「목소리가 중요한 게 아니라 바로 읽어주는 게 중요」).
+      PC 소희는 쉬고 있으면 다시 올라오는 데 1분 가까이 걸려, 예전에 「PC」로 골라 둔 폰도 한 번만 폰 목소리로 되돌린다(다시 고르면 그대로 둔다). */
+  function voiceEngineInit() {
+    try {
+      if (localStorage.getItem('voiceEngineV') !== '2') { localStorage.setItem('voiceEngineV', '2'); localStorage.setItem('voiceEngine', 'phone'); }
+      return localStorage.getItem('voiceEngine') === 'pc' ? 'pc' : 'phone';
+    } catch (e) { return 'phone'; }
+  }
 
   // ── 저장 (이 폰의 웹뷰 안에만 — 앱은 백업·기기 옮기기에서 빠진다) ──
   const local = {
@@ -73,7 +82,7 @@
     appr: null,                              // 승인함에서 기다리는 제안 수 — PC 가 state·events 에 붙여 준다(모르면 null)
     speed: parseFloat(local.get('speed', '1.2')) || 1.2,
     replyVoice: local.get('replyVoice', 'voiceOnly'),
-    voiceEngine: local.get('voiceEngine', 'phone'),
+    voiceEngine: voiceEngineInit(),
     theme: local.get('theme', 'system'),
   };
   let boot = '', seq = 0, pollCtl = null, nextId = 1;
@@ -3262,6 +3271,7 @@
     const cloudBtn = Native && typeof Native.backupStatus === 'function'
       ? h('button', { class: 'ph-pick ph-cloud', 'aria-label': '폰 사진 자동 백업', html: ICON.cloud, onclick: () => openPhoneBackup() }) : null;
     const filtEl = h('div', { class: 'ph-filt', hidden: true });
+    const tabsEl = EMBED ? h('div', { class: 'doc-chips' }) : null;      // PC 창 — 문서함·승인함처럼 분류를 위쪽 칩 줄로 (☰ 메뉴는 폰 앱에만)
     const bodyEl = h('div', { class: 'ph-body' });
     // 폰 사진 자동 백업 (2026-12-03) — 꺼져 있거나 막혀 있으면 사진첩 맨 위에 알림 줄이 뜨고 그 자리에서 켠다.
     // 올리는 중이면 「보기」로 들어갈 것 없이 올라가는 사진들이 사진첩 맨 위에 바로 보인다(대표님 12-03 「그냥 사진첩에서 백업되는 게 보이도록」):
@@ -3392,7 +3402,7 @@
       bkDone = d;
     }
     const content = h('div', { class: 'content doc-content ph-content' },
-      h('div', { class: 'doc-head' }, h('div', { class: 'ph-search' }, searchEl, cloudBtn)), bkBar, filtEl, bodyEl);
+      h('div', { class: 'doc-head' }, h('div', { class: 'ph-search' }, searchEl, cloudBtn)), EMBED ? tabsEl : null, bkBar, filtEl, bodyEl);
     g0.el = bodyEl;
     const selBar = h('div', { class: 'ph-selbar', hidden: true });
     // 스크롤하는 동안 보이는 연월 · 오른쪽 가장자리의 빠른 스크롤 막대 · 「최신으로」
@@ -3444,8 +3454,12 @@
 
     /** 지금 보는 분류(또는 연 앨범·장소)를 칩으로 — ✕ 로 풀면 전체로 */
     function drawFilt() {
+      if (tabsEl) {
+        tabsEl.textContent = '';
+        [...PH_TABS, ...PH_MORE].forEach(([k, label]) => tabsEl.append(h('button', { class: 'dchip' + (tab === k && !filt ? ' on' : ''), 'aria-pressed': tab === k && !filt ? 'true' : 'false', text: label, onclick: () => pick(k) })));
+      }
       const chip = filt ? { label: filt.label, off: () => { filt = null; clearBefore(); endSel(); draw(); if (!isList()) reload(); } }
-        : tab !== 'all' ? { label: tabLabel(tab), off: () => pick('all') } : null;
+        : tab !== 'all' && !tabsEl ? { label: tabLabel(tab), off: () => pick('all') } : null;
       filtEl.hidden = !chip;
       filtEl.textContent = '';
       if (chip) filtEl.append(h('button', { class: 'dchip on', 'aria-label': chip.label + ' 풀기', onclick: chip.off }, chip.label, h('span', { class: 'x', html: ICON.close })));
@@ -4806,7 +4820,7 @@
       content.scrollTop = 0;
     }
 
-    const pg = pushPage('사진첩', content, () => { alive = false; clearTimeout(bkFresh); if (bkSub) bkSub.remove(); endSel(); clearTimeout(whenTimer); clearTimeout(scrollPump); cancelAnimationFrame(liveRaf); ['pointerup', 'pointercancel'].forEach(n => window.removeEventListener(n, endDrag)); }, { close: true, menu: openMenu });
+    const pg = pushPage('사진첩', content, () => { alive = false; clearTimeout(bkFresh); if (bkSub) bkSub.remove(); endSel(); clearTimeout(whenTimer); clearTimeout(scrollPump); cancelAnimationFrame(liveRaf); ['pointerup', 'pointercancel'].forEach(n => window.removeEventListener(n, endDrag)); }, { close: true, menu: EMBED ? null : openMenu });
     pg.append(selBar, whenEl, trackEl, latestEl);
     drawFilt();
     bodyEl.append(skel(16));
