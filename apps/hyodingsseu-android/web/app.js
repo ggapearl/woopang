@@ -2,11 +2,11 @@
  * 아이폰 앱(apps/hyodingsseu-ios)의 DeskStore·Audio·UI 를 그대로 옮긴 것.
  * PC 효딩쓰 원격 API: /AI/api/desk/<sub> (ai_office/routes.py desk_proxy → server/voice/desk/remote_api.py)
  * 안드로이드 앱(Capacitor)에서는 window.Capacitor.Plugins.DeskNative 로 폰 목소리·진동·링크 열기를 쓴다.
- * 브라우저에서 열어도 동작한다(폰 목소리는 브라우저 음성이 있으면 그것, 없으면 PC 소희 목소리).
+ * 브라우저에서 열어도 동작한다(폰 목소리는 브라우저 음성이 있으면 그것, 없으면 PC 목소리).
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-15f';
+  const WEB_VERSION = '2026-12-15g';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -17,7 +17,7 @@
   document.addEventListener('touchmove', ev => { if (ev.touches && ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
 
   /** 읽어 주는 목소리 — 자연스러운 PC 목소리가 기본 (2026-12-15 대표님 「폰 목소리는 바로 읽지만 너무 부자연스럽다」).
-      PC 가 소희가 꺼져 있으면 빠른 목소리로 2~3초 안에 시작하고, 8초 안에 소리가 안 오면 폰 목소리로 바로 읽는다.
+      PC 목소리(데스크탑 효딩쓰 설정과 같은 목소리)로 읽고, 8초 안에 소리가 안 오면 폰 목소리로 바로 읽는다.
       폰에 저장된 예전 선택은 한 번만 이 기본으로 돌린다(그 뒤 다시 고르면 그대로 둔다). */
   function voiceEngineInit() {
     try {
@@ -112,7 +112,7 @@ function simpleEmo(root){
   // ── 모양 (Models.swift) ────────────────
   const MODEL_DEFAULTS = [{ key: 'fast', label: '빠르게' }, { key: 'normal', label: '보통' }, { key: 'deep', label: '깊게' }];
   const REPLY_VOICE = [['off', '듣지 않기'], ['voiceOnly', '말로 물었을 때만'], ['always', '항상']];
-  const VOICE_ENGINE = [['pc', '자연스러운 목소리 (PC) · 2~3초'], ['phone', '폰 기본 목소리 · 바로']];
+  const VOICE_ENGINE = [['pc', 'PC 목소리 (효딩쓰 설정과 같음)'], ['phone', '폰 기본 목소리 · 바로']];
   const THEMES = [['system', '폰 설정대로'], ['light', '라이트'], ['dark', '다크']];
   const CLOSED = { allow: '허락했습니다', always: '이번 대화에선 계속 허락했습니다', deny: '거절했습니다',
     timeout: '답이 없어 하지 않았습니다', answer: '답했습니다' };
@@ -938,7 +938,7 @@ function simpleEmo(root){
 
   // ── 답을 소리로 (Speaker) ───────────────
   // 폰 목소리 빠르기를 PC 목소리에 맞춘다 (2026-10-02) — 목소리마다 1배속 빠르기가 달라 같은 「1.1배」라도
-  // 아이폰 목소리가 PC 소희보다 두 배쯤 빨랐다. PC 가 알려 준 제 빠르기(초당 음절)에 맞춰 배속을 고르고,
+  // 아이폰 목소리가 PC 목소리보다 훨씬 빨랐다. PC 가 알려 준 제 빠르기(초당 음절)에 맞춰 배속을 고르고,
   // 끝까지 읽을 때마다 실제로 걸린 시간을 재서 이 폰 목소리의 빠르기를 바로잡는다(음절이 적은 짧은 말은 안 잰다).
   const pace = { pc: 0, phone: parseFloat(local.get('phonePace', '0')) || 0, run: null };
   const syllables = (t) => (String(t).match(/[가-힣]/g) || []).length;
@@ -1022,7 +1022,7 @@ function simpleEmo(root){
       this.spare = null;
     },
 
-    /** PC 소희 「읽기」 묶음 하나를 끝까지 읽고 풀린다 — 다음 묶음이 이어진다. last 면 다 읽은 뒤 읽기를 끝낸다.
+    /** PC 목소리 「읽기」 묶음 하나를 끝까지 읽고 풀린다 — 다음 묶음이 이어진다. last 면 다 읽은 뒤 읽기를 끝낸다.
      *  미리 올려 둔 재생기가 있으면 그것을 틀고, 못 틀면(브라우저가 막으면) 쓰던 재생기를 다시 쓴다(iOS 는 한 번 튼 재생기를 계속 틀게 해 준다). */
     playPart(blob, last) {
       return new Promise((resolve, reject) => {
@@ -1093,7 +1093,7 @@ function simpleEmo(root){
     const alive = () => speaker.gen === gen;                           // 기다리는 사이 멈춤·다른 읽기를 눌렀는지
     speaker.itemId = itemId || null;
     renderReadButtons();
-    // PC 소희 — 앞 묶음부터 받아 읽고, 읽는 동안 다음 묶음을 받는다 (2026-10-21 — 예전엔 글 전체가 다 만들어질 때까지 1분 넘게 기다렸다)
+    // PC 목소리 — 앞 묶음부터 받아 읽고, 읽는 동안 다음 묶음을 받는다 (2026-10-21 — 예전엔 글 전체가 다 만들어질 때까지 1분 넘게 기다렸다)
     const viaPC = async () => {
       const late = () => new Promise((_, no) => setTimeout(() => no(new Error('PC 목소리가 늦어요')), FIRST_WAIT));
       const first = await Promise.race([api.request('tts', { method: 'POST', body: JSON.stringify({ text, full: !!full, parts: true }), timeout: 100000, as: 'blob' }), late()]);   // PC 가 안 닿으면 8초 뒤 폰 목소리로
@@ -6141,7 +6141,7 @@ function simpleEmo(root){
         row('목소리', sel(VOICE_ENGINE, S.voiceEngine, v => { S.voiceEngine = v; local.set('voiceEngine', v); }, '목소리')),
         h('div', { class: 'frow col' }, h('div', { class: 'top' }, '말 빠르기', speedVal), slider),
         h('div', { class: 'frow' }, h('button', { class: 'link', text: '들어 보기', onclick: testVoice })),
-      ], '말 빠르기는 PC 스피커·텔레그램 음성 메시지의 소희 목소리에도 함께 적용돼요.'),
+      ], '말 빠르기는 PC 스피커·텔레그램 음성 메시지에도 함께 적용돼요.'),
       section('효딩쓰', [row('모델', sel(S.models.map(m => [m.key, m.label]), S.model, setModel, '모델'))],
         'SONNET 5.5 HIGH 가 기본이에요. ULTRACODE 는 여러 에이전트를 묶어 더 꼼꼼히 하지만 구독 사용량을 훨씬 많이 씁니다. '
         + 'OPUS 는 SONNET 보다 깊이 생각하는 대신 사용량이 더 듭니다.'),
