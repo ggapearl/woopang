@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-17a';
+  const WEB_VERSION = '2026-12-17b';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -659,8 +659,9 @@ function simpleEmo(root){
     if (!strip) return;
     strip.hidden = !pending.length;
     strip.textContent = '';
+    const pics = pending.filter(q => q.kind === 'image').map(q => ({ url: q.url, name: q.name, kind: 'image' }));
     pending.forEach((p, i) => strip.append(h('div', { class: 'att-chip' + (p.kind === 'image' ? '' : ' file') },
-      p.kind === 'image' ? h('img', { src: p.url, alt: p.name }) : [svg('clip'), h('span', { text: p.name })],
+      p.kind === 'image' ? h('img', { src: p.url, alt: p.name, role: 'button', 'aria-label': '사진 크게 보기', onclick: () => openViewer(pics, Math.max(0, pics.findIndex(q => q.url === p.url)), '', { noShare: true }) }) : [svg('clip'), h('span', { text: p.name })],
       h('button', { class: 'x', 'aria-label': '빼기', html: ICON.close, disabled: attUploading, onclick: () => dropAttach(i) }))));
     if (attUploading) strip.append(h('i', { class: 'spinner att-spin' }));
     renderSend();
@@ -5647,11 +5648,90 @@ function simpleEmo(root){
     return fallback || 'doc';
   }
 
+  /** 사진 한 장을 두 손가락으로 확대·이동 (2026-12-17 대표님 「사진을 누르면 크게, 두 손가락으로 확대·이동」).
+      기본은 화면 안에 맞춘 크기(contain)라 긴 사진도 한눈에 보이고, 1배 아래로는 내려가지 않는다. 손가락 하나는 확대해 둔 때만 우리가 받는다 —
+      1배일 땐 옆으로 넘기기·아래로 쓸어 닫기가 그대로다. 확대 중에는 보기 창(.viewer)·줄(.vw-track)에 zoomed 를 달아 그 둘을 잠근다.
+      사진 밖 검은 바탕을 한 번 누르면 닫힌다(1배일 때만). */
+  function zoomable(slide, img) {
+    const MAX = 5;
+    let s = 1, tx = 0, ty = 0, mode = '', d0 = 1, s0 = 1, tx0 = 0, ty0 = 0, c0 = { x: 0, y: 0 }, p0 = { x: 0, y: 0 }, lastEnd = 0;
+    const viewer = () => slide.closest('.viewer');
+    const flag = on => { [viewer(), slide.parentElement].forEach(x => { if (x) x.classList.toggle('zoomed', on); }); };
+    const apply = anim => {
+      img.style.transition = anim ? 'transform .2s ease-out' : 'none';
+      img.style.transform = s === 1 && !tx && !ty ? '' : 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+    };
+    /** 맞춘 그림이 칸 안에서 차지하는 크기 — 이 안에서만 끌어 옮길 수 있게 */
+    const fit = () => {
+      const W = slide.clientWidth, H = slide.clientHeight, nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !nh || !W || !H) return { W, H, cw: W, ch: H, ok: false };
+      const k = Math.min(W / nw, H / nh);
+      return { W, H, cw: nw * k, ch: nh * k, ok: true };
+    };
+    const clampPan = () => {
+      const f = fit(), mx = Math.max(0, (f.cw * s - f.W) / 2), my = Math.max(0, (f.ch * s - f.H) / 2);
+      tx = Math.max(-mx, Math.min(mx, tx));
+      ty = Math.max(-my, Math.min(my, ty));
+    };
+    const mid = ts => ({ x: (ts[0].clientX + ts[1].clientX) / 2, y: (ts[0].clientY + ts[1].clientY) / 2 });
+    const dist = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
+    const rel = p => { const r = slide.getBoundingClientRect(); return { x: p.x - r.left - r.width / 2, y: p.y - r.top - r.height / 2 }; };
+
+    slide.addEventListener('touchstart', ev => {
+      if (ev.touches.length >= 2) {
+        mode = 'pinch'; d0 = dist(ev.touches) || 1; s0 = s; tx0 = tx; ty0 = ty; c0 = rel(mid(ev.touches));
+        flag(true);
+        img.style.transition = 'none';
+      } else if (ev.touches.length === 1 && s > 1) {
+        mode = 'pan'; p0 = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }; tx0 = tx; ty0 = ty;
+      } else mode = '';
+    }, { passive: true });
+    slide.addEventListener('touchmove', ev => {
+      if (mode === 'pinch' && ev.touches.length >= 2) {
+        s = Math.max(0.8, Math.min(MAX * 1.15, s0 * dist(ev.touches) / d0));
+        const m = rel(mid(ev.touches));
+        tx = m.x - (c0.x - tx0) * (s / s0);                 // 두 손가락 가운데에 있던 곳이 그 자리에 머물게
+        ty = m.y - (c0.y - ty0) * (s / s0);
+        apply(false);
+        if (ev.cancelable) ev.preventDefault();
+      } else if (mode === 'pan' && ev.touches.length === 1 && s > 1) {
+        tx = tx0 + ev.touches[0].clientX - p0.x;
+        ty = ty0 + ev.touches[0].clientY - p0.y;
+        clampPan();
+        apply(false);
+        if (ev.cancelable) ev.preventDefault();
+      }
+    }, { passive: false });
+    const end = ev => {
+      if (mode === 'pinch' && ev.touches.length === 1) {   // 한 손가락만 남으면 거기서부터 끌어 옮긴다
+        mode = 'pan'; p0 = { x: ev.touches[0].clientX, y: ev.touches[0].clientY }; tx0 = tx; ty0 = ty;
+        return;
+      }
+      if (ev.touches.length > 0) return;
+      if (mode) lastEnd = Date.now();
+      mode = '';
+      if (s <= 1.02) { s = 1; tx = 0; ty = 0; apply(true); flag(false); }
+      else { s = Math.min(s, MAX); clampPan(); apply(true); flag(true); }
+    };
+    slide.addEventListener('touchend', end, { passive: true });
+    slide.addEventListener('touchcancel', end, { passive: true });
+    slide._zoomReset = () => { if (s !== 1 || tx || ty) { s = 1; tx = 0; ty = 0; mode = ''; apply(false); } };
+
+    slide.addEventListener('click', ev => {
+      if (s !== 1 || Date.now() - lastEnd < 400 || ev.target.closest('video,audio,button')) return;
+      const f = fit();
+      if (!f.ok) return;
+      const r = slide.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, l = (f.W - f.cw) / 2, t = (f.H - f.ch) / 2;
+      if (x < l || x > l + f.cw || y < t || y > t + f.ch) { const v = viewer(); if (v && v.closeViewer) v.closeViewer(); }
+    });
+  }
+
   /** 사진첩 사진 한 장 — 가까운 장만 받는다(viewer 의 sync 가 _near/_wake 를 부른다). 열자마자 격자에서 이미 받아 둔 작은 그림이 바로 보이고,
    *  큰 그림이 다 받아지면 갈아 끼운다(2026-11-22 대표님 「파일 하나 열고 닫을 때도 로딩이 너무 길다」 — 120장을 한꺼번에 받던 것을 현재 ±1장만으로). */
   function photoSlide(e) {
     const img = h('img', { alt: e.name || '', draggable: 'false', decoding: 'async' });
     const slide = h('div', { class: 'vw-slide' }, img);
+    zoomable(slide, img);
     let stage = 0;                                             // 0 아직 · 1 작은 그림 · 2 큰 그림 받기 시작
     slide._near = () => { if (stage < 1) { stage = 1; img.classList.add('lo'); img.src = e.thumb; } };
     slide._wake = () => {
@@ -5683,7 +5763,9 @@ function simpleEmo(root){
         if (e.dl && !img.dataset.fb) { img.dataset.fb = '1'; img.src = e.dl; return; }          // 사진첩 — 큰 그림이 아직 안 만들어졌으면 원본으로 한 번 더
         img.replaceWith(h('div', { class: 'vw-msg', text: '사진을 불러오지 못했어요' }));
       });
-      return h('div', { class: 'vw-slide' }, img);
+      const slide = h('div', { class: 'vw-slide' }, img);
+      zoomable(slide, img);
+      return slide;
     }
     // 사진첩 영상은 겉그림(poster)만 두고 누를 때 받는다 — 한 번에 수십 개를 미리 받지 않게
     if (kind === 'video') {
@@ -6034,7 +6116,9 @@ function simpleEmo(root){
       if (next) next.hidden = idx === list.length - 1;
       track.classList.remove('lock');                      // 넘기는 동안은 풀어 두고 — 멈춘 뒤 문서면 다시 잠근다
       lockSoon();
+      el.classList.remove('zoomed'); track.classList.remove('zoomed');     // 장이 바뀌면 확대는 풀린다(확대 중엔 옆으로 넘길 수 없으니 1배일 때만 여기로 온다)
       Array.from(track.children).forEach((s, i) => {
+        if (i !== idx && s._zoomReset) s._zoomReset();
         if (i !== idx) s.querySelectorAll('video,audio').forEach(m => { try { m.pause(); } catch (e) { /* 이미 멈춤 */ } });
         const f = s.querySelector('iframe[data-src]');
         if (f && Math.abs(i - idx) <= 1) loadDoc(f);        // 보는 장과 이웃 장을 미리 — 넘길 때 기다리지 않게
@@ -6084,13 +6168,17 @@ function simpleEmo(root){
       return !!v && ev.touches[0].clientY > v.getBoundingClientRect().bottom - 96;
     };
     el.addEventListener('touchstart', ev => {
-      drag = ev.touches.length === 1 && !el.classList.contains('docmode') && !(window.visualViewport && window.visualViewport.scale > 1.05)
+      drag = ev.touches.length === 1 && !el.classList.contains('docmode') && !el.classList.contains('zoomed') && !(window.visualViewport && window.visualViewport.scale > 1.05)
         && !ev.target.closest('iframe,.vw-btn,.vw-move,.vw-open,.vw-arrow,audio') && !onVideoBar(ev);
       if (!drag) return;
       sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; st = Date.now();
     }, { passive: true });
     el.addEventListener('touchmove', ev => {
       if (!drag) return;
+      if (el.classList.contains('zoomed') || ev.touches.length > 1) {   // 두 번째 손가락이 닿았거나 확대 중 — 쓸어 닫기는 접는다
+        drag = false; el.style.transform = ''; el.style.opacity = '';
+        return;
+      }
       const dx = ev.touches[0].clientX - sx, dy = ev.touches[0].clientY - sy;
       if (dy > 12 && dy > Math.abs(dx) * 1.5) {
         el.style.transition = 'none';

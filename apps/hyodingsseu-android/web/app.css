@@ -782,6 +782,10 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 .vw-move svg{width:21px;height:21px}
 .vw-move:active{background:var(--surface-2)}
 .vw-track.lock{overflow-x:hidden;touch-action:pan-y}
+/* 사진을 확대해 둔 동안(2026-12-17) — 옆으로 넘기기 잠금 · 손가락은 모두 우리가 받는다(확대·이동). 상세·아래 창 규칙(6-C): 가로로 새지 않게 overflow-x:hidden */
+.vw-track.zoomed{overflow-x:hidden;touch-action:none}
+.vw-track.zoomed .vw-slide{touch-action:none}
+.att-chip img{cursor:pointer}
 .vw-foot{flex:none;display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 14px 6px}
 .vw-name{flex:1;min-width:0;font-size:12px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vw-open{flex:none;font-size:12px;color:rgba(255,255,255,.85);text-decoration:underline;text-underline-offset:2px;padding:6px 0}
