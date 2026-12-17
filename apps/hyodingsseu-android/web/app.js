@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-15h';
+  const WEB_VERSION = '2026-12-17a';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -690,27 +690,52 @@ function simpleEmo(root){
     }
   }
 
+  /** 단추를 눌러도 글을 쓰던 입력칸의 키패드가 내려가지 않게 (2026-12-17 대표님 「+ → 사진 보관함 누르면 키패드가 내려가요」).
+      아이폰은 click 이 나는 단추를 누르면 입력칸이 포커스를 잃어 키패드가 내려간다. 누르는 순간의 포커스 이동을 막고(눌림·click 은 그대로),
+      그래도 풀렸으면 click 안에서 다시 잡는다(click 안의 focus() 는 키패드를 다시 올린다). */
+  let kbHad = null;
+  function keepKeys(el) {
+    const note = () => { const t = $('#main textarea'); kbHad = t && document.activeElement === t ? t : null; };
+    el.addEventListener('pointerdown', ev => { note(); ev.preventDefault(); });
+    el.addEventListener('touchstart', note, { passive: true });
+    el.addEventListener('mousedown', ev => ev.preventDefault());
+    return el;
+  }
+  function restoreKeys() {
+    const t = kbHad;
+    kbHad = null;
+    if (t && t.isConnected && document.activeElement !== t) t.focus();
+  }
+
+  const IOS_PHONE = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
+
   /** 입력칸 왼쪽 + — 사진 보관함 / 사진 찍기 / 동영상 찍기 / 파일 선택. 고르면 첨부 띠에 올라온다.
-      밑에서 올라오는 한글 시트(2026-11-29 대표님). 찍기는 폰 기본 선택창(영어일 수 있는 「Photo Library…」)을 거치지 않고 바로 카메라로 간다. */
+      밑에서 올라오는 한글 시트(2026-11-29 대표님). 찍기는 폰 기본 선택창(영어일 수 있는 「Photo Library…」)을 거치지 않고 바로 카메라로 간다.
+      아이폰은 우리 시트를 거치지 않는다(2026-12-17 대표님 「사진첩 바로 열리게」) — 시트에서 「사진 보관함」을 누르면 아이폰이 같은 모양의
+      선택 메뉴(사진 보관함 · 사진 또는 비디오 찍기 · 파일 선택)를 한 번 더 띄워 두 번 눌러야 했다. + 를 누르면 그 메뉴가 바로 뜬다. */
   function attachMenu() {
-    const pick = (accept, camera) => {
-      close();
-      const inp = h('input', { type: 'file', accept, style: 'display:none' });
+    const choose = (accept, camera) => {
+      const inp = h('input', { type: 'file', style: 'display:none' });
+      if (accept) inp.setAttribute('accept', accept);
       inp.multiple = !camera;
       if (camera) inp.setAttribute('capture', 'environment');
       inp.addEventListener('change', () => { addAttach(inp.files); inp.remove(); });
+      inp.addEventListener('cancel', () => inp.remove());
       document.body.append(inp);
       inp.click();
     };
+    if (IOS_PHONE && !EMBED) { choose('', false); return; }           // accept 를 비우면 사진·동영상·모든 파일을 한 메뉴에서 고른다
+    const pick = (accept, camera) => { restoreKeys(); close(); choose(accept, camera); };
     const row = (icon, label, accept, camera) => h('button', { class: 'mrow', role: 'menuitem', onclick: () => pick(accept, camera) }, svg(icon), label);
-    const scrim = h('div', { class: 'sheet-scrim', onclick: ev => { if (ev.target === scrim) close(); } },
+    const scrim = h('div', { class: 'sheet-scrim', onclick: ev => { if (ev.target === scrim) { restoreKeys(); close(); } } },
       h('div', { class: 'sheet att-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': '사진·파일 붙이기' },
         row('photo', '사진 보관함', 'image/*,video/*', false),
         row('camera', '사진 찍기', 'image/*', true),
         row('video', '동영상 찍기', 'video/*', true),
         row('clip', '파일 선택', '*/*', false),
-        h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => close() })));
+        h('button', { class: 'btn ghost wide', text: '닫기', onclick: () => { restoreKeys(); close(); } })));
     const close = layer(() => gone(scrim));
+    keepKeys(scrim);                                                  // 시트 안 어디를 눌러도 입력칸 포커스는 그대로
     $('#app').append(scrim);
   }
 
@@ -2669,7 +2694,7 @@ function simpleEmo(root){
       },
     });
     const mic = h('button', { class: 'round mic', onclick: toggleRecording });
-    const plusBtn = h('button', { class: 'round plus', 'aria-label': '사진·파일 붙이기', html: ICON.plus, onclick: () => { sfx.play('tap'); attachMenu(); } });
+    const plusBtn = keepKeys(h('button', { class: 'round plus', 'aria-label': '사진·파일 붙이기', html: ICON.plus, onclick: () => { sfx.play('tap'); restoreKeys(); attachMenu(); } }));
 
     chatEl = h('div', { class: 'chat', onscroll: () => {
       atBottom = nearBottom();
