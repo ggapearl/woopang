@@ -1,6 +1,6 @@
 # 공공 장소 데이터 일괄 등록 가이드
 
-> 최종 갱신: 2026-11-29
+> 최종 갱신: 2026-12-18
 > 공공데이터 DB INSERT 작업 시 참조
 
 ---
@@ -20,6 +20,8 @@
 | 사진 파일 · 한반도 밖 좌표 · 분류별 건수 · 공공교통 건수 · 화장실 원본 수정일 | — | 보고만 |
 | **관광공사** 반려동물 여행지(`KorPetTourService2`) — 응답 · 우리 프록시(`/proxy/*` 4종, 앱과 같은 파라미터) · 앱이 읽는 칸 · 전국 목록 지난주와 비교 | — (앱이 그때그때 받아 씀 — DB 에 저장 안 함) | 보고만: 새로 · 빠짐 · 이름 바뀜 · 자리 옮김 |
 | 축제·행사 3곳(`KorService2 searchFestival2` · 표준데이터 문화축제 · 공연행사) 활용신청 상태 | — | 보고만 (11-06 기준 셋 다 「등록되지 않은 서비스키」 → 앱 「축제」 칩 비어 있음) |
+| **가게(상가정보)** 원본 기준월 — 상가정보 API 응답 머리의 `stdrYm` (한 번만 부름) (12-18) | 우리가 넣은 기준월(`state.json` 의 `stores_stdr`, 처음 `202609`)보다 새로우면 **전국 다시 받기 `stores_all.py` 를 창 없이 띄운다**(`hidden.spawn` · 로그 `logs/stores_refresh.log`). 다음 주에 끝났는지 보고, 멈췄으면 다시(세 번까지) | 세 번 띄워도 못 끝내면 보고만 |
+| **해외 장소(Overture)** 새 판 — `world_places.weekly()` (12-18) | 새 판이면 대만 · 도쿄 일대를 받아 넣기 · 고치기 · 사라진 곳 끄기 | 한 지역에서 사라지는 곳 15% 넘거나 전체가 15% 넘게 줄면 그 지역은 보류 → 보고 |
 
 - **사용자 데이터는 못 건드린다**: 공공 11종 분류 + 공공 출처(`GOV.KR` 꼴 username)만 대상, 쓰기 직전에 분류를 다시 보고 아니면 건너뜀. 지울 행에 사람 흔적(REFS 8표)이 있으면 안 지움. 점검 뒤 값이 바뀐 행은 건너뜀(`expect`).
 - 한 종류가 평소보다 많으면(CAP) 그 종류는 자동 반영을 멈추고 후보로 돌린다. 첫 회차는 청사 좌표도 후보로만(기준선).
@@ -51,6 +53,37 @@
 - **달마다 자동 (11-28 대표님 「한달에 한번씩 자체적으로 체크해서」)**: `server/launchers/stores_status_guard.py` 를 헬스체크(30분)가 부른다 —
   낮 9~17시에 하루 한 번 `stores_status_all.py --fresh-days 30 --part i/4` 네 갈래를 창 없이 띄운다(맞춘 지 30일 지난 곳만 · 시 단위로 나눔 · 로그 `server/logs/stores_status_part<n>.log`).
   한도로 멈추면 다음 날 이어서. 맞춘 지 40일 넘은 시군구가 생기면 텔레그램으로 알린다.
+- **원본이 새로 나오면 전국 다시 받기 (12-18 대표님 「일주일에 한번 업데이트 여부 체크해서 갱신」)**: 상가정보는 분기마다 새 기준월로 바뀐다
+  (data.go.kr 파일 제목 `상가(상권)정보_20260930` · 차기 등록 예정 2027-01-31 · API 응답 머리 `header.stdrYm`). 주간 점검이 매주 기준월만 보고, 새로우면 `stores_all.py` 를 띄운다(위 주간 점검 표).
+  - **막는 장치 (12-18)**: `stores_import.py` 는 받은 원본이 그 시군구의 지금 켜진 가게(사장님 가게 빼고)의 **절반도 안 되면 아무것도 안 바꾸고 멈춘다** — API 가 0건 · 덜 준 것으로 시군구 가게를 전부 끄지 않게. 원본이 맞으면 `--force`.
+
+---
+
+## 해외 장소 — Overture Maps Places (`world_places`) (2026-12-18)
+> 대표님 「응 그러면 Overture Places 로 해」 — 나라마다 공공 DB 가 고르지 않아(조사 `E:\효딩쓰\우팡앱\1218_해외공공DB\` — 관광지 · 가게를 둘 다 공공으로 주는 곳은 프랑스 · 대만뿐) 전 세계 개방 데이터를 바탕으로 쓴다.
+
+- 넣기 · 갱신: `server/public_data/world_places.py` (`--ddl --apply` · `--region tw|jp-tokyo` · `--all` · `--apply|--dry` · `--check` · `--force`). 사용법은 파일 머리. 주간 점검이 `weekly()` 를 부른다(위 표).
+- 원본: Overture 판은 **매달**(10-21 · 11-18 · 12-16 …) — 최신 판 번호 `https://stac.overturemaps.org/catalog.json` 의 `latest`. 파일은 S3 공개(계정 · 키 없음), duckdb(`pip install duckdb` — 12-18 설치)로 **지역 범위만** 골라 받는다(동아시아가 파일 하나 816MB → 대만 122MB · 도쿄 116MB, 각 30초 안팎). 받은 원본은 넣은 뒤 지운다(`world_cache/`).
+- 라이선스: 행마다 `sources`(meta · Foursquare · AllThePlaces · Microsoft …) · `license`(CDLA-Permissive-2.0 · Apache-2.0 · CC0-1.0). **OSM 이 안 섞여 있어 우리 DB 공개 의무 없음.** 앱에 보여 줄 땐 출처 「Overture Maps Foundation」 표시.
+- 지역: `REGIONS` 에 한 줄(대만 · 일본 도쿄 일대 — 서 · 남 · 동 · 북). 같은 장소는 Overture 번호(GERS id — 판이 바뀌어도 같다)로 알아본다. 우팡M 숨김(`hidden`)은 갱신이 안 건드린다.
+- 고르는 것: `CATS`(Overture `basic_category` → 우팡 분류 food · cafe · shop · stay · landmark · culture · park · religious, 분류별 최소 신뢰도) · `operating_status` 가 영업 중이 아니면 뺌 · 그 나라 주소.
+- 12-18 첫 판(2026-12-16.0): **대만 377,882곳 · 도쿄 일대 419,255곳**(표 464MB). 같은 판으로 다시 돌리면 새로 · 고침 · 끔 0, 범위를 줄여 80% 가 사라지게 하면 보류(되돌림) — 둘 다 확인.
+- 품질 (12-18 확인 — 자세히 `E:\효딩쓰\우팡앱\1218_해외공공DB\overture_시범.html`):
+  - 유명한 곳 18곳(동네 · 역 빼고) 모두 있다 — 이름이 조금 다른 곳 포함(台灣九份老街 · 東京スカイツリータウン). 좌표는 대부분 100m 안. 분류는 틀린 것이 섞임(메이지 신궁 → christian_place_of_worship · 스린 야시장 → market 「가게」).
+  - **한국어 이름 거의 없음**(대만 0 · 도쿄 87) · 영어 이름도 2~3%. 현지어 이름 = 간판과 같은 말.
+  - 영업 상태 칸은 거의 비어 있다 — 신뢰도(`confidence`)가 사실상 실존 판단. 서울 종로에서 상가정보와 견주니 이름까지 맞는 비율이 신뢰도 0.9+ 43% · 0.7~0.9 36% · 0.5~0.7 20% · 0.5 미만 16%, 맞은 곳 좌표 차이 중앙값 7m.
+- **앱에는 아직 안 나온다** — 서버가 한국 밖 좌표로 이 표를 내려 주는 길(`/api/stores/near` 등은 지금 한국 좌표만 받음)과 앱 출처 표시는 대표님 확인 뒤.
+
+## 장소 이름의 「읽는 줄」(로마자) — 국내 · 해외 공통 (2026-12-18)
+> 대표님 「그 말을 쓰는 사람이 아니면 아래에 로마자 발음이 나오면 돼 · 1줄은 현지 글자 그대로 · 로마자가 없으면 로마자로 바꿔 줘야 — 외국인은 태국어를 못 읽잖아」
+- 앱: 1줄 = 이름(현지 글자 그대로), 2줄 = `name_read`. **기기(앱) 언어가 `name_lang` 과 같으면 2줄 없음**(한국어 기기 + 한글 이름). 기기 언어 = `AppLanguage.Extra ?? AppLanguage.Code`. 앱 `R0926Romanizer.ReadFor` — 목록(`R0926PlaceRows`) · AR 박스(`Indicator` 의 ReadText) · 정보창(`R0926RomanLine`) 세 곳이 쓴다. 매니저가 자료를 받을 때 `Remember(이름, name_read, name_lang)`.
+- 서버가 붙인다: `/api/stores/near`(가게) · `/proxy/locationBasedList` · `/proxy/stay/…`(관광공사 — `_tour_add_reads`) · `/api/nearby-facilities`(공공교통). 한글은 `server/place_names.py` 가 그 자리에서(외부 라이브러리 없음), 일본어 · 중국어 · 태국어는 무거운 사전이 필요해 **미리 만들어 둔 값**: 해외 장소 `world_places.name_read`(넣을 때) · 해외 역 · 터미널 `public_facility_reads`(`public_data/facility_reads.py` — 주간 점검이 새 이름을 채움).
+- 규칙(`public_data/romanize.py` 의 `read_line`): 이름에 로마자 짝이 이미 있으면 2줄 없음(`already_read` — 「Seoul Station (서울역)」 · 「法船咖啡 Fachuan cafe」) → 공식 영어(`names.common.en` · `rules`) → 브랜드 영어 → 소리 옮김(**이름 속 영어 · 숫자는 그대로, 현지 글자만** — 「WILLERバスターミナル大阪梅田 → WILLER Basu Terminal Osaka Umeda」) → 옮길 도구가 없는 말(홍콩 · 마카오 광둥어 · 아랍어 등)은 이름 속 영어만.
+  - 한국어: 국어의 로마자 표기법(연음 · 비음화 · 유음화 · 구개음화 · ㅎ 축약, 명사의 ㄱㄷㅂ+ㅎ 은 밝혀 적음 — 묵호 Mukho). 체인은 공식 영어(`_BRANDS` — 스타벅스 강남역점 → Starbucks Gangnamyeok), 역 · 터미널은 영어 꼬리(서울역 → Seoul Station · 2호선 → Line 2). 앱의 `R0926Romanizer.Romanize` 가 같은 규칙 — **고치면 둘 다**.
+  - 일본어: fugashi + unidic-lite 낱말 나누기 → pykakasi 헵번식(장음 줄임). 외래어는 원래 영어(珈琲 → Coffee), 지점 꼬리 「店」는 뺀다. 중국어: pypinyin(한자 덩어리째 읽고 낱말끼리 붙임 — 长春 Changchun · 长安 Chang'an), 대만 관용 지명은 `ZH_PLACE`(台北 → Taipei). 태국어: pythainlp 낱말 나누기 → royin.
+  - 「Point (…)」 는 공공교통 표의 자리표시(영어 이름 없음) — 괄호 안을 읽는다.
+  - 약한 곳: 일본 고유 이름 일부(与ろゐ屋 · 一蘭 Ichi Ran), 중국어 여러 소리 글자 일부(上行) · 번체 낱말 나누기, 태국어 숨은 모음(กรุงเทพมหานคร).
+- 도구(사용자 폴더에 설치 — **`-I` 없이 돌린다**): pypinyin · pykakasi · fugashi · unidic-lite · pythainlp. 주간 점검 작업은 pdnom 사용자로 돌아 그대로 쓴다.
 
 ---
 
