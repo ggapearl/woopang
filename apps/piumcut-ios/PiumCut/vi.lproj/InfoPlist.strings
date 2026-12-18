@@ -1,0 +1,5 @@
+/* PiumCut — nội dung xin quyền */
+"CFBundleDisplayName" = "PiumCut";
+"NSCameraUsageDescription" = "Dùng camera khi bạn quay cảnh để gửi đi dựng.";
+"NSMicrophoneUsageDescription" = "Dùng micrô để ghi âm thanh cùng cảnh bạn quay.";
+"NSPhotoLibraryUsageDescription" = "Cho phép chọn cảnh quay (video) từ thư viện ảnh để tải lên.";

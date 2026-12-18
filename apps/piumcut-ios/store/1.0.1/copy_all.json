@@ -1,0 +1,110 @@
+{
+ "en": {
+  "ios_name": "PiumCut",
+  "ios_subtitle": "AI rough cuts for your editor",
+  "ios_promo": "Upload your footage and get cuts, subtitles and Shorts back as a project that opens in Premiere Pro, DaVinci Resolve or EDIUS.",
+  "ios_keywords": "video editor,rough cut,subtitles,captions,shorts,premiere,davinci,edius,youtube,vlog,ai edit,srt",
+  "play_name": "PiumCut - AI Video Editing",
+  "play_short": "Upload footage, get cuts, subtitles & Shorts as a Premiere or DaVinci project.",
+  "whats_new": "Added Traditional Chinese, Vietnamese, Thai and Hindi — permission prompts and menus now follow your device language.",
+  "description": "PiumCut is a video editing service. Upload the footage you shot, and we keep only the parts where people are talking, add subtitles and make Shorts, then hand it all back as a rough-cut project that opens straight in your editing software.\n\n■ How it works\n1. Upload your footage — even multi-camera shoots in one go\n2. Get notified when the analysis is done — pick the title cards and motion graphics you want\n3. Get notified when the edit is done — download the results and keep editing\n\n■ What you get\n· Rough cut: silences and false starts removed, with padding so no words get clipped\n· Subtitles: .srt captions\n· Shorts: vertical Shorts videos\n· Project files: open the timeline as-is in Premiere Pro (.xml), DaVinci Resolve and EDIUS (Final Cut Pro in beta)\n\n■ Easier in the app\n· A notification as soon as the analysis or edit is finished\n· Tap the notification to open that order\n· {DL}\n\n■ Your footage is safe\n· Uploaded footage is deleted automatically after 7 days at most\n· Only you can see it, when signed in\n· We never use your videos to train AI\n\nContact: master@woopang.com",
+  "dl_ios": "Save the results to the Files app from Safari",
+  "dl_android": "Download the results to your phone's Downloads folder"
+ },
+ "ko": {
+  "ios_name": "피움컷",
+  "ios_subtitle": "촬영본이 피어나는 AI 영상 편집",
+  "ios_promo": "촬영본을 올리면 컷 편집 · 자막 · 쇼츠까지. 분석과 편집이 끝나면 알림으로 알려 드려요.",
+  "ios_keywords": "영상편집,가편집,컷편집,자막,쇼츠,프리미어,다빈치,에디우스,유튜브,브이로그,편집자,AI편집,srt,xml",
+  "play_name": "피움컷 - AI 영상 편집",
+  "play_short": "촬영본을 올리면 컷 편집 · 자막 · 쇼츠까지. 프리미어 · 다빈치에서 바로 여는 가편집 파일로 받아 보세요.",
+  "whats_new": "중국어(번체) · 베트남어 · 태국어 · 힌디어를 더했어요 — 기기 언어에 맞춰 권한 안내와 메뉴가 그 언어로 나옵니다.",
+  "description": "피움컷은 찍어 둔 촬영본을 올리면 말이 있는 곳만 남기고 자막과 쇼츠까지 만들어, 편집 프로그램에서 바로 열리는 가편집 파일로 돌려드리는 영상 편집 서비스입니다.\n\n■ 이렇게 써요\n1. 촬영본 올리기 — 카메라 여러 대 영상도 한 번에\n2. 분석이 끝나면 알림 — 영상에 넣을 장표 · 모션을 골라 주세요\n3. 편집이 끝나면 알림 — 결과물을 받아 바로 이어서 편집하세요\n\n■ 받는 것\n· 컷 편집: 말 없는 구간 · 다시 말한 부분 정리, 말끝이 잘리지 않게 컷 앞뒤 여유\n· 자막: 말자막 .srt\n· 쇼츠: 세로 쇼츠 영상\n· 프로젝트 파일: Premiere Pro(.xml) · DaVinci Resolve · EDIUS 에서 타임라인 그대로 열기 (Final Cut Pro 는 베타)\n\n■ 앱에서 더 편하게\n· 분석 · 편집이 끝나면 바로 알림\n· 알림을 누르면 그 주문 화면으로\n· {DL}\n\n■ 안심하고 맡기세요\n· 올린 촬영본은 최대 7일 뒤 자동 삭제\n· 로그인한 본인만 볼 수 있어요\n· 올린 영상은 AI 학습에 쓰지 않습니다\n\n문의: master@woopang.com",
+  "dl_ios": "결과물을 사파리로 받아 파일 앱에 저장",
+  "dl_android": "결과물을 휴대폰 「다운로드」 폴더로 받기"
+ },
+ "ja": {
+  "ios_name": "PiumCut",
+  "ios_subtitle": "AIが仮編集まで仕上げる動画編集",
+  "ios_promo": "撮影素材をアップするだけで、カット編集・字幕・ショートまで。Premiere Pro、DaVinci Resolve、EDIUS ですぐ開けるプロジェクトでお返しします。",
+  "ios_keywords": "動画編集,仮編集,カット編集,字幕,ショート,プレミア,ダヴィンチ,EDIUS,YouTube,Vlog,AI編集,srt,xml",
+  "play_name": "PiumCut - AI動画編集",
+  "play_short": "撮影素材をアップすると、カット・字幕・ショートまで編集したプロジェクトが届きます。",
+  "whats_new": "繁体字中国語・ベトナム語・タイ語・ヒンディー語に対応しました。権限の案内やメニューが端末の言語で表示されます。",
+  "description": "PiumCut は、撮影した素材をアップロードすると、話している部分だけを残し、字幕とショート動画まで作って、編集ソフトでそのまま開ける仮編集プロジェクトとしてお返しする動画編集サービスです。\n\n■ 使い方\n1. 撮影素材をアップロード — 複数カメラの映像もまとめて\n2. 分析が終わると通知 — 映像に入れるタイトルカードやモーションを選んでください\n3. 編集が終わると通知 — 結果をダウンロードして、そのまま編集を続けられます\n\n■ 受け取れるもの\n・カット編集：無音部分や言い直しを整理し、語尾が切れないよう前後に余白\n・字幕：.srt 字幕ファイル\n・ショート：縦型のショート動画\n・プロジェクトファイル：Premiere Pro（.xml）、DaVinci Resolve、EDIUS でタイムラインをそのまま開けます（Final Cut Pro はベータ版）\n\n■ アプリならもっと便利\n・分析・編集が終わるとすぐに通知\n・通知をタップするとその注文画面へ\n・{DL}\n\n■ 安心しておまかせください\n・アップロードした素材は最長7日後に自動で削除\n・ログインした本人だけが見られます\n・アップロードした映像を AI の学習には使いません\n\nお問い合わせ：master@woopang.com",
+  "dl_ios": "結果は Safari からダウンロードして「ファイル」アプリに保存",
+  "dl_android": "結果をスマートフォンの「ダウンロード」フォルダに保存"
+ },
+ "zh-Hans": {
+  "ios_name": "PiumCut",
+  "ios_subtitle": "AI 粗剪、字幕、短视频一次完成",
+  "ios_promo": "上传拍摄素材，剪辑、字幕、短视频一次完成，以可在 Premiere Pro、DaVinci Resolve、EDIUS 中直接打开的项目交付。",
+  "ios_keywords": "视频剪辑,粗剪,剪辑,字幕,短视频,Premiere,DaVinci,EDIUS,YouTube,Vlog,AI剪辑,srt,xml",
+  "play_name": "PiumCut - AI 视频剪辑",
+  "play_short": "上传素材，即可收到剪好、加好字幕和短视频的 Premiere / DaVinci 项目。",
+  "whats_new": "新增繁体中文、越南语、泰语和印地语 — 权限提示和菜单会跟随设备语言显示。",
+  "description": "PiumCut 是一项视频剪辑服务：上传你拍摄的素材，我们只保留有人说话的部分，加上字幕并制作短视频，再以可在剪辑软件中直接打开的粗剪项目文件交付给你。\n\n■ 使用方法\n1. 上传拍摄素材 — 多机位的视频也能一次上传\n2. 分析完成后通知你 — 选择要放进视频的标题卡和动效\n3. 剪辑完成后通知你 — 下载成果，直接继续剪辑\n\n■ 你会收到\n· 粗剪：整理无声片段和重说的部分，剪辑点前后留有余量，不会切掉话尾\n· 字幕：.srt 字幕文件\n· 短视频：竖屏短视频\n· 项目文件：在 Premiere Pro（.xml）、DaVinci Resolve 和 EDIUS 中直接打开时间线（Final Cut Pro 为测试版）\n\n■ 用 App 更方便\n· 分析或剪辑完成后立即通知\n· 点击通知即可打开该订单\n· {DL}\n\n■ 放心交给我们\n· 上传的素材最长 7 天后自动删除\n· 只有登录的本人可以查看\n· 你的视频绝不会用于训练 AI\n\n联系我们：master@woopang.com",
+  "dl_ios": "通过 Safari 下载成果并保存到“文件”App",
+  "dl_android": "将成果下载到手机的“下载”文件夹"
+ },
+ "zh-Hant": {
+  "ios_name": "PiumCut",
+  "ios_subtitle": "AI 粗剪、字幕、短影音一次完成",
+  "ios_promo": "上傳拍攝素材，剪接、字幕、短影音一次完成，以可在 Premiere Pro、DaVinci Resolve、EDIUS 中直接開啟的專案交付。",
+  "ios_keywords": "影片剪輯,粗剪,剪接,字幕,短影音,Premiere,DaVinci,EDIUS,YouTube,Vlog,AI剪輯,srt,xml",
+  "play_name": "PiumCut - AI 影片剪輯",
+  "play_short": "上傳素材，即可收到剪好、加好字幕與短影音的 Premiere / DaVinci 專案。",
+  "whats_new": "新增繁體中文、越南語、泰語與印地語 — 權限提示與選單會依裝置語言顯示。",
+  "description": "PiumCut 是一項影片剪輯服務：上傳您拍攝的素材，我們只保留有人說話的部分，加上字幕並製作短影音，再以可在剪輯軟體中直接開啟的粗剪專案檔交付給您。\n\n■ 使用方式\n1. 上傳拍攝素材 — 多機位的影片也能一次上傳\n2. 分析完成後通知您 — 選擇要放進影片的標題卡與動態效果\n3. 剪輯完成後通知您 — 下載成果，直接繼續剪輯\n\n■ 您會收到\n· 粗剪：整理無聲片段與重講的部分，剪接點前後保留餘裕，不會切掉話尾\n· 字幕：.srt 字幕檔\n· 短影音：直式短影音\n· 專案檔：在 Premiere Pro（.xml）、DaVinci Resolve 與 EDIUS 中直接開啟時間軸（Final Cut Pro 為測試版）\n\n■ 用 App 更方便\n· 分析或剪輯完成後立即通知\n· 點一下通知即可開啟該訂單\n· {DL}\n\n■ 放心交給我們\n· 上傳的素材最長 7 天後自動刪除\n· 只有登入的本人可以查看\n· 您的影片絕不會用於訓練 AI\n\n聯絡我們：master@woopang.com",
+  "dl_ios": "透過 Safari 下載成果並儲存到「檔案」App",
+  "dl_android": "將成果下載到手機的「下載」資料夾"
+ },
+ "es": {
+  "ios_name": "PiumCut",
+  "ios_subtitle": "Montajes con IA para tu editor",
+  "ios_promo": "Sube tu material y recibe cortes, subtítulos y Shorts en un proyecto que se abre en Premiere Pro, DaVinci Resolve o EDIUS.",
+  "ios_keywords": "editor de video,montaje,subtítulos,shorts,premiere,davinci,edius,youtube,vlog,edición ia,srt,xml",
+  "play_name": "PiumCut - Edición de vídeo IA",
+  "play_short": "Sube tu material y recibe cortes, subtítulos y Shorts listos para Premiere.",
+  "whats_new": "Añadimos chino tradicional, vietnamita, tailandés e hindi: los avisos de permisos y los menús siguen el idioma de tu dispositivo.",
+  "description": "PiumCut es un servicio de edición de vídeo: sube el material que grabaste y nos quedamos solo con las partes donde se habla, añadimos subtítulos y creamos Shorts, y te lo devolvemos como un proyecto de montaje que se abre directamente en tu programa de edición.\n\n■ Cómo funciona\n1. Sube tu material — incluso grabaciones con varias cámaras, de una vez\n2. Te avisamos cuando termina el análisis — elige las tarjetas de título y los gráficos animados que quieras\n3. Te avisamos cuando termina la edición — descarga el resultado y sigue editando\n\n■ Qué recibes\n· Montaje: silencios y repeticiones eliminados, con margen en cada corte para no cortar palabras\n· Subtítulos: archivo .srt\n· Shorts: vídeos verticales\n· Archivos de proyecto: abre la línea de tiempo tal cual en Premiere Pro (.xml), DaVinci Resolve y EDIUS (Final Cut Pro en beta)\n\n■ Más cómodo en la app\n· Notificación en cuanto termina el análisis o la edición\n· Toca la notificación para abrir ese pedido\n· {DL}\n\n■ Tu material, seguro\n· El material subido se borra automáticamente en un máximo de 7 días\n· Solo tú puedes verlo, con tu sesión iniciada\n· Nunca usamos tus vídeos para entrenar IA\n\nContacto: master@woopang.com",
+  "dl_ios": "Guarda el resultado en la app Archivos desde Safari",
+  "dl_android": "Descarga el resultado en la carpeta Descargas de tu teléfono"
+ },
+ "vi": {
+  "ios_name": "PiumCut",
+  "ios_subtitle": "Dựng thô và phụ đề bằng AI",
+  "ios_promo": "Tải cảnh quay lên và nhận lại bản cắt, phụ đề và Shorts dưới dạng dự án mở được trong Premiere Pro, DaVinci Resolve hoặc EDIUS.",
+  "ios_keywords": "chỉnh sửa video,dựng phim,dựng thô,phụ đề,shorts,premiere,davinci,edius,youtube,vlog,ai,srt,xml",
+  "play_name": "PiumCut - Dựng video bằng AI",
+  "play_short": "Tải cảnh quay lên, nhận bản cắt, phụ đề và Shorts dưới dạng dự án Premiere.",
+  "whats_new": "Đã thêm tiếng Trung phồn thể, tiếng Việt, tiếng Thái và tiếng Hindi — thông báo quyền và menu hiển thị theo ngôn ngữ thiết bị.",
+  "description": "PiumCut là dịch vụ dựng video: tải lên cảnh quay của bạn, chúng tôi chỉ giữ lại những đoạn có lời nói, thêm phụ đề và làm Shorts, rồi giao lại dưới dạng dự án dựng thô mở thẳng trong phần mềm dựng của bạn.\n\n■ Cách dùng\n1. Tải cảnh quay lên — kể cả quay nhiều máy, chỉ cần tải một lần\n2. Nhận thông báo khi phân tích xong — chọn thẻ tiêu đề và hiệu ứng chuyển động bạn muốn\n3. Nhận thông báo khi dựng xong — tải kết quả về và tiếp tục chỉnh sửa\n\n■ Bạn nhận được\n· Dựng thô: lược bỏ khoảng lặng và phần nói lại, chừa khoảng đệm để không mất chữ\n· Phụ đề: tệp .srt\n· Shorts: video dọc\n· Tệp dự án: mở nguyên dòng thời gian trong Premiere Pro (.xml), DaVinci Resolve và EDIUS (Final Cut Pro đang thử nghiệm)\n\n■ Tiện hơn trên ứng dụng\n· Thông báo ngay khi phân tích hoặc dựng xong\n· Chạm vào thông báo để mở đơn hàng đó\n· {DL}\n\n■ An tâm giao cảnh quay\n· Cảnh quay tải lên được tự động xóa sau tối đa 7 ngày\n· Chỉ bạn (khi đã đăng nhập) mới xem được\n· Chúng tôi không bao giờ dùng video của bạn để huấn luyện AI\n\nLiên hệ: master@woopang.com",
+  "dl_ios": "Lưu kết quả vào ứng dụng Tệp từ Safari",
+  "dl_android": "Tải kết quả về thư mục Tải xuống trên điện thoại"
+ },
+ "th": {
+  "ios_name": "PiumCut",
+  "ios_subtitle": "ตัดต่อเบื้องต้นด้วย AI",
+  "ios_promo": "อัปโหลดฟุตเทจ แล้วรับคัต ซับไตเติล และ Shorts กลับมาเป็นโปรเจกต์ที่เปิดได้ใน Premiere Pro, DaVinci Resolve หรือ EDIUS",
+  "ios_keywords": "ตัดต่อวิดีโอ,ตัดต่อ,ซับไตเติล,คำบรรยาย,shorts,premiere,davinci,edius,youtube,vlog,ai,srt,xml",
+  "play_name": "PiumCut - ตัดต่อวิดีโอด้วย AI",
+  "play_short": "อัปโหลดฟุตเทจ รับคัต ซับไตเติล และ Shorts เป็นโปรเจกต์ Premiere / DaVinci",
+  "whats_new": "เพิ่มภาษาจีนตัวเต็ม เวียดนาม ไทย และฮินดี — ข้อความขอสิทธิ์และเมนูจะแสดงตามภาษาของอุปกรณ์",
+  "description": "PiumCut คือบริการตัดต่อวิดีโอ: อัปโหลดฟุตเทจที่คุณถ่ายไว้ เราจะเก็บไว้เฉพาะช่วงที่มีคนพูด ใส่ซับไตเติล ทำ Shorts แล้วส่งคืนเป็นโปรเจกต์ตัดต่อเบื้องต้นที่เปิดในโปรแกรมตัดต่อของคุณได้ทันที\n\n■ วิธีใช้\n1. อัปโหลดฟุตเทจ — แม้ถ่ายหลายกล้องก็อัปโหลดได้ในครั้งเดียว\n2. รับการแจ้งเตือนเมื่อวิเคราะห์เสร็จ — เลือกการ์ดชื่อเรื่องและโมชันกราฟิกที่ต้องการ\n3. รับการแจ้งเตือนเมื่อตัดต่อเสร็จ — ดาวน์โหลดผลงานแล้วตัดต่อต่อได้เลย\n\n■ สิ่งที่คุณจะได้รับ\n· ตัดต่อเบื้องต้น: ตัดช่วงเงียบและช่วงที่พูดซ้ำ เว้นระยะหน้าหลังคัตเพื่อไม่ให้คำพูดขาด\n· ซับไตเติล: ไฟล์ .srt\n· Shorts: วิดีโอแนวตั้ง\n· ไฟล์โปรเจกต์: เปิดไทม์ไลน์ได้ทันทีใน Premiere Pro (.xml), DaVinci Resolve และ EDIUS (Final Cut Pro อยู่ในช่วงเบต้า)\n\n■ สะดวกกว่าในแอป\n· แจ้งเตือนทันทีเมื่อวิเคราะห์หรือตัดต่อเสร็จ\n· แตะการแจ้งเตือนเพื่อเปิดคำสั่งงานนั้น\n· {DL}\n\n■ ฝากงานได้อย่างสบายใจ\n· ฟุตเทจที่อัปโหลดจะถูกลบอัตโนมัติภายใน 7 วัน\n· มีเพียงคุณ (ที่เข้าสู่ระบบ) เท่านั้นที่ดูได้\n· เราไม่นำวิดีโอของคุณไปฝึก AI\n\nติดต่อ: master@woopang.com",
+  "dl_ios": "บันทึกผลงานลงแอปไฟล์ผ่าน Safari",
+  "dl_android": "ดาวน์โหลดผลงานลงโฟลเดอร์ดาวน์โหลดในโทรศัพท์"
+ },
+ "hi": {
+  "ios_name": "PiumCut",
+  "ios_subtitle": "AI से रफ़ कट, सबटाइटल, शॉर्ट्स",
+  "ios_promo": "फ़ुटेज अपलोड करें और कट, सबटाइटल व शॉर्ट्स एक ऐसे प्रोजेक्ट में पाएँ जो Premiere Pro, DaVinci Resolve या EDIUS में खुलता है।",
+  "ios_keywords": "वीडियो एडिटर,रफ़ कट,सबटाइटल,शॉर्ट्स,premiere,davinci,edius,youtube,vlog,ai,srt,xml",
+  "play_name": "PiumCut - AI वीडियो एडिटिंग",
+  "play_short": "फ़ुटेज अपलोड करें, कट, सबटाइटल और शॉर्ट्स वाला Premiere प्रोजेक्ट पाएँ।",
+  "whats_new": "पारंपरिक चीनी, वियतनामी, थाई और हिंदी जोड़ी गईं — अनुमति संदेश और मेनू अब आपके डिवाइस की भाषा में दिखते हैं।",
+  "description": "PiumCut एक वीडियो एडिटिंग सेवा है: अपना शूट किया हुआ फ़ुटेज अपलोड करें, हम सिर्फ़ वे हिस्से रखते हैं जिनमें बात हो रही है, सबटाइटल जोड़ते हैं और शॉर्ट्स बनाते हैं, और सब कुछ एक रफ़ कट प्रोजेक्ट के रूप में लौटाते हैं जो सीधे आपके एडिटिंग सॉफ़्टवेयर में खुलता है।\n\n■ कैसे काम करता है\n1. अपना फ़ुटेज अपलोड करें — कई कैमरों वाली शूटिंग भी एक बार में\n2. विश्लेषण पूरा होने पर सूचना — वीडियो में डालने के लिए टाइटल कार्ड और मोशन ग्राफ़िक्स चुनें\n3. एडिट पूरा होने पर सूचना — नतीजे डाउनलोड करें और एडिटिंग जारी रखें\n\n■ आपको क्या मिलता है\n· रफ़ कट: चुप्पी और दोबारा बोले गए हिस्से हटाए जाते हैं, हर कट के आगे-पीछे जगह ताकि कोई शब्द न कटे\n· सबटाइटल: .srt फ़ाइल\n· शॉर्ट्स: वर्टिकल शॉर्ट्स वीडियो\n· प्रोजेक्ट फ़ाइलें: Premiere Pro (.xml), DaVinci Resolve और EDIUS में टाइमलाइन वैसी ही खोलें (Final Cut Pro बीटा में)\n\n■ ऐप में और आसान\n· विश्लेषण या एडिट पूरा होते ही सूचना\n· सूचना पर टैप करके वही ऑर्डर खोलें\n· {DL}\n\n■ आपका फ़ुटेज सुरक्षित\n· अपलोड किया गया फ़ुटेज अधिकतम 7 दिनों में अपने आप हट जाता है\n· सिर्फ़ आप (साइन इन करके) ही इसे देख सकते हैं\n· हम आपके वीडियो का इस्तेमाल AI ट्रेनिंग के लिए कभी नहीं करते\n\nसंपर्क: master@woopang.com",
+  "dl_ios": "नतीजे Safari से Files ऐप में सेव करें",
+  "dl_android": "नतीजे फ़ोन के Downloads फ़ोल्डर में डाउनलोड करें"
+ }
+}

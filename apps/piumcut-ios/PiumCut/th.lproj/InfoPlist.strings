@@ -1,0 +1,5 @@
+/* PiumCut — ข้อความขอสิทธิ์ */
+"CFBundleDisplayName" = "PiumCut";
+"NSCameraUsageDescription" = "ใช้กล้องเมื่อคุณถ่ายฟุตเทจเพื่อส่งให้ตัดต่อ";
+"NSMicrophoneUsageDescription" = "ใช้ไมโครโฟนเพื่อบันทึกเสียงพร้อมกับฟุตเทจที่คุณถ่าย";
+"NSPhotoLibraryUsageDescription" = "ให้คุณเลือกฟุตเทจ (วิดีโอ) จากคลังรูปภาพเพื่ออัปโหลด";

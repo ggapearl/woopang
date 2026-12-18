@@ -1,0 +1,5 @@
+/* PiumCut — अनुमति संदेश */
+"CFBundleDisplayName" = "PiumCut";
+"NSCameraUsageDescription" = "एडिट के लिए भेजा जाने वाला फ़ुटेज रिकॉर्ड करने के लिए कैमरे का उपयोग करता है।";
+"NSMicrophoneUsageDescription" = "आपके फ़ुटेज के साथ आवाज़ रिकॉर्ड करने के लिए माइक्रोफ़ोन का उपयोग करता है।";
+"NSPhotoLibraryUsageDescription" = "अपलोड करने के लिए फ़ोटो लाइब्रेरी से फ़ुटेज (वीडियो) चुनने देता है।";
