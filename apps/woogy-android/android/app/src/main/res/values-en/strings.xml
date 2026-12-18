@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- 알림 분류(채널) 이름 · 설명만 언어별로. 기본(한국어)은 values/strings.xml -->
+<resources>
+    <string name="notif_channel_name">Woogy notifications</string>
+    <string name="notif_channel_desc">Stories, payments, handover proof and warmth updates</string>
+</resources>

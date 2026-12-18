@@ -27,10 +27,11 @@ import java.util.Map;
 public class WoogyMessagingService extends FirebaseMessagingService {
     static final String CHANNEL = "woogy_default";
 
+    /** 알림 분류(채널) — 앱이 켜질 때마다 만든다: 이미 있으면 이름 · 설명만 지금 폰 언어(res/values-<언어>)로 바뀌고 사용자가 정한 설정은 그대로 */
     static void ensureChannel(Context c) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
+        if (nm == null) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, c.getString(R.string.notif_channel_name), NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription(c.getString(R.string.notif_channel_desc));
         nm.createNotificationChannel(ch);
