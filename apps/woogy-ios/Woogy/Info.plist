@@ -5,9 +5,23 @@
   빌드 때 Xcode 가 이 파일과 합친다 (효딩쓰 iOS 와 같은 방식).
   CFBundleURLTypes — 간편로그인을 사파리 쪽에서 마쳤을 때(카카오톡 앱에 다녀온 경우 등) 서버가 보내는
   com.que.woogy://auth?t=<1회용 토큰> 으로 이 앱이 열리게 한다 (WoogyApp.swift 의 onOpenURL).
+  CFBundleLocalizations — 앱이 가진 언어 9개(1.0.1, 2026-12-18 대표님 「기기 언어에 맞게 9개 언어로」). 언어별 허락 문구는 Woogy/<언어>.lproj.
+  앱 화면(웹)은 한국어 그대로 — 이 목록은 허락 창 · 길게 누르기 메뉴 · App Store 의 「언어」 표시용.
 -->
 <plist version="1.0">
 <dict>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ko</string>
+		<string>en</string>
+		<string>ja</string>
+		<string>zh-Hans</string>
+		<string>zh-Hant</string>
+		<string>es</string>
+		<string>vi</string>
+		<string>th</string>
+		<string>hi</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

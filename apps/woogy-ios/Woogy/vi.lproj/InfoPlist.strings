@@ -1,0 +1,4 @@
+/* Woogy — hộp thoại xin quyền trên iPhone (tiếng Việt). Cùng nội dung với ko.lproj — đổi câu chữ thì đổi cả các ngôn ngữ khác. */
+"NSLocationWhenInUseUsageDescription" = "Woogy dùng vị trí của bạn để xác nhận khu phố hoặc hiển thị câu chuyện gần bạn. Hàng xóm chỉ thấy tên khu phố, và vị trí nhà bạn chỉ được lưu ở mức khoảng 100 m.";
+"NSCameraUsageDescription" = "Woogy dùng máy ảnh để chụp ảnh cho câu chuyện, hóa đơn, xác nhận giao hàng và ảnh đại diện, và để quét mã QR của người nhận tại cửa hàng.";
+"NSPhotoLibraryUsageDescription" = "Woogy truy cập ảnh để bạn chọn ảnh cho câu chuyện, hóa đơn, xác nhận giao hàng và ảnh đại diện.";
