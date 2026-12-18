@@ -51,6 +51,7 @@ public class R0926RelayHost : MonoBehaviour
     [SerializeField] private Button passAll, passSome;
     [SerializeField] private GameObject passMinRow;
     [SerializeField] private InputField fPassMin;
+    [SerializeField] private Button rivalOn, rivalOff;    // 경쟁팀 소식 알림 — 보냄 / 안 보냄 (12-18 대표님 「게임 시작 전에 관리자가 선택」)
     [SerializeField] private RectTransform fPrizes;
     [SerializeField] private GameObject fPrizeTpl;
     [SerializeField] private Button addPrize;
@@ -71,7 +72,7 @@ public class R0926RelayHost : MonoBehaviour
     private View view = View.List;
     private JSONNode items;
     private JSONNode course;          // 현황 · 고치는 코스 (새로 만들면 null)
-    private bool ring, race, passAllOn, busy;
+    private bool ring, race, passAllOn, rivalPush = true, busy;
     private readonly Dictionary<GameObject, PointPos> pos = new Dictionary<GameObject, PointPos>();
     private Coroutine toastCo;
 
@@ -91,6 +92,8 @@ public class R0926RelayHost : MonoBehaviour
         if (modeRace != null) modeRace.onClick.AddListener(() => { race = true; Segs(); });
         if (passAll != null) passAll.onClick.AddListener(() => { passAllOn = true; Segs(); });
         if (passSome != null) passSome.onClick.AddListener(() => { passAllOn = false; Segs(); });
+        if (rivalOn != null) rivalOn.onClick.AddListener(() => { rivalPush = true; Segs(); });
+        if (rivalOff != null) rivalOff.onClick.AddListener(() => { rivalPush = false; Segs(); });
         if (addPrize != null) addPrize.onClick.AddListener(() => AddPrize(null));
         if (addPoint != null) addPoint.onClick.AddListener(AddHere);
         if (save != null) save.onClick.AddListener(() => StartCoroutine(Save()));
@@ -152,6 +155,7 @@ public class R0926RelayHost : MonoBehaviour
     }
 
     private static string Mode(JSONNode c) => (c["order_mode"] == "ring" ? "고리 순서" : "자유 순서") + " · " + (c["play_mode"] == "race" ? "대회" : "미션 수행");
+    private static bool RivalOff(JSONNode c) => c != null && c["rival_push"].IsBoolean && !c["rival_push"].AsBool;
     private static string Pass(JSONNode c) => c["pass_rule"] == "all" ? "팀원 모두 인증" : "최소 " + Mathf.Max(1, c["pass_min"].AsInt) + "명 인증";
 
     private static void Badge(GameObject g, string st)
@@ -183,7 +187,8 @@ public class R0926RelayHost : MonoBehaviour
         if (dSub != null)
         {
             string race = c["play_mode"] == "race" && !string.IsNullOrEmpty(c["race_start_at"]) ? "출발 " + Local(c["race_start_at"]) : "";
-            dSub.text = Join(" · ", c["region"], Mode(c), "팀 " + c["team_min"].AsInt + "~" + c["team_max"].AsInt + "명", Pass(c), "플레이 " + c["hours_from"] + "~" + c["hours_to"], race);
+            dSub.text = Join(" · ", c["region"], Mode(c), "팀 " + c["team_min"].AsInt + "~" + c["team_max"].AsInt + "명", Pass(c),
+                             RivalOff(c) ? "경쟁팀 알림 안 보냄" : "", "플레이 " + c["hours_from"] + "~" + c["hours_to"], race);
         }
         if (dCode != null) dCode.text = c["code"];
         string st = c["status"];
@@ -261,6 +266,7 @@ public class R0926RelayHost : MonoBehaviour
         race = c != null && c["play_mode"] == "race";
         passAllOn = c != null && c["pass_rule"] == "all";
         Put(fPassMin, c != null ? Mathf.Max(1, c["pass_min"].AsInt).ToString() : "1");
+        rivalPush = !RivalOff(c);   // 없으면(예전 서버) 보냄
         Clear(fPrizes);
         Clear(fPoints);
         pos.Clear();
@@ -288,6 +294,7 @@ public class R0926RelayHost : MonoBehaviour
         Seg(orderFree, !ring); Seg(orderRing, ring);
         Seg(modeMission, !race); Seg(modeRace, race);
         Seg(passAll, passAllOn); Seg(passSome, !passAllOn);
+        Seg(rivalOn, rivalPush); Seg(rivalOff, !rivalPush);
         if (raceRow != null) raceRow.SetActive(race);
         if (passMinRow != null) passMinRow.SetActive(!passAllOn);
         if (fPrizes != null)
@@ -368,6 +375,7 @@ public class R0926RelayHost : MonoBehaviour
         b["order_mode"] = ring ? "ring" : "free"; b["play_mode"] = race ? "race" : "mission";
         b["team_min"] = Num(fTeamMin, 1); b["team_max"] = Num(fTeamMax, 10);
         b["pass_rule"] = passAllOn ? "all" : "some"; b["pass_min"] = Mathf.Clamp(Num(fPassMin, 1), 1, 10);
+        b["rival_push"] = rivalPush;
         b["hours_from"] = Val(fFrom); b["hours_to"] = Val(fTo);
         if (race) b["race_start_at"] = Val(fRace).Replace(' ', 'T');
         var prizes = new JSONArray();
@@ -416,7 +424,7 @@ public class R0926RelayHost : MonoBehaviour
             string e = j != null ? (string)j["error"] : "";
             int k = j != null ? j["index"].AsInt + 1 : 0;
             Toast(e == "point" ? $"지점 {k} — 이름과 자리를 확인해 주세요" : e == "quiz_answer" ? $"지점 {k} — 문제의 정답을 넣어 주세요"
-                : e == "race_time" ? "대회는 함께 출발할 시각을 넣어 주세요 (예: 2026-12-20 10:00)" : e == "in_play" ? "진행 중인 팀이 있어 순서 · 방식 · 통과 조건은 바꿀 수 없어요"
+                : e == "race_time" ? "대회는 함께 출발할 시각을 넣어 주세요 (예: 2026-12-20 10:00)" : e == "in_play" ? "진행 중인 팀이 있어 순서 · 방식 · 통과 조건 · 경쟁팀 알림은 바꿀 수 없어요"
                 : e == "title" ? "코스 제목을 넣어 주세요" : e == "no_points" ? "지점을 한 곳 이상 넣어 주세요" : "저장하지 못했어요");
         }
     }

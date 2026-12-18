@@ -283,8 +283,15 @@ namespace Redesign0926
             Ensure<LayoutElement>(HLabel(pmr, "Unit", 132, "명 이상이 인증 · 정답을 마치면", null, 42, Soft, FontStyle.Normal).gameObject).flexibleWidth = 1;
             H("passMinRow", pmr.gameObject); H("fPassMin", pmin);
             var npass = HLabel(hf, "NPass", 0, "팀원 모두 — 한 명이라도 빠지면 그 지점은 통과 못 해요 · 최소 인원 — 그 인원 이상이 마치면 첫 인증 10분 뒤 팀장이 안 온 팀원을 빼고 넘어갈 수 있어요. 진행 중인 팀이 있으면 바꿀 수 없어요", null, 38, Muted, FontStyle.Normal);
+            // 경쟁팀 소식 알림 — 게임 시작 전에 정한다 (12-18 대표님 「경쟁알림 … 알림을 가도록 할 지 말지 … 게임 시작 전에 관리자가 선택」)
+            var lrival = HLabel(hf, "LRival", 72, "경쟁팀 소식 알림", null, 44, Muted, FontStyle.Bold);
+            var rvrow = HRow(hf, "RivalRow", 112);
+            H("rivalOn", RlFlex(HButton(rvrow, "On", 112, HuntGold, "보냄", null, 44, HuntDark, FontStyle.Bold, out _)));
+            H("rivalOff", RlFlex(HButton(rvrow, "Off", 112, RlFaint, "안 보냄", null, 44, Ink, FontStyle.Bold, out _)));
+            var nrival = HLabel(hf, "NRival", 0, "보냄 — 다른 팀이 지점을 통과하거나 완주하면 진행 중인 팀의 팀장에게만 알림이 가요(같은 팀장에게 3분에 한 번까지 · 완주는 바로). 팀 안 알림(도착 · 통과 · 완주)과 우팡M 알림은 늘 가요. 진행 중인 팀이 있으면 바꿀 수 없어요", null, 38, Muted, FontStyle.Normal);
             int pat = trow.GetSiblingIndex() + 1;
             lpass.transform.SetSiblingIndex(pat); prow.SetSiblingIndex(pat + 1); pmr.SetSiblingIndex(pat + 2); npass.transform.SetSiblingIndex(pat + 3);
+            lrival.transform.SetSiblingIndex(pat + 4); rvrow.SetSiblingIndex(pat + 5); nrival.transform.SetSiblingIndex(pat + 6);
             HLabel(hf, "LHours", 72, "플레이 시간 — 안전 잠금", null, 44, Muted, FontStyle.Bold);
             var hrow = HRow(hf, "HoursRow", 132);
             var ffrom = RlFlex(RlInput(hrow, "From", 132, "09:00", false, 5));

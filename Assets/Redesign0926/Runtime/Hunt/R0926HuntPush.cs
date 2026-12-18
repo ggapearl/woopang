@@ -21,6 +21,8 @@ using UnityEngine.UI;
 /// 로그인 전이면 로그인 안내를 띄우고 로그인하면 이어서 연다 · 없는 링크면 안내만 (12-01, 11-30 대표님 「링크공유」).
 /// 장소 공유 링크(woopang://place?t=&lt;토큰&gt; — woopang.com/p/&lt;토큰&gt;)는 덮인 창을 다 닫고 그 장소를 두 번 누른 것과 같은 창으로 — 거리와 상관없이 · 로그인 없이 (12-04 · R0926PlaceLink).
 /// 닮은 견종 카드 링크 화면(woopang.com/pet/&lt;토큰&gt;)의 「우리 아이도 찾아보기」(woopang://pet)는 덮인 창을 닫고 인증했으면 내 카드 · 아니면 인증 창 (12-12 · R0926PetGate.OpenFromLink).
+/// 릴레이 보물찾기 알림(relay_team · relay_rival — 팀원 도착 · 통과 · 완주 · 경쟁팀 소식)은 보물찾기 카드의 릴레이 쪽에서 그 팀(team_id = 받는 사람의 팀)을 연다.
+/// 그 팀 화면을 보고 있는 중 오면 다시 받기만 (12-18 대표님 「팀원들과 함께 공유하면서 플레이될 수 있도록 실시간으로」).
 /// </summary>
 public class R0926HuntPush : MonoBehaviour
 {
@@ -49,6 +51,7 @@ public class R0926HuntPush : MonoBehaviour
     private static string pendingPlaceToken;
     private static bool pendingPet;         // 닮은 견종 카드 링크의 「우리 아이도 찾아보기」 — 인증 창 · 내 카드로 (12-12)
     private static bool sharePet;           // 닮은 견종 카드 링크의 「프로필 보기」(woopang://profile?t=…&pet=1 · 12-12) — 그 프로필을 연 뒤 그 아이 카드까지
+    private static int pendingRelay;        // 릴레이 알림 — 보물찾기 카드의 릴레이 쪽 · 그 팀 번호 (12-18)
 
 #if UNITY_EDITOR
     /// <summary>플레이 시험 — 서버 대신 토큰 → (응답 코드 · 본문 JSON 글 — 에디터 쪽은 SimpleJSON 이름이 다른 꾸러미와 겹쳐 글로 넘긴다)</summary>
@@ -61,11 +64,14 @@ public class R0926HuntPush : MonoBehaviour
     private Transform profileNext;   // 추가 창 위로 올린 프로필을 닫히면 돌려 둘 자리 (원래 바로 뒤에 있던 형제)
 
     public static bool Is(string msgType) => !string.IsNullOrEmpty(msgType) && msgType.StartsWith("hunt_");
+    public static bool IsRelay(string msgType) => !string.IsNullOrEmpty(msgType) && msgType.StartsWith("relay_");
 
-    /// <summary>알림 데이터(msg_type · hunt_id · host_id · review)로 연다. 보물찾기 알림이 아니면 false</summary>
+    /// <summary>알림 데이터(msg_type · hunt_id · host_id · review)로 연다 — 릴레이 알림(relay_*)이면 그 팀 릴레이 화면. 보물찾기 · 릴레이 알림이 아니면 false</summary>
     public static bool Open(IDictionary<string, string> data)
     {
-        if (data == null || !data.TryGetValue("msg_type", out var type) || !Is(type)) return false;
+        if (data == null || !data.TryGetValue("msg_type", out var type)) return false;
+        if (IsRelay(type)) return OpenRelay(data);
+        if (!Is(type)) return false;
         data.TryGetValue("hunt_id", out var hunt);
         data.TryGetValue("host_id", out var host);
         Open(hunt, host, data.TryGetValue("review", out var review) && review == "1");
@@ -89,6 +95,37 @@ public class R0926HuntPush : MonoBehaviour
         pendingChat = false;
         ForgetShare();
         pending = true;
+    }
+
+    /// <summary>릴레이 알림 데이터(msg_type relay_* · team_id)를 누름 — 그 팀 릴레이 화면으로. 릴레이 알림이 아니면 false</summary>
+    public static bool OpenRelay(IDictionary<string, string> data)
+    {
+        if (data == null || !data.TryGetValue("msg_type", out var type) || !IsRelay(type)) return false;
+        if (data.TryGetValue("team_id", out var team) && int.TryParse(team, out int tid)) OpenRelay(tid);
+        return true;
+    }
+
+    /// <summary>릴레이 알림을 누름 (안드로이드 앱이 띄운 알림 relay|팀 번호 · 알림바 인텐트) — 두 길로 와도 한 번만</summary>
+    public static void OpenRelay(int teamId)
+    {
+        if (teamId <= 0) return;
+        string key = "relay|" + teamId;
+        if (key == lastKey && Time.realtimeSinceStartup - lastAt < 10f) return;
+        lastKey = key;
+        lastAt = Time.realtimeSinceStartup;
+        pendingHunt = pendingHost = null;
+        pendingProfile = pendingFollow = pendingLink = pendingChat = false;
+        ForgetShare();
+        pendingRelay = teamId;
+        pending = true;
+    }
+
+    /// <summary>앱을 보는 중 온 릴레이 알림 — 그 팀 릴레이 화면을 보고 있으면 바로 다시 받고 true (알림을 띄우지 않는다)</summary>
+    public static bool RefreshRelay(IDictionary<string, string> data)
+    {
+        if (data == null || !data.TryGetValue("team_id", out var team) || !int.TryParse(team, out int tid)) return false;
+        var r = R0926Relay.I;
+        return r != null && r.RefreshIfShowing(tid);
     }
 
     /// <summary>보물찾기 공유 링크로 앱이 열렸다 (woopang://hunt?id=…&amp;c=… · https://woopang.com/hunt/&lt;번호&gt;?c=…) — 그 게임으로, 코드가 있으면 바로 참가.
@@ -149,6 +186,7 @@ public class R0926HuntPush : MonoBehaviour
         pendingChat = false;
         pendingPlace = false;
         pendingPet = false;
+        pendingRelay = 0;
         pendingPlaceToken = null;
         waitShareToken = null;
         pendingShareToken = token;
@@ -222,6 +260,7 @@ public class R0926HuntPush : MonoBehaviour
     {
         pendingShare = pendingPlace = pendingPet = sharePet = false;
         pendingShareToken = waitShareToken = pendingPlaceToken = null;
+        pendingRelay = 0;
     }
 
     private static string Query(string query, string key)
@@ -320,6 +359,7 @@ public class R0926HuntPush : MonoBehaviour
         pending = pendingProfile = pendingFollow = pendingLink = pendingLinkGift = pendingChat = pendingShare = pendingPlace = pendingPet = sharePet = false;
         pendingHunt = pendingHost = pendingFollower = pendingLinkCode = pendingChatUser = pendingChatName = lastKey = null;
         pendingShareToken = waitShareToken = pendingPlaceToken = null;
+        pendingRelay = 0;
         lastAt = -99f;
     }
 
@@ -400,8 +440,16 @@ public class R0926HuntPush : MonoBehaviour
         bool toChat = pendingChat;
         bool toShare = pendingShare, toPlace = pendingPlace, toPet = pendingPet;
         string shareToken = pendingShareToken, placeToken = pendingPlaceToken;
+        int relay = pendingRelay;
+        pendingRelay = 0;
         pendingFollow = pendingLink = pendingChat = pendingShare = pendingPlace = pendingPet = false;
         pendingLinkCode = pendingChatUser = pendingChatName = pendingShareToken = pendingPlaceToken = null;
+        if (relay > 0)
+        {
+            yield return OpenRelayTeam(relay);
+            running = false;
+            yield break;
+        }
         if (toPlace)
         {
             yield return OpenPlace(placeToken);
@@ -470,6 +518,33 @@ public class R0926HuntPush : MonoBehaviour
             if (card.isActiveAndEnabled) card.StartCoroutine(link ? card.OpenLink(id, linkCode) : card.OpenDetail(id));
         }
         running = false;
+    }
+
+    // 릴레이 알림 — 그 팀 화면을 보고 있으면 다시 받기만. 아니면 덮인 창을 추가 창까지 닫고 보물찾기 카드 → 릴레이 쪽 → 그 팀 (반려동물 인증 전이면 도크가 「인증 / 나중에」)
+    private IEnumerator OpenRelayTeam(int tid)
+    {
+        var relay = card != null ? card.GetComponent<R0926Relay>() : null;
+        if (relay != null && relay.RefreshIfShowing(tid)) yield break;
+        if (!R0926HuntApi.CanCall)
+        {
+            if (LoginManager.Instance != null) LoginManager.Instance.ShowLoginRequirementPopup();
+            yield break;
+        }
+        if (FollowManager.Instance != null) FollowManager.Instance.CloseAway();
+        if (ProfileManager.Instance != null) ProfileManager.Instance.CloseAway();
+        if (MessagePanelManager.Instance != null) MessagePanelManager.Instance.CloseAway();
+        yield return CloseCovering(true);
+        if (R0926HuntDock.Instance != null) R0926HuntDock.Instance.Open();
+        else if (uploadPage != null && !uploadPage.activeInHierarchy && plusButton != null) plusButton.onClick.Invoke();
+        yield return null;
+        yield return null;   // 추가 창이 켜지며 첫 장으로 돌아간 뒤에 넘긴다
+        if (swipe != null) swipe.SwitchToPanel(2);
+        float until = Time.unscaledTime + 3f;
+        while ((card == null || !card.isActiveAndEnabled) && Time.unscaledTime < until) yield return null;
+        if (card == null || !card.isActiveAndEnabled) yield break;
+        yield return null;
+        relay = card.GetComponent<R0926Relay>();
+        if (relay != null) relay.OpenTeam(tid);
     }
 
     // 프로필 공유 링크 — 토큰으로 그 사람을 찾는다(로그인 필요 · 서로 차단했으면 없다고 온다). 찾으면 덮인 창을 다 닫고(닫으면 메인으로) 연다 · 내 링크면 내 프로필.

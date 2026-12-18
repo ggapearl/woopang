@@ -202,7 +202,7 @@ public class FirebaseNotification : MonoBehaviour
         // iOS 앱 실행 시 백그라운드 알림 처리
         var notification = Unity.Notifications.iOS.iOSNotificationCenter.GetLastRespondedNotification();
         if (notification != null) lastRespondedId = notification.Identifier;
-        if (notification != null && R0926HuntPush.Open(notification.UserInfo)) notification = null;   // 보물찾기 알림을 눌러 켜졌으면 그 게임으로
+        if (notification != null && R0926HuntPush.Open(notification.UserInfo)) notification = null;   // 보물찾기 알림을 눌러 켜졌으면 그 게임으로 (릴레이 알림이면 그 팀 릴레이 화면)
         else if (notification != null && R0926ShopLinks.Open(notification.UserInfo)) notification = null;   // 가게 알림(주문 · 진동벨 · 사장님)이면 그 주문 · 사장님 화면으로
         else if (notification != null && !R0926HuntPush.OpenFollow(notification.UserInfo)              // 새 팔로워 알림이면 내 팔로워 탭으로 (알림함에도 넣는다)
                  && R0926HuntPush.OpenChat(notification.UserInfo)) tappedChat = true;                  // 메시지·공지 알림이면 그 대화방으로 (대화 목록엔 넣고 배너는 띄우지 않는다)
@@ -781,6 +781,15 @@ public class FirebaseNotification : MonoBehaviour
             return;
         }
 
+        // 릴레이 보물찾기 — 팀원 도착 · 통과 · 완주 · 경쟁팀 소식. 눌러 열렸으면 그 팀 릴레이 화면으로, 보는 중 왔으면 그 팀 화면을 보고 있으면 다시 받기만 · 아니면 앱이 띄운다 (12-18)
+        if (e.Message.Data != null && e.Message.Data.TryGetValue("msg_type", out var relayType) && R0926HuntPush.IsRelay(relayType))
+        {
+            MarkMessageAsProcessed(messageId, originalTitle, body, serverTimestamp);
+            if (e.Message.NotificationOpened) R0926HuntPush.OpenRelay(e.Message.Data);
+            else if (!R0926HuntPush.RefreshRelay(e.Message.Data)) PostRelayNotification(originalTitle, body, e.Message.Data);
+            return;
+        }
+
         // 가게 — 주문 · 진동벨 · 사장님 알림. 눌러 열렸으면 그 주문 · 사장님 화면으로, 보는 중이면 주문 상태를 다시 묻는다 (준비 완료면 진동벨이 울린다)
         if (e.Message.Data != null && e.Message.Data.TryGetValue("msg_type", out var shopType) && R0926ShopLinks.IsShop(shopType))
         {
@@ -836,6 +845,23 @@ public class FirebaseNotification : MonoBehaviour
             ShouldAutoCancel = true,
             Group = "woopang_hunt",
             IntentData = "hunt|" + hunt + "|" + host + "|" + review
+        };
+        AndroidNotificationCenter.SendNotification(notification, "woopang_channel_high");
+    }
+
+    // 누르면 CheckBackgroundNotification 이 IntentData 로 그 팀 릴레이 화면을 연다
+    private void PostRelayNotification(string title, string body, IDictionary<string, string> data)
+    {
+        data.TryGetValue("team_id", out var team);
+        var notification = new AndroidNotification
+        {
+            Title = title,
+            Text = body,
+            FireTime = DateTime.Now,
+            SmallIcon = NotifIcon,
+            ShouldAutoCancel = true,
+            Group = "woopang_relay",
+            IntentData = "relay|" + team
         };
         AndroidNotificationCenter.SendNotification(notification, "woopang_channel_high");
     }
@@ -1340,15 +1366,16 @@ public class FirebaseNotification : MonoBehaviour
     {
 #if UNITY_ANDROID
         var notificationIntent = AndroidNotificationCenter.GetLastNotificationIntent();
-        // 앱이 띄운 보물찾기·새 팔로워·메시지 알림을 눌러 들어왔으면 그 게임 / 내 팔로워 탭 / 그 대화방으로 (알림함엔 넣지 않는다 — 받을 때 넣었다)
+        // 앱이 띄운 보물찾기·릴레이·새 팔로워·메시지 알림을 눌러 들어왔으면 그 게임 / 그 팀 릴레이 화면 / 내 팔로워 탭 / 그 대화방으로 (알림함엔 넣지 않는다 — 받을 때 넣었다)
         string tapIntent = notificationIntent?.Notification.IntentData;
-        if (tapIntent != null && (tapIntent.StartsWith("hunt|") || tapIntent.StartsWith("follow|") || tapIntent.StartsWith("dm|") || tapIntent.StartsWith("admin_broadcast|")))
+        if (tapIntent != null && (tapIntent.StartsWith("hunt|") || tapIntent.StartsWith("relay|") || tapIntent.StartsWith("follow|") || tapIntent.StartsWith("dm|") || tapIntent.StartsWith("admin_broadcast|")))
         {
             if (notificationIntent.Id != handledTapIntent)
             {
                 handledTapIntent = notificationIntent.Id;
                 var p = tapIntent.Split('|');
-                if (p[0] == "follow") R0926HuntPush.OpenFollowers(tapIntent.Substring("follow|".Length), false);
+                if (p[0] == "relay") { if (p.Length >= 2 && int.TryParse(p[1], out int relayTeam)) R0926HuntPush.OpenRelay(relayTeam); }
+                else if (p[0] == "follow") R0926HuntPush.OpenFollowers(tapIntent.Substring("follow|".Length), false);
                 else if (R0926HuntPush.IsChat(p[0])) { if (p.Length >= 3) R0926HuntPush.OpenChat(p[0], p[1], tapIntent.Substring(p[0].Length + p[1].Length + 2)); }
                 else if (p.Length >= 4) R0926HuntPush.Open(p[1], p[2], p[3] == "1");
             }
@@ -1403,6 +1430,11 @@ public class FirebaseNotification : MonoBehaviour
                 {
                     R0926HuntPush.Open(intent.Call<string>("getStringExtra", "hunt_id"), intent.Call<string>("getStringExtra", "host_id"), intent.Call<string>("getStringExtra", "review") == "1");
                     intent.Call("removeExtra", "msg_type");   // 돌아올 때마다 다시 열지 않게
+                }
+                else if (R0926HuntPush.IsRelay(intent.Call<string>("getStringExtra", "msg_type")))
+                {
+                    if (int.TryParse(intent.Call<string>("getStringExtra", "team_id"), out int relayTeam)) R0926HuntPush.OpenRelay(relayTeam);   // 그 팀 릴레이 화면으로 (FCM 콜백과 두 길로 와도 한 번만)
+                    intent.Call("removeExtra", "msg_type");
                 }
                 else if (R0926ShopLinks.IsShop(intent.Call<string>("getStringExtra", "msg_type")))
                 {

@@ -177,6 +177,23 @@ public class R0926Relay : MonoBehaviour
         StartCoroutine(Home());
     }
 
+    /// <summary>릴레이 알림을 눌렀다 (R0926HuntPush) — 이 쪽을 열고 그 팀으로 (보던 팀이 아니면 서버에서 받아 바꾼다)</summary>
+    public void OpenTeam(int tid)
+    {
+        preview = null;
+        OpenPage();
+        if (R0926RelaySession.TeamId == tid) R0926RelaySession.PollSoon();
+        else StartCoroutine(LoadTeam(tid));
+    }
+
+    /// <summary>앱을 보는 중 온 릴레이 알림 — 그 팀 화면을 보고 있으면 바로 다시 받고 true</summary>
+    public bool RefreshIfShowing(int tid)
+    {
+        if (!isActiveAndEnabled || !PageShowing || R0926RelaySession.TeamId != tid) return false;
+        R0926RelaySession.PollSoon();
+        return true;
+    }
+
     private void OpenHost()
     {
         if (pages != null && hostPage != null) pages.Open(hostPage);

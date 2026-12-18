@@ -206,7 +206,8 @@ namespace Redesign0926
             else if (mode == "placeshare") PlanPlaceShare();   // 12-04 장소 「공유」 (근처 카드 X 왼쪽 위 · 공유 오른쪽 위 · 링크로 멀리 있는 곳도 두 번 누른 창)
             else if (mode == "profileshare") PlanProfileShare();   // 12-01 프로필 「링크공유」 (X 자리 알약 · 공유 글 · 링크로 열기 · 로그인 전 이어서)
             else if (mode == "promovideo") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; cleanShots = true; VirtualLocation.Instance.SetCoordinates(37.5759f, 126.9768f); PlanPromoVideo(); }   // 12-17 피움컷 홍보 촬영본(프레임 저장)
-            else if (mode == "relay" || mode == "relayvideo") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; relaySeedPath = lines.Length > 3 ? lines[3].Trim() : ""; VirtualLocation.Instance.SetCoordinates(36.74446f, 126.79845f); PlanRelay(mode == "relayvideo"); }   // 12-18 릴레이 보물찾기 시연 — 예산 코스 (시험 서버 5099 · 4번째 줄 = 코스 JSON)
+            else if (mode == "relay" || mode == "relayvideo") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; relaySeedPath = lines.Length > 3 ? lines[3].Trim() : ""; VirtualLocation.Instance.SetCoordinates(36.74446f, 126.79845f); PlanRelay(mode == "relayvideo"); }
+            else if (mode == "relaypush") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; relaySeedPath = lines.Length > 3 ? lines[3].Trim() : ""; VirtualLocation.Instance.SetCoordinates(36.74446f, 126.79845f); PlanRelayPush(); }   // 12-18 릴레이 알림 — 누르면 그 팀 화면 · 주최하기 경쟁팀 알림   // 12-18 릴레이 보물찾기 시연 — 예산 코스 (시험 서버 5099 · 4번째 줄 = 코스 JSON)
             else if (mode == "petvideo") PlanPetVideo();   // 12-13 우팡 인증 화면 녹화(프레임 저장)
             else if (mode == "petgate") PlanPetGate();   // 12-01 반려동물 인증 (권유 창 · 막힌 탭 · 스캐너 · 소개 쓰기 · 완료 · 아이디 옆 인장 · 나의 반려동물 · 남의 반려동물 카드)
             else if (mode == "landup") PlanLandUp();   // 12-12 가로 · 폴더블 추가 창 (장소 추가 · 3D 모델 · 보물찾기 · 정보 수정 — 넘겨 보는 판)
@@ -25558,7 +25559,7 @@ namespace Redesign0926
                     if (pl.Length > 1 && pl[1].Trim() == "profileshare") StashLogin();   // 시험 아이디로 내 프로필 · 링크 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "petgate") StashLogin();
                     if (pl.Length > 1 && pl[1].Trim() == "promovideo") StashLogin();
-                    if (pl.Length > 1 && (pl[1].Trim() == "relay" || pl[1].Trim() == "relayvideo")) StashLogin();   // 시험 아이디로 릴레이 — 저장된 로그인은 덜어 둔다
+                    if (pl.Length > 1 && (pl[1].Trim() == "relay" || pl[1].Trim() == "relayvideo" || pl[1].Trim() == "relaypush")) StashLogin();   // 시험 아이디로 릴레이 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "petvideo") StashLogin();
                     if (pl.Length > 1 && pl[1].Trim() == "storeshop") StashLogin();   // 스토어 사진 — 로그인 전 손님 화면으로 (사장님 안내 줄 없이)
                     if (pl.Length > 1 && pl[1].Trim() == "dmscan1207") StashLogin();   // 시험 아이디로 메세지 · 스캐너 — 저장된 로그인은 덜어 둔다   // 시험 아이디(숫자)로 인증 — 저장된 로그인은 덜어 둔다

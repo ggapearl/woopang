@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -26,6 +27,8 @@ namespace Redesign0926
         [Serializable] private class RlSeedPoint { public int id; public string name; public double lat, lon; public string answer; }
         [Serializable] private class RlSeed { public int course_id; public string code; public RlSeedPoint[] points; }
         [Serializable] private class RlReply { public bool ok; public string result, error, point_state; }
+        [Serializable] private class RlTeamRef { public int id; public string code; }
+        [Serializable] private class RlTeamReply { public bool ok; public string error; public RlTeamRef team; }
 
         private static R0926Relay Rl() => R0926Relay.I;
         private static string RlView() => R0926Relay.I != null && R0926Relay.I.isActiveAndEnabled ? R0926Relay.I.EditorView : "";
@@ -554,6 +557,110 @@ namespace Redesign0926
                       "주최하기 — 통과 조건 「최소 인원 2명」 (팀원 모두 / 최소 인원)");
                 RlShot("relay_30b_host_pass");
             }
+            Do(RelayFinish);
+        }
+
+        // 12-18 릴레이 알림 (relaypush) — 대표님 「팀원들과 함께 공유 … 실시간 … 경쟁팀은 팀장들끼리만」 「경쟁알림 … 게임 시작 전에 관리자가 선택」.
+        // 시험 서버에 팀(나 · 서연 · 지호)을 만들어 출발시킨 뒤, 앱은 그 팀을 모르는 채 AR 화면에서 릴레이 알림을 누른다 →
+        // 보물찾기 카드 → 릴레이 쪽 → 그 팀 진행 화면. 보는 중 같은 팀 알림은 다시 받기만. 주최하기 「경쟁팀 소식 알림」 보냄 / 안 보냄 · 진행 중이면 저장 막힘
+        private static int rlPushTeam;
+        private static bool RlRivalOn() => RlHost() != null && (bool)(typeof(R0926RelayHost).GetField("rivalPush", NPI)?.GetValue(RlHost()) ?? false);
+
+        private static void PlanRelayPush()
+        {
+            rlVideo = false;
+            Do(() =>
+            {
+                relayRun = true;
+                rlSeed = JsonUtility.FromJson<RlSeed>(File.ReadAllText(relaySeedPath, System.Text.Encoding.UTF8));
+                log.Add("  코스 " + rlSeed.course_id + " · 코드 " + rlSeed.code);
+                SessionState.SetBool(LoginReadyKey, true);
+                PlayerPrefs.DeleteKey("r0926_relay_team");
+                R0926HuntApi.EditorBase = RlDev;
+                R0926HuntApi.EditorTestUser = RlMe;
+                R0926RelaySession.EditorSpeedKmh = 0f;
+                R0926RelaySession.Forget();
+                Backdrop("bg_yesan.png");
+                DeviceFov();
+                RlGo(0, -260f, -40f);
+            });
+            Wait(() => !BootOverlay.Showing, 40f, "시작화면 끝");
+            Do(() =>
+            {
+                if (Active("LoginPromptPanel")) BackNow();
+                var g = UnityEngine.Object.FindAnyObjectByType<FirstTimeGuide>(FindObjectsInactive.Include);
+                if (g != null && g.Showing) UnityEngine.Object.FindAnyObjectByType<R0926GuideOverlay>(FindObjectsInactive.Include)?.Skip();
+            });
+            Sleep(6f);
+            Do(() =>
+            {
+                HidePrivatePlaces();
+                var vt = UnityEngine.Object.FindAnyObjectByType<P2PVirtualUserTester>();
+                if (vt != null) { vt.StopSimulation(); vt.StopAllCoroutines(); }
+                P2PManager.Instance?.RemoveTestUserAvatar("3");
+                AimCamera(-3f, 0f);
+                EditorApplication.update -= RlHideTick;
+                EditorApplication.update += RlHideTick;
+                // 팀 — 서버에서 바로 (앱은 이 팀을 모른다)
+                RlTeamReply t = null;
+                try { t = JsonUtility.FromJson<RlTeamReply>(DevSend(RlMe, "/api/relay/courses/" + rlSeed.course_id + "/team",
+                        "{\"code\":" + RlStr(rlSeed.code) + ",\"name\":\"예산 탐험대\",\"device_id\":" + RlStr(RlDevice(RlMe)) + "}")); } catch { }
+                rlPushTeam = t != null && t.team != null ? t.team.id : 0;
+                if (rlPushTeam == 0) { log.Add("  팀 못 만듦"); return; }
+                foreach (var u in new[] { RlR2, RlR3 })
+                {
+                    RlApi(u, "/api/relay/join", "{\"code\":" + RlStr(t.team.code) + ",\"device_id\":" + RlStr(RlDevice(u)) + "}");
+                    RlApi(RlMe, "/api/relay/team/" + rlPushTeam + "/member", "{\"user_id\":" + RlStr(u) + ",\"action\":\"accept\"}");
+                }
+                log.Add("  팀 " + rlPushTeam + " 출발 " + RlCode(RlApi(RlMe, "/api/relay/team/" + rlPushTeam + "/start", "{}")));
+                R0926RelaySession.Forget();
+            });
+            Sleep(1.0f);
+            Check(() => rlPushTeam > 0 && R0926RelaySession.TeamId == 0 && !Active("UploadPage"), "시험 서버에 팀 출발 · 앱은 AR 화면 (그 팀을 모름)");
+            RlShot("relay_p0_main");
+
+            // ── 1. 릴레이 알림을 누름 → 그 팀 진행 화면
+            Do(() => R0926HuntPush.Open(new Dictionary<string, string> { { "msg_type", "relay_team" }, { "team_id", rlPushTeam.ToString() }, { "kind", "arrive" } }));
+            Wait(() => Rl() != null && Rl().PageShowing && RlView() == "Play" && R0926RelaySession.TeamId == rlPushTeam, 20f, "알림 → 그 팀 릴레이 화면");
+            Sleep(3.0f);   // 지도 타일
+            Check(() => Rl().PageShowing && RlView() == "Play" && R0926RelaySession.TeamId == rlPushTeam, "알림을 누름 → 보물찾기 카드 · 릴레이 쪽 · 그 팀 진행 화면");
+            RlShot("relay_p1_push_open");
+            Check(() => R0926HuntPush.RefreshRelay(new Dictionary<string, string> { { "team_id", rlPushTeam.ToString() } })
+                        && !R0926HuntPush.RefreshRelay(new Dictionary<string, string> { { "team_id", (rlPushTeam + 999).ToString() } }),
+                  "그 팀 화면을 보는 중 같은 팀 알림 → 다시 받기만 (다른 팀이면 알림을 띄운다)");
+            // 같은 알림이 두 길로 와도(FCM 콜백 · 인텐트) 한 번만 — 10초 안 같은 팀은 무시
+            Do(() => R0926HuntPush.OpenRelay(rlPushTeam));
+            Sleep(1.0f);
+            Check(() => Rl().PageShowing && RlView() == "Play", "같은 알림 두 번 → 그대로");
+
+            // ── 2. 주최하기 — 경쟁팀 소식 알림 보냄 / 안 보냄 · 진행 중 팀이 있어 저장 막힘
+            Do(() =>
+            {
+                R0926HuntApi.EditorTestUser = RlAdmin;
+                R0926RelaySession.Forget();
+                Rl().OpenPage(true);
+            });
+            Sleep(1.6f);
+            Do(() => RlF<Button>(Rl(), "hostButton")?.onClick.Invoke());
+            Sleep(2.2f);
+            Do(() => RlHost()?.EditorOpenCourse(rlSeed.course_id));
+            Sleep(2.4f);
+            Do(() => RlHost()?.EditorForm(true));
+            Sleep(1.6f);
+            RlScroll(() => RlF<ScrollRect>(RlHost(), "scroll"), () => RlPosOf(RlF<ScrollRect>(RlHost(), "scroll"), RlF<GameObject>(RlHost(), "formBox")?.transform.Find("LPass"), 0.10f), 0);
+            Sleep(1.0f);
+            Check(() => RlRivalOn() && RlF<Button>(RlHost(), "rivalOn") != null && RlF<Button>(RlHost(), "rivalOn").gameObject.activeInHierarchy,
+                  "주최하기 — 「경쟁팀 소식 알림」 보냄으로 열림");
+            RlShot("relay_p2_host_rival_on");
+            Do(() => RlF<Button>(RlHost(), "rivalOff")?.onClick.Invoke());
+            Sleep(0.8f);
+            Check(() => !RlRivalOn(), "「안 보냄」을 누르면 안 보냄");
+            RlShot("relay_p3_host_rival_off");
+            Do(() => RlF<Button>(RlHost(), "save")?.onClick.Invoke());
+            Wait(() => (RlF<Text>(RlHost(), "toast")?.text ?? "").Contains("경쟁팀 알림"), 8f, "진행 중 — 저장 막힘");
+            Sleep(0.6f);
+            Check(() => (RlF<Text>(RlHost(), "toast")?.text ?? "").Contains("경쟁팀 알림은 바꿀 수 없어요"), "진행 중인 팀이 있어 저장 막힘 (서버 in_play)");
+            RlShot("relay_p4_host_in_play");
             Do(RelayFinish);
         }
 
