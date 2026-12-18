@@ -1,4 +1,5 @@
-"""우기 1.0.1 스토어 문안 9개 언어 — copy_all.json 을 만든다(글자 수 검사 포함). 한국어는 지금 Play 에 올라가 있는 글이 정본."""
+"""우기 1.0.1 스토어 문안 9개 언어 — copy_all.json 을 만든다(글자 수 검사 포함). 한국어는 지금 Play 에 올라가 있는 글이 정본.
+12-19: 앱 화면도 9개 언어가 되어 「앱 화면은 한국어」 문장을 「기기 언어로」로 · 새 기능 첫 줄 · 단추 이름 · 낱말을 앱 번역(woogy-app tools/app_i18n/tr)과 같게."""
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 C = {}
@@ -9,7 +10,7 @@ C['ko'] = dict(
     ios_subtitle='내 동네 이웃의 사연, 대신 결제',
     ios_promo='카드를 넘기다 하트를 누르면, 이웃에게 필요한 물건값을 동네 가게에 직접 이체해 도와요. 사용 인증과 감사 인사가 건마다 돌아와요.',
     ios_keywords='이웃,나눔,동네,가게,사연,스와이프,대신결제,물품,도움,따뜻한,온도,QR,함께',
-    whats_new='· 베트남어 · 태국어 · 힌디어로 된 기기에서도 위치 · 카메라 · 사진 허락 창이 그 언어로 보여요.\n· 로그인 · 가입 같은 화면에서 입력칸 위에서 옆으로 밀어도 뒤로 가요.',
+    whats_new='· 앱 화면이 기기 언어에 맞춰 9개 언어(한국어 · 영어 · 일본어 · 중국어 간체 · 번체 · 스페인어 · 베트남어 · 태국어 · 힌디어)로 보여요. 프로필 「언어」에서 직접 고를 수도 있어요.\n· 베트남어 · 태국어 · 힌디어로 된 기기에서도 위치 · 카메라 · 사진 허락 창이 그 언어로 보여요.\n· 로그인 · 가입 같은 화면에서 입력칸 위에서 옆으로 밀어도 뒤로 가요.',
     description=None,   # 아래 play_listing_now.json 의 지금 글
     shots=[
         ('이웃의 사연,<br>카드를 <em>밀어서</em> 넘겨요', '내 동네 반경 안 이웃의 사연만 보여요'),
@@ -28,14 +29,14 @@ C['en'] = dict(
     ios_subtitle='Help neighbors via local shops',
     ios_promo='Swipe through stories from neighbors near you and pay a local shop for the goods they need. A proof-of-use photo and a thank-you come back for every gift.',
     ios_keywords='neighbor,neighborhood,local shop,giving,kindness,swipe,stories,help,community,korea,goods,qr',
-    whats_new='Permission prompts for location, camera and photos now also appear in Vietnamese, Thai and Hindi. You can now swipe right to go back on screens like sign-in and sign-up, even when you start on a text field.',
+    whats_new='App screens now follow your phone\'s language: Korean, English, Japanese, Chinese (Simplified and Traditional), Spanish, Vietnamese, Thai and Hindi. You can also choose one under Profile > Language.\nPermission prompts for location, camera and photos now also appear in Vietnamese, Thai and Hindi. You can now swipe right to go back on screens like sign-in and sign-up, even when you start on a text field.',
     description="""Swipe to give — Woogy.
 
 Swipe through story cards posted by neighbors near you. Tap ♥ on a card and you can pay a local shop for the goods your neighbor needs. A proof-of-use photo and a thank-you come back for every gift.
 
 ■ How it works
 1. Swipe through stories from neighbors within the range you choose (10–100 km).
-2. Tap ♥ on a card you care about — the shop's bank account appears. Send the cost of the goods to the shop with your banking app, then tap "Sent". (Up to 100,000 KRW per person per gift)
+2. Tap ♥ on a card you care about — the shop's bank account appears. Send the cost of the goods to the shop with your banking app, then tap "I've sent it". (Up to 100,000 KRW per person per gift)
 3. When the shop confirms the deposit, the recipient gets a pickup code (QR) and collects the goods at the shop. Money goes only to the shop.
 4. A proof-of-use photo and a thank-you (hearts) come back to you.
 
@@ -49,7 +50,7 @@ In Shop mode, shops confirm deposits and scan the QR to hand over goods. They ca
 · Woogy never holds or receives money. Transfers go directly from the giver to the shop.
 · During the pilot, each gift is limited to 100,000 KRW.
 · Payments through Woogy are not legal donations, so no donation tax receipt is issued.
-· Woogy is for neighborhoods in Korea, and the app screens are in Korean.
+· Woogy is for neighborhoods in Korea. App screens follow your phone's language (Korean, English, Japanese, Chinese, Spanish, Vietnamese, Thai and Hindi), and you can change it under Profile > Language.
 · Screens show sample stories and amounts.
 
 Contact: master@woopang.com
@@ -71,7 +72,7 @@ C['ja'] = dict(
     ios_subtitle='近所のお店で代わりに支払い',
     ios_promo='近所の人のストーリーをめくってハートを押すと、必要な品物の代金を近所のお店に代わりに支払えます。使用報告とお礼が1件ごとに届きます。',
     ios_keywords='近所,ご近所,お店,支援,助け合い,やさしさ,スワイプ,ストーリー,地域,韓国,代理支払い,QR',
-    whats_new='位置情報・カメラ・写真の許可画面が、ベトナム語・タイ語・ヒンディー語でも表示されるようになりました。ログインや会員登録などの画面で、入力欄の上から右にスワイプしても戻れるようになりました。',
+    whats_new='アプリの画面が端末の言語で表示されるようになりました（韓国語・英語・日本語・中国語（簡体字・繁体字）・スペイン語・ベトナム語・タイ語・ヒンディー語）。プロフィールの「言語」から選ぶこともできます。\n位置情報・カメラ・写真の許可画面が、ベトナム語・タイ語・ヒンディー語でも表示されるようになりました。ログインや会員登録などの画面で、入力欄の上から右にスワイプしても戻れるようになりました。',
     description="""やさしさをスワイプで — Woogy（ウギ）。
 
 近所の人が投稿したストーリーカードをめくって ♥ を押すと、その人に必要な品物の代金を近所のお店に代わりに支払えます。使用報告の写真とお礼が1件ごとに届きます。
@@ -92,7 +93,7 @@ C['ja'] = dict(
 ・Woogyはお金を預かったり受け取ったりしません。振込は支援する人からお店へ直接行われます。
 ・試験運用中のため、1回の支援は10万ウォンまでです。
 ・Woogyでの代理支払いは法定の寄付金ではないため、寄付金控除の領収書は発行されません。
-・Woogyは韓国の地域向けで、アプリの画面は韓国語です。
+・Woogyは韓国の地域向けのサービスです。アプリの画面は端末の言語（日本語を含む9言語）で表示され、プロフィールの「言語」で変更できます。
 ・画面のストーリーや金額は説明用の例です。
 
 お問い合わせ: master@woopang.com
@@ -114,7 +115,7 @@ C['zh-Hans'] = dict(
     ios_subtitle='在附近商店为邻居代付',
     ios_promo='滑动浏览附近邻居的故事，点爱心即可在附近商店替他们支付所需物品。每一笔都会收到使用凭证和感谢。',
     ios_keywords='邻居,邻里,商店,帮助,互助,善意,滑动,故事,社区,韩国,代付,物品,QR',
-    whats_new='位置、相机和照片的权限提示现在也支持越南语、泰语和印地语。在登录、注册等页面，从输入框上向右滑动也能返回。',
+    whats_new='应用界面现在会跟随设备语言显示（韩语、英语、日语、简体中文、繁体中文、西班牙语、越南语、泰语、印地语），也可以在「个人资料」>「语言」中自行选择。\n位置、相机和照片的权限提示现在也支持越南语、泰语和印地语。在登录、注册等页面，从输入框上向右滑动也能返回。',
     description="""用滑动传递善意 — Woogy。
 
 滑动浏览附近邻居发布的故事卡片，点 ♥ 就能在附近商店替邻居支付所需物品的费用。每一笔都会收到使用凭证照片和感谢。
@@ -135,7 +136,7 @@ C['zh-Hans'] = dict(
 · Woogy不保管也不收取任何款项，转账直接从帮助者转给商店。
 · 试运营期间，每次帮助限10万韩元以内。
 · 通过Woogy的代付不属于法定捐赠，因此不开具可用于抵税的捐赠收据。
-· Woogy面向韩国的社区，应用界面为韩语。
+· Woogy面向韩国的社区。应用界面会跟随设备语言显示（包括中文在内的9种语言），也可在「个人资料」>「语言」中更改。
 · 画面中的故事和金额均为示例。
 
 联系方式: master@woopang.com
@@ -147,7 +148,7 @@ C['zh-Hans'] = dict(
         ('凭<em>QR码</em><br>到商店领取', '无需交换联系方式或账户'),
         ('使用凭证和<br><em>感谢</em>会回到你这里', '逐笔查看你的帮助去了哪里'),
         ('只以头像相见<br><em>彼此匿名</em>', '姓名、电话、住址不会告诉对方'),
-        ('自己决定<br><em>查看范围</em>', '10~100公里，按1公里调整'),
+        ('自己决定<br><em>浏览范围</em>', '10~100公里，按1公里调整'),
         ('商家也用同一个应用<br><em>商家模式</em>', '双击标志进入绿色商家页面'),
     ])
 C['zh-Hant'] = dict(
@@ -157,7 +158,7 @@ C['zh-Hant'] = dict(
     ios_subtitle='在附近商店為鄰居代付',
     ios_promo='滑動瀏覽附近鄰居的故事，點愛心即可在附近商店替他們支付所需物品。每一筆都會收到使用證明和感謝。',
     ios_keywords='鄰居,鄰里,商店,幫助,互助,善意,滑動,故事,社區,韓國,代付,物品,QR',
-    whats_new='位置、相機和照片的權限提示現在也支援越南文、泰文和印地文。在登入、註冊等畫面，從輸入框上向右滑動也能返回。',
+    whats_new='App 畫面現在會跟隨裝置語言顯示（韓文、英文、日文、簡體中文、繁體中文、西班牙文、越南文、泰文、印地文），也可以在「個人檔案」>「語言」中自行選擇。\n位置、相機和照片的權限提示現在也支援越南文、泰文和印地文。在登入、註冊等畫面，從輸入框上向右滑動也能返回。',
     description="""用滑動傳遞善意 — Woogy。
 
 滑動瀏覽附近鄰居發布的故事卡片，點 ♥ 就能在附近商店替鄰居支付所需物品的費用。每一筆都會收到使用證明照片和感謝。
@@ -178,7 +179,7 @@ C['zh-Hant'] = dict(
 · Woogy不保管也不收取任何款項，轉帳直接從幫助者轉給商店。
 · 試營運期間，每次幫助限10萬韓元以內。
 · 透過Woogy的代付不屬於法定捐款，因此不開立可抵稅的捐款收據。
-· Woogy以韓國的社區為對象，App畫面為韓文。
+· Woogy以韓國的社區為對象。App畫面會跟隨裝置語言顯示（包括中文在內的9種語言），也可在「個人檔案」>「語言」中變更。
 · 畫面中的故事和金額皆為範例。
 
 聯絡方式: master@woopang.com
@@ -200,19 +201,19 @@ C['es'] = dict(
     ios_subtitle='Ayuda a vecinos en tu barrio',
     ios_promo='Desliza historias de tus vecinos y paga en una tienda del barrio lo que necesitan. Por cada ayuda recibes una prueba de uso y un agradecimiento.',
     ios_keywords='vecinos,barrio,tienda local,ayuda,solidaridad,bondad,deslizar,historias,comunidad,corea,qr',
-    whats_new='Los avisos de permiso de ubicación, cámara y fotos ahora también aparecen en vietnamita, tailandés e hindi. En pantallas como inicio de sesión o registro, ahora puedes deslizar a la derecha para volver, aunque empieces sobre un campo de texto.',
+    whats_new='Las pantallas de la app ahora aparecen en el idioma de tu teléfono: coreano, inglés, japonés, chino (simplificado y tradicional), español, vietnamita, tailandés e hindi. También puedes elegirlo en Perfil > Idioma.\nLos avisos de permiso de ubicación, cámara y fotos ahora también aparecen en vietnamita, tailandés e hindi. En pantallas como inicio de sesión o registro, ahora puedes deslizar a la derecha para volver, aunque empieces sobre un campo de texto.',
     description="""Desliza para ayudar — Woogy.
 
 Desliza las tarjetas con historias que publican tus vecinos. Toca ♥ en una tarjeta y podrás pagar en una tienda del barrio los productos que tu vecino necesita. Por cada ayuda recibes una foto que comprueba el uso y un agradecimiento.
 
 ■ Cómo funciona
 1. Desliza historias de vecinos dentro del alcance que elijas (10–100 km).
-2. Toca ♥ en la tarjeta que te llegue: aparece la cuenta bancaria de la tienda. Transfiere el precio de los productos con tu app del banco y toca «Enviado». (Hasta 100.000 KRW por persona y por ayuda)
+2. Toca ♥ en la tarjeta que te llegue: aparece la cuenta bancaria de la tienda. Transfiere el precio de los productos con tu app del banco y toca «Ya lo envié». (Hasta 100.000 KRW por persona y por ayuda)
 3. Cuando la tienda confirma el pago, quien recibe la ayuda obtiene un código de entrega (QR) y recoge los productos en la tienda. El dinero solo va a la tienda.
 4. Te llegan una foto que comprueba el uso y un agradecimiento (corazones).
 
 ■ Nadie sabe quién eres
-Los nombres, teléfonos y direcciones nunca se muestran entre usuarios: solo un dibujo elegido y una temperatura de calidez. Los vecinos no necesitan intercambiar contactos ni cuentas.
+Los nombres, teléfonos y direcciones nunca se muestran entre usuarios: solo un dibujo elegido y su nivel de calidez. Los vecinos no necesitan intercambiar contactos ni cuentas.
 
 ■ Las tiendas usan la misma app
 En el modo tienda, las tiendas confirman los pagos y escanean el QR para entregar los productos. También pueden publicar regalos gratuitos para los vecinos.
@@ -221,7 +222,7 @@ En el modo tienda, las tiendas confirman los pagos y escanean el QR para entrega
 · Woogy nunca guarda ni recibe dinero. Las transferencias van directamente de quien ayuda a la tienda.
 · Durante la fase piloto, cada ayuda tiene un límite de 100.000 KRW.
 · Los pagos a través de Woogy no son donaciones legales, por lo que no se emite recibo de donación con deducción fiscal.
-· Woogy funciona en barrios de Corea y la app está en coreano.
+· Woogy funciona en barrios de Corea. La app se muestra en el idioma de tu teléfono (9 idiomas, incluido el español) y puedes cambiarlo en Perfil > Idioma.
 · Las pantallas muestran historias e importes de ejemplo.
 
 Contacto: master@woopang.com
@@ -243,14 +244,14 @@ C['vi'] = dict(
     ios_subtitle='Giúp hàng xóm qua cửa hàng',
     ios_promo='Lướt xem câu chuyện của hàng xóm và trả thay tiền món đồ họ cần tại cửa hàng gần nhà. Mỗi lần giúp đều có ảnh xác nhận và lời cảm ơn gửi lại.',
     ios_keywords='hàng xóm,khu phố,cửa hàng,giúp đỡ,sẻ chia,tử tế,lướt,câu chuyện,cộng đồng,hàn quốc,qr',
-    whats_new='Hộp thoại xin quyền vị trí, máy ảnh và ảnh giờ đã có thêm tiếng Việt, tiếng Thái và tiếng Hindi. Ở các màn hình như đăng nhập, đăng ký, giờ bạn có thể vuốt sang phải để quay lại, kể cả khi bắt đầu trên ô nhập chữ.',
+    whats_new='Màn hình ứng dụng giờ hiển thị theo ngôn ngữ của điện thoại: tiếng Hàn, Anh, Nhật, Trung (giản thể và phồn thể), Tây Ban Nha, Việt, Thái và Hindi. Bạn cũng có thể chọn trong Hồ sơ > Ngôn ngữ.\nHộp thoại xin quyền vị trí, máy ảnh và ảnh giờ đã có thêm tiếng Việt, tiếng Thái và tiếng Hindi. Ở các màn hình như đăng nhập, đăng ký, giờ bạn có thể vuốt sang phải để quay lại, kể cả khi bắt đầu trên ô nhập chữ.',
     description="""Lướt để sẻ chia — Woogy.
 
 Lướt qua những thẻ câu chuyện do hàng xóm quanh bạn đăng lên. Chạm ♥ trên một thẻ, bạn có thể trả thay tiền món đồ hàng xóm cần tại cửa hàng gần nhà. Mỗi lần giúp, bạn nhận lại ảnh xác nhận sử dụng và lời cảm ơn.
 
 ■ Cách dùng
 1. Lướt xem câu chuyện của hàng xóm trong phạm vi bạn chọn (10–100 km).
-2. Chạm ♥ trên thẻ khiến bạn rung động — tài khoản ngân hàng của cửa hàng sẽ hiện ra. Chuyển tiền món đồ cho cửa hàng bằng ứng dụng ngân hàng rồi chạm «Đã gửi». (Tối đa 100.000 KRW mỗi người mỗi lần)
+2. Chạm ♥ trên thẻ khiến bạn rung động — tài khoản ngân hàng của cửa hàng sẽ hiện ra. Chuyển tiền món đồ cho cửa hàng bằng ứng dụng ngân hàng rồi chạm «Đã chuyển». (Tối đa 100.000 KRW mỗi người mỗi lần)
 3. Khi cửa hàng xác nhận đã nhận tiền, người nhận sẽ có mã nhận hàng (QR) và đến cửa hàng lấy đồ. Tiền chỉ đến tay cửa hàng.
 4. Ảnh xác nhận sử dụng và lời cảm ơn (trái tim) sẽ gửi lại cho bạn.
 
@@ -264,7 +265,7 @@ Tên, số điện thoại và địa chỉ không bao giờ hiển thị cho nh
 · Woogy không giữ cũng không nhận tiền. Tiền được chuyển thẳng từ người giúp đến cửa hàng.
 · Trong giai đoạn thí điểm, mỗi lần giúp tối đa 100.000 KRW.
 · Khoản trả thay qua Woogy không phải là khoản quyên góp theo luật, nên không có biên lai để khấu trừ thuế.
-· Woogy dành cho các khu phố tại Hàn Quốc, và màn hình ứng dụng bằng tiếng Hàn.
+· Woogy dành cho các khu phố tại Hàn Quốc. Màn hình ứng dụng hiển thị theo ngôn ngữ của điện thoại (9 ngôn ngữ, có tiếng Việt) và có thể đổi trong Hồ sơ > Ngôn ngữ.
 · Câu chuyện và số tiền trên màn hình chỉ là ví dụ.
 
 Liên hệ: master@woopang.com
@@ -286,15 +287,15 @@ C['th'] = dict(
     ios_subtitle='ช่วยเพื่อนบ้านผ่านร้านใกล้บ้าน',
     ios_promo='ปัดดูเรื่องราวของเพื่อนบ้านใกล้ตัว แล้วจ่ายค่าของที่เขาต้องการให้ร้านใกล้บ้านแทน ทุกครั้งจะมีหลักฐานการใช้และคำขอบคุณส่งกลับมา',
     ios_keywords='เพื่อนบ้าน,ชุมชน,ร้านค้า,ช่วยเหลือ,แบ่งปัน,น้ำใจ,ปัด,เรื่องราว,เกาหลี,คิวอาร์',
-    whats_new='หน้าต่างขออนุญาตใช้ตำแหน่ง กล้อง และรูปภาพ แสดงเป็นภาษาเวียดนาม ไทย และฮินดีได้แล้ว ในหน้าจอเช่นเข้าสู่ระบบหรือสมัครสมาชิก ปัดไปทางขวาเพื่อย้อนกลับได้แล้ว แม้เริ่มปัดบนช่องพิมพ์ข้อความ',
+    whats_new='หน้าจอแอปแสดงตามภาษาของโทรศัพท์แล้ว ได้แก่ เกาหลี อังกฤษ ญี่ปุ่น จีน (ตัวย่อและตัวเต็ม) สเปน เวียดนาม ไทย และฮินดี และเลือกเองได้ที่ โปรไฟล์ > ภาษา\nหน้าต่างขออนุญาตใช้ตำแหน่ง กล้อง และรูปภาพ แสดงเป็นภาษาเวียดนาม ไทย และฮินดีได้แล้ว ในหน้าจอเช่นเข้าสู่ระบบหรือสมัครสมาชิก ปัดไปทางขวาเพื่อย้อนกลับได้แล้ว แม้เริ่มปัดบนช่องพิมพ์ข้อความ',
     description="""ปัดเพื่อแบ่งปัน — Woogy
 
 ปัดดูการ์ดเรื่องราวที่เพื่อนบ้านใกล้ตัวคุณโพสต์ไว้ แตะ ♥ บนการ์ด แล้วคุณจะจ่ายค่าสิ่งของที่เพื่อนบ้านต้องการให้ร้านใกล้บ้านแทนได้ ทุกครั้งจะมีรูปหลักฐานการใช้และคำขอบคุณส่งกลับมา
 
 ■ วิธีใช้
 1. ปัดดูการ์ดเรื่องราวของเพื่อนบ้านในระยะที่คุณเลือก (10–100 กม.)
-2. แตะ ♥ บนการ์ดที่คุณประทับใจ แล้วบัญชีธนาคารของร้านจะปรากฏ โอนค่าสิ่งของให้ร้านผ่านแอปธนาคาร แล้วแตะ «ส่งแล้ว» (ไม่เกิน 100,000 วอนต่อคนต่อครั้ง)
-3. เมื่อร้านยืนยันยอดโอน ผู้รับจะได้รหัสรับของ (QR) และไปรับของที่ร้าน เงินไปถึงร้านเท่านั้น
+2. แตะ ♥ บนการ์ดที่คุณประทับใจ แล้วบัญชีธนาคารของร้านจะปรากฏ โอนค่าสิ่งของให้ร้านผ่านแอปธนาคาร แล้วแตะ «โอนแล้ว» (ไม่เกิน 100,000 วอนต่อคนต่อครั้ง)
+3. เมื่อร้านยืนยันยอดโอน ผู้รับจะได้หมายเลขรับของ (QR) และไปรับของที่ร้าน เงินไปถึงร้านเท่านั้น
 4. รูปหลักฐานการใช้และคำขอบคุณ (หัวใจ) จะส่งกลับมาหาคุณ
 
 ■ ไม่มีใครรู้ว่าคุณเป็นใคร
@@ -307,7 +308,7 @@ C['th'] = dict(
 · Woogy ไม่ถือหรือรับเงินใด ๆ การโอนเกิดขึ้นโดยตรงจากผู้ให้ไปยังร้าน
 · ช่วงทดลองให้บริการ จำกัดการช่วยเหลือครั้งละไม่เกิน 100,000 วอน
 · การจ่ายแทนผ่าน Woogy ไม่ใช่การบริจาคตามกฎหมาย จึงไม่มีใบเสร็จสำหรับลดหย่อนภาษี
-· Woogy ให้บริการสำหรับชุมชนในเกาหลี และหน้าจอแอปเป็นภาษาเกาหลี
+· Woogy ให้บริการสำหรับชุมชนในเกาหลี หน้าจอแอปแสดงตามภาษาของโทรศัพท์ (9 ภาษา รวมภาษาไทย) และเปลี่ยนได้ที่ โปรไฟล์ > ภาษา
 · เรื่องราวและจำนวนเงินบนหน้าจอเป็นเพียงตัวอย่าง
 
 ติดต่อ: master@woopang.com
@@ -319,7 +320,7 @@ C['th'] = dict(
         ('รับของด้วย<br><em>คิวอาร์โค้ด</em>', 'ไม่ต้องแลกเบอร์โทรหรือเลขบัญชี'),
         ('หลักฐานการใช้และ<br><em>คำขอบคุณ</em>ส่งกลับมา', 'ดูได้ทีละรายการว่าความช่วยเหลือไปถึงไหน'),
         ('เจอกันแค่<br><em>รูปประจำตัว</em>', 'ชื่อ เบอร์โทร และที่อยู่ไม่ถูกเปิดเผย'),
-        ('เลือก<br><em>ระยะที่เห็น</em>ได้เอง', '10–100 กม. ปรับทีละ 1 กม.'),
+        ('เลือก<br><em>ระยะที่ดู</em>ได้เอง', '10–100 กม. ปรับทีละ 1 กม.'),
         ('ร้านใช้แอปเดียวกัน<br>ใน<em>โหมดร้านค้า</em>', 'แตะโลโก้สองครั้งเพื่อเปิดหน้าร้านสีเขียว'),
     ])
 C['hi'] = dict(
@@ -329,13 +330,13 @@ C['hi'] = dict(
     ios_subtitle='पास की दुकान से पड़ोसी की मदद',
     ios_promo='पास के पड़ोसियों की कहानियाँ स्वाइप करें और उनकी ज़रूरत के सामान का भुगतान पास की दुकान पर उनकी जगह करें। हर मदद पर सबूत और धन्यवाद वापस आता है।',
     ios_keywords='पड़ोसी,मोहल्ला,दुकान,मदद,सहयोग,दया,स्वाइप,कहानियाँ,समुदाय,कोरिया,QR',
-    whats_new='लोकेशन, कैमरा और फ़ोटो की अनुमति वाले संदेश अब वियतनामी, थाई और हिंदी में भी दिखते हैं। साइन-इन और साइन-अप जैसी स्क्रीन पर अब टेक्स्ट बॉक्स के ऊपर से भी दाईं ओर स्वाइप करके वापस जा सकते हैं।',
+    whats_new='ऐप की स्क्रीन अब आपके फ़ोन की भाषा में दिखती हैं: कोरियाई, अंग्रेज़ी, जापानी, चीनी (सरल और पारंपरिक), स्पेनिश, वियतनामी, थाई और हिंदी। आप प्रोफ़ाइल > भाषा में खुद भी चुन सकते हैं।\nलोकेशन, कैमरा और फ़ोटो की अनुमति वाले संदेश अब वियतनामी, थाई और हिंदी में भी दिखते हैं। साइन-इन और साइन-अप जैसी स्क्रीन पर अब टेक्स्ट बॉक्स के ऊपर से भी दाईं ओर स्वाइप करके वापस जा सकते हैं।',
     description="""स्वाइप करके मदद करें — Woogy
 
 अपने पास रहने वाले पड़ोसियों के कहानी कार्ड स्वाइप करें। किसी कार्ड पर ♥ दबाएँ और पड़ोसी को जिस सामान की ज़रूरत है, उसका भुगतान पास की दुकान को उनकी जगह करें। हर मदद पर इस्तेमाल के सबूत की फ़ोटो और धन्यवाद आपको वापस मिलता है।
 
 ■ ऐसे काम करता है
-1. अपनी चुनी हुई दूरी (10–100 किमी) के भीतर पड़ोसियों के कहानी कार्ड स्वाइप करें।
+1. अपने चुने हुए दायरे (10–100 किमी) के भीतर पड़ोसियों के कहानी कार्ड स्वाइप करें।
 2. जो कार्ड दिल को छू जाए, उस पर ♥ दबाएँ — दुकान का बैंक खाता दिखेगा। अपने बैंक ऐप से सामान की क़ीमत दुकान को ट्रांसफ़र करें और «भेज दिया» दबाएँ। (हर व्यक्ति, हर मदद 1,00,000 वॉन तक)
 3. दुकान भुगतान की पुष्टि करती है, तो पाने वाले को पिकअप कोड (QR) मिलता है और वह दुकान से सामान ले लेता है। पैसा सिर्फ़ दुकान तक जाता है।
 4. इस्तेमाल के सबूत की फ़ोटो और धन्यवाद (दिल) आपको वापस मिलते हैं।
@@ -344,13 +345,13 @@ C['hi'] = dict(
 नाम, फ़ोन नंबर और पता एक-दूसरे को कभी नहीं दिखते — सिर्फ़ चुनी हुई तस्वीर और "गर्मजोशी" अंक दिखते हैं। पड़ोसियों को संपर्क या बैंक विवरण साझा करने की ज़रूरत नहीं होती।
 
 ■ दुकानें भी इसी ऐप में
-शॉप मोड में दुकानें भुगतान की पुष्टि करती हैं और QR स्कैन करके सामान सौंपती हैं। वे पड़ोसियों के लिए मुफ़्त उपहार भी पोस्ट कर सकती हैं।
+दुकान मोड में दुकानें भुगतान की पुष्टि करती हैं और QR स्कैन करके सामान सौंपती हैं। वे पड़ोसियों के लिए मुफ़्त उपहार भी पोस्ट कर सकती हैं।
 
 ■ ध्यान दें
 · Woogy पैसे न रखता है, न लेता है। ट्रांसफ़र सीधे मदद करने वाले से दुकान को जाता है।
 · पायलट के दौरान हर मदद 1,00,000 वॉन तक सीमित है।
 · Woogy से किया गया भुगतान क़ानूनी दान नहीं है, इसलिए टैक्स छूट वाली दान रसीद जारी नहीं होती।
-· Woogy कोरिया के मोहल्लों के लिए है, और ऐप की स्क्रीन कोरियाई भाषा में हैं।
+· Woogy कोरिया के मोहल्लों के लिए है। ऐप की स्क्रीन आपके फ़ोन की भाषा में दिखती हैं (हिंदी समेत 9 भाषाएँ), और प्रोफ़ाइल > भाषा में बदली जा सकती हैं।
 · स्क्रीन पर दिखी कहानियाँ और राशियाँ उदाहरण हैं।
 
 संपर्क: master@woopang.com
@@ -362,8 +363,8 @@ C['hi'] = dict(
         ('<em>QR कोड</em> से<br>दुकान पर सामान लें', 'संपर्क या बैंक विवरण साझा नहीं होते'),
         ('इस्तेमाल का सबूत और<br><em>धन्यवाद</em> वापस आता है', 'हर मदद कहाँ पहुँची, देखें'),
         ('सिर्फ़ एक तस्वीर से<br><em>मिलते हैं</em>', 'नाम, फ़ोन नंबर और पता निजी रहते हैं'),
-        ('अपनी <em>दूरी</em><br>खुद चुनें', '10 से 100 किमी, 1 किमी के कदमों में'),
-        ('दुकानें भी इसी ऐप में<br><em>शॉप मोड</em> से', 'हरी शॉप स्क्रीन के लिए लोगो पर दो बार टैप करें'),
+        ('अपना <em>दायरा</em><br>खुद चुनें', '10 से 100 किमी, 1 किमी के कदमों में'),
+        ('दुकानें भी इसी ऐप में<br><em>दुकान मोड</em> से', 'हरी दुकान स्क्रीन के लिए लोगो पर दो बार टैप करें'),
     ])
 
 now = json.load(open(sys.argv[1], encoding='utf-8'))['ko-KR']
