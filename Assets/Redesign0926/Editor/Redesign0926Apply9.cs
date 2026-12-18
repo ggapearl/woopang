@@ -53,6 +53,7 @@ namespace Redesign0926
             Apply1005(root, log);   // 10-05 — 업로드 제한시간 60초 (창 닫기 통일은 각 단계 안에서)
             ApplyHunt(root, log);   // 보물찾기 — 추가 창 세 번째 카드 (Redesign0926ApplyHunt)
             ApplyHuntTreasure(root, log);   // 보물찾기 — AR 보물(보물상자) · 상태 알약 아래 알림 (Redesign0926ApplyHuntTreasure)
+            ApplyRelay(root, log);   // 릴레이 보물찾기 — 보물찾기 카드 안 아래 쪽 둘 · AR 위 문제 창 (Redesign0926ApplyRelay)
             ApplyHuntProfile(root, log);   // 보물찾기 — 프로필 카드의 '주최' 칸과 펼침 (ProfileCard 다음이어야 한다)
             ApplyChatLook(root, log);   // 대화창 말풍선·날짜·제목줄 (Redesign0926ApplyChat)
             ApplyFollowLook(root, log);   // 팔로잉/팔로워 창 · 줄 프리팹 (Redesign0926ApplyFollow)

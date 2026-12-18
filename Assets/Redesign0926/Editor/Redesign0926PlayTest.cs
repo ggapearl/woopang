@@ -205,6 +205,9 @@ namespace Redesign0926
             else if (mode == "friendfix") PlanFriendFix();   // 12-05 친구 「0m」 박스 — 앵커 자리 없는 동안 목록 GPS 거리 · 박스 없음 · 돌아오면 2초 뒤 친구 자리 새로 받기
             else if (mode == "placeshare") PlanPlaceShare();   // 12-04 장소 「공유」 (근처 카드 X 왼쪽 위 · 공유 오른쪽 위 · 링크로 멀리 있는 곳도 두 번 누른 창)
             else if (mode == "profileshare") PlanProfileShare();   // 12-01 프로필 「링크공유」 (X 자리 알약 · 공유 글 · 링크로 열기 · 로그인 전 이어서)
+            else if (mode == "promovideo") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; cleanShots = true; VirtualLocation.Instance.SetCoordinates(37.5759f, 126.9768f); PlanPromoVideo(); }   // 12-17 피움컷 홍보 촬영본(프레임 저장)
+            else if (mode == "relay" || mode == "relayvideo") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; relaySeedPath = lines.Length > 3 ? lines[3].Trim() : ""; VirtualLocation.Instance.SetCoordinates(36.74446f, 126.79845f); PlanRelay(mode == "relayvideo"); }   // 12-18 릴레이 보물찾기 시연 — 예산 코스 (시험 서버 5099 · 4번째 줄 = 코스 JSON)
+            else if (mode == "petvideo") PlanPetVideo();   // 12-13 우팡 인증 화면 녹화(프레임 저장)
             else if (mode == "petgate") PlanPetGate();   // 12-01 반려동물 인증 (권유 창 · 막힌 탭 · 스캐너 · 소개 쓰기 · 완료 · 아이디 옆 인장 · 나의 반려동물 · 남의 반려동물 카드)
             else if (mode == "landup") PlanLandUp();   // 12-12 가로 · 폴더블 추가 창 (장소 추가 · 3D 모델 · 보물찾기 · 정보 수정 — 넘겨 보는 판)
             else if (mode == "dockicons") PlanDockIcons();
@@ -1062,10 +1065,46 @@ namespace Redesign0926
         // 스토어 사진 (11-03 · 1.2.60) — 목록 · 장소 추가 · 프로필(팔로잉 · 메시지) · 하늘 · 찾은 보물 카드를 앱 언어대로 (storeshots_ko · storeshots_en).
         // 축제 · 보물찾기 · 근처 친구는 앱 쪽에 바로 넣는다 — 운영 DB 에도 시험 서버에도 아무것도 만들지 않는다(보물찾기 시험 서버는 운영 DB 에 쓴다).
         // 보물찾기 · 축제 주소는 닿지 않는 곳으로 돌려 둬, 다시 묻다가 넣어 둔 목록을 덮지 않게
+        // 스토어 사진 글 (12-18 대표님 「스토어 언어도 다 반영해줘」) — 앱 언어마다 축제 · 보물찾기 이름. 0 보물 1 상품 2 둘째 보물 3~5 축제 6~7 근처 친구 8 주최
+        private static readonly Dictionary<string, string[]> StoreWords = new Dictionary<string, string[]>
+        {
+            { "ko", new[] { "광화문 가을 보물찾기", "아메리카노 기프티콘", "청계천 선물상자 찾기", "한강 불꽃 축제", "가을 단풍 축제", "꽃게 축제", "하늘이", "바다", "우팡" } },
+            { "en", new[] { "Gwanghwamun Autumn Treasure Hunt", "Americano coupon", "Cheonggyecheon Gift Box Hunt", "Hangang Fireworks Festival", "Autumn Foliage Festival", "Blue Crab Festival", "mina", "jun", "WOOPANG" } },
+            { "ja", new[] { "光化門 秋の宝探し", "アメリカーノ ギフト券", "清渓川 プレゼント探し", "漢江花火大会", "秋の紅葉まつり", "ワタリガニまつり", "mina", "jun", "WOOPANG" } },
+            { "zh", new[] { "光化门秋季寻宝", "美式咖啡券", "清溪川礼物盒寻宝", "汉江烟花节", "秋季红叶节", "花蟹节", "mina", "jun", "WOOPANG" } },
+            { "zh-Hant", new[] { "光化門秋季尋寶", "美式咖啡券", "清溪川禮物盒尋寶", "漢江煙火節", "秋季楓葉節", "花蟹節", "mina", "jun", "WOOPANG" } },
+            { "es", new[] { "Búsqueda del tesoro de otoño en Gwanghwamun", "Cupón de americano", "Caja de regalo en Cheonggyecheon", "Festival de fuegos artificiales del Han", "Festival del follaje de otoño", "Festival del cangrejo azul", "mina", "jun", "WOOPANG" } },
+            { "vi", new[] { "Săn kho báu mùa thu Gwanghwamun", "Phiếu cà phê Americano", "Tìm hộp quà Cheonggyecheon", "Lễ hội pháo hoa sông Hàn", "Lễ hội lá phong mùa thu", "Lễ hội cua xanh", "mina", "jun", "WOOPANG" } },
+            { "th", new[] { "ล่าสมบัติฤดูใบไม้ร่วงที่ควังฮวามุน", "คูปองอเมริกาโน่", "ตามหากล่องของขวัญที่ชองกเยชอน", "เทศกาลพลุแม่น้ำฮัน", "เทศกาลใบไม้เปลี่ยนสี", "เทศกาลปูม้า", "mina", "jun", "WOOPANG" } },
+        };
+        // 목록 검색창 안내 글은 앱에 한국어로만 있다(2.0.7) — 다른 언어 스토어 사진에서만 그 언어로 바꿔 찍는다(플레이가 끝나면 원래대로)
+        private static readonly Dictionary<string, string> StoreSearchHints = new Dictionary<string, string>
+        {
+            { "en", "Search by name" }, { "ja", "名前で検索" }, { "zh", "按名称搜索" }, { "zh-Hant", "依名稱搜尋" },
+            { "es", "Buscar por nombre" }, { "vi", "Tìm theo tên" }, { "th", "ค้นหาตามชื่อ" },
+        };
+        private static void StoreSearchHint()
+        {
+            string l = string.IsNullOrEmpty(AppLanguage.EditorOverride) ? AppLanguage.Code : AppLanguage.EditorOverride;
+            if (!StoreSearchHints.TryGetValue(l, out var hint)) return;
+            foreach (var bar in UnityEngine.Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (bar.name != "ListSearch0926") continue;
+                var ph = bar.Find("Input/Placeholder")?.GetComponent<Text>();
+                if (ph != null) ph.text = hint;
+            }
+        }
+
+        private static string[] StoreWordsNow()
+        {
+            string l = string.IsNullOrEmpty(AppLanguage.EditorOverride) ? AppLanguage.Code : AppLanguage.EditorOverride;
+            return StoreWords.TryGetValue(l, out var w) ? w : StoreWords["en"];
+        }
+
         private static void PlanStoreShots()
         {
-            bool en = AppLanguage.Code == "en";
-            string huntTitle = en ? "Gwanghwamun Autumn Treasure Hunt" : "광화문 가을 보물찾기", prize = en ? "Americano coupon" : "아메리카노 기프티콘";
+            var sw = StoreWordsNow();
+            string huntTitle = sw[0], prize = sw[1];
             FilterManager Fm() => UnityEngine.Object.FindAnyObjectByType<FilterManager>();
             P2PUserFilterPanel Pp() => UnityEngine.Object.FindAnyObjectByType<P2PUserFilterPanel>();
             var p2pWas = UserFilterMode.All;
@@ -1073,9 +1112,9 @@ namespace Redesign0926
             bool festWas = false;
             Action fill = () =>
             {
-                StoreFestivals(en);
-                SkyTakeHunts(StoreHuntJson(en, huntTitle, prize));
-                P2PManager.Instance?.InjectTestUsersData(HomeFriends(en ? "mina" : "하늘이", en ? "jun" : "바다"));
+                StoreFestivals(sw);
+                SkyTakeHunts(StoreHuntJson(sw, huntTitle, prize));
+                P2PManager.Instance?.InjectTestUsersData(HomeFriends(sw[6], sw[7]));
             };
             Do(() =>
             {
@@ -1117,6 +1156,7 @@ namespace Redesign0926
             Do(() => log.Add("  줄: " + RowsSummary(12) + " · 집계: " + SummaryText()));
             Check(() => Shown(PlaceListManager.EntryKind.Festival) >= 3 && NearHuntRows() >= 2 && Shown(PlaceListManager.EntryKind.Person) > 0, "목록에 축제 · 보물찾기 · 근처 친구가 함께");
             Wait(HuntRowsCalm, 4f, "보물찾기 줄 빛 띠 · 별이 쉬는 때");   // 멈춘 사진에선 지나가던 빛 띠가 줄에 묻은 얼룩처럼 보인다
+            Do(StoreSearchHint);
             Shot("ss_list");
             Do(() =>
             {
@@ -1181,7 +1221,7 @@ namespace Redesign0926
                     UnityEngine.Object.Destroy(ssChestGo);
                 }
                 R0926HuntCelebrate.EditorHoldOpen = 0.4f;
-                R0926HuntCelebrate.Show(0, huntTitle, 1, 30, false, prize, en ? "WOOPANG" : "우팡", "chest", null, ssChest);
+                R0926HuntCelebrate.Show(0, huntTitle, 1, 30, false, prize, sw[8], "chest", null, ssChest);
             });
             Wait(() => R0926HuntCelebrate.EditorPhase == "Open", 8f, "두근두근 → 짜잔");
             Sleep(0.55f);
@@ -1595,16 +1635,17 @@ namespace Redesign0926
         }
 
         // 스토어 사진 — 근처 축제 셋 (시험 서버의 정해 둔 답과 같은 자리 · 앱 언어로). 30분 묻기 시각도 지금으로 맞춰 다시 묻지 않게
-        private static void StoreFestivals(bool en)
+        private static void StoreFestivals(bool en) => StoreFestivals(StoreWords[en ? "en" : "ko"]);
+        private static void StoreFestivals(string[] sw)
         {
             double lat = VirtualLocation.Instance.Latitude, lon = VirtualLocation.Instance.Longitude;
             string D(int days) => DateTime.Today.AddDays(days).ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
             R0926Nearby.Festival F(string id, string title, double dLat, int s, int e, string icon) =>
                 new R0926Nearby.Festival { id = id, title = title, lat = lat + dLat, lon = lon, start = D(s), end = D(e), icon = icon, dist = (int)(Math.Abs(dLat) * 111320) };
             R0926Nearby.Festivals.Clear();
-            R0926Nearby.Festivals.Add(F("ss1", en ? "Hangang Fireworks Festival" : "한강 불꽃 축제", -0.045, 5, 6, "fireworks"));
-            R0926Nearby.Festivals.Add(F("ss2", en ? "Autumn Foliage Festival" : "가을 단풍 축제", -0.27, -2, 3, "maple"));
-            R0926Nearby.Festivals.Add(F("ss3", en ? "Blue Crab Festival" : "꽃게 축제", -1.1, -1, 0, "crab"));
+            R0926Nearby.Festivals.Add(F("ss1", sw[3], -0.045, 5, 6, "fireworks"));
+            R0926Nearby.Festivals.Add(F("ss2", sw[4], -0.27, -2, 3, "maple"));
+            R0926Nearby.Festivals.Add(F("ss3", sw[5], -1.1, -1, 0, "crab"));
             const System.Reflection.BindingFlags SF = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
             var t = typeof(R0926Nearby);
             var slot = t.GetField("fest", SF)?.GetValue(null);
@@ -1621,7 +1662,8 @@ namespace Redesign0926
         }
 
         // 스토어 사진 — 근처 보물찾기 둘 (진행 중 · 약 53m · 170m)
-        private static string StoreHuntJson(bool en, string title, string prize)
+        private static string StoreHuntJson(bool en, string title, string prize) => StoreHuntJson(StoreWords[en ? "en" : "ko"], title, prize);
+        private static string StoreHuntJson(string[] sw, string title, string prize)
         {
             double lat = VirtualLocation.Instance.Latitude, lon = VirtualLocation.Instance.Longitude;
             string H(int id, string t, string p, double dLat, double dLon, int m, int players) => string.Format(System.Globalization.CultureInfo.InvariantCulture,
@@ -1629,7 +1671,7 @@ namespace Redesign0926
                 + "\"distance_m\":{3},\"lat\":{4:0.0000000},\"lon\":{5:0.0000000},\"participants\":{6},\"max_players\":30}}", id, t, p, m, lat + dLat, lon + dLon, players);
             return "{\"prefs\":{\"enabled\":true},\"hosted\":[],\"joined\":[],\"hunts\":["
                    + H(990301, title, prize, 0.00042, 0.00030, 53, 12) + ","
-                   + H(990302, en ? "Cheonggyecheon Gift Box Hunt" : "청계천 선물상자 찾기", "", -0.00135, 0.00090, 170, 5) + "]}";
+                   + H(990302, sw[2], "", -0.00135, 0.00090, 170, 5) + "]}";
         }
 
         // 파트너 제안 카드(보호소 · 행사)용 원본 화면 (10-26 효딩쓰 경유 대표님) — 서울 시청 앞 · 로그아웃 · 운영 데이터 그대로.
@@ -25470,6 +25512,7 @@ namespace Redesign0926
                 if (running) { FollowManager.EditorBase = null; MessagePanelManager.EditorBase = null; ProfileManager.EditorBase = null; P2PManager.EditorBase = null; FirebaseNotification.EditorBase = null; R0926FriendsMap.EditorBase = null; R0926MapTiles.EditorBase = null; R0926Nearby.EditorBase = null; CubeDataFixManager.EditorBase = null; CommentManager.EditorBase = null; ReportService.EditorBase = null; }   // 팔로우·검색·프로필·친구 지도·타일·근처·장소 고치기·댓글 시험 서버도
                 if (running) { ProfileManager.EditorMine = null; ProfileManager.EditorMineDelay = 0f; }   // 하단 탭 넘기기 시험의 가짜 내 프로필
                 if (treasureRun) { PlayerPrefs.DeleteKey(TreasurePref); treasureRun = false; }   // 시험 게임을 지켜보던 기록 (시험이 중간에 끊겨도)
+                if (running) { Time.captureFramerate = 0; pvRec = false; }   // 영상 녹화 시험이 고정한 프레임 속도
                 if (running) RestoreWoopangPrefs();   // WOOPANG 줄 삭제 시험이 덜어 둔 저장값 (시험 도중 플레이를 끈 경우)
                 if (running) { RestoreSkyPrefs(); skyPagesRun = false; }   // 하늘 옆 장 시험이 바꾼 하늘 설정도
                 if (running) NmFinish();   // 가까이 모달 시험이 바꾼 메뉴 모양 · 시험 주소
@@ -25514,6 +25557,9 @@ namespace Redesign0926
                     if (pl.Length > 1 && pl[1].Trim() == "placeshare") StashLogin();   // 시험 아이디로 공유 · 로그인 전 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "profileshare") StashLogin();   // 시험 아이디로 내 프로필 · 링크 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "petgate") StashLogin();
+                    if (pl.Length > 1 && pl[1].Trim() == "promovideo") StashLogin();
+                    if (pl.Length > 1 && (pl[1].Trim() == "relay" || pl[1].Trim() == "relayvideo")) StashLogin();   // 시험 아이디로 릴레이 — 저장된 로그인은 덜어 둔다
+                    if (pl.Length > 1 && pl[1].Trim() == "petvideo") StashLogin();
                     if (pl.Length > 1 && pl[1].Trim() == "storeshop") StashLogin();   // 스토어 사진 — 로그인 전 손님 화면으로 (사장님 안내 줄 없이)
                     if (pl.Length > 1 && pl[1].Trim() == "dmscan1207") StashLogin();   // 시험 아이디로 메세지 · 스캐너 — 저장된 로그인은 덜어 둔다   // 시험 아이디(숫자)로 인증 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim().StartsWith("lang_")) { AppLanguage.EditorOverride = pl[1].Trim().Substring(5); StashLogin(); }   // 기기 언어를 바꿔 켠다
@@ -25549,6 +25595,7 @@ namespace Redesign0926
             PlayerPrefs.SetInt("IsFirstTime", 1);   // ForceShowGuide 가 지운 '본 적 있음' — 그대로 두면 다음 시험 도중 6초 뒤 처음 안내가 뜬다
             PlayerPrefs.Save();
             if (treasureRun) { PlayerPrefs.DeleteKey(TreasurePref); treasureRun = false; R0926HuntApi.EditorBase = null; R0926HuntApi.EditorTestUser = null; }
+            if (relayRun) RelayFinish();   // 릴레이 시연이 오류로 끊긴 경우 — 시험 서버 주소 · 속도 · 녹화
             RestoreWoopangPrefs();
             if (skyPagesRun) SkyPagesCleanup();   // 하늘 옆 장 시험이 오류로 끊긴 경우 — 시험 서버 주소 · 시험 아이디 · 하늘 설정
             NmFinish();   // 가까이 모달 시험이 오류로 끊긴 경우도

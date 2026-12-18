@@ -107,9 +107,27 @@ public class R0926HuntCelebrate : MonoBehaviour
             return true;
         }
         R0926HuntTreasure.HideToast();   // 남아 있던 '조금만 더 가까이' 같은 알약이 축하 화면 뒤로 비치지 않게
+        instance.relay = null;
         instance.Begin(id, title, rank, total, ended, prize, hostName, kind, url, chest, locked, prizePhoto);
         return true;
     }
+
+    /// <summary>릴레이 보물찾기 완주 (2026-12-18) — 같은 상자 열림 · 금박 카드에 '릴레이 완주!' · 팀 · 걸린 시간 · 순위 · 상품.
+    /// rank 0 = 순위 없는 미션 수행. 확인을 누르면 onClose (보물찾기 상세 대신 릴레이 화면으로)</summary>
+    public static bool ShowRelay(string courseTitle, string teamName, int rank, string prizeTitle, string prizeDetail, string provider, int elapsedS, System.Action onClose, R0926HuntChest chest = null)
+    {
+        if (instance == null || instance.panel == null) return false;
+        R0926HuntTreasure.HideToast();
+        instance.relay = new RelayCard
+        {
+            team = teamName ?? "", detail = prizeDetail ?? "", provider = provider ?? "", elapsed = elapsedS, onClose = onClose,
+        };
+        instance.Begin(0, courseTitle ?? "", rank, 0, false, prizeTitle ?? "", provider, "chest", null, chest, false, "");
+        return true;
+    }
+
+    private class RelayCard { public string team, detail, provider; public int elapsed; public System.Action onClose; }
+    private RelayCard relay;
 
     private void Awake()
     {
@@ -179,8 +197,48 @@ public class R0926HuntCelebrate : MonoBehaviour
         return true;
     }
 
+    // 릴레이 완주 카드 — 한국어만 (새 문구 · 2.0.7)
+    private void PaintRelay()
+    {
+        if (title != null) title.text = "릴레이 완주!";
+        if (rankText != null) rankText.text = rank > 0 ? rank + "등으로 완주했어요" : "모든 지점을 통과했어요";
+        if (huntText != null) OneLine(huntText, huntTitle ?? "");
+        if (prizeLabel != null) prizeLabel.text = rank > 0 ? rank + "등 상품" : "완주 상품";
+        if (prizeText != null)
+        {
+            prizeText.text = string.IsNullOrEmpty(prize) ? "따로 정한 상품은 없어요" : prize;
+            var ps = prizeText.rectTransform.sizeDelta;
+            prizeText.rectTransform.sizeDelta = new Vector2(ps.x, 150f);
+        }
+        if (prizeGift != null) prizeGift.SetActive(true);
+        if (prizePhoto != null) prizePhoto.transform.parent.gameObject.SetActive(false);
+        if (prizeButton != null) { prizeButton.interactable = false; if (prizeButton.targetGraphic != null) prizeButton.targetGraphic.raycastTarget = false; }
+        if (prizeHint != null) prizeHint.gameObject.SetActive(false);
+        int row = 0;
+        Meta(ref row, "팀", relay.team);
+        int s = relay.elapsed;
+        Meta(ref row, "걸린 시간", s <= 0 ? null : s >= 3600 ? $"{s / 3600}시간 {s / 60 % 60}분" : $"{s / 60}분 {s % 60}초");
+        Meta(ref row, rank > 0 ? "순위" : "제공", rank > 0 ? rank + "등" : relay.provider);
+        for (int i = row; metaKeys != null && i < metaKeys.Length; i++)
+            if (metaKeys[i] != null) metaKeys[i].transform.parent.gameObject.SetActive(false);
+        if (noteText != null)
+        {
+            string note = string.IsNullOrEmpty(relay.detail) ? "" : relay.detail;
+            if (rank > 0 && !string.IsNullOrEmpty(relay.provider)) note += (note.Length > 0 ? "\n" : "") + "제공 " + relay.provider;
+            noteText.text = note.Length > 0 ? note : "팀원 모두에게 완주 소식을 보냈어요";
+        }
+        if (okLabel != null) okLabel.text = "확인";
+        if (sealNum != null)
+        {
+            sealNum.text = rank > 0 ? rank.ToString() : "★";
+            sealNum.fontSize = rank >= 100 ? 72 : rank >= 10 ? 104 : 134;
+        }
+        if (crown != null) crown.gameObject.SetActive(rank == 1);
+    }
+
     private void Paint()
     {
+        if (relay != null) { PaintRelay(); return; }
         if (title != null) title.text = T("보물을 찾았습니다!", "You found the treasure!", "宝を見つけました！", "你找到宝藏了！", "¡Encontraste el tesoro!");
         if (rankText != null)
             rankText.text = rank == 1 ? T("가장 먼저 찾았어요", "You were the first!", "一番乗りです！", "你是第一个找到的！", "¡Lo encontraste primero!")
@@ -690,9 +748,11 @@ public class R0926HuntCelebrate : MonoBehaviour
         if (playCo != null) { StopCoroutine(playCo); playCo = null; }
         okGroup.interactable = false;
         int id = huntId;
+        var r = relay;
         yield return Tween(0.2f, k => group.alpha = 1f - k);
         Finish();
         closing = false;
+        if (r != null) { relay = null; r.onClose?.Invoke(); yield break; }   // 릴레이 — 완주 화면으로
         R0926HuntPush.Open(id.ToString(), null, false);   // 그 게임 상세 — 결과 · 주최자에게 한마디
     }
 
