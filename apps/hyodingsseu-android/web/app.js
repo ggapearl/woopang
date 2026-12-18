@@ -6,7 +6,7 @@
  */
 'use strict';
 (function () {
-  const WEB_VERSION = '2026-12-18a';
+  const WEB_VERSION = '2026-12-18b';
   const Cap = window.Capacitor;
   const Native = (Cap && Cap.Plugins && Cap.Plugins.DeskNative) || null;
   const AppPlugin = (Cap && Cap.Plugins && Cap.Plugins.App) || null;
@@ -5330,7 +5330,7 @@ function simpleEmo(root){
 
   function openAppr() {
     let status = 'pending', q = '', items = [], counts = {}, total = 0, open = '', loading = false, loaded = false, alive = true, seqN = 0, searchTimer = 0;
-    let bulk = {}, bulkWatch = false, bulkTimer = 0, bulkSeen = 0;      // 전체승인(2026-12-18) — 서버가 뒤에서 하나씩 처리하는 동안 목록을 다시 읽는다
+    let bulk = {}, bulkWatch = false, bulkTimer = 0, bulkSeen = 0, allBusy = false;      // 전체승인(2026-12-18) — 서버가 뒤에서 하나씩 처리하는 동안 목록을 다시 읽는다
     const drafts = {};                 // 제안별로 적다 만 의견 — 창을 닫았다 열어도 남게
 
     const totalEl = h('div', { class: 'doc-total' });
@@ -5343,45 +5343,34 @@ function simpleEmo(root){
       },
     });
     const allN = h('i', { text: '' });
-    const allBtn = h('button', { class: 'btn appr-all', type: 'button', hidden: true, onclick: () => askAll() }, h('span', { text: '전체승인' }), allN);
+    const allBtn = h('button', { class: 'btn appr-all', type: 'button', hidden: true, onclick: () => pressAll() }, h('span', { text: '전체승인' }), allN);
     const listEl2 = h('div', { class: 'doc-list' });
     const content = h('div', { class: 'content doc-content' }, h('div', { class: 'doc-head' }, totalEl, h('div', { class: 'appr-q' }, searchEl, allBtn)), chipsEl, listEl2);
 
     /** [전체승인] (2026-12-18 대표님) — 대기 탭에 2건 이상이면 검색칸 옆에. 보이는 대기 항목 전부를 승인한다(메일은 보내기 — 예약 시각이 남은 것은 예약).
-        보류·보내지 못한 메일·손으로 보내는 초안은 대상이 아니다(서버가 한 번 더 거른다). 누르면 확인 시트가 뜨고 「모두 승인」을 눌러야 실행된다. */
+        보류·보내지 못한 메일·손으로 보내는 초안은 대상이 아니다(서버가 한 번 더 거른다). 누르면 확인 없이 바로 실행된다(대표님 지시). */
     const allItems = () => (status !== 'pending' || q) ? [] : items.filter(it => it.status === 'pending' && (it.kind === 'mail' ? it.bulk : true));
     function drawAll() {
       const list = allItems();
-      allBtn.hidden = !!bulk.busy || list.length < 2;
+      allBtn.hidden = !!bulk.busy || allBusy || list.length < 2;
       allN.textContent = String(list.length);
       allBtn.setAttribute('aria-label', '전체승인 ' + list.length + '건');
     }
-    function askAll() {
+    /** 누르면 확인 없이 바로 실행 (2026-12-18 대표님 「전체승인 누르면 확인하는 거 없이 그냥 바로 전송」) — 화면에 보이던 항목들만. 누르는 순간 단추를 숨겨 두 번 누르지 못하게 */
+    function pressAll() {
       const list = allItems();
-      if (list.length < 2) return;
+      if (list.length < 2 || allBusy) return;
       haptic('tap');
-      const ids = list.map(x => [x.kind === 'mail' ? 'mail' : 'prop', x.id]);        // 확인 글에 적은 그 항목들만 — 그새 새로 온 서류는 따로 본다
-      const mails = list.filter(x => x.kind === 'mail'), later = mails.filter(x => x.later).length, props = list.length - mails.length, now = mails.length - later;
-      const parts = [props ? '제안 ' + props + '건' : '', mails.length ? '메일 ' + mails.length + '통' : ''].filter(Boolean);
-      let text = parts.join(' · ') + '을 모두 승인할까요?';
-      if (mails.length) {
-        text += ' ' + (now && later ? '메일은 ' + now + '통이 바로 나가고, ' + later + '통은 정한 시각에 나갑니다.'
-          : now ? '메일 ' + now + '통이 바로 나갑니다.' : '메일 ' + later + '통은 정한 시각에 나갑니다.');
-      }
-      const go = h('button', { class: 'btn wide', text: '모두 승인', onclick: () => { close(); runAll(ids); } });
-      const scrim = h('div', { class: 'sheet-scrim', onclick: ev => { if (ev.target === scrim) close(); } },
-        h('div', { class: 'sheet', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': '전체승인 확인' },
-          h('h3', { text: '전체승인' }), h('p', { text }), go,
-          h('button', { class: 'btn ghost wide', text: '취소', onclick: () => close() })));
-      const close = layer(() => gone(scrim));
-      $('#app').append(scrim);
+      runAll(list.map(x => [x.kind === 'mail' ? 'mail' : 'prop', x.id]));
     }
     async function runAll(ids) {
+      allBusy = true; drawAll();
       try {
         const r = await api.post('proposals/decide_all', { items: ids });
         if (r && r.busy) toast(r.msg);
         else { bulkWatch = true; sfx.play('send'); toast((r && r.msg) || '전체승인을 시작했어요'); open = ''; }
       } catch (e) { show(e); }
+      allBusy = false;
       if (alive) load(true);
     }
     /** 서버가 뒤에서 하나씩 처리하는 동안 2.5초마다 목록을 다시 읽고, 끝나면 결과 한 줄을 알려 준다 */

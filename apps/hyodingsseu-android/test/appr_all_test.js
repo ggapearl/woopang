@@ -135,22 +135,12 @@ async function main() {
         check(tag + '보류 탭에서는 단추가 없다', g.hidden, g);
         await ev("[...document.querySelectorAll('.dchip')].find(b => b.textContent.startsWith('대기')).click(); 0"); await sleep(600);
 
-        // 누르면 확인 시트
-        await tapSel('.appr-all');
-        const sh = await ev(`(() => { const s = document.querySelector('.sheet[aria-label="전체승인 확인"]'); if (!s) return null; const r = s.getBoundingClientRect();
-          return { txt: s.querySelector('p').textContent, w: Math.round(r.width), over: s.scrollWidth - s.clientWidth, page: document.documentElement.scrollWidth - innerWidth, btns: [...s.querySelectorAll('button')].map(b => b.textContent) }; })()`);
-        check(tag + '확인 시트: 제안 1건 · 메일 2통 · 1통은 바로, 1통은 예약', sh && sh.txt.includes('제안 1건 · 메일 2통') && sh.txt.includes('1통이 바로 나가고') && sh.txt.includes('1통은 정한 시각'), sh);
-        check(tag + '확인 시트 단추 [모두 승인][취소] · 가로 넘침 0', sh && sh.btns.join('|') === '모두 승인|취소' && sh.over <= 0 && sh.page <= 0, sh);
-        await shot('all_sheet_' + tag.trim());
-        await tapSel('.sheet[aria-label="전체승인 확인"] .btn.ghost'); await sleep(400);
-        check(tag + '취소하면 시트가 닫히고 서버를 부르지 않는다', !(await ev("!!document.querySelector('.sheet[aria-label=\"전체승인 확인\"]')")) && !(await ctl('log')).log.length);
-
         // 실행
-        await tapSel('.appr-all'); await sleep(300);
-        await tapSel('.sheet[aria-label="전체승인 확인"] .btn.wide:not(.ghost)'); await sleep(250);
+        await tapSel('.appr-all'); await sleep(250);                 // 확인 없이 바로 실행
+        check(tag + '확인 시트는 뜨지 않는다', !(await ev("!!document.querySelector('.sheet[aria-label=\"전체승인 확인\"]')")));
         const lg = await ctl('log');
         const got = lg.log[0] ? JSON.stringify(lg.log[0][1].items.map(x => x.join(':')).sort()) : '';
-        check(tag + '실행: 대상 3건만 서버로(보류·실패 메일은 안 보냄)', got === JSON.stringify(['mail:m_later', 'mail:m_now', 'prop:p_prop']), lg);
+        check(tag + '누르면 바로 실행: 대상 3건만 서버로(보류·실패 메일은 안 보냄)', got === JSON.stringify(['mail:m_later', 'mail:m_now', 'prop:p_prop']), lg);
         const mid = await ev("({ total: document.querySelector('.doc-total').textContent, btnHid: getComputedStyle(document.querySelector('.appr-all')).display === 'none', list: document.querySelector('.doc-list').textContent })");
         check(tag + '처리 중: 머리말에 처리 중 · 단추 숨김 · 보내지 못한 메일만 남음', /전체승인 처리 중/.test(mid.total) && mid.btnHid && mid.list.includes('m_failed') && !mid.list.includes('m_now'), mid);
         await shot('all_busy_' + tag.trim());
