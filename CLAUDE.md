@@ -2,7 +2,7 @@
 
 ## 한눈에 보기 — 자주 쓰는 명령 · 경계 (아래 규칙에서 뽑은 요약 — 상세는 괄호 안 번호)
 - **명령**: 문서 점검 `python -I docs/claude/docs_lint.py` · 효딩쓰 폰 화면 반영 `python server\launchers\deploy_hyodingsseu_web.py`(순서는 2.0.3) · PC 효딩쓰 다시 켜기 = 바탕화면 「효딩쓰 다시 켜기.bat」 · 앱 강제 업데이트 `server/release_gate.py` · 코드 반영용 서버 재시작 `python server\launchers\restart_server.py main|nongmin|woogy`(8080·6688·6690 만 — 묻지 않고, 끝난 뒤 한 줄 보고)
-- **항상**: 대표님께 하는 말은 한글(2.0.5) · 하던 작업을 끝낸 뒤 새 요청 처리(2.0) · 고친 뒤 화면에 뜬 것까지 확인(2.0.3) · 시크릿은 `.env` → `os.getenv()` 로만(6.1) · **앱·웹뷰 화면(농민닷컴·우팡M·우기·woogyM·효딩쓰)을 만들거나 고치기 전에 `C:\nongmin-app\server\APP_BUILD_GUIDE.md` 6장 읽기, 끝낼 때 좌우 밀림·길게 누르기 메뉴 점검 결과 보고**
+- **항상**: 대표님께 하는 말은 한글(2.0.5) · 하던 작업을 끝낸 뒤 새 요청 처리(2.0) · 고친 뒤 화면에 뜬 것까지 확인(2.0.3) · 시크릿은 `.env` → `os.getenv()` 로만(6.1) · **앱·웹뷰 화면(농민닷컴·우팡M·우기·woogyM·효딩쓰)을 만들거나 고치기 전에 `C:\nongmin-app\server\APP_BUILD_GUIDE.md` 6장 읽기, 끝낼 때 좌우 밀림·길게 누르기 메뉴·푸시 알림 언어 점검 결과 보고**
 - **먼저 묻기**: 기존 코드·문서 삭제(2.1) · 감시기·nginx·AI Office·443·런처를 껐다 켜기(`docs/claude/server-ops.md` 먼저 — **8080·6688·6690(우기) 의 코드 반영용 재시작은 예외: 묻지 않고 위 스크립트로**) · 메일·게시처럼 밖으로 나가는 것 · 프로덕션 출시·앱 강제 업데이트(대표님이 올리라고 하실 때만)
 - **절대 금지**: woopang.com 에 비밀번호 없이 정보가 보이는 화면(2.4-4 — 관리는 우팡M 탭으로) · 시크릿·키 파일 커밋(6.1) · 이미지명 단위 kill(`/IM python.exe`)·서버가 든 WT 탭 강제 종료 · `nginx.conf` 덮어쓰기 · Claude API(종량 과금) 켜기 · 효딩쓰를 Claude Code 세션 안에서 직접 켜기 · `server/voice` 를 공개 `woopang` 에 올리기 · 기획안·콘텐츠·PSST·레이아웃·앱빌드·서버 로직 문서 삭제(줄이기만)
 
@@ -74,6 +74,7 @@
 - 새 페이지·새 문구·새 카드를 만들 때 **영어·일본어·중국어·스페인어 번역을 자동으로 붙이지 않는다.** 한국어만 쓴다.
 - 이미 번역돼 있는 기존 문구는 그대로 둔다(지우지 않는다). 번역이 필요하면 대표님이 요청하신 그 부분만 번역해 반영한다.
 - 번역이 없는 새 문구가 언어 선택 화면에서 한국어로 보이는 건 정상이다 — 빠진 것으로 보고하지 말 것.
+- **예외: 푸시 알림 글** — 여러 언어를 지원하는 앱은 알림 제목·본문을 그 언어들로 넣어 **받는 기기의 언어로** 보낸다(2026-12-19 대표님 「푸시알림의 안내는 다른 앱을 개발함에 있어서도 해당 언어로」 — 방법·점검은 앱 빌드 가이드 6-E).
 
 ### 2.0.8 정부지원·공모 사업은 묻기 전에 먼저 챙긴다 (2026-12-04 대표님 「너가 제안했어야는데 … 놓치지 않도록 잘 기억해둬」)
 - 농민닷컴·우팡·QUE 에 맞는 공고·마감을 보면 먼저 알리고 지원 가능 여부까지 확인한다. 현황·일정은 `C:\que-desk\지원사업_브리프.md` 에서 읽고 갱신한다.
@@ -120,7 +121,7 @@ woopang.com 에 **새 페이지/서비스를 만들고 라우팅**할 때는 사
 | AIEDIT 편집 의뢰서 처리(「AIEDIT 의뢰 … 편집해 줘」) · woopang.com/editai — 원본 보존 · 2화 자막 규칙 · Claude API 금지 · **쾌 편집 톤앤매너 정본**(롱폼 · 쇼츠 값) · 자동편집 키트(`/plan/autoedit`) | [docs/claude/aiedit.md](docs/claude/aiedit.md) |
 | 정산계좌 검증 (계좌·은행코드·실명조회) — 돈이 직접 오가는 로직 | [docs/claude/account-verification.md](docs/claude/account-verification.md) |
 | 공공데이터 DB INSERT | [docs/claude/public-data.md](docs/claude/public-data.md) |
-| **앱·웹뷰 화면 만들기·고치기·빌드** (농민닷컴·우팡M·우기·woogyM·효딩쓰) — 시작 전에 필독: 좌우 밀림 · 길게 누르기 메뉴 언어 · 권한 문구 언어 · 중복 누름. 빌드·업로드 절차는 `server/voice/desk/APP_RELEASE.md`(이 PC 전용) | `C:\nongmin-app\server\APP_BUILD_GUIDE.md` 6장 |
+| **앱·웹뷰 화면 만들기·고치기·빌드** (농민닷컴·우팡M·우기·woogyM·효딩쓰) — 시작 전에 필독: 좌우 밀림 · 길게 누르기 메뉴 언어 · 권한 문구 언어 · 중복 누름 · 푸시 알림 언어(6-E). 빌드·업로드 절차는 `server/voice/desk/APP_RELEASE.md`(이 PC 전용) | `C:\nongmin-app\server\APP_BUILD_GUIDE.md` 6장 |
 | 기획안/제안서 HTML | [docs/claude/proposals.md](docs/claude/proposals.md) |
 | IR 자료 · PSST 사업계획서 · 발표 PPT · 발표 스크립트/예상 질문 (우기 한 벌이 기준) | [docs/claude/IR_PSST.md](docs/claude/IR_PSST.md) (로컬 전용 — 사업계획 수치가 있어 공개 저장소에 안 올림) |
 | 콘텐츠 파트너 자료 (촬영구성안 / 멤버 분석) — ⚠️ 로컬 전용 | `docs/private/` (git 미추적 · 민감자료라 커밋 금지) |
