@@ -452,6 +452,13 @@ input[type=range]{width:100%;accent-color:var(--pink)}
 .doc-total{font-size:12px;color:var(--ink-3)}
 .doc-head input[type=search]{border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:9px 12px;font-size:14px;outline:none;-webkit-appearance:none}
 .doc-head input[type=search]:focus{border-color:var(--navy)}
+/* 승인함 [전체승인] (2026-12-18 대표님) — 검색칸 오른쪽 같은 줄에. 검색칸이 줄어들 뿐 단추가 아랫줄로 내려가지 않는다 */
+.appr-q{display:flex;align-items:center;gap:8px;min-width:0}
+.appr-q input[type=search]{flex:1 1 0;min-width:0;width:auto}
+.appr-all{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;height:40px;padding:0 14px;font-size:14px;border-radius:11px}
+.appr-all i{font-style:normal;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:rgba(255,255,255,.26);font-size:12px;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .appr-all i{background:rgba(13,19,48,.16)}}
+:root[data-theme="dark"] .appr-all i{background:rgba(13,19,48,.16)}
 /* 분류 버튼 (2026-10-04) — 목록이 길면 flex 가 줄을 눌러 얇은 막대만 남던 것: 머리·버튼 줄은 줄어들지 않게 */
 .doc-content>*{flex:none}
 .doc-chips{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-height:48px;overflow-x:auto;overflow-y:hidden;
