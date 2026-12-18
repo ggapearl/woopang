@@ -58,6 +58,12 @@ public class R0926GuideText : MonoBehaviour
             int lang = LangIndex();
             string want = Lines[i][lang];
             if (R0926Orientation.IsLandscape) want = want.Replace(Below[lang][0], Below[lang][1]);
+            if (lang == 1 && ExtraLang.Active != null)   // 베트남어·태국어 — 큰 줄과 작은 줄을 따로 바꾼다 (12-18)
+            {
+                int k = want.IndexOf(Sub, System.StringComparison.Ordinal);
+                if (k > 0 && want.EndsWith(SubEnd, System.StringComparison.Ordinal))
+                    want = ExtraLang.Pick(want.Substring(0, k)) + Sub + ExtraLang.Pick(want.Substring(k + Sub.Length, want.Length - k - Sub.Length - SubEnd.Length)) + SubEnd;
+            }
             if (guideText.text != want) guideText.text = want;
             return;
         }

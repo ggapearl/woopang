@@ -1,0 +1,1377 @@
+# vi — 영어 \t 번역 (server/tools/extra_lang_build.py build 가 만든다 · 손으로 고치지 말고 extra_lang/vi.json 을 고친다)
+\nPhone: MOIS local licensing data	\nSĐT: dữ liệu cấp phép địa phương MOIS
+\nPick 3 places worth visiting now and tell me why.	\nHãy chọn 3 địa điểm đáng ghé lúc này và cho tôi biết lý do.
+\nSource: MOLIT TAGO subway data	\nNguồn: dữ liệu tàu điện MOLIT TAGO
+ +{0} more	 +{0} món khác
+ away	 ước tính
+ h	 giờ
+ min	 phút
+ · +{0} from next month	 · +{0} từ tháng sau
+ · accuracy 	 · độ chính xác 
+ · anywhere with the code	 · mọi nơi nếu có mã
+ · area 	 · khu vực 
+ · full	 · đã đủ
+ · hold a category name and drag to move the whole category	 · giữ tên danh mục và kéo để di chuyển cả danh mục
+ · loading…	 · đang tải…
+ — follow them from their profile	 — theo dõi họ từ hồ sơ
+"Paid in" is the total you've paid so far, not your balance — even if you spend and top up, it can't go over {0} per store	"Đã nạp" là tổng tiền đã nạp, không phải số dư — dù tiêu rồi nạp lại, mỗi quán không quá {0}
+'{0}' cube approved!	Khối '{0}' đã được duyệt!
+(Find friends)	(Tìm bạn bè)
+*Hide a treasure*\nright where you stand	*Giấu kho báu*\nngay chỗ bạn đứng
+*Pin a place*\nright where you are	*Ghim địa điểm*\nngay nơi bạn đứng
++ Perk · {0}	+ Ưu đãi · {0}
++ Prize photo (coupon · QR)	+ Ảnh quà (coupon · QR)
+0 chars · min 10	0 ký tự · tối thiểu 10
+1 day	1 ngày
+1 hour	1 giờ
+1 photo — only finders see it	1 ảnh — chỉ người tìm thấy xem được
+1 week	1 tuần
+10 closest — or swipe up on the AR view	10 nơi gần nhất — hoặc vuốt lên ở màn AR
+1h	1 giờ
+24 hours	24 giờ
+3 days	3 ngày
+3 hours	3 giờ
+3 participants reported you in 30 days — 	3 người chơi đã báo cáo bạn trong 30 ngày — 
+30 days	30 ngày
+3D Objects	Vật thể 3D
+3D character	Nhân vật 3D
+3D character · 	Nhân vật 3D · 
+3D character — tap OK to use it	Nhân vật 3D — nhấn OK để dùng
+3D content	Nội dung 3D
+3D model	Mô hình 3D
+3D model deleted	Đã xóa mô hình 3D
+3D model uploaded	Đã tải lên mô hình 3D
+6 hours	6 giờ
+60 is smoother, 30 saves battery and heat	60 mượt hơn, 30 tiết kiệm pin và đỡ nóng
+<b>you can't open new hunts.</b> An admin will review and lift it. Games already running continue.	<b>bạn không thể mở cuộc săn mới.</b> Quản trị viên sẽ xem xét và gỡ hạn chế. Trò đang chạy vẫn tiếp tục.
+<color=#FFD43B>1</color>    Show your pet to the camera\n<color=#FFD43B>2</color>    Write name · age · gender · story\n<color=#FFD43B>3</color>    Unlock Add · Treasure hunt · Messages	<color=#FFD43B>1</color>    Cho thú cưng nhìn vào camera\n<color=#FFD43B>2</color>    Viết tên · tuổi · giới tính · câu chuyện\n<color=#FFD43B>3</color>    Mở khóa Thêm · Săn kho báu · Tin nhắn
+A bit closer	Lại gần chút nữa
+A hint for the finders	Gợi ý cho người tìm
+A little	Một chút
+A new version is available	Đã có phiên bản mới
+A new version is here	Đã có phiên bản mới
+A new version{0} is available. Would you like to update?	Đã có phiên bản mới{0}. Bạn có muốn cập nhật không?
+A password-locked treasure needs a hint	Kho báu có mật khẩu cần gợi ý
+A story with your pet	Câu chuyện với thú cưng
+ACTIVE LIST	ĐANG HOẠT ĐỘNG
+AI edit	Sửa bằng AI
+AR environment ready!	AR đã sẵn sàng!
+About	Giới thiệu
+About your pet	Về thú cưng của bạn
+Activity	Hoạt động
+Ad	QC
+Ad inquiry	Liên hệ quảng cáo
+Add	Thêm
+Add 3D Model	Thêm mô hình 3D
+Add 3D model	Thêm mô hình 3D
+Add File	Thêm tệp
+Add Place	Thêm địa điểm
+Add a comment...	Viết bình luận...
+Add a logo photo first — a 3D character needs none	Thêm ảnh logo trước — nhân vật 3D thì không cần
+Add an object here?	Thêm vật thể ở đây?
+Add at least one extra photo	Thêm ít nhất một ảnh phụ
+Add favorite	Thêm yêu thích
+Add file	Thêm tệp
+Add here	Thêm tại đây
+Add more	Nạp thêm
+Add place	Thêm địa điểm
+Add place logo	Thêm logo địa điểm
+Add place photos	Thêm ảnh địa điểm
+Add store	Thêm quán
+Add · Treasure hunt · Messages\nopen after pet verification.\nPoint your camera at your pet to verify.	Thêm · Săn kho báu · Tin nhắn\nmở sau khi xác minh thú cưng.\nHướng camera vào thú cưng để xác minh.
+Add · Treasure hunt · Messages open after pet verification	Thêm · Săn kho báu · Tin nhắn mở sau khi xác minh thú cưng
+Add · {0}	Thêm · {0}
+Added	Đã thêm
+Added to your favorites — see it on the map	Đã thêm vào yêu thích — xem trên bản đồ
+Added {0} photos ({1}/{2})	Đã thêm {0} ảnh ({1}/{2})
+Address	Địa chỉ
+Address  {0}	Địa chỉ  {0}
+Address search is unavailable right now · try coordinates	Hiện không tìm được địa chỉ · hãy thử tọa độ
+Address, place or coordinates	Địa chỉ, địa điểm hoặc tọa độ
+Advertise	Quảng cáo
+After paying, you'll come back to the app — we'll confirm the payment with our server	Thanh toán xong sẽ quay lại app — chúng tôi sẽ xác nhận với máy chủ
+After paying: paid in at this store {0} / {1}	Sau khi trả: đã nạp ở quán {0} / {1}
+Age	Tuổi
+Agree and hide a treasure	Đồng ý và giấu kho báu
+Ahead	Phía trước
+Alcohol	Đồ uống có cồn
+All	Tất cả
+Allergens {0}	Dị ứng {0}
+Allow file access in Settings to continue	Cho phép truy cập tệp trong Cài đặt để tiếp tục
+Almost there	Sắp đến rồi
+Already found on this device	Đã tìm thấy trên máy này
+Already reported — under review	Đã báo cáo — đang xem xét
+An owner already registered this store — if it's yours, contact us in Woopang Messages	Quán đã có chủ đăng ký — nếu là của bạn, hãy liên hệ qua Tin nhắn Woopang
+Animals & Nature	Động vật & Thiên nhiên
+Another account already rated from this device	Tài khoản khác đã đánh giá trên máy này
+Anyone on WOOPANG within the join area can see and join	Ai dùng WOOPANG trong vùng tham gia đều xem và tham gia được
+Anyone on WOOPANG within the join area can see and join — people with the join code or link can join from anywhere	Ai dùng WOOPANG trong vùng tham gia đều xem và tham gia được — ai có mã hoặc link đều vào được từ mọi nơi
+Anywhere, with the code	Mọi nơi, nếu có mã
+Are you sure you want to logout?	Bạn chắc chắn muốn đăng xuất?
+As you near a joined game's treasure	Khi đến gần kho báu của game đã tham gia
+Ask AI	Hỏi AI
+Ask ChatGPT	Hỏi ChatGPT
+Ask Claude	Hỏi Claude
+Ask Gemini (copies first)	Hỏi Gemini (sao chép trước)
+Ask your own AI about places nearby	Hỏi AI của bạn về địa điểm gần đây
+At a glance	Tổng quan
+Awaiting confirmation	Chờ xác nhận
+Awaiting payment	Chờ thanh toán
+Back to the original photo	Về lại ảnh gốc
+Bait, gambling or harmful games are taken down, and the account may be suspended or deleted	Game câu kéo, cờ bạc hay có hại sẽ bị gỡ, và tài khoản có thể bị khoá hoặc xoá
+Be a regular	Thành khách quen
+Become a regular	Thành Khách quen
+Behind	Phía sau
+Best match	Phù hợp nhất
+Better Service Update!	Cập nhật để dịch vụ tốt hơn!
+Bio	Tiểu sử
+Block	Chặn
+Blocked friends	Bạn đã chặn
+Blocked friends  ›	Bạn đã chặn  ›
+Blocked — their hunts won't show up or notify you	Đã chặn — cuộc săn của họ sẽ không hiện hay báo cho bạn
+Blocked. You won't get messages from this user.	Đã chặn. Bạn sẽ không nhận tin nhắn từ người này.
+Bonus received	Đã nhận thưởng
+Boy	Đực
+Breed look-alike card	Thẻ giống tương tự
+Breed look-alikes	Giống tương tự
+Bus / Train	Xe buýt / Tàu
+Buzzer — we'll call your order number	Chuông rung — sẽ gọi số đơn của bạn
+Cafe	Cà phê
+Cafés	Quán cà phê
+Calibrating AR..	Đang hiệu chỉnh AR..
+Call  {0}  ›	Gọi  {0}  ›
+Call store	Gọi quán
+Camera appears to be covered.\nPlease remove fingers or objects from camera.	Camera có vẻ bị che.\nHãy bỏ ngón tay hoặc vật cản khỏi camera.
+Camera permission is required.	Cần quyền truy cập camera.
+Can't find your location yet	Chưa tìm thấy vị trí của bạn
+Can't read direction on this device	Thiết bị này không đọc được hướng
+Can't use this file — choose a photo (JPG/PNG) or a single GLB	Không dùng được tệp này — chọn ảnh (JPG/PNG) hoặc 1 tệp GLB
+Cancel	Hủy
+Cancel order	Hủy đơn
+Cancel this order?	Hủy đơn này?
+Canceled	Đã hủy
+Cancelled	Đã huỷ
+Card · Easy pay	Thẻ · Ví điện tử
+Care tips	Mẹo chăm sóc
+Cart	Giỏ hàng
+Cart {0} · {1}	Giỏ {0} · {1}
+Cartoon	Hoạt hình
+Cat	Mèo
+Cat look-alike card	Thẻ giống mèo tương tự
+Cat look-alikes	Giống mèo tương tự
+Category	Danh mục
+Category (All)	Danh mục (Tất cả)
+Category order updated	Đã cập nhật thứ tự danh mục
+Change 3D model	Đổi mô hình 3D
+Change password · Delete account  ›	Đổi mật khẩu · Xóa tài khoản  ›
+Change photo	Đổi ảnh
+Changed elsewhere — open it again	Đã đổi ở nơi khác — hãy mở lại
+Chat with friends\nin ‘Messages’	Trò chuyện với bạn bè\ntrong ‘Tin nhắn’
+Chat with {0}	Nhắn tin với {0}
+Check that Wi-Fi or mobile data is on (Settings › Network & internet). Nearby places and messages can't load.	Hãy bật Wi-Fi hoặc dữ liệu di động (Cài đặt › Mạng & Internet). Không thể tải địa điểm gần đây và tin nhắn.
+Check the prize photo	Xem ảnh phần thưởng
+Check your internet connection	Kiểm tra kết nối mạng
+Checking again shortly	Sẽ kiểm tra lại ngay
+Checking size...	Đang kiểm tra dung lượng...
+Checking …	Đang kiểm tra …
+Chest	Rương
+Choose	Chọn
+Choose a 3D model (GLB)	Chọn mô hình 3D (GLB)
+Choose a 3D model (GLB) or make a 3D character for the treasure	Chọn mô hình 3D (GLB) hoặc tạo nhân vật 3D cho kho báu
+Choose a gender	Chọn giới tính
+Choose a photo	Chọn ảnh
+Choose a photo for the treasure	Chọn ảnh cho kho báu
+Choose a photo to send	Chọn ảnh để gửi
+Choose a plan	Chọn gói
+Choose a prize photo	Chọn ảnh quà
+Choose a profile photo	Chọn ảnh hồ sơ
+Choose a treasure photo	Chọn ảnh kho báu
+Choose another 3D model	Chọn mô hình 3D khác
+Choose another photo	Chọn ảnh khác
+Choose category	Chọn danh mục
+Choose from album	Chọn từ album
+Choose on the payment page	Chọn ở trang thanh toán
+Choose {0}	Chọn {0}
+Clear	Quang đãng
+Clear night	Đêm quang
+Close	Đóng
+Closed now — scheduled orders only	Đang đóng cửa — chỉ nhận đặt trước
+Cloudy	Nhiều mây
+Collecting ratings	Đang thu thập đánh giá
+Colored pencil	Bút chì màu
+Coming soon	Sắp ra mắt
+Comment on {0}...	Bình luận cho {0}...
+Comments	Bình luận
+Complete verification	Hoàn tất xác minh
+Confirm	Xác nhận
+Contact	Liên hệ
+Continue	Tiếp tục
+Continue capturing?	Tiếp tục chụp?
+Coordinate	Tọa độ
+Coordinates	Tọa độ
+Coordinates copied	Đã sao chép tọa độ
+Copy	Sao chép
+Copy the question	Sao chép câu hỏi
+Could not block. Please check you are signed in.	Không chặn được. Hãy kiểm tra đã đăng nhập chưa.
+Could not find the place to report.	Không tìm thấy địa điểm để báo cáo.
+Could not send the report. Please check you are signed in.	Không gửi được báo cáo. Hãy kiểm tra đăng nhập.
+Couldn't block — please check you're signed in	Không chặn được — hãy kiểm tra đã đăng nhập chưa
+Couldn't change it now. Try again shortly	Chưa đổi được. Thử lại sau ít phút
+Couldn't create the link — try again later	Không tạo được liên kết — thử lại sau
+Couldn't delete the comment. Please try again.	Không xóa được bình luận. Hãy thử lại.
+Couldn't find it	Không tìm thấy
+Couldn't find this treasure hunt	Không tìm thấy Săn kho báu này
+Couldn't get data from the server.	Không lấy được dữ liệu từ máy chủ.
+Couldn't load credit	Không tải được số dư
+Couldn't load festivals. We'll try again automatically.	Không tải được lễ hội. Sẽ tự động thử lại.
+Couldn't load friends' locations. Check your connection.	Không tải được vị trí bạn bè. Kiểm tra kết nối.
+Couldn't load image: {0}	Không tải được ảnh: {0}
+Couldn't load nearby places yet.\nWe'll try again automatically.	Chưa tải được địa điểm gần đây.\nỨng dụng sẽ tự thử lại.
+Couldn't load photo	Không tải được ảnh
+Couldn't load photos	Không tải được ảnh
+Couldn't load plans	Không tải được gói
+Couldn't load regular stores	Không tải được quán quen
+Couldn't load settings — reopen in a moment	Không tải được cài đặt — mở lại sau ít phút
+Couldn't load the info	Không tải được thông tin
+Couldn't load the list	Không tải được danh sách
+Couldn't load the list — please try again in a moment	Không tải được danh sách — vui lòng thử lại sau
+Couldn't load the menu	Không tải được thực đơn
+Couldn't load the order	Không tải được đơn hàng
+Couldn't load the pet card	Không tải được thẻ thú cưng
+Couldn't load the photo	Không tải được ảnh
+Couldn't load the prepayment	Không tải được khoản trả trước
+Couldn't load the profile	Không tải được hồ sơ
+Couldn't load times	Không tải được giờ
+Couldn't load treasure hunts	Không tải được Săn kho báu
+Couldn't make it this time — try again	Chưa tạo được — thử lại nhé
+Couldn't make the card — please try again shortly	Không tạo được thẻ — vui lòng thử lại sau
+Couldn't open that photo. Please pick another one	Không mở được ảnh. Hãy chọn ảnh khác
+Couldn't open the place — it was removed or is unavailable	Không mở được địa điểm — đã bị xóa hoặc không khả dụng
+Couldn't open the place — try again shortly	Không mở được địa điểm — thử lại sau ít phút
+Couldn't open the profile — try again shortly	Không mở được hồ sơ — thử lại sau ít phút
+Couldn't open the store	Không mở được quán
+Couldn't open the store — double-tap the store on screen	Không mở được quán — chạm 2 lần vào quán trên màn hình
+Couldn't open this 3D model — choose another GLB	Không mở được mô hình 3D này — chọn GLB khác
+Couldn't open this photo — choose another	Không mở được ảnh này — chọn ảnh khác
+Couldn't post your comment. Please try again.	Không đăng được bình luận. Hãy thử lại.
+Couldn't read a photo — try another	Không đọc được ảnh — thử ảnh khác
+Couldn't read the 3D character — make it again in AI	Không đọc được nhân vật 3D — tạo lại bằng AI
+Couldn't read the data.	Không đọc được dữ liệu.
+Couldn't read the file — choose it again	Không đọc được tệp — chọn lại nhé
+Couldn't read this device	Không đọc được thiết bị này
+Couldn't receive data. Please try again.	Không nhận được dữ liệu. Hãy thử lại.
+Couldn't recover the AR session.	Không khôi phục được phiên AR.
+Couldn't save the photo. Please check photo access	Không lưu được ảnh. Hãy kiểm tra quyền truy cập ảnh
+Couldn't save — please try again shortly	Không lưu được — vui lòng thử lại sau
+Couldn't start directions	Không mở được chỉ đường
+Couldn't switch to 3D. Please try again.	Không chuyển được sang 3D. Hãy thử lại.
+Couldn't unblock	Không bỏ chặn được
+Couldn't upload the 3D character — try again later	Không tải lên được nhân vật 3D — thử lại sau
+Couldn't verify the payment — we'll check again shortly	Chưa xác minh được thanh toán — sẽ kiểm tra lại sau
+Coupon	Voucher
+Coupon or QR code screenshot — only finders and you can see it	Ảnh voucher hoặc mã QR — chỉ bạn và người tìm thấy xem được
+Coupons	Coupon
+Coupons {0}	Coupon {0}
+Creating AR anchors..	Đang tạo điểm neo AR..
+Creating AR object	Đang tạo vật thể AR
+Creating...	Đang tạo...
+Credit	Số dư
+Credit {0} ›	Số dư {0} ›
+Cropping…	Đang cắt…
+Cube approved!	Khối đã được duyệt!
+Current {0}/{1}	Hiện tại {0}/{1}
+Dark surroundings · approximate positions	Xung quanh tối · vị trí ước chừng
+Data: 	Dữ liệu: 
+Day after	Ngày kia
+Delete	Xóa
+Delete "{0}"?	Xóa "{0}"?
+Delete 3D model	Xóa mô hình 3D
+Delete request submitted successfully!	Đã gửi yêu cầu xóa!
+Delete this place?\nIts photos and comments go too	Xóa địa điểm này?\nẢnh và bình luận cũng bị xóa
+Deleted	Đã xóa
+Deleting…	Đang xóa…
+Details · History · Refund ›	Chi tiết · Lịch sử · Hoàn tiền ›
+Detecting surfaces..	Đang dò bề mặt..
+Dine-in	Ăn tại quán
+Dine-in · Buzzer	Ăn tại quán · Chuông rung
+Directions	Chỉ đường
+Discard	Hủy bỏ
+Discard your changes?\nThey won't be saved	Bỏ các thay đổi?\nChúng sẽ không được lưu
+Display	Hiển thị
+Display style	Kiểu hiển thị
+Distance  	Khoảng cách  
+Distance — finding your location	Khoảng cách — đang tìm vị trí
+Dog	Chó
+Done	Xong
+Double-tap to open the treasure chest	Chạm hai lần để mở rương kho báu
+Double-tap to see details	Chạm 2 lần để xem chi tiết
+Double-tap to see more	Chạm hai lần để xem thêm
+Double-tap to see their profile	Chạm hai lần để xem hồ sơ
+Download	Tải về
+Download all	Tải tất cả
+Download failed	Tải xuống thất bại
+Downloading 3D...	Đang tải 3D...
+Drag to move · pinch to zoom	Kéo để di chuyển · chụm để phóng to
+Drizzle	Mưa phùn
+Droplet mode	Chế độ giọt nước
+Duration	Thời lượng
+Each credit works only at its store — can't be moved to other stores or cashed out	Số dư chỉ dùng tại quán đã nạp — không chuyển sang quán khác hay rút tiền mặt
+Edit	Sửa
+Edit Profile	Sửa hồ sơ
+Edit info	Sửa thông tin
+Edit profile	Sửa hồ sơ
+Edit profile (web)	Sửa hồ sơ (web)
+Edit your rating on the host's profile	Sửa đánh giá ở hồ sơ chủ game
+Empty & add	Xóa & thêm
+End the game	Kết thúc game
+Ended	Đã kết thúc
+Ended with no finders	Kết thúc mà không ai tìm thấy
+Energy	Năng lượng
+Enter a name	Nhập tên
+Enter age as a number (0–{0})	Nhập tuổi bằng số (0–{0})
+Enter message...	Nhập tin nhắn...
+Enter the 4-character password	Nhập mật khẩu 4 ký tự
+Enter the 6-character code	Nhập mã 6 ký tự
+Enter the password	Nhập mật khẩu
+Everyone	Mọi người
+Exits: 	Lối ra: 
+Extend 1 day	Gia hạn 1 ngày
+Extend 1 hour	Gia hạn 1 giờ
+Facebook username	Tên người dùng Facebook
+Fade distant objects	Làm mờ vật ở xa
+Failed to load messages.	Không tải được tin nhắn.
+Farther ones look fainter, like real distance	Vật càng xa càng mờ, như khoảng cách thật
+Favorite	Yêu thích
+Favorite places	Địa điểm yêu thích
+Favorite stores	Cửa hàng yêu thích
+Favorites	Yêu thích
+Fee	Phí
+Female	Cái
+Festival info is on its way. Nearby festivals will show up here soon.	Thông tin lễ hội sắp có. Lễ hội gần đây sẽ sớm hiện ở đây.
+Festivals	Lễ hội
+Festivals nearby	Lễ hội gần đây
+File too large — 3D models up to 10MB	Tệp quá lớn — mô hình 3D tối đa 10MB
+Filter by distance or type, and see friends on the map	Lọc theo khoảng cách hoặc loại, và xem bạn bè trên bản đồ
+Find it first and\n*the chest opens*	Tìm ra trước và\n*rương sẽ mở*
+Finders	Người tìm thấy
+Finding your location is taking a while\nMove outdoors or look around	Tìm vị trí đang mất thời gian\nHãy ra ngoài trời hoặc nhìn quanh
+Finding your location…	Đang tìm vị trí…
+Finish	Xong
+First to touch	Người chạm trước
+First touch	Chạm trước
+Fit your pet inside the frame	Đặt thú cưng vào trong khung
+Fix Place	Sửa địa điểm
+Floor {0}	Tầng {0}
+Fog	Sương mù
+Folds away when you face the ceiling	Thu gọn khi bạn hướng lên trần nhà
+Follow	Theo dõi
+Follow Back	Theo dõi lại
+Follow distance and direction right to the spot	Theo khoảng cách và hướng đến tận nơi
+Follow this member to see their favorite places	Theo dõi người này để xem địa điểm yêu thích
+Follow to see their favorites	Theo dõi để xem mục yêu thích
+Follow to see their places	Theo dõi để xem địa điểm
+Followers	Người theo dõi
+Followers of the host only	Chỉ người theo dõi chủ game
+Following	Đang theo dõi
+Following only	Chỉ đang theo dõi
+Food	Ăn uống
+Food & Drink	Đồ ăn & Đồ uống
+Found	Đã tìm thấy
+Found <color=#F07AA0>{0}</color> places nearby	Có <color=#F07AA0>{0}</color> địa điểm gần đây
+Found N objects nearby.	Có N vật thể gần đây.
+Found a cat!	Đã thấy mèo!
+Found a dog!	Đã thấy chó!
+Found at	Lúc tìm thấy
+Frame rate	Tốc độ khung hình
+Frequently Used	Thường dùng
+Friend map	Bản đồ bạn bè
+Friends	Bạn bè
+Friends map	Bản đồ bạn bè
+Friends nearby	Bạn bè gần đây
+From {0}	Từ {0}
+Full	Đã đủ
+Full refund if you cancel before the owner accepts · Automatic full refund if the owner doesn't accept in time or declines · After that, please talk to the store directly	Hoàn đủ tiền nếu hủy trước khi quán nhận đơn · Tự động hoàn đủ nếu quán không nhận kịp hoặc từ chối · Sau đó, vui lòng liên hệ trực tiếp quán
+Fully covered by credit · coupon — ordered right away, no payment page	Trả đủ bằng số dư · voucher — đặt ngay, không qua trang thanh toán
+GLB files up to 10 MB · made lighter so it shows right away	Tệp GLB tối đa 10 MB · được làm nhẹ để hiện ngay
+GPS isn't accurate yet — wait a moment outdoors	GPS chưa chính xác — đợi chút ở ngoài trời
+Gallery	Thư viện
+Game ended	Game kết thúc
+Gender	Giới tính
+Get closer to see the chest	Lại gần để thấy rương
+Get started	Bắt đầu
+Get the prize card — the host is notified right away	Nhận thẻ quà — người tổ chức được báo ngay
+Getting location…	Đang lấy vị trí…
+Getting ready to recognize …	Đang chuẩn bị nhận diện …
+Gift box	Hộp quà
+Girl	Cái
+Go to the chest in person to open it	Hãy đến tận rương để mở
+Got it	Đã hiểu
+Guessed from age and your story · every pet is unique	Đoán từ tuổi và câu chuyện của bạn · mỗi bé đều độc nhất
+Guessed from look-alike breeds, age and your story · every pet is unique	Đoán từ giống tương tự, tuổi và câu chuyện của bạn · mỗi bé đều độc nhất
+Guide to this place?	Chỉ đường đến đây?
+Harassment or insults	Quấy rối hoặc xúc phạm
+Heart	Trái tim
+Hidden from lists and alerts — a join code is made when you hide it, and only people with the code or link can join, from anywhere	Ẩn khỏi danh sách và thông báo — mã tham gia được tạo khi giấu, và chỉ ai có mã hoặc link mới vào được, từ mọi nơi
+Hide	Ẩn
+Hide a place on this device with the X on its box	Ẩn địa điểm trên máy này bằng nút X trên ô của nó
+Hide a treasure here	Giấu kho báu ở đây
+Hide a treasure right here\n<size=40>Placed where you stand · host rules first</size>	Giấu kho báu ngay tại đây\n<size=40>Đặt tại chỗ bạn đứng · xem luật chủ game trước</size>
+Hide it	Giấu
+Hide it instead to remove it from the customer menu — you can show it again on the owner web	Hãy ẩn món để gỡ khỏi thực đơn khách — có thể hiện lại trên web chủ quán
+Hide it like this?	Giấu như vậy nhé?
+Hide sky	Ẩn bầu trời
+Hide the treasure here	Giấu kho báu ở đây
+Hide when lying down	Ẩn khi đặt nằm
+Hiding…	Đang giấu…
+Higher means less see-through	Càng cao càng ít trong suốt
+Hint	Gợi ý
+Hint 	Gợi ý 
+Hint  	Gợi ý  
+Hint (optional)	Gợi ý (tùy chọn)
+History	Lịch sử
+Hold to use	Giữ để dùng
+Host	Chủ game
+Host 	Chủ game 
+Host rules	Luật chủ game
+Host rules  ›	Luật chủ game  ›
+Hosted hunts	Game đã tổ chức
+Hosting is paused after reports	Tạm dừng tổ chức do bị báo cáo
+Hosting record	Lịch sử tổ chức
+Hosting · reviews	Tổ chức · đánh giá
+Hot spots nearby	Điểm hot gần đây
+Hours  {0}	Giờ mở  {0}
+How	Cách tìm
+How  	Cách tìm  
+How far to tilt your phone up	Độ nghiêng điện thoại lên
+How others see you	Người khác thấy bạn
+How to win	Cách thắng
+Humidity	Độ ẩm
+Hunt details	Chi tiết cuộc săn
+Hunts	Cuộc săn
+Hunts · festivals · hot spots · friends · news	Săn kho báu · lễ hội · điểm hot · bạn bè · tin tức
+I'm near {0} right now. These are places within {1} in the WOOPANG app.\n	Tôi đang ở gần {0}. Đây là các địa điểm trong phạm vi {1} trên app WOOPANG.\n
+I'm playing	Tôi đang chơi
+I've read this and will follow it	Tôi đã đọc và sẽ tuân thủ
+ID or profile URL	ID hoặc URL hồ sơ
+If a friend's pet is {0}, it's a perfect match!	Nếu thú cưng của bạn bè là {0}, cực kỳ hợp nhau!
+If credit runs short, the rest goes on card	Nếu thiếu số dư, phần còn lại trả bằng thẻ
+If the owner doesn't accept in time, it's canceled and fully refunded	Nếu quán không nhận kịp, đơn sẽ hủy và hoàn đủ tiền
+In 1h	Sau 1 giờ
+In 2 days	Sau 2 ngày
+In 3h	Sau 3 giờ
+In 6h	Sau 6 giờ
+In an order	Trong đơn
+In area	Trong khu vực
+In front of staff, press and hold the button below to use the coupon — this can't be undone	Trước mặt nhân viên, nhấn giữ nút dưới để dùng coupon — không thể hoàn tác
+In good light, fit your pet's face and body in the frame	Ở nơi đủ sáng, đặt mặt và thân thú cưng vào khung
+In their human's words	Lời kể của chủ
+In view	Trong tầm nhìn
+Inappropriate photo	Ảnh không phù hợp
+Initializing AR tracking..	Đang khởi tạo định vị AR..
+Instagram ID cannot contain special characters!	ID Instagram không được có ký tự đặc biệt!
+Instagram username	Tên người dùng Instagram
+Insufficient lighting.\nPlease use in a brighter environment.	Thiếu ánh sáng.\nHãy dùng ở nơi sáng hơn.
+Insufficient visual features.\nPlease point camera at surfaces with patterns or textures.	Thiếu chi tiết hình ảnh.\nHãy hướng camera vào bề mặt có họa tiết hoặc vân.
+It unlocks when you find the treasure	Mở khoá khi bạn tìm thấy kho báu
+It'll be removed from the customer menu right away	Món sẽ bị gỡ khỏi thực đơn khách ngay
+Join	Tham gia
+Join area	Vùng tham gia
+Join code	Mã tham gia
+Join code  	Mã tham gia  
+Join code: 	Mã tham gia: 
+Join treasure hunts	Tham gia Săn kho báu
+Join with a 6-character code	Tham gia bằng mã 6 ký tự
+Joined	Đã tham gia
+Joined hunts	Game đã tham gia
+Joined — the treasure chest shows up when you get close	Đã tham gia — rương kho báu sẽ hiện khi bạn đến gần
+Joined!	Đã tham gia!
+Joined! Head to the treasure	Đã tham gia! Hãy đến kho báu
+Just a photo, a name and a category	Chỉ cần ảnh, tên và danh mục
+Just a photo, a name and a category — 3D models too	Chỉ cần ảnh, tên và danh mục — cả mô hình 3D
+Just now	Vừa xong
+Keep at least one extra photo — add a new one first, then remove this	Cần giữ ít nhất một ảnh phụ — thêm ảnh mới trước rồi xóa ảnh này
+Keep editing	Tiếp tục sửa
+Keep it	Giữ lại
+Keep your pet inside the frame	Giữ thú cưng trong khung hình
+Kept its transparent shape	Giữ nguyên hình trong suốt
+Korea Tourism Organization	Tổng cục Du lịch Hàn Quốc
+Landmark	Địa danh
+Landmarks	Địa danh
+Later	Để sau
+Leave	Rời đi
+Left	Bên trái
+Left — no more alerts from this game	Đã rời — không nhận báo từ game này nữa
+Less ice, please	Ít đá nhé
+Lift your phone to the sky to see info	Giơ điện thoại lên trời để xem thông tin
+Light	Nhẹ
+Like	Thích
+Lines: 	Tuyến: 
+Link copied — paste it to share	Đã chép link — dán để chia sẻ
+Link not found — the place was removed or can't be opened	Không tìm thấy link — địa điểm đã bị xóa hoặc không mở được
+Link not found — the profile was removed or can't be opened	Không tìm thấy link — hồ sơ đã bị xóa hoặc không mở được
+List	Danh sách
+Live	Đang chơi
+Loading 3D object...	Đang tải vật thể 3D...
+Loading AR content..	Đang tải nội dung AR..
+Loading AR objects..	Đang tải vật thể AR..
+Loading credit…	Đang tải số dư…
+Loading location data...	Đang tải dữ liệu vị trí...
+Loading main photo...	Đang tải ảnh chính...
+Loading menu…	Đang tải thực đơn…
+Loading nearby places	Đang tải địa điểm gần đây
+Loading photo…	Đang tải ảnh…
+Loading plans…	Đang tải gói…
+Loading prepayment…	Đang tải trả trước…
+Loading regular stores…	Đang tải quán quen…
+Loading sub photos...	Đang tải ảnh phụ...
+Loading the order…	Đang tải đơn hàng…
+Loading the photo — one moment	Đang tải ảnh — chờ chút
+Loading the photo…	Đang tải ảnh…
+Loading the prize…	Đang tải phần thưởng…
+Loading the sky · swipe again in a moment	Đang tải Bầu trời · lát nữa vuốt lại nhé
+Loading timed out. Please try again.	Tải quá lâu. Hãy thử lại.
+Loading times…	Đang tải giờ…
+Loading {0} photos...	Đang tải {0} ảnh...
+Loading..	Đang tải..
+Loading…	Đang tải…
+Location	Vị trí
+Location  	Vị trí  
+Location accuracy may be low	Vị trí có thể chưa chính xác
+Location not available yet	Chưa có vị trí
+Location off	Đã tắt vị trí
+Location revealed	Đã hiện vị trí
+Location sharing off	Đã tắt chia sẻ vị trí
+Log in	Đăng nhập
+Log in to change treasure hunt settings	Đăng nhập để đổi cài đặt Săn kho báu
+Log in to hide and find treasures	Đăng nhập để giấu và tìm kho báu
+Log in to open this treasure hunt	Đăng nhập để mở Săn kho báu này
+Log in to play treasure hunts	Đăng nhập để chơi Săn kho báu
+Log in to see where your mutual friends are.	Đăng nhập để xem bạn bè đang ở đâu.
+Log out?	Đăng xuất?
+Login is required for this feature.\nDo you want to log in?	Tính năng này cần đăng nhập.\nĐăng nhập ngay?
+Logout	Đăng xuất
+Look around slowly\nFinding your location...	Nhìn quanh chậm rãi\nĐang tìm vị trí...
+Looking for festivals nearby…	Đang tìm lễ hội gần đây…
+Looks like a cat — hold still	Có vẻ là mèo — giữ yên nhé
+Looks like a dog — hold still	Có vẻ là chó — giữ yên nhé
+Lowercase letters, numbers, . and _	Chữ thường, số, . và _
+Lowercase letters, numbers, . and _ (up to 20) · once changed, you can change it again after 30 days	Chữ thường, số, . và _ (tối đa 20) · đã đổi thì 30 ngày sau mới đổi lại được
+MESSAGES	TIN NHẮN
+Main photo	Ảnh chính
+Main photo upload failed: Data corrupted	Tải ảnh chính thất bại: Dữ liệu lỗi
+Make	Tạo
+Make a 3D character	Tạo nhân vật 3D
+Making card …	Đang tạo thẻ …
+Making it lighter…	Đang làm nhẹ…
+Male	Đực
+Map	Bản đồ
+Map pin	Ghim bản đồ
+Marked as not found	Đã ghi là chưa tìm thấy
+Max players can't be fewer than winners	Người chơi tối đa không thể ít hơn người thắng
+Max players — closes when full	Số người tối đa — đủ thì đóng
+Maximum 10 sub photos allowed!	Tối đa 10 ảnh phụ!
+Me	Tôi
+Menu order updated	Đã cập nhật thứ tự món
+Menu · Order	Thực đơn · Đặt món
+Menus, prices, pet-friendly & restroom info from outside	Xem menu, giá, thú cưng & nhà vệ sinh từ bên ngoài
+Message	Nhắn tin
+Message not sent. Please try again	Chưa gửi được tin. Hãy thử lại
+Message the host about the prize	Nhắn chủ trò về phần thưởng
+Message the players and host	Nhắn người chơi và chủ game
+Messages	Tin nhắn
+Mock locations aren't allowed	Không cho phép vị trí giả
+Model name	Tên mô hình
+Moon	Trăng
+Move here	Dời đến đây
+Mutual friends can see where each other last used the app. Turn yours on to see theirs.	Bạn bè theo dõi nhau sẽ thấy nơi nhau dùng app lần cuối. Bật của bạn để xem của họ.
+Mutual friends only	Chỉ bạn theo dõi nhau
+Mutual friends who share appear here.	Bạn bè đang chia sẻ sẽ hiện ở đây.
+Mutuals	Theo dõi nhau
+Mutuals can see and join — anyone with the join code or link can join from anywhere	Người theo dõi nhau xem và tham gia được — ai có mã hoặc link đều vào được từ mọi nơi
+Mutuals can see it — anyone with this code or the shared link can join from anywhere	Người theo dõi nhau xem được — ai có mã này hoặc link chia sẻ đều vào được từ mọi nơi
+My Location : Following Only	Vị trí của tôi : Người tôi theo dõi
+My Location : Private	Vị trí của tôi : Riêng tư
+My Location : Public	Vị trí của tôi : Công khai
+My favorite places	Nơi yêu thích của tôi
+My hosting	Tôi tổ chức
+My pet	Thú cưng
+My places	Địa điểm của tôi
+My store	Quán của tôi
+My treasure	Kho báu của tôi
+Name	Tên
+Name can be up to {0} characters	Tên tối đa {0} ký tự
+Nearby	Gần đây
+Nearby & live	Gần đây & đang mở
+Nearby hunts	Game gần đây
+Nearby people	Người gần đây
+Nearby treasure hunts	Săn kho báu gần đây
+Nearest first	Gần nhất trước
+Nearest {0} · all {1} in the list	Gần nhất {0} · tất cả {1} trong danh sách
+Neon mode	Chế độ neon
+New Object	Vật thể mới
+New game alerts	Báo game mới
+New message	Tin nhắn mới
+New messages show up as a number	Tin nhắn mới hiện bằng con số
+New name	Tên mới
+Newly added	Mới thêm
+News live	Tin trực tiếp
+Next	Tiếp
+No URL. Please check the DB.	Không có URL. Hãy kiểm tra DB.
+No address	Không có địa chỉ
+No comments yet. Be the first to comment!	Chưa có bình luận. Hãy là người đầu tiên!
+No conversations yet.\nFollow friends nearby\nto start chatting♥	Chưa có cuộc trò chuyện.\nTheo dõi bạn bè gần đây\nđể bắt đầu nhắn tin♥
+No coupons	Không có coupon
+No favorite places yet	Chưa có địa điểm yêu thích
+No festivals coming up nearby yet.	Chưa có lễ hội nào sắp diễn ra gần đây.
+No friends used the app within your set time.	Không có bạn nào dùng app trong thời gian đã chọn.
+No hidden places	Không có địa điểm ẩn
+No hidden places · tap X on a place box to hide it	Không có địa điểm ẩn · chạm X trên ô địa điểm để ẩn
+No hosted treasure hunts yet	Chưa tổ chức cuộc săn nào
+No hunts nearby yet — hide the first treasure	Chưa có game gần đây — giấu kho báu đầu tiên nhé
+No interest or returns. Each person can put in up to {0} per store in total.	Không lãi, không sinh lời. Mỗi người nạp tổng tối đa {0} mỗi quán.
+No internet connection.\nNearby places will load automatically once you're back online.	Không có kết nối Internet.\nĐịa điểm gần đây sẽ tự tải khi có mạng lại.
+No location data	Không có dữ liệu vị trí
+No logo photo — a 3D character needs none	Chưa có ảnh logo — nhân vật 3D không cần
+No match · try another address or place	Không có kết quả · thử địa chỉ hoặc nơi khác
+No menu items yet	Chưa có món nào
+No messages yet.\nSend your first message!	Chưa có tin nhắn.\nGửi tin nhắn đầu tiên!
+No nearby data found.\nTry adjusting the distance slider or moving to a different area.	Không tìm thấy dữ liệu gần đây.\nHãy chỉnh thanh khoảng cách hoặc đến khu vực khác.
+No object selected! Please double-tap an object to select it.	Chưa chọn vật thể! Chạm 2 lần vào vật thể để chọn.
+No one has found it yet	Chưa ai tìm thấy
+No permission to open files — allow it in Settings	Không có quyền mở tệp — hãy cho phép trong Cài đặt
+No pet card yet	Chưa có thẻ thú cưng
+No places nearby to show	Chưa có địa điểm nào gần đây
+No places to show nearby	Không có địa điểm gần đây
+No places yet	Chưa có địa điểm
+No plans to choose	Chưa có gói nào
+No prize was set for this game	Trò này không có phần thưởng
+No ratings yet	Chưa có đánh giá
+No regular stores yet	Chưa có quán quen
+No times available today or tomorrow	Hôm nay và mai không còn giờ trống
+No treasure hunts nearby — hide the first one	Chưa có săn kho báu gần đây — hãy giấu kho báu đầu tiên
+No way to receive in the app right now — please ask the store	Hiện không thể nhận món qua app — vui lòng hỏi quán
+None	Không
+Normal	Vừa
+Not accepted ({0})	Bị từ chối ({0})
+Not available to the host	Chủ game không dùng được
+Not found — it may have been removed	Không tìm thấy — có thể đã bị xoá
+Not in AR view yet	Chưa hiện trong AR
+Not paid yet	Chưa thanh toán
+Not sent. Please try again	Chưa gửi được. Vui lòng thử lại
+Not taking orders right now	Hiện không nhận đơn
+Not your place — send it as a request	Không phải địa điểm của bạn — hãy gửi yêu cầu
+Note to the owner (optional)	Lời nhắn cho quán (tùy chọn)
+Nothing copied yet	Chưa sao chép gì
+Nothing has changed — edit something or write what to change	Chưa có gì thay đổi — hãy sửa hoặc ghi điều cần đổi
+Notification	Thông báo
+Now	Ngay
+Now — ~{0}	Ngay — ~{0}
+Number	Số
+Objects	Đồ vật
+Off	Tắt
+Off stops nearby games and all hunt alerts	Tắt sẽ dừng game gần đây và mọi thông báo săn
+Official	Chính thức
+On its way	Đang giao
+On now	Đang diễn ra
+One GLB file, up to 10MB — previewed here first	1 tệp GLB, tối đa 10MB — xem trước tại đây
+One vote eac	Mỗi người 1 phiếu
+One vote each\nShown from 3	Mỗi người một phiếu\nHiện từ 3 phiếu
+One-line review (optional)	Nhận xét 1 dòng (tùy chọn)
+Only GLB files can be uploaded	Chỉ tải lên được tệp GLB
+Only a small chip at the top	Chỉ hiện chip nhỏ ở trên
+Only games with players	Chỉ game có người chơi
+Only mutuals can see it — people without a mutual follow can't join, even with the link	Chỉ người theo dõi nhau xem được — người khác không vào được, dù có link
+Only people online in this time appear	Chỉ hiện người online trong thời gian này
+Only people who follow each other with you can see and join	Chỉ người theo dõi nhau với bạn mới xem và tham gia được
+Only people with this code or the shared link can join, from anywhere — it isn't listed, so share it	Chỉ ai có mã này hoặc link chia sẻ mới vào được, từ mọi nơi — game không hiện trong danh sách, hãy chia sẻ
+Only players can do this	Chỉ người chơi mới làm được
+Only players of this host's games can report	Chỉ người đã chơi game của họ mới báo cáo được
+Only players who found it or got within 1km can rate	Chỉ người tìm thấy hoặc đến gần trong 1km được đánh giá
+Only players who found it or got within 1km can rate · The host can't see who wrote it	Chỉ người đã tìm thấy hoặc đến trong 1km mới được đánh giá · Chủ game không thấy ai viết
+Only the owner sees this	Chỉ chủ quán thấy mục này
+Only you (owner) see this — press and hold an item to edit or delete · hold and drag up or down to reorder within its category	Chỉ bạn (chủ quán) thấy — giữ món để sửa hoặc xóa · giữ và kéo lên xuống để đổi thứ tự trong danh mục
+Only you can see them now	Giờ chỉ mình bạn thấy
+Only your followers can see and join (mutuals included)	Chỉ người theo dõi bạn xem và tham gia được (gồm cả theo dõi nhau)
+Only your followers can see it — people with the link can join once they follow you	Chỉ người theo dõi bạn xem được — ai có link sẽ vào được khi theo dõi bạn
+Open	Mở
+Open Settings	Mở Cài đặt
+Open payment	Mở thanh toán
+Open source licenses	Giấy phép mã nguồn mở
+Open store	Xem quán
+Open to	Dành cho
+Optimizing AR environment..	Đang tối ưu môi trường AR..
+Order	Đặt món
+Order again	Đặt lại
+Order calls	Báo đơn hàng
+Order canceled	Đã hủy đơn
+Order complete	Đơn hoàn tất
+Order in the app and coupons apply to that item automatically · "Use in store" is for showing staff at the counter	Đặt trong app, coupon tự áp cho món đó · "Dùng tại quán" để đưa nhân viên xem tại quầy
+Order in the app to use credit and coupons first at checkout	Đặt trong app để trừ số dư và coupon trước khi trả
+Order in the app to use credit first at checkout · Show coupons at the counter with "Use in store"	Đặt trong app để trừ số dư trước · Đưa coupon tại quầy bằng "Dùng tại quán"
+Order {0}	Đơn {0}
+Order ›	Đặt món ›
+Origin {0}	Xuất xứ {0}
+Other	Khác
+Others	Khác
+Overview	Tổng quan
+Owner accepted	Quán đã nhận đơn
+P2P (All)	P2P (Tất cả)
+P2P (Exclude)	P2P (Loại trừ)
+P2P (Following)	P2P (Đang theo dõi)
+P2P users	Người dùng P2P
+Paid	Đã trả
+Paid by card	Đã trả bằng thẻ
+Paid in (total)	Đã nạp (tổng)
+Paid in at this store	Đã nạp ở quán này
+Park	Công viên
+Parks	Công viên
+Partly cloudy	Có mây
+Password	Mật khẩu
+Password 	Mật khẩu 
+Password (4 characters)	Mật khẩu (4 ký tự)
+Password (4 characters) — the answer to enter at the treasure	Mật khẩu (4 ký tự) — đáp án nhập tại kho báu
+Password changed	Đã đổi mật khẩu
+Password hint  	Gợi ý mật khẩu  
+Password hint (optional)	Gợi ý mật khẩu (tùy chọn)
+Password locked for 10 minutes	Mật khẩu bị khoá 10 phút
+Paste	Dán
+Pay again	Thanh toán lại
+Pay {0}	Thanh toán {0}
+Pay {0}, spend {1}{2}	Trả {0}, dùng {1}{2}
+Payment	Thanh toán
+Payment canceled	Đã hủy thanh toán
+Payment method	Cách thanh toán
+Payment not finished	Chưa thanh toán xong
+Payment time ran out and the order closed — please order again	Hết giờ thanh toán, đơn đã đóng — vui lòng đặt lại
+Payment time ran out — please choose again	Hết thời gian thanh toán — hãy chọn lại
+Payment time ran out — please try again	Hết giờ thanh toán — vui lòng thử lại
+Pencil	Bút chì màu
+People	Mọi người
+People in the join area will find it in their list — anyone with this code or the shared link can join from anywhere	Người trong vùng tham gia sẽ thấy trong danh sách — ai có mã này hoặc link chia sẻ đều vào được từ mọi nơi
+People in the join area will find it in their list — share it to bring more	Người trong vùng tham gia sẽ thấy trong danh sách — chia sẻ để rủ thêm người
+People nearby\n*float into view*	Người ở gần\n*hiện ra trước mắt*
+Perk	Ưu đãi
+Perk · {0}	Ưu đãi · {0}
+Personality	Tính cách
+Personality card	Thẻ tính cách
+Pet Companion Info	Thông tin mang thú cưng
+Pet Friendly	Cho phép thú cưng
+Pet Friendly (Include)	Cho phép thú cưng (Bao gồm)
+Pet Friendly (Required)	Cho phép thú cưng (Bắt buộc)
+Pet card	Thẻ thú cưng
+Pet verification	Xác minh thú cưng
+Pet verification required	Cần xác minh thú cưng
+Pet-friendly	Cho thú cưng
+Phone	Điện thoại
+Photo	Ảnh
+Photo not sent. Please try again	Chưa gửi được ảnh. Vui lòng thử lại
+Photo selection failed!	Chọn ảnh thất bại!
+Photo: 	Ảnh: 
+Photos are too large	Ảnh quá lớn
+Photos taken! ({0}/{1})	Đã chụp ảnh! ({0}/{1})
+Photos that couldn't be read were left out	Đã bỏ qua ảnh không đọc được
+Pick a time	Chọn giờ
+Pick an effect — it changes right away	Chọn hiệu ứng — đổi ngay
+Pick from your photos and crop it square	Chọn từ ảnh và cắt hình vuông
+Pinned to the top · Swipe up to fold it, down to put it away	Đã ghim lên đầu · Vuốt lên để gập, xuống để cất
+Pinned to the top · Swipe up to tuck it into the notch, down to put it away	Đã ghim lên đầu · Vuốt lên để thu vào tai thỏ, xuống để cất
+Pinned · Swipe down to send it back to the sky	Đã ghim · Vuốt xuống để trả về bầu trời
+Pinned · Swipe up to tuck it into the notch, down to send it back to the sky	Đã ghim · Vuốt lên để thu vào tai thỏ, xuống để trả về bầu trời
+Place	Địa điểm
+Place hidden	Đã ẩn địa điểm
+Place hidden · it comes back when you restart the app	Đã ẩn địa điểm · sẽ hiện lại khi mở lại app
+Place name	Tên địa điểm
+Place order	Đặt đơn
+Places	Địa điểm
+Placing AR model..	Đang đặt mô hình AR..
+Placing your order…	Đang đặt món…
+Plans and numbers are all set by the owner	Gói và mức tiền đều do quán đặt
+Player ratings	Đánh giá người chơi
+Player reviews	Nhận xét người chơi
+Players 	Người chơi 
+Players  	Người chơi  
+Playing	Đang chơi
+Please add a title	Vui lòng thêm tiêu đề
+Please check all four items	Hãy đánh dấu đủ 4 mục
+Please check the menu again	Vui lòng kiểm tra lại thực đơn
+Please check your AR environment.	Hãy kiểm tra môi trường AR.
+Please check your internet connection	Vui lòng kiểm tra kết nối mạng
+Please choose a reason	Vui lòng chọn lý do
+Please choose a reason again	Vui lòng chọn lại lý do
+Please choose the prize photo again	Vui lòng chọn lại ảnh quà
+Please choose the treasure's look again	Vui lòng chọn lại hình kho báu
+Please confirm	Vui lòng xác nhận
+Please describe what happened for 'Other'	Hãy mô tả sự việc cho mục 'Khác'
+Please enable location service!	Hãy bật dịch vụ vị trí!
+Please enter Instagram ID!	Hãy nhập ID Instagram!
+Please enter a description!	Hãy nhập mô tả!
+Please enter the place name!	Hãy nhập tên địa điểm!
+Please enter your name!	Hãy nhập tên của bạn!
+Please log in	Vui lòng đăng nhập
+Please move to brighter area..	Hãy đến nơi sáng hơn..
+Please pick a time	Vui lòng chọn giờ
+Please read before hiding a treasure	Hãy đọc trước khi giấu kho báu
+Please read the host rules first	Vui lòng đọc quy tắc chủ game trước
+Please sign in again	Hãy đăng nhập lại
+Please sign in again and retry	Hãy đăng nhập lại rồi thử lại
+Please sign in again to edit your profile	Hãy đăng nhập lại để sửa hồ sơ
+Please try again in a moment	Vui lòng thử lại sau
+Please try again later	Vui lòng thử lại sau
+Please try again shortly	Vui lòng thử lại sau
+Please uncover the camera..	Đừng che camera..
+Please update to the latest WOOPANG\nTaking you to the store…	Vui lòng cập nhật WOOPANG mới nhất\nĐang chuyển đến cửa hàng…
+Please upload a logo photo!	Hãy tải lên ảnh logo!
+Please upload a main photo!	Hãy tải lên ảnh chính!
+Please upload at least 1 photo!	Hãy tải lên ít nhất 1 ảnh!
+Please verify your pet first	Hãy xác minh thú cưng trước
+Point at textured surfaces..	Hướng vào bề mặt có vân..
+Point the camera at your pet	Hướng camera vào thú cưng
+Point your camera,\n*find what’s near*	Hướng camera,\n*tìm thứ gần bạn*
+Post	Đăng
+Prepaid	Trả trước
+Prepaid is closed right now	Hiện đang ngưng nhận trả trước
+Preparing	Đang chuẩn bị
+Preparing payment…	Đang chuẩn bị thanh toán…
+Preparing · ~{0}	Đang làm · ~{0}
+Preparing — ready by {0}	Đang chuẩn bị — xong lúc {0}
+Preparing...	Đang chuẩn bị...
+Prices changed	Giá đã thay đổi
+Privacy policy	Chính sách bảo mật
+Prize	Quà
+Prize  	Quà  
+Prize (optional)	Phần thưởng (tùy chọn)
+Prize: 	Quà: 
+Processing AR objects..	Đang xử lý vật thể AR..
+Processing data..	Đang xử lý dữ liệu..
+Profile	Hồ sơ
+Profile photo	Ảnh hồ sơ
+Profile photo updated	Đã cập nhật ảnh hồ sơ
+Profile saved	Đã lưu hồ sơ
+Promote your store here	Quảng bá cửa hàng tại đây
+Public Data	Dữ liệu công
+Public Orgs	Cơ quan công
+Public Restroom	Nhà vệ sinh công cộng
+Public data	Dữ liệu công
+Public orgs	Cơ quan công
+Put your shop here	Đặt cửa hàng tại đây
+QR not ready yet — reopen in a moment	QR chưa sẵn sàng — lát nữa mở lại nhé
+Question copied. Paste it into your AI app	Đã sao chép câu hỏi. Dán vào app AI của bạn
+Rain	Mưa
+Rank	Hạng
+Rate on the host's profile	Đánh giá ở hồ sơ chủ game
+Rating updated	Đã cập nhật đánh giá
+Ratings close 7 days after the game	Hết hạn đánh giá 7 ngày sau game
+Reading the photo…	Đang đọc ảnh…
+Ready	Sẵn sàng
+Ready in ~{0} min	Xong trong ~{0} phút
+Ready — on its way to you	Xong — đang giao đến bạn
+Ready — your buzzer will ring	Xong — chuông báo sẽ reo
+Ready!	Xong rồi!
+Received	Đã nhận
+Receiving data...	Đang nhận dữ liệu...
+Recovering AR session	Đang khôi phục phiên AR
+Recovering AR session...	Đang khôi phục phiên AR...
+Refund	Hoàn tiền
+Refund {0}?	Hoàn {0}?
+Refundable	Có thể hoàn
+Refunding…	Đang hoàn tiền…
+Register store	Đăng ký cửa hàng
+Registered	Đã đăng ký
+Regular	Khách quen
+Regular at {0}	Khách quen của {0}
+Regular coupon	Coupon khách quen
+Regular prepaid	Trả trước khách quen
+Regular stores	Quán quen
+Regular stores · {0}	Quán quen · {0}
+Reload	Tải lại
+Remove	Xóa
+Remove 3D model	Xóa mô hình 3D
+Remove all	Xóa hết
+Remove button (X)	Nút xóa (X)
+Remove everything from your cart?	Xóa hết món trong giỏ?
+Removed from your favorites	Đã xóa khỏi mục yêu thích
+Report	Báo cáo
+Report host	Báo cáo chủ trò
+Report received. We will review it.	Đã nhận báo cáo. Chúng tôi sẽ xem xét.
+Report received. You won't see this comment again.	Đã nhận báo cáo. Bạn sẽ không thấy bình luận này nữa.
+Reported — an admin will review it	Đã báo cáo — quản trị viên sẽ xem xét
+Reported — under review	Đã báo cáo — đang xem xét
+Request (blank = random) — e.g. yellow cat, red hat	Yêu cầu (trống = ngẫu nhiên) — vd: mèo vàng, mũ đỏ
+Request a move here	Yêu cầu dời về đây
+Request failed: Server error	Yêu cầu thất bại: Lỗi máy chủ
+Request failed: Timeout	Yêu cầu thất bại: Hết thời gian
+Request removal	Yêu cầu gỡ
+Request removal of this place?	Yêu cầu gỡ địa điểm này?
+Required	Bắt buộc
+Restaurants	Nhà hàng
+Restroom	Nhà vệ sinh
+Restrooms	Nhà vệ sinh
+Retake	Chụp lại
+Retry	Thử lại
+Reveal the location	Hiện vị trí
+Reviewing	Đang duyệt
+Right	Bên phải
+Rotate	Xoay
+Round cutout, transparent	Cắt tròn, nền trong suốt
+SEMAS (Small Enterprise and Market Service) store data	Dữ liệu cửa hàng SEMAS (Cơ quan Doanh nghiệp nhỏ và Chợ)
+Save	Lưu
+Save changes	Lưu thay đổi
+Saved	Đã lưu
+Saved to your photos	Đã lưu vào thư viện ảnh
+Saved {0} of {1} photos	Đã lưu {0} trên {1} ảnh
+Saved {0} photos to your photos	Đã lưu {0} ảnh vào thư viện
+Saving moves it to where you are	Khi lưu, nó sẽ dời đến chỗ bạn
+Saving…	Đang lưu…
+Scan the QR to open my profile	Quét QR để mở hồ sơ của tôi
+Scroll up or down to pick a time	Cuộn lên/xuống để chọn giờ
+Search ID..	Tìm ID..
+Searching…	Đang tìm…
+See friends sharing their location and hunts nearby	Xem bạn bè chia sẻ vị trí và cuộc săn gần đây
+See more	Xem thêm
+See more ›	Xem thêm ›
+See nearby places\n*at a glance* in ‘List’	Xem địa điểm gần\n*trong nháy mắt* ở ‘Danh sách’
+Select Category	Chọn danh mục
+Select Main Photo	Chọn ảnh chính
+Select Sub Photos	Chọn ảnh phụ
+Selected item	Món đã chọn
+Send	Gửi
+Send DM	Nhắn tin
+Send request	Gửi yêu cầu
+Sending…	Đang gửi…
+Sent	Đã gửi
+Sent to players and host	Đã gửi cho người chơi và chủ game
+Separated Restroom	Nhà vệ sinh nam nữ riêng
+Set a 4-character password	Đặt mật khẩu 4 ký tự
+Set a prize, a hint and a shape — people nearby go hunting	Đặt quà, gợi ý và hình dạng — người gần đó sẽ đi săn
+Settings	Cài đặt
+Sexual or hateful	Tình dục hoặc thù ghét
+Shape	Hình dạng
+Share	Chia sẻ
+Share breed card	Chia sẻ thẻ giống
+Share cat card	Chia sẻ thẻ mèo
+Share my location	Chia sẻ vị trí
+Share the card from "My pet" in your profile	Chia sẻ thẻ từ "Thú cưng" trong hồ sơ
+Share this hunt	Chia sẻ cuộc săn
+Share treasure hunt	Chia sẻ Săn kho báu
+Share with people you follow	Chia sẻ với người bạn theo dõi
+Sharing my location	Đang chia sẻ vị trí
+Shedding	Rụng lông
+Shelters	Nơi trú ẩn
+Shop	Cửa hàng
+Shops	Cửa hàng
+Show all again	Hiện lại tất cả
+Show in the sky	Hiện trên Bầu trời
+Show less	Thu gọn
+Show nearby at launch	Hiện gần đây khi mở app
+Show people active within	Hiện người hoạt động trong
+Show sky	Hiện bầu trời
+Show this to staff	Đưa nhân viên xem
+Showers	Mưa rào
+Shown only to WOOPANG users nearby	Chỉ hiện với người dùng WOOPANG gần đây
+Shown only to Woopang users nearby	Chỉ hiện với người dùng Woopang gần đây
+Sign in	Đăng nhập
+Sign in & verify	Đăng nhập & xác minh
+Sign in to change treasure hunt settings	Đăng nhập để đổi cài đặt Săn kho báu
+Skip	Bỏ qua
+Sky	Bầu trời
+Sky is off · turn it on in List ▸ Settings	Bầu trời đang tắt · bật ở Danh sách ▸ Cài đặt
+Slowly move your phone\nso nearby buildings are in view	Di chuyển điện thoại chậm\nđể thấy các tòa nhà gần đó
+Smileys & People	Mặt cười & Người
+Snooze	Báo lại
+Snow	Tuyết
+Snow showers	Mưa tuyết
+Sociability	Hòa đồng
+Sold out today	Hôm nay hết
+Someone found it first	Đã có người tìm thấy trước
+Soon	Sắp tới
+Source: 	Nguồn: 
+Spam or ads	Spam hoặc quảng cáo
+Spent	Đã dùng
+Spin it fast twice for a new character	Xoay nhanh 2 lần để đổi nhân vật
+Sports	Thể thao
+Spot	Chỗ giấu
+Start folded	Thu gọn khi mở
+Start · length	Bắt đầu · thời lượng
+Starting 3D download...	Bắt đầu tải 3D...
+Starting AR session..	Đang bắt đầu phiên AR..
+Starting soon	Sắp bắt đầu
+Starts	Bắt đầu
+Stays	Lưu trú
+Still closing the previous picker. Try again in a moment.	Đang đóng trình chọn trước. Lát nữa thử lại nhé.
+Still far	Còn xa
+Still finding your location. Try again in a moment.	Đang tìm vị trí của bạn. Thử lại sau giây lát.
+Still loading the 3D model — one moment	Vẫn đang tải mô hình 3D — chờ chút
+Still making the 3D character — one moment	Vẫn đang tạo nhân vật 3D — chờ chút
+Store credit	Số dư tại quán
+Store info	Thông tin quán
+Stores	Cửa hàng
+Story can be up to {0} characters	Câu chuyện tối đa {0} ký tự
+Straight up	Thẳng lên
+Strong	Mạnh
+Sub photo #{0} upload failed: Data corrupted	Tải ảnh phụ #{0} thất bại: Dữ liệu lỗi
+Sub photos have been reset!	Đã đặt lại ảnh phụ!
+Submit	Gửi
+Submitting... {0}	Đang gửi... {0}
+Subtotal	Tạm tính
+Subway	Metro
+Suggest an edit	Đề xuất chỉnh sửa
+Sunrise	Bình minh
+Sunset	Hoàng hôn
+Swipe for the next one · nearest first	Vuốt để xem tiếp · gần nhất trước
+Swipe up for *nearby places*\nSwipe down for *Sky*	Vuốt lên xem *địa điểm gần*\nVuốt xuống xem *Bầu trời*
+Swipe up for the 10 closest spots · down for weather & local news	Vuốt lên xem 10 nơi gần nhất · xuống xem thời tiết & tin địa phương
+Switch to ‘Map’\nto *find your friends*	Chuyển sang ‘Bản đồ’\nđể *tìm bạn bè*
+Symbols	Ký hiệu
+Ta-da! Your place\n*pops up in AR*	Ta-da! Địa điểm của bạn\n*hiện lên trong AR*
+Table	Bàn
+Take Photo	Chụp ảnh
+Take an umbrella	Mang theo ô
+Takeout	Mang đi
+Tap 3D character to make one now	Nhấn Nhân vật 3D để tạo ngay
+Tap a floating place\nto *see its details*	Chạm địa điểm đang nổi\nđể *xem chi tiết*
+Tap a profile to follow and send a message	Chạm hồ sơ để theo dõi và nhắn tin
+Tap a star to rate	Chạm sao để đánh giá
+Tap again to block	Chạm lần nữa để chặn
+Tap again to delete	Chạm lần nữa để xóa
+Tap to bring it back	Chạm để hiện lại
+Tap to end guidance	Chạm để dừng dẫn đường
+Tap to see your treasure hunt status	Chạm để xem trạng thái săn kho báu
+Tap to view it large and save it	Chạm để xem lớn và lưu
+Tap to view large · save  ›	Chạm để xem lớn · lưu  ›
+Tap ‘Add here’ and people nearby can see it too	Chạm ‘Thêm ở đây’ để người gần đó cũng thấy
+Tap ‘Add’ to leave a place\nor a 3D model right here	Nhấn ‘Thêm’ để để lại địa điểm\nhoặc mô hình 3D ngay tại đây
+Tap ‘List’\nto see places nearby	Nhấn ‘Danh sách’\nđể xem địa điểm gần đây
+Tap ‘List’ below\nto see places nearby	Nhấn ‘Danh sách’ bên dưới\nđể xem địa điểm gần đây
+Tell people about yourself in a line or two	Giới thiệu bản thân trong 1–2 dòng
+Tell the counter your number	Báo số của bạn tại quầy
+Tell us something that happened with your pet (10+ characters)	Kể chuyện về thú cưng của bạn (từ 10 ký tự)
+Tell us what happened ('Other' needs details)	Kể điều đã xảy ra ('Khác' cần chi tiết)
+Temperature · air · sunset	Nhiệt độ · không khí · hoàng hôn
+Terminals, airports	Bến xe, sân bay
+Test order — no real money is charged	Đơn thử — không trừ tiền thật
+Test payment — no real money is charged	Thanh toán thử — không trừ tiền thật
+Thanks for rating!	Cảm ơn bạn đã đánh giá!
+That file is too big. Please try a smaller model	Tệp quá lớn. Hãy thử mô hình nhỏ hơn
+That username is already taken	Tên người dùng này đã được dùng
+That's off the map (78°N to 58°S)	Ngoài bản đồ (78°N đến 58°S)
+The GLB must include its textures inside the file	Tệp GLB phải chứa sẵn texture bên trong
+The environment is too dark.\nPlease turn on lights or move to a brighter area.	Môi trường quá tối.\nHãy bật đèn hoặc đến nơi sáng hơn.
+The game has ended	Game đã kết thúc
+The limit filled up meanwhile, so we canceled the payment — you'll be refunded	Trong lúc đó đã hết suất nên thanh toán bị hủy — bạn sẽ được hoàn tiền
+The name is too long	Tên quá dài
+The owner already accepted — to change or cancel, contact the store	Quán đã nhận đơn — muốn đổi hoặc hủy, hãy liên hệ quán
+The owner hasn't added plans yet	Quán chưa thêm gói nào
+The owner pays the card fee — you pay just the prepaid amount	Quán chịu phí thẻ — bạn chỉ trả đúng số tiền nạp
+The store is closed now — pick a time	Quán đang đóng cửa — hãy chọn giờ
+The store paused orders — please try again shortly	Quán tạm dừng nhận đơn — vui lòng thử lại sau
+The store paused orders — try again soon	Quán tạm dừng nhận đơn — thử lại sau nhé
+The {0} you paid will be refunded automatically — 3–5 days depending on your card	{0} đã trả sẽ được hoàn tự động — mất 3–5 ngày tùy thẻ
+Their favorites are private	Mục yêu thích đang ẩn
+Their places are private	Địa điểm đang ẩn
+There's a prize photo	Có ảnh quà
+There's no 3D model yet. Please upload one first	Chưa có mô hình 3D. Hãy tải lên trước
+This QR code is no longer in use	Mã QR này không còn dùng nữa
+This account is already pet-verified	Tài khoản này đã xác minh thú cưng
+This chat room is not available for conversation	Phòng chat này không thể trò chuyện
+This feature requires signing in.\nWould you like to sign in?	Tính năng này cần đăng nhập.\nBạn muốn đăng nhập không?
+This game has ended	Game này đã kết thúc
+This game is full	Game này đã đủ người
+This game is full — a spot opens if someone leaves	Game đã đủ người — sẽ có chỗ nếu ai đó rời đi
+This is your treasure	Đây là kho báu của bạn
+This item has been ordered before, so it can't be deleted	Món đã từng được đặt, nên không thể xóa
+This item is used in a regular coupon, so it can't be deleted	Món đang dùng trong voucher Khách quen, nên không thể xóa
+This job isn't on the server	Không có việc này trên máy chủ
+This member doesn't exist	Thành viên không tồn tại
+This member keeps their favorite places private	Thành viên này ẩn địa điểm yêu thích
+This model can't be used. Please try another file	Không dùng được mô hình này. Hãy thử tệp khác
+This photo can't be sent. Please choose another	Không thể gửi ảnh này. Hãy chọn ảnh khác
+This place can't be saved as a favorite	Không thể lưu địa điểm này vào yêu thích
+This place can't be shared	Không thể chia sẻ địa điểm này
+This place is no longer available	Địa điểm này không còn nữa
+This place was already deleted	Địa điểm này đã bị xóa trước đó
+This place was deleted	Địa điểm này đã bị xóa
+This round has closed	Đợt này đã kết thúc
+This screen works best upright\nPlease rotate your phone	Màn hình này dùng tốt nhất khi dựng đứng\nHãy xoay điện thoại
+This store isn't taking orders now	Quán hiện không nhận đơn
+This store isn't taking orders — menu only	Quán không nhận đơn — chỉ xem thực đơn
+This store's round	Đợt của quán này
+Thunderstorm	Mưa dông
+Title	Tiêu đề
+To see nearby content,\nlocation access is required.\nPlease allow it in Settings.	Để xem nội dung gần bạn,\ncần quyền truy cập vị trí.\nHãy cho phép trong Cài đặt.
+To view nearby content,\nlocation access is required.\nPlease allow it in Settings.	Để xem nội dung gần đây,\ncần quyền truy cập vị trí.\nHãy cho phép trong Cài đặt.
+Today	Hôm nay
+Toilet	WC
+Tomorrow	Ngày mai
+Too long (up to {0} characters)	Quá dài (tối đa {0} ký tự)
+Too many photos. Please try again later	Quá nhiều ảnh. Vui lòng thử lại sau
+Too many places were loaded.	Đã tải quá nhiều địa điểm.
+Total paid	Đã thanh toán
+Total regular credit	Tổng số dư quán quen
+Total to pay	Cần thanh toán
+Tourism data	Dữ liệu du lịch
+Train	Tàu hỏa
+Trainability	Dễ huấn luyện
+Transit	Giao thông
+Transparent	Trong suốt
+Transparent around the logo	Trong suốt quanh logo
+Travel & Places	Du lịch & Địa điểm
+Treasure	Kho báu
+Treasure found	Đã tìm thấy
+Treasure hidden!	Đã giấu kho báu!
+Treasure hunt	Săn kho báu
+Treasure hunts	Săn kho báu
+Treasure hunts are off — turn them on in List ▸ Settings	Săn kho báu đang tắt — bật trong Danh sách ▸ Cài đặt
+Treasure hunts nearby	Săn kho báu gần đây
+Treasure hunts, festivals and friends in one list	Săn kho báu, lễ hội và bạn bè trong một danh sách
+Treasure look	Hình kho báu
+Treasure nearby!	Kho báu ở gần!
+Try again	Thử lại
+Try again in a moment	Lát nữa thử lại nhé
+Try again — keep your pet clearly in the frame	Thử lại — giữ thú cưng rõ trong khung
+Turn on lights or move to bright area..	Bật đèn hoặc đến nơi sáng hơn..
+Type a message...	Nhập tin nhắn...
+Type at least 2 characters	Nhập ít nhất 2 ký tự
+Type here	Nhập tại đây
+Unblock	Bỏ chặn
+Unblocked	Đã bỏ chặn
+Undo	Hoàn tác
+Unfavorite	Bỏ yêu thích
+Unfollow	Bỏ theo dõi
+Unknown place	Địa điểm không rõ
+Unknown user	Người dùng không rõ
+Unlike	Bỏ thích
+Up to 2 open games at a time	Tối đa 2 game mở cùng lúc
+Up to 3 games a day	Tối đa 3 game mỗi ngày
+Update	Cập nhật
+Update Now	Cập nhật ngay
+Update request submitted successfully!	Đã gửi yêu cầu cập nhật!
+Update required	Cần cập nhật
+Update to get the latest WOOPANG	Cập nhật để dùng WOOPANG mới nhất
+Updates	Tin mới
+Upload Successful!	Tải lên thành công!
+Upload limit reached for today	Đã hết lượt tải lên hôm nay
+Uploaded place	Địa điểm đã đăng
+Uploading 3D model… {0}%	Đang tải lên mô hình 3D… {0}%
+Uploading object...	Đang tải vật thể lên...
+Uploading photo… {0}%	Đang tải ảnh lên… {0}%
+Uploading…	Đang tải lên…
+Usable credit	Số dư khả dụng
+Use coupon {0} on this order	Dùng coupon {0} cho đơn này
+Use in store ›	Dùng tại quán ›
+Use {0} store credit first	Dùng trước {0} số dư
+Used	Đã dùng
+Used a {0} coupon	Đã dùng coupon {0}
+Used {0} store credit	Đã dùng {0} số dư
+User guide	Hướng dẫn
+Username	Tên người dùng
+Usernames can use lowercase letters, numbers, . and _ (up to 20)	Tên người dùng gồm chữ thường, số, . và _ (tối đa 20)
+Usernames can't be only numbers and dots	Tên người dùng không thể chỉ có số và dấu chấm
+Valid ID not found!	Không tìm thấy ID hợp lệ!
+Verified!	Đã xác minh!
+Verify	Xác minh
+Verify again	Xác minh lại
+Verifying …	Đang xác minh …
+Vibrate when close	Rung khi đến gần
+View	Xem
+View 3D	Xem 3D
+View 3D (download needed)	Xem 3D (cần tải về)
+View 3D (download required)	Xem 3D (cần tải xuống)
+View 3D ({0} · Wi-Fi recommended)	Xem 3D ({0} · nên dùng Wi-Fi)
+View my credit	Xem số dư
+View the prize photo  ›	Xem ảnh phần thưởng  ›
+Visible to followers	Người theo dõi xem được
+Visible within	Hiện trong
+Visible within 	Hiện trong 
+Visible within — get this close to see it	Hiện trong phạm vi — đến gần chừng này để thấy
+WOOPANG personality card	Thẻ tính cách WOOPANG
+Waiting for the owner	Đang chờ quán xác nhận
+Walk to the treasure chest and double-tap it there to open it	Đi đến rương kho báu rồi chạm hai lần tại đó để mở
+Watch live	Xem trực tiếp
+We couldn't find your account	Không tìm thấy tài khoản của bạn
+We let the host know you found it	Đã báo chủ trò là bạn tìm thấy
+We recalculated with the new prices — check and tap again	Đã tính lại theo giá mới — kiểm tra rồi nhấn lại
+We'll message you when someone finds it	Sẽ nhắn bạn khi có người tìm thấy
+We'll refund what you paid — card cancellation may take 3–5 days	Sẽ hoàn số tiền đã trả — hủy trên thẻ có thể mất 3–5 ngày
+We've prepared an amazing update{0} for a better experience!\n\nRedirecting to store in {1} seconds...	Chúng tôi đã chuẩn bị bản cập nhật tuyệt vời{0} cho trải nghiệm tốt hơn!\n\nChuyển đến cửa hàng sau {1} giây...
+We've prepared an amazing update{0} for a better experience!\n\nTaking you to the store now...	Chúng tôi đã chuẩn bị bản cập nhật tuyệt vời{0} cho trải nghiệm tốt hơn!\n\nĐang chuyển đến cửa hàng...
+Weather	Thời tiết
+When a treasure is hidden nearby	Khi có kho báu giấu gần đây
+When to show	Khi nào hiện
+When your order is ready · when a new order comes in	Khi món đã xong · khi có đơn mới
+Where you stand now	Vị trí hiện tại
+Which plan?	Chọn gói nào?
+Who can join	Ai được tham gia
+Who can join (distance)	Ai được tham gia (khoảng cách)
+Why are you reporting this comment?	Vì sao bạn báo cáo bình luận này?
+Why are you reporting this host?	Vì sao bạn báo cáo chủ trò này?
+Why are you reporting this person?	Vì sao bạn báo cáo người này?
+Why are you reporting this place?	Vì sao bạn báo cáo địa điểm này?
+Why are you reporting this review?	Vì sao bạn báo cáo đánh giá này?
+Wind	Gió
+Window opacity	Độ mờ cửa sổ
+Winners	Người thắng
+Winners  	Người thắng  
+Winners · players	Người thắng · người chơi
+Within 100m	Trong 100m
+Within 1km	Trong 1km
+Within 300m	Trong 300m
+Within 30m — almost there!	Trong 30m — sắp tới rồi!
+Woopang is a space for pets and their people.\nPoint your camera at your pet to verify\nand unlock Add · Treasure hunt · Messages.	Woopang là nơi cho thú cưng và người yêu chúng.\nHướng camera vào thú cưng để xác minh\nvà mở Thêm · Săn kho báu · Tin nhắn.
+Woopang places	Địa điểm Woopang
+Working	Đang xử lý
+Working..	Đang xử lý..
+Would you like to add an object here?	Thêm vật thể ở đây nhé?
+Write at least {0} characters for the story	Câu chuyện cần ít nhất {0} ký tự
+Wrong join code	Sai mã tham gia
+Wrong or fake place	Địa điểm sai hoặc giả
+X username	Tên người dùng X
+Yesterday	Hôm qua
+You can add up to {0} photos.	Bạn có thể thêm tối đa {0} ảnh.
+You can change your username again in {0} days	Có thể đổi tên người dùng lại sau {0} ngày
+You can change your username again tomorrow	Có thể đổi tên người dùng lại vào ngày mai
+You can check nearby places by pressing the bottom-left button	Nhấn nút dưới cùng bên trái để xem địa điểm gần đây
+You can now use Add · Treasure hunt ·\nMessages.\nA yellow seal appears next to your ID	Giờ bạn đã dùng được Thêm · Săn kho báu ·\nTin nhắn.\nDấu vàng sẽ hiện cạnh ID của bạn
+You can only message people you follow	Bạn chỉ nhắn được cho người mình theo dõi
+You can order from one store at a time	Mỗi lần chỉ đặt được ở một quán
+You can pick both · both off = default	Chọn được cả hai · tắt cả hai = mặc định
+You can rate after the game ends	Có thể đánh giá khi game kết thúc
+You can reopen the payment page or cancel the order	Bạn có thể mở lại trang thanh toán hoặc hủy đơn
+You can reopen the payment page or stop here	Bạn có thể mở lại trang thanh toán hoặc dừng tại đây
+You can report only if you played this host's games · Blocking hides their hunts from your list and alerts	Chỉ báo cáo được nếu bạn đã chơi game của chủ này · Chặn sẽ ẩn trò săn của họ khỏi danh sách và thông báo
+You can save up to 300 favorite places	Lưu tối đa 300 địa điểm yêu thích
+You can see the prize photo again in this game's details	Xem lại ảnh phần thưởng trong chi tiết trò này
+You can send up to 10 photos at a time. Sending the first 10	Mỗi lần gửi tối đa 10 ảnh. Đang gửi 10 ảnh đầu
+You can spend {1} at {0}	Bạn có thể dùng {1} tại {0}
+You can turn it off anytime — you disappear right away.	Có thể tắt bất cứ lúc nào — bạn sẽ ẩn ngay.
+You can't edit it after hiding — please check once more	Đã giấu thì không sửa được — hãy kiểm tra lại
+You can't follow this user	Không thể theo dõi người này
+You can't message this user	Bạn không thể nhắn cho người này
+You found it!	Bạn tìm thấy rồi!
+You found the last one!	Bạn tìm được cái cuối cùng!
+You found the treasure!	Bạn đã tìm thấy kho báu!
+You got your order	Bạn đã nhận món
+You have a new message.	Bạn có tin nhắn mới.
+You haven't blocked anyone	Bạn chưa chặn ai
+You haven't hosted a hunt yet — hide your first treasure above	Bạn chưa tổ chức cuộc săn nào — giấu kho báu đầu tiên ở trên
+You haven't joined a treasure hunt yet	Bạn chưa tham gia Săn kho báu nào
+You haven't joined any hunts yet	Bạn chưa tham gia cuộc săn nào
+You haven't paid yet	Bạn chưa thanh toán
+You haven't paid yet — your cart stays as is	Bạn chưa thanh toán — giỏ hàng vẫn giữ nguyên
+You marked it as not found	Bạn đã báo không tìm thấy
+You need to enable location service	Bạn cần bật dịch vụ vị trí
+You seem far from the store. Switch to takeout?	Bạn có vẻ ở xa quán. Đổi sang mang đi?
+You were signed out — sign in, then tap the link again	Bạn đã bị đăng xuất — đăng nhập rồi chạm lại link
+You were the first!	Bạn là người đầu tiên!
+You'll get a full refund automatically	Bạn sẽ được hoàn đủ tiền tự động
+You're a regular now	Bạn đã là khách quen
+You're not connected to the internet	Bạn chưa kết nối internet
+You're not following anyone yet	Bạn chưa theo dõi ai
+You're outside the game area	Bạn đang ở ngoài khu vực game
+You're the host	Bạn là chủ trò
+You're the host — your treasure shows up when you're near it	Bạn là chủ trò — kho báu hiện ra khi bạn ở gần
+You've arrived	Đã đến nơi
+You've been signed out — please sign in again	Bạn đã bị đăng xuất — vui lòng đăng nhập lại
+Your account has been deleted. Thank you for using Woopang	Tài khoản đã bị xóa. Cảm ơn bạn đã dùng Woopang
+Your cart has items from {0}. Empty it and add this?	Giỏ đang có món từ {0}. Xóa giỏ và thêm món này?
+Your cart is empty	Giỏ hàng trống
+Your coupon was restored too	Coupon cũng đã được hoàn lại
+Your followers can now see your favorite places	Người theo dõi giờ đã thấy địa điểm yêu thích của bạn
+Your followers can now see your places	Người theo dõi giờ đã thấy địa điểm của bạn
+Your followers can see and join (mutuals included) — anyone with the join code or link can join from anywhere	Người theo dõi có thể xem và tham gia (kể cả theo dõi nhau) — ai có mã hoặc link đều tham gia được từ bất cứ đâu
+Your followers can see it — anyone with this code or the shared link can join from anywhere	Người theo dõi có thể xem — ai có mã này hoặc link chia sẻ đều tham gia được từ bất cứ đâu
+Your kitty	Bé mèo của bạn
+Your location jumped — try again shortly	Vị trí bị nhảy — thử lại sau nhé
+Your location looks wrong — try again	Vị trí có vẻ sai — hãy thử lại
+Your login has expired.\nLog in again?	Phiên đăng nhập đã hết hạn.\nĐăng nhập lại?
+Your login has expired. Log in again to see your friends.	Phiên đăng nhập đã hết hạn. Đăng nhập lại để xem bạn bè.
+Your order goes to the owner once you pay	Đơn sẽ gửi đến quán sau khi thanh toán
+Your pet's name	Tên thú cưng
+Your photo goes in a frame as the treasure	Ảnh của bạn được đóng khung làm kho báu
+Your pup	Bé cún của bạn
+Your request — e.g. yellow cat, red hat	Yêu cầu của bạn — vd: mèo vàng, mũ đỏ
+Your treasure is in view	Kho báu của bạn đang hiện
+Zoom in to see places	Phóng to để xem địa điểm
+Zoom in to see stores too	Phóng to để xem cả cửa hàng
+[No Image]	[Không có ảnh]
+[PetFriendly]	[Thú cưng OK]
+[WOOPANG treasure hunt] 	[WOOPANG Săn kho báu] 
+about 	khoảng 
+another store	quán khác
+avg players	người chơi TB
+e.g. 1234	vd: 1234
+e.g. Autumn treasure at City Hall	vd: Kho báu mùa thu ở Tòa thị chính
+e.g. Coffee coupon	vd: Voucher cà phê
+e.g. I'll come get the prize!	vd: Mình sẽ đến nhận quà!
+e.g. The four digits under the shop sign	vd: 4 số dưới biển hiệu cửa hàng
+e.g. a bit higher · nearer the entrance	VD: cao hơn một chút · gần lối vào hơn
+ends today	kết thúc hôm nay
+from {0}/{1}	từ {1}/{0}
+good	tốt
+here	khu này
+hidden	đã ẩn
+hosted	đã tổ chức
+inside the rough area	trong khu vực ước chừng
+just now	vừa xong
+last	gần nhất
+moderate	trung bình
+more	xem thêm
+on now	đang diễn ra
+poor	kém
+rain	mưa
+someone nearby	ai đó gần đây
+the treasure chest	rương kho báu
+this place	địa điểm này
+today	hôm nay
+up to 	tối đa 
+very poor	rất kém
+yesterday	hôm qua
+yrs	tuổi
+{0}\nRefunding removes all credit and coupons at this store · Card cancellation may take 3–5 days	{0}\nHoàn tiền sẽ xóa hết số dư và coupon ở quán này · Hủy trên thẻ có thể mất 3–5 ngày
+{0} +{1} more	{0} +{1} món khác
+{0} On its way to you	{0} Đang giao đến bạn
+{0} The owner accepted your order	{0} Quán đã nhận đơn của bạn
+{0} Your order was canceled	{0} Đơn của bạn đã bị hủy
+{0} card	Thẻ {0}
+{0} chars · min {1}	{0} ký tự · tối thiểu {1}
+{0} comments	{0} bình luận
+{0} friends here	{0} bạn ở đây
+{0} friends here · latest {1}	{0} bạn ở đây · mới nhất {1}
+{0} h	{0} giờ
+{0} h {1} min	{0} giờ {1} phút
+{0} hidden · they come back when you restart	Đã ẩn {0} · sẽ hiện lại khi mở lại app
+{0} is a just-for-fun type based on age and your story · every pet is unique	{0} là kiểu cho vui dựa trên tuổi và câu chuyện của bạn · mỗi bé đều độc nhất
+{0} is a just-for-fun type based on look-alike breeds, age and your story · every pet is unique	{0} là kiểu cho vui dựa trên giống tương tự, tuổi và câu chuyện của bạn · mỗi bé đều độc nhất
+{0} is ready — come pick it up	{0} đã xong — mời đến lấy
+{0} joined	{0} tham gia
+{0} likes	{0} lượt thích
+{0} menu	Thực đơn {0}
+{0} min	{0} phút
+{0} mutual friends	{0} bạn bè
+{0} photos	{0} ảnh
+{0} places here	{0} địa điểm ở đây
+{0} places · nearest first	{0} địa điểm · gần nhất trước
+{0} prepaid	{0} trả trước
+{0} says	{0} nói
+{0} store credit has been restored	Đã hoàn lại {0} số dư
+{0} · Regular prepaid	{0} · Trả trước khách quen
+{0} · We'll bring it to you	{0} · Chúng tôi sẽ mang đến
+{0} · {1} walk	{0} · đi bộ {1}
+{0} · {1} yrs · {2}	{0} · {1} tuổi · {2}
+{0} — just sold out, removed from your cart	{0} — vừa hết hàng, đã bỏ khỏi giỏ
+{0} — no longer on the menu, removed from your cart	{0} — không còn trong thực đơn, đã xóa khỏi giỏ
+{0} — showing a saved menu	{0} — đang hiện thực đơn đã lưu
+{0} — sold out today	{0} — hôm nay đã hết
+{0}'s favorite places	Địa điểm yêu thích của {0}
+{0}'s pet	Thú cưng của {0}
+{0}'s places	Địa điểm của {0}
+{0}'s {1} is	{1} của {0} là
+{0}/{1} joined	{0}/{1} tham gia
+{0}/{1} photos\nKeep taking photos?	{0}/{1} ảnh\nChụp tiếp không?
+{0}d ago	{0} ngày trước
+{0}h ago	{0} giờ trước
+{0}m ago	{0} phút trước
+{1} of {0} mutual friends sharing	{1} trong {0} bạn bè đang chia sẻ
+“Become a regular” only shows at stores with prepaid on	“Thành khách quen” chỉ hiện ở quán bật trả trước
+⚠ Main photo cropping failed!	⚠ Cắt ảnh chính thất bại!
+⚠ Sub photo loading failed!	⚠ Tải ảnh phụ thất bại!
+＋ Prize photo (coupon·QR)	＋ Ảnh quà (voucher·QR)

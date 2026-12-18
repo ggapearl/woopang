@@ -371,6 +371,7 @@ public class TourAPIManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoa
         }
         places = MergeStays(places, stayJson);
         places?.RemoveAll(p => p == null);
+        if (places != null) foreach (var p in places) R0926Romanizer.Remember(p.title, p.name_read, p.name_lang);   // 서버가 붙인 읽는 줄 (1218)
 
         if (places == null || places.Count == 0)
         {
@@ -1601,6 +1602,8 @@ public class TourPlaceData
     public string addr2 { get; set; }
     public string overview { get; set; }
     public string petInfo { get; set; }
+    public string name_read { get; set; }   // 이름 아래 로마자 한 줄 — 서버 프록시가 붙인다 (1218 · 경복궁 → Gyeongbokgung) · 옛 캐시면 null
+    public string name_lang { get; set; }   // 이름의 언어 (ko …) — 기기 언어와 같으면 줄을 숨긴다 (R0926Romanizer)
     [JsonIgnore] public string intro { get; set; }      // 소개(detailIntro) — 「운영 시간: …」 줄들 · 정보 창을 열 때 받는다 (11-27)
     [JsonIgnore] public string homepage { get; set; }   // 홈페이지(detailCommon) — 링크 태그를 뺀 글
     [JsonIgnore] public bool petFriendly { get; set; } = true;   // 반려동물 여행 자료 = 애견동반 · 국문 관광정보에서만 온 숙박은 false (11-19 L3)

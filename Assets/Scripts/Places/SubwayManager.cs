@@ -196,6 +196,7 @@ public class SubwayManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoad
         try
         {
             facilities = JsonConvert.DeserializeObject<List<FacilityData>>(json);
+            FacilityData.RememberReads(facilities);
         }
         catch (System.Exception ex)
         {

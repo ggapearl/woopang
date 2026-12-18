@@ -1,0 +1,1379 @@
+# th — 영어 \t 번역 (server/tools/extra_lang_build.py build 가 만든다 · 손으로 고치지 말고 extra_lang/th.json 을 고친다)
+\nPhone: MOIS local licensing data	\nโทร: ข้อมูลใบอนุญาต ท้องถิ่น MOIS
+\nPick 3 places worth visiting now and tell me why.	\nเลือก 3 สถานที่ที่น่าไปตอนนี้ และบอกเหตุผล
+\nSource: MOLIT TAGO subway data	\nที่มา: ข้อมูลรถไฟใต้ดิน MOLIT TAGO
+ +{0} more	 +{0} รายการ
+ away	 โดยประมาณ
+ h	 ชม.
+ min	 นาที
+ · +{0} from next month	 · +{0} ตั้งแต่เดือนหน้า
+ · accuracy 	 · ความแม่นยำ 
+ · anywhere with the code	 · ที่ไหนก็ได้ ถ้ามีรหัส
+ · area 	 · พื้นที่ 
+ · full	 · เต็ม
+ · hold a category name and drag to move the whole category	 · กดชื่อหมวดค้างแล้วลาก เพื่อย้ายทั้งหมวด
+ · loading…	 · กำลังโหลด…
+ — follow them from their profile	 — ติดตามได้ จากโปรไฟล์
+"Paid in" is the total you've paid so far, not your balance — even if you spend and top up, it can't go over {0} per store	"ยอดเติม" คือยอดที่จ่ายรวม ไม่ใช่ยอดคงเหลือ — แม้ใช้แล้วเติมใหม่ ก็รวมเกิน {0} ต่อร้านไม่ได้
+'{0}' cube approved!	คิวบ์ '{0}' อนุมัติแล้ว!
+(Find friends)	(ค้นหาเพื่อน)
+*Hide a treasure*\nright where you stand	*ซ่อนสมบัติ*\nตรงจุดที่คุณยืน
+*Pin a place*\nright where you are	*ปักหมุดสถานที่*\nตรงที่คุณอยู่
++ Perk · {0}	+ สิทธิพิเศษ · {0}
++ Prize photo (coupon · QR)	+ รูปรางวัล (คูปอง · QR)
+0 chars · min 10	0 ตัวอักษร · ขั้นต่ำ 10
+1 day	1 วัน
+1 hour	1 ชั่วโมง
+1 photo — only finders see it	1 รูป — เฉพาะผู้ที่หาเจอ จึงเห็น
+1 week	1 สัปดาห์
+10 closest — or swipe up on the AR view	10 ที่ใกล้สุด — หรือ ปัดขึ้นบนหน้า AR
+1h	1 ชม.
+24 hours	24 ชั่วโมง
+3 days	3 วัน
+3 hours	3 ชั่วโมง
+3 participants reported you in 30 days — 	ผู้เล่น 3 คนรายงานคุณ ใน 30 วัน — 
+30 days	30 วัน
+3D Objects	วัตถุ 3D
+3D character	ตัวละคร 3D
+3D character · 	ตัวละคร 3D · 
+3D character — tap OK to use it	ตัวละคร 3D — แตะ OK เพื่อใช้
+3D content	คอนเทนต์ 3D
+3D model	โมเดล 3D
+3D model deleted	ลบโมเดล 3D แล้ว
+3D model uploaded	อัปโหลดโมเดล 3D แล้ว
+6 hours	6 ชั่วโมง
+60 is smoother, 30 saves battery and heat	60 ลื่นกว่า, 30 ประหยัดแบต และลดความร้อน
+<b>you can't open new hunts.</b> An admin will review and lift it. Games already running continue.	<b>คุณเปิดการล่าใหม่ไม่ได้</b> แอดมินจะตรวจสอบ และยกเลิกให้ เกมที่เล่นอยู่ ยังดำเนินต่อไป
+<color=#FFD43B>1</color>    Show your pet to the camera\n<color=#FFD43B>2</color>    Write name · age · gender · story\n<color=#FFD43B>3</color>    Unlock Add · Treasure hunt · Messages	<color=#FFD43B>1</color>    ส่องกล้อง ไปที่สัตว์เลี้ยง\n<color=#FFD43B>2</color>    เขียนชื่อ · อายุ · เพศ · เรื่องราว\n<color=#FFD43B>3</color>    ปลดล็อก เพิ่ม · ล่าสมบัติ · ข้อความ
+A bit closer	ใกล้อีกนิด
+A hint for the finders	คำใบ้ สำหรับผู้ค้นหา
+A little	เล็กน้อย
+A new version is available	มีเวอร์ชันใหม่แล้ว
+A new version is here	มีเวอร์ชันใหม่แล้ว
+A new version{0} is available. Would you like to update?	มีเวอร์ชันใหม่{0} ต้องการอัปเดตไหม?
+A password-locked treasure needs a hint	สมบัติที่ล็อกรหัส ต้องมีคำใบ้
+A story with your pet	เรื่องราวกับ สัตว์เลี้ยง
+ACTIVE LIST	กำลังใช้งาน
+AI edit	แก้ด้วย AI
+AR environment ready!	AR พร้อมแล้ว!
+About	เกี่ยวกับแอป
+About your pet	เกี่ยวกับ สัตว์เลี้ยง
+Activity	กิจกรรม
+Ad	โฆษณา
+Ad inquiry	ติดต่อโฆษณา
+Add	เพิ่ม
+Add 3D Model	เพิ่มโมเดล 3D
+Add 3D model	เพิ่มโมเดล 3D
+Add File	เพิ่มไฟล์
+Add Place	เพิ่มสถานที่
+Add a comment...	เพิ่มความคิดเห็น...
+Add a logo photo first — a 3D character needs none	เพิ่มรูปโลโก้ก่อน — ตัวละคร 3D ไม่ต้องใช้
+Add an object here?	เพิ่มวัตถุที่นี่?
+Add at least one extra photo	เพิ่มรูปเพิ่มเติม อย่างน้อย 1 รูป
+Add favorite	เพิ่มรายการโปรด
+Add file	เพิ่มไฟล์
+Add here	เพิ่มที่นี่
+Add more	เติมเพิ่ม
+Add place	เพิ่มสถานที่
+Add place logo	เพิ่มโลโก้สถานที่
+Add place photos	เพิ่มรูปสถานที่
+Add store	เพิ่มร้าน
+Add · Treasure hunt · Messages\nopen after pet verification.\nPoint your camera at your pet to verify.	เพิ่ม · ล่าสมบัติ · ข้อความ\nเปิดหลังยืนยันสัตว์เลี้ยง\nส่องกล้องไปที่สัตว์เลี้ยง เพื่อยืนยัน
+Add · Treasure hunt · Messages open after pet verification	เพิ่ม · ล่าสมบัติ · ข้อความ เปิดหลังยืนยันสัตว์เลี้ยง
+Add · {0}	เพิ่ม · {0}
+Added	เพิ่มแล้ว
+Added to your favorites — see it on the map	เพิ่มในรายการโปรดแล้ว — ดูบนแผนที่ได้
+Added {0} photos ({1}/{2})	เพิ่ม {0} รูปแล้ว ({1}/{2})
+Address	ที่อยู่
+Address  {0}	ที่อยู่  {0}
+Address search is unavailable right now · try coordinates	ค้นหาที่อยู่ไม่ได้ตอนนี้ · ลองใช้พิกัด
+Address, place or coordinates	ที่อยู่, สถานที่ หรือพิกัด
+Advertise	ลงโฆษณา
+After paying, you'll come back to the app — we'll confirm the payment with our server	หลังชำระเงิน จะกลับมาที่แอป — เราจะยืนยัน การชำระเงิน กับเซิร์ฟเวอร์
+After paying: paid in at this store {0} / {1}	หลังชำระ: ยอดเติมที่ร้านนี้ {0} / {1}
+Age	อายุ
+Agree and hide a treasure	ยอมรับ และซ่อนสมบัติ
+Ahead	ข้างหน้า
+Alcohol	แอลกอฮอล์
+All	ทั้งหมด
+Allergens {0}	สารก่อภูมิแพ้ {0}
+Allow file access in Settings to continue	เปิดสิทธิ์เข้าถึงไฟล์ ในการตั้งค่าเพื่อไปต่อ
+Almost there	ใกล้ถึงแล้ว
+Already found on this device	เครื่องนี้หาเจอแล้ว
+Already reported — under review	รายงานแล้ว — กำลังตรวจสอบ
+An owner already registered this store — if it's yours, contact us in Woopang Messages	ร้านนี้มีเจ้าของ ลงทะเบียนแล้ว — หากเป็นร้านของคุณ ติดต่อเราในข้อความ Woopang
+Animals & Nature	สัตว์ & ธรรมชาติ
+Another account already rated from this device	บัญชีอื่นให้คะแนน จากเครื่องนี้แล้ว
+Anyone on WOOPANG within the join area can see and join	ทุกคนบน WOOPANG ในพื้นที่เข้าร่วม ดูและเข้าร่วมได้
+Anyone on WOOPANG within the join area can see and join — people with the join code or link can join from anywhere	ทุกคนบน WOOPANG ในพื้นที่เข้าร่วม ดูและเข้าร่วมได้ — ผู้มีรหัสหรือลิงก์ เข้าร่วมได้จากทุกที่
+Anywhere, with the code	ทุกที่, เมื่อมีรหัส
+Are you sure you want to logout?	ต้องการออกจากระบบ ใช่ไหม?
+As you near a joined game's treasure	เมื่อใกล้สมบัติ ของเกมที่เข้าร่วม
+Ask AI	ถาม AI
+Ask ChatGPT	ถาม ChatGPT
+Ask Claude	ถาม Claude
+Ask Gemini (copies first)	ถาม Gemini (คัดลอกก่อน)
+Ask your own AI about places nearby	ถาม AI ของคุณ เรื่องสถานที่ ใกล้เคียง
+At a glance	ภาพรวม
+Awaiting confirmation	รอการยืนยัน
+Awaiting payment	รอชำระเงิน
+Back to the original photo	กลับเป็น รูปต้นฉบับ
+Bait, gambling or harmful games are taken down, and the account may be suspended or deleted	เกมหลอกล่อ, การพนัน หรือเกมอันตราย จะถูกลบ, และบัญชีอาจ ถูกระงับหรือลบ
+Be a regular	เป็นลูกค้าประจำ
+Become a regular	เป็นลูกค้าประจำ
+Behind	ข้างหลัง
+Best match	ตรงที่สุด
+Better Service Update!	อัปเดตเพื่อบริการที่ดีขึ้น!
+Bio	แนะนำตัว
+Block	บล็อก
+Blocked friends	เพื่อนที่บล็อก
+Blocked friends  ›	เพื่อนที่บล็อก  ›
+Blocked — their hunts won't show up or notify you	บล็อกแล้ว — จะไม่เห็นหรือได้รับแจ้ง การล่าของเขาอีก
+Blocked. You won't get messages from this user.	บล็อกแล้ว คุณจะไม่ได้รับข้อความ จากผู้ใช้นี้
+Bonus received	โบนัสที่ได้รับ
+Boy	ตัวผู้
+Breed look-alike card	การ์ดพันธุ์ที่คล้าย
+Breed look-alikes	พันธุ์ที่คล้าย
+Bus / Train	รถบัส / รถไฟ
+Buzzer — we'll call your order number	เครื่องเรียกคิว — เราจะเรียก เลขออเดอร์ของคุณ
+Cafe	คาเฟ่
+Cafés	คาเฟ่
+Calibrating AR..	กำลังปรับเทียบ AR..
+Call  {0}  ›	โทร  {0}  ›
+Call store	โทรหาร้าน
+Camera appears to be covered.\nPlease remove fingers or objects from camera.	กล้องอาจถูกบังอยู่\nโปรดเอานิ้ว หรือสิ่งของออกจากกล้อง
+Camera permission is required.	ต้องอนุญาตการใช้กล้อง
+Can't find your location yet	ยังหาตำแหน่ง ของคุณไม่เจอ
+Can't read direction on this device	อุปกรณ์นี้ อ่านทิศทางไม่ได้
+Can't use this file — choose a photo (JPG/PNG) or a single GLB	ใช้ไฟล์นี้ไม่ได้ — เลือกรูป (JPG/PNG) หรือ GLB 1 ไฟล์
+Cancel	ยกเลิก
+Cancel order	ยกเลิกออเดอร์
+Cancel this order?	ยกเลิกออเดอร์นี้?
+Canceled	ยกเลิกแล้ว
+Cancelled	ยกเลิกแล้ว
+Card · Easy pay	บัตร · อีวอลเล็ต
+Care tips	เคล็ดลับดูแล
+Cart	ตะกร้า
+Cart {0} · {1}	ตะกร้า {0} · {1}
+Cartoon	การ์ตูน
+Cat	แมว
+Cat look-alike card	การ์ดพันธุ์แมวที่คล้าย
+Cat look-alikes	พันธุ์แมวที่คล้าย
+Category	หมวดหมู่
+Category (All)	หมวดหมู่ (ทั้งหมด)
+Category order updated	อัปเดตลำดับ หมวดแล้ว
+Change 3D model	เปลี่ยนโมเดล 3D
+Change password · Delete account  ›	เปลี่ยนรหัสผ่าน · ลบบัญชี  ›
+Change photo	เปลี่ยนรูป
+Changed elsewhere — open it again	มีการแก้ไขจากที่อื่น — เปิดใหม่อีกครั้ง
+Chat with friends\nin ‘Messages’	คุยกับเพื่อน\nใน ‘ข้อความ’
+Chat with {0}	แชทกับ {0}
+Check that Wi-Fi or mobile data is on (Settings › Network & internet). Nearby places and messages can't load.	ตรวจสอบว่าเปิด Wi-Fi หรือเน็ตมือถือแล้ว (การตั้งค่า › เครือข่ายและ อินเทอร์เน็ต) โหลดสถานที่ใกล้เคียง และข้อความไม่ได้
+Check the prize photo	ดูรูปรางวัล
+Check your internet connection	ตรวจสอบการเชื่อมต่อ อินเทอร์เน็ต
+Checking again shortly	จะเช็กอีกครั้ง ในไม่ช้า
+Checking size...	กำลังตรวจขนาด...
+Checking …	กำลังตรวจสอบ …
+Chest	หีบ
+Choose	เลือก
+Choose a 3D model (GLB)	เลือกโมเดล 3D (GLB)
+Choose a 3D model (GLB) or make a 3D character for the treasure	เลือกโมเดล 3D (GLB) หรือสร้างตัวละคร 3D ให้สมบัติ
+Choose a gender	เลือกเพศ
+Choose a photo	เลือกรูป
+Choose a photo for the treasure	เลือกรูปให้สมบัติ
+Choose a photo to send	เลือกรูปที่จะส่ง
+Choose a plan	เลือกแพ็กเกจ
+Choose a prize photo	เลือกรูปรางวัล
+Choose a profile photo	เลือกรูปโปรไฟล์
+Choose a treasure photo	เลือกรูปสมบัติ
+Choose another 3D model	เลือกโมเดล 3D อื่น
+Choose another photo	เลือกรูปอื่น
+Choose category	เลือกหมวดหมู่
+Choose from album	เลือกจากอัลบั้ม
+Choose on the payment page	เลือกใน หน้าชำระเงิน
+Choose {0}	เลือก {0}
+Clear	แจ่มใส
+Clear night	คืนฟ้าใส
+Close	ปิด
+Closed now — scheduled orders only	ปิดอยู่ — รับเฉพาะ ออเดอร์ล่วงหน้า
+Cloudy	มีเมฆมาก
+Collecting ratings	กำลังรวบรวมคะแนน
+Colored pencil	ดินสอสี
+Coming soon	เร็วๆ นี้
+Comment on {0}...	ความคิดเห็นถึง {0}...
+Comments	ความคิดเห็น
+Complete verification	ยืนยันให้เสร็จ
+Confirm	ยืนยัน
+Contact	ติดต่อ
+Continue	ต่อไป
+Continue capturing?	ถ่ายต่อไหม?
+Coordinate	พิกัด
+Coordinates	พิกัด
+Coordinates copied	คัดลอกพิกัดแล้ว
+Copy	คัดลอก
+Copy the question	คัดลอกคำถาม
+Could not block. Please check you are signed in.	บล็อกไม่ได้ โปรดตรวจสอบ ว่าเข้าสู่ระบบแล้ว
+Could not find the place to report.	ไม่พบสถานที่ ที่จะรายงาน.
+Could not send the report. Please check you are signed in.	ส่งรายงานไม่ได้ โปรดตรวจสอบว่า เข้าสู่ระบบแล้ว
+Couldn't block — please check you're signed in	บล็อกไม่ได้ — โปรดตรวจสอบ ว่าเข้าสู่ระบบแล้ว
+Couldn't change it now. Try again shortly	เปลี่ยนไม่ได้ตอนนี้ ลองใหม่อีกครั้ง
+Couldn't create the link — try again later	สร้างลิงก์ไม่ได้ — ลองใหม่ภายหลัง
+Couldn't delete the comment. Please try again.	ลบความคิดเห็นไม่ได้ โปรดลองอีกครั้ง
+Couldn't find it	หาไม่เจอ
+Couldn't find this treasure hunt	ไม่พบการล่าสมบัตินี้
+Couldn't get data from the server.	รับข้อมูลจาก เซิร์ฟเวอร์ไม่ได้
+Couldn't load credit	โหลดเครดิตไม่ได้
+Couldn't load festivals. We'll try again automatically.	โหลดเทศกาลไม่ได้ จะลองใหม่ให้อัตโนมัติ
+Couldn't load friends' locations. Check your connection.	โหลดตำแหน่งเพื่อนไม่ได้ ตรวจสอบการเชื่อมต่อ
+Couldn't load image: {0}	โหลดรูปไม่ได้: {0}
+Couldn't load nearby places yet.\nWe'll try again automatically.	ยังโหลดสถานที่ใกล้เคียงไม่ได้\nจะลองใหม่ให้อัตโนมัติ
+Couldn't load photo	โหลดรูปไม่ได้
+Couldn't load photos	โหลดรูปไม่ได้
+Couldn't load plans	โหลดแพ็กเกจไม่ได้
+Couldn't load regular stores	โหลดร้านประจำไม่ได้
+Couldn't load settings — reopen in a moment	โหลดการตั้งค่า ไม่ได้ — ลองเปิดใหม่ อีกสักครู่
+Couldn't load the info	โหลดข้อมูลไม่ได้
+Couldn't load the list	โหลดรายการไม่ได้
+Couldn't load the list — please try again in a moment	โหลดรายการไม่ได้ — โปรดลองใหม่อีกครั้ง
+Couldn't load the menu	โหลดเมนูไม่ได้
+Couldn't load the order	โหลดออเดอร์ไม่ได้
+Couldn't load the pet card	โหลดการ์ดสัตว์เลี้ยงไม่ได้
+Couldn't load the photo	โหลดรูปไม่ได้
+Couldn't load the prepayment	โหลดยอดเติมเงิน ไม่ได้
+Couldn't load the profile	โหลดโปรไฟล์ไม่ได้
+Couldn't load times	โหลดเวลาไม่ได้
+Couldn't load treasure hunts	โหลดล่าสมบัติไม่ได้
+Couldn't make it this time — try again	สร้างไม่สำเร็จ — ลองอีกครั้ง
+Couldn't make the card — please try again shortly	สร้างการ์ดไม่ได้ — ลองใหม่อีกสักครู่
+Couldn't open that photo. Please pick another one	เปิดรูปนี้ไม่ได้ โปรดเลือกรูปอื่น
+Couldn't open the place — it was removed or is unavailable	เปิดสถานที่ไม่ได้ — ถูกลบ หรือใช้งานไม่ได้
+Couldn't open the place — try again shortly	เปิดสถานที่ไม่ได้ — ลองใหม่อีกครั้ง
+Couldn't open the profile — try again shortly	เปิดโปรไฟล์ไม่ได้ — ลองใหม่อีกครั้ง
+Couldn't open the store	เปิดร้านไม่ได้
+Couldn't open the store — double-tap the store on screen	เปิดร้านไม่ได้ — แตะสองครั้งที่ร้าน บนหน้าจอ
+Couldn't open this 3D model — choose another GLB	เปิดโมเดล 3D นี้ไม่ได้ — เลือก GLB อื่น
+Couldn't open this photo — choose another	เปิดรูปนี้ไม่ได้ — เลือกรูปอื่น
+Couldn't post your comment. Please try again.	โพสต์ความคิดเห็น ไม่ได้ โปรดลองอีกครั้ง
+Couldn't read a photo — try another	อ่านรูปไม่ได้ — ลองรูปอื่น
+Couldn't read the 3D character — make it again in AI	อ่านตัวละคร 3D ไม่ได้ — สร้างใหม่ด้วย AI
+Couldn't read the data.	อ่านข้อมูลไม่ได้
+Couldn't read the file — choose it again	อ่านไฟล์ไม่ได้ — เลือกใหม่อีกครั้ง
+Couldn't read this device	อ่านเครื่องนี้ไม่ได้
+Couldn't receive data. Please try again.	รับข้อมูลไม่ได้ โปรดลองอีกครั้ง
+Couldn't recover the AR session.	กู้คืน AR ไม่ได้
+Couldn't save the photo. Please check photo access	บันทึกรูปไม่ได้ โปรดตรวจสอบ สิทธิ์เข้าถึงรูปภาพ
+Couldn't save — please try again shortly	บันทึกไม่ได้ — โปรดลองใหม่ อีกสักครู่
+Couldn't start directions	เริ่มนำทางไม่ได้
+Couldn't switch to 3D. Please try again.	สลับเป็น 3D ไม่ได้ โปรดลองอีกครั้ง
+Couldn't unblock	เลิกบล็อกไม่ได้
+Couldn't upload the 3D character — try again later	อัปโหลดตัวละคร 3D ไม่ได้ — ลองใหม่ภายหลัง
+Couldn't verify the payment — we'll check again shortly	ยืนยันการชำระเงิน ไม่ได้ — จะตรวจสอบ อีกครั้งเร็วๆ นี้
+Coupon	คูปอง
+Coupon or QR code screenshot — only finders and you can see it	ภาพคูปองหรือโค้ด QR — เฉพาะคุณ และผู้ที่หาเจอ เท่านั้นที่เห็น
+Coupons	คูปอง
+Coupons {0}	คูปอง {0}
+Creating AR anchors..	กำลังสร้างจุดยึด AR..
+Creating AR object	กำลังสร้างวัตถุ AR
+Creating...	กำลังสร้าง...
+Credit	เครดิต
+Credit {0} ›	เครดิต {0} ›
+Cropping…	กำลังครอป…
+Cube approved!	คิวบ์อนุมัติแล้ว!
+Current {0}/{1}	ปัจจุบัน {0}/{1}
+Dark surroundings · approximate positions	รอบข้างมืด · ตำแหน่งโดยประมาณ
+Data: 	ข้อมูล: 
+Day after	มะรืนนี้
+Delete	ลบ
+Delete "{0}"?	ลบ "{0}"?
+Delete 3D model	ลบโมเดล 3D
+Delete request submitted successfully!	ส่งคำขอลบแล้ว!
+Delete this place?\nIts photos and comments go too	ลบสถานที่นี้?\nรูปและความคิดเห็น จะถูกลบด้วย
+Deleted	ลบแล้ว
+Deleting…	กำลังลบ…
+Details · History · Refund ›	รายละเอียด · ประวัติ · คืนเงิน ›
+Detecting surfaces..	กำลังตรวจหาพื้นผิว..
+Dine-in	ทานที่ร้าน
+Dine-in · Buzzer	ทานที่ร้าน · เครื่องเรียกคิว
+Directions	เส้นทาง
+Discard	ละทิ้ง
+Discard your changes?\nThey won't be saved	ละทิ้งการแก้ไข?\nการแก้ไขจะไม่ถูกบันทึก
+Display	การแสดงผล
+Display style	รูปแบบการแสดง
+Distance  	ระยะทาง  
+Distance — finding your location	ระยะทาง — กำลังหาตำแหน่ง
+Dog	สุนัข
+Done	เสร็จ
+Double-tap to open the treasure chest	แตะสองครั้ง เพื่อเปิดหีบสมบัติ
+Double-tap to see details	แตะสองครั้ง เพื่อดูรายละเอียด
+Double-tap to see more	แตะสองครั้ง เพื่อดูเพิ่ม
+Double-tap to see their profile	แตะสองครั้ง เพื่อดูโปรไฟล์
+Download	ดาวน์โหลด
+Download all	ดาวน์โหลดทั้งหมด
+Download failed	ดาวน์โหลดไม่สำเร็จ
+Downloading 3D...	กำลังดาวน์โหลด 3D...
+Drag to move · pinch to zoom	ลากเพื่อย้าย · จีบนิ้วเพื่อซูม
+Drizzle	ฝนปรอย
+Droplet mode	โหมดหยดน้ำ
+Duration	ระยะเวลา
+Each credit works only at its store — can't be moved to other stores or cashed out	เครดิตใช้ได้ เฉพาะร้านนั้น — โอนไปร้านอื่น หรือแลกเป็นเงินสด ไม่ได้
+Edit	แก้ไข
+Edit Profile	แก้ไขโปรไฟล์
+Edit info	แก้ไขข้อมูล
+Edit profile	แก้ไขโปรไฟล์
+Edit profile (web)	แก้ไขโปรไฟล์ (เว็บ)
+Edit your rating on the host's profile	แก้คะแนนได้ ที่โปรไฟล์ผู้จัด
+Empty & add	ล้าง & เพิ่ม
+End the game	จบเกม
+Ended	จบแล้ว
+Ended with no finders	จบโดยไม่มีใครหาเจอ
+Energy	พลังงาน
+Enter a name	ใส่ชื่อ
+Enter age as a number (0–{0})	ใส่อายุเป็นตัวเลข (0–{0})
+Enter message...	พิมพ์ข้อความ...
+Enter the 4-character password	ใส่รหัสผ่าน 4 ตัว
+Enter the 6-character code	ใส่รหัส 6 ตัว
+Enter the password	ใส่รหัสผ่าน
+Everyone	ทุกคน
+Exits: 	ทางออก: 
+Extend 1 day	ขยาย 1 วัน
+Extend 1 hour	ขยาย 1 ชั่วโมง
+Facebook username	ชื่อผู้ใช้ Facebook
+Fade distant objects	วัตถุที่ไกลจางลง
+Failed to load messages.	โหลดข้อความไม่สำเร็จ
+Farther ones look fainter, like real distance	ยิ่งไกลยิ่งจาง เหมือนระยะจริง
+Favorite	ชื่นชอบ
+Favorite places	สถานที่โปรด
+Favorite stores	ร้านโปรด
+Favorites	รายการโปรด
+Fee	ค่าบริการ
+Female	ตัวเมีย
+Festival info is on its way. Nearby festivals will show up here soon.	ข้อมูลเทศกาลกำลังมา เทศกาลใกล้ๆ จะแสดงที่นี่เร็วๆ นี้
+Festivals	เทศกาล
+Festivals nearby	เทศกาลใกล้คุณ
+File too large — 3D models up to 10MB	ไฟล์ใหญ่เกินไป — โมเดล 3D ไม่เกิน 10MB
+Filter by distance or type, and see friends on the map	กรองตามระยะหรือประเภท และดูเพื่อนบนแผนที่
+Find it first and\n*the chest opens*	หาเจอก่อนใคร\n*หีบจะเปิด*
+Finders	ผู้ค้นพบ
+Finding your location is taking a while\nMove outdoors or look around	การหาตำแหน่ง ใช้เวลานาน\nออกไปข้างนอก หรือมองไปรอบๆ
+Finding your location…	กำลังหาตำแหน่ง…
+Finish	เสร็จสิ้น
+First to touch	คนที่แตะก่อน
+First touch	แตะก่อน
+Fit your pet inside the frame	ให้สัตว์เลี้ยงอยู่ในกรอบ
+Fix Place	แก้ไขสถานที่
+Floor {0}	ชั้น {0}
+Fog	หมอก
+Folds away when you face the ceiling	พับเก็บเมื่อ หันขึ้นเพดาน
+Follow	ติดตาม
+Follow Back	ติดตามกลับ
+Follow distance and direction right to the spot	ดูระยะและทิศทาง ไปจนถึงจุดหมาย
+Follow this member to see their favorite places	ติดตามสมาชิกนี้ เพื่อดูสถานที่โปรด
+Follow to see their favorites	ติดตามเพื่อดูรายการโปรด
+Follow to see their places	ติดตามเพื่อดูสถานที่
+Followers	ผู้ติดตาม
+Followers of the host only	เฉพาะผู้ติดตาม ของผู้จัด
+Following	กำลังติดตาม
+Following only	เฉพาะที่ติดตาม
+Food	อาหาร
+Food & Drink	อาหาร & เครื่องดื่ม
+Found	หาเจอแล้ว
+Found <color=#F07AA0>{0}</color> places nearby	พบสถานที่ใกล้เคียง <color=#F07AA0>{0}</color> แห่ง
+Found N objects nearby.	พบวัตถุใกล้เคียง N ชิ้น
+Found a cat!	เจอแมวแล้ว!
+Found a dog!	เจอหมาแล้ว!
+Found at	เวลาที่พบ
+Frame rate	อัตราเฟรม
+Frequently Used	ใช้บ่อย
+Friend map	แผนที่เพื่อน
+Friends	เพื่อน
+Friends map	แผนที่เพื่อน
+Friends nearby	เพื่อนใกล้คุณ
+From {0}	จาก {0}
+Full	เต็ม
+Full refund if you cancel before the owner accepts · Automatic full refund if the owner doesn't accept in time or declines · After that, please talk to the store directly	คืนเงินเต็มจำนวน หากยกเลิก ก่อนร้านรับออเดอร์ · คืนเงินอัตโนมัติ หากร้านไม่รับทันเวลา หรือปฏิเสธ · หลังจากนั้น โปรดติดต่อร้าน โดยตรง
+Fully covered by credit · coupon — ordered right away, no payment page	จ่ายครบด้วยเครดิต · คูปอง — สั่งทันที ไม่ต้องผ่าน หน้าชำระเงิน
+GLB files up to 10 MB · made lighter so it shows right away	ไฟล์ GLB ไม่เกิน 10 MB · ปรับให้เบาเพื่อแสดงได้ทันที
+GPS isn't accurate yet — wait a moment outdoors	GPS ยังไม่แม่นยำ — รอสักครู่ ในที่โล่ง
+Gallery	แกลเลอรี
+Game ended	เกมจบแล้ว
+Gender	เพศ
+Get closer to see the chest	เข้าใกล้เพื่อดูหีบ
+Get started	เริ่มเลย
+Get the prize card — the host is notified right away	รับการ์ดรางวัล — ผู้จัด ได้รับแจ้งทันที
+Getting location…	กำลังหาตำแหน่ง…
+Getting ready to recognize …	กำลังเตรียมตรวจจับ …
+Gift box	กล่องของขวัญ
+Girl	ตัวเมีย
+Go to the chest in person to open it	ไปที่หีบด้วยตัวเอง เพื่อเปิด
+Got it	รับทราบ
+Guessed from age and your story · every pet is unique	เดาจากอายุ และเรื่องเล่าของคุณ · ทุกตัวไม่เหมือนกัน
+Guessed from look-alike breeds, age and your story · every pet is unique	เดาจากพันธุ์ที่คล้าย อายุ และเรื่องเล่าของคุณ · ทุกตัวไม่เหมือนกัน
+Guide to this place?	นำทางไปที่นี่?
+Harassment or insults	คุกคามหรือดูหมิ่น
+Heart	หัวใจ
+Hidden from lists and alerts — a join code is made when you hide it, and only people with the code or link can join, from anywhere	ไม่แสดงในรายการ และการแจ้งเตือน — ระบบสร้างรหัสเข้าร่วม เมื่อคุณซ่อน, และเฉพาะผู้มีรหัส หรือลิงก์จึงเข้าร่วมได้, จากทุกที่
+Hide	ซ่อน
+Hide a place on this device with the X on its box	ซ่อนสถานที่ บนเครื่องนี้ ด้วยปุ่ม X บนกล่อง
+Hide a treasure here	ซ่อนสมบัติที่นี่
+Hide a treasure right here\n<size=40>Placed where you stand · host rules first</size>	ซ่อนสมบัติตรงนี้\n<size=40>วางตรงจุดที่คุณยืน · อ่านกฎผู้จัดก่อน</size>
+Hide it	ซ่อนเลย
+Hide it instead to remove it from the customer menu — you can show it again on the owner web	ซ่อนแทนเพื่อเอาออก จากเมนูลูกค้า — เปิดแสดงอีกครั้งได้ ที่เว็บเจ้าของร้าน
+Hide it like this?	ซ่อนแบบนี้ไหม?
+Hide sky	ซ่อนท้องฟ้า
+Hide the treasure here	ซ่อนสมบัติที่นี่
+Hide when lying down	ซ่อนเมื่อวางราบ
+Hiding…	กำลังซ่อน…
+Higher means less see-through	ยิ่งสูง ยิ่งโปร่งใสน้อย
+Hint	คำใบ้
+Hint 	คำใบ้ 
+Hint  	คำใบ้  
+Hint (optional)	คำใบ้ (ไม่บังคับ)
+History	ประวัติ
+Hold to use	กดค้างเพื่อใช้
+Host	ผู้จัด
+Host 	ผู้จัด 
+Host rules	กฎผู้จัด
+Host rules  ›	กฎผู้จัด  ›
+Hosted hunts	เกมที่จัด
+Hosting is paused after reports	ระงับการจัดชั่วคราว เพราะถูกรายงาน
+Hosting record	ประวัติการจัด
+Hosting · reviews	การจัด · รีวิว
+Hot spots nearby	จุดฮิตใกล้คุณ
+Hours  {0}	เวลาเปิด  {0}
+How	วิธีหา
+How  	วิธีหา  
+How far to tilt your phone up	เอียงโทรศัพท์ ขึ้นแค่ไหน
+How others see you	คนอื่นเห็นคุณ อย่างไร
+How to win	วิธีชนะ
+Humidity	ความชื้น
+Hunt details	รายละเอียดการล่า
+Hunts	การล่า
+Hunts · festivals · hot spots · friends · news	ล่าสมบัติ · เทศกาล · ที่ฮิต · เพื่อน · ข่าว
+I'm near {0} right now. These are places within {1} in the WOOPANG app.\n	ตอนนี้ฉันอยู่ใกล้ {0} นี่คือสถานที่ ในระยะ {1} ในแอป WOOPANG\n
+I'm playing	ที่ฉันเล่น
+I've read this and will follow it	ฉันอ่านแล้ว และจะปฏิบัติตาม
+ID or profile URL	ID หรือ URL โปรไฟล์
+If a friend's pet is {0}, it's a perfect match!	ถ้าสัตว์เลี้ยงเพื่อนเป็น {0} เข้ากันสุดๆ!
+If credit runs short, the rest goes on card	ถ้าเครดิตไม่พอ ส่วนที่เหลือ จ่ายด้วยบัตร
+If the owner doesn't accept in time, it's canceled and fully refunded	หากร้านไม่รับทันเวลา จะยกเลิกและ คืนเงินเต็มจำนวน
+In 1h	อีก 1 ชม.
+In 2 days	อีก 2 วัน
+In 3h	อีก 3 ชม.
+In 6h	อีก 6 ชม.
+In an order	ในออเดอร์
+In area	ในพื้นที่
+In front of staff, press and hold the button below to use the coupon — this can't be undone	ต่อหน้าพนักงาน กดค้างปุ่มด้านล่าง เพื่อใช้คูปอง — ยกเลิกไม่ได้
+In good light, fit your pet's face and body in the frame	ในที่สว่าง ให้หน้าและตัวสัตว์เลี้ยง อยู่ในกรอบ
+In their human's words	คำเล่าจากเจ้าของ
+In view	มองเห็นได้แล้ว
+Inappropriate photo	รูปไม่เหมาะสม
+Initializing AR tracking..	กำลังเริ่มติดตาม AR..
+Instagram ID cannot contain special characters!	ID Instagram ห้ามมีอักขระพิเศษ!
+Instagram username	ชื่อผู้ใช้ Instagram
+Insufficient lighting.\nPlease use in a brighter environment.	แสงไม่พอ\nโปรดใช้ในที่ที่สว่างกว่า
+Insufficient visual features.\nPlease point camera at surfaces with patterns or textures.	รายละเอียดภาพไม่พอ\nโปรดหันกล้องไปที่ พื้นผิวที่มีลวดลาย
+It unlocks when you find the treasure	จะปลดล็อกเมื่อคุณ หาสมบัติเจอ
+It'll be removed from the customer menu right away	จะถูกนำออก จากเมนูลูกค้าทันที
+Join	เข้าร่วม
+Join area	พื้นที่เข้าร่วม
+Join code	รหัสเข้าร่วม
+Join code  	รหัสเข้าร่วม  
+Join code: 	รหัสเข้าร่วม: 
+Join treasure hunts	เข้าร่วมล่าสมบัติ
+Join with a 6-character code	เข้าร่วมด้วยรหัส 6 ตัว
+Joined	เข้าร่วมแล้ว
+Joined hunts	เกมที่เข้าร่วม
+Joined — the treasure chest shows up when you get close	เข้าร่วมแล้ว — หีบสมบัติจะปรากฏ เมื่อคุณเข้าใกล้
+Joined!	เข้าร่วมแล้ว!
+Joined! Head to the treasure	เข้าร่วมแล้ว! ไปหาสมบัติเลย
+Just a photo, a name and a category	แค่รูป ชื่อ และหมวดหมู่
+Just a photo, a name and a category — 3D models too	แค่รูป ชื่อ และหมวดหมู่ — โมเดล 3D ก็ได้
+Just now	เมื่อสักครู่
+Keep at least one extra photo — add a new one first, then remove this	ต้องมีรูปเพิ่มเติม อย่างน้อย 1 รูป — เพิ่มรูปใหม่ก่อน แล้วค่อยลบรูปนี้
+Keep editing	แก้ไขต่อ
+Keep it	เก็บไว้
+Keep your pet inside the frame	ให้สัตว์เลี้ยง อยู่ในกรอบ
+Kept its transparent shape	คงรูปโปร่งใสไว้
+Korea Tourism Organization	องค์การ ท่องเที่ยวเกาหลี
+Landmark	แลนด์มาร์ก
+Landmarks	แลนด์มาร์ก
+Later	ไว้ทีหลัง
+Leave	ออก
+Left	ซ้าย
+Left — no more alerts from this game	ออกแล้ว — จะไม่มีการแจ้งเตือน จากเกมนี้อีก
+Less ice, please	ขอน้ำแข็งน้อย
+Lift your phone to the sky to see info	ยกโทรศัพท์ขึ้นฟ้า เพื่อดูข้อมูล
+Light	เบา
+Like	ถูกใจ
+Lines: 	สาย: 
+Link copied — paste it to share	คัดลอกลิงก์แล้ว — วางเพื่อแชร์
+Link not found — the place was removed or can't be opened	ไม่พบลิงก์ — สถานที่ถูกลบ หรือเปิดไม่ได้
+Link not found — the profile was removed or can't be opened	ไม่พบลิงก์ — โปรไฟล์ถูกลบ หรือเปิดไม่ได้
+List	รายการ
+Live	กำลังเล่น
+Loading 3D object...	กำลังโหลดวัตถุ 3D...
+Loading AR content..	กำลังโหลดเนื้อหา AR..
+Loading AR objects..	กำลังโหลดวัตถุ AR..
+Loading credit…	กำลังโหลดเครดิต…
+Loading location data...	กำลังโหลด ข้อมูลตำแหน่ง...
+Loading main photo...	กำลังโหลดรูปหลัก...
+Loading menu…	กำลังโหลดเมนู…
+Loading nearby places	กำลังโหลด สถานที่ใกล้เคียง
+Loading photo…	กำลังโหลดรูป…
+Loading plans…	กำลังโหลดแพ็กเกจ…
+Loading prepayment…	กำลังโหลด ยอดเติมเงิน…
+Loading regular stores…	กำลังโหลด ร้านประจำ…
+Loading sub photos...	กำลังโหลด รูปเพิ่มเติม...
+Loading the order…	กำลังโหลดออเดอร์…
+Loading the photo — one moment	กำลังโหลดรูป — รอสักครู่
+Loading the photo…	กำลังโหลดรูป…
+Loading the prize…	กำลังโหลดรางวัล…
+Loading the sky · swipe again in a moment	กำลังโหลดท้องฟ้า · รอสักครู่ แล้วปัดใหม่
+Loading timed out. Please try again.	โหลดนานเกินไป โปรดลองอีกครั้ง
+Loading times…	กำลังโหลดเวลา…
+Loading {0} photos...	กำลังโหลด {0} รูป...
+Loading..	กำลังโหลด..
+Loading…	กำลังโหลด…
+Location	ตำแหน่ง
+Location  	ตำแหน่ง  
+Location accuracy may be low	ตำแหน่งอาจ ไม่แม่นยำ
+Location not available yet	ยังไม่ได้ตำแหน่ง
+Location off	ปิดตำแหน่งอยู่
+Location revealed	เปิดเผยตำแหน่งแล้ว
+Location sharing off	ปิดแชร์ตำแหน่งอยู่
+Log in	เข้าสู่ระบบ
+Log in to change treasure hunt settings	เข้าสู่ระบบ เพื่อเปลี่ยน การตั้งค่าล่าสมบัติ
+Log in to hide and find treasures	เข้าสู่ระบบ เพื่อซ่อน และหาสมบัติ
+Log in to open this treasure hunt	เข้าสู่ระบบ เพื่อเปิดเกมล่าสมบัตินี้
+Log in to play treasure hunts	เข้าสู่ระบบ เพื่อเล่นล่าสมบัติ
+Log in to see where your mutual friends are.	เข้าสู่ระบบ เพื่อดูว่าเพื่อนอยู่ที่ไหน
+Log out?	ออกจากระบบ?
+Login is required for this feature.\nDo you want to log in?	ฟีเจอร์นี้ ต้องเข้าสู่ระบบ\nเข้าสู่ระบบเลยไหม?
+Logout	ออกจากระบบ
+Look around slowly\nFinding your location...	ค่อยๆ มองไปรอบๆ\nกำลังหาตำแหน่ง...
+Looking for festivals nearby…	กำลังหาเทศกาลใกล้ๆ…
+Looks like a cat — hold still	น่าจะเป็นแมว — นิ่งไว้นะ
+Looks like a dog — hold still	น่าจะเป็นหมา — นิ่งไว้นะ
+Lowercase letters, numbers, . and _	ตัวพิมพ์เล็ก, ตัวเลข, . และ _
+Lowercase letters, numbers, . and _ (up to 20) · once changed, you can change it again after 30 days	ตัวพิมพ์เล็ก ตัวเลข . และ _ (ไม่เกิน 20) · เปลี่ยนแล้ว เปลี่ยนใหม่ได้หลัง 30 วัน
+MESSAGES	ข้อความ
+Main photo	รูปหลัก
+Main photo upload failed: Data corrupted	อัปโหลดรูปหลัก ไม่สำเร็จ: ข้อมูลเสียหาย
+Make	สร้าง
+Make a 3D character	สร้างตัวละคร 3D
+Making card …	กำลังสร้างการ์ด …
+Making it lighter…	กำลังลดขนาด…
+Male	ตัวผู้
+Map	แผนที่
+Map pin	หมุดแผนที่
+Marked as not found	บันทึกว่า หาไม่เจอแล้ว
+Max players can't be fewer than winners	ผู้เล่นสูงสุด ต้องไม่น้อยกว่าผู้ชนะ
+Max players — closes when full	ผู้เล่นสูงสุด — เต็มแล้วปิด
+Maximum 10 sub photos allowed!	รูปเพิ่มเติม ได้สูงสุด 10 รูป!
+Me	ฉัน
+Menu order updated	อัปเดตลำดับ เมนูแล้ว
+Menu · Order	เมนู · สั่ง
+Menus, prices, pet-friendly & restroom info from outside	เมนู ราคา สัตว์เลี้ยง & ห้องน้ำ ดูได้จากข้างนอก
+Message	ข้อความ
+Message not sent. Please try again	ส่งข้อความไม่สำเร็จ โปรดลองอีกครั้ง
+Message the host about the prize	ทักผู้จัดเรื่องรางวัล
+Message the players and host	ส่งข้อความถึง ผู้เล่นและผู้จัด
+Messages	ข้อความ
+Metro	รถไฟใต้ดิน
+Mock locations aren't allowed	ไม่อนุญาต ตำแหน่งปลอม
+Model name	ชื่อโมเดล
+Moon	ดวงจันทร์
+Move here	ย้ายมาที่นี่
+Mutual friends can see where each other last used the app. Turn yours on to see theirs.	เพื่อนที่ติดตามกัน จะเห็นที่ที่อีกฝ่าย ใช้แอปล่าสุด เปิดของคุณ เพื่อดูของเพื่อน
+Mutual friends only	เฉพาะเพื่อน ที่ติดตามกัน
+Mutual friends who share appear here.	เพื่อนที่แชร์ตำแหน่ง จะแสดงที่นี่
+Mutuals	ติดตามกัน
+Mutuals can see and join — anyone with the join code or link can join from anywhere	คนที่ติดตามกัน ดูและเข้าร่วมได้ — ผู้มีรหัสหรือลิงก์ เข้าร่วมได้จากทุกที่
+Mutuals can see it — anyone with this code or the shared link can join from anywhere	คนที่ติดตามกันเห็นได้ — ผู้มีรหัสนี้ หรือลิงก์ที่แชร์ เข้าร่วมได้จากทุกที่
+My Location : Following Only	ตำแหน่งของฉัน : เฉพาะกำลังติดตาม
+My Location : Private	ตำแหน่งของฉัน : ส่วนตัว
+My Location : Public	ตำแหน่งของฉัน : สาธารณะ
+My favorite places	สถานที่โปรดของฉัน
+My hosting	ที่ฉันจัด
+My pet	สัตว์เลี้ยงของฉัน
+My places	สถานที่ของฉัน
+My store	ร้านของฉัน
+My treasure	สมบัติของฉัน
+Name	ชื่อ
+Name can be up to {0} characters	ชื่อยาวได้ไม่เกิน {0} ตัวอักษร
+Nearby	ใกล้เคียง
+Nearby & live	ใกล้ & กำลังเล่น
+Nearby hunts	เกมใกล้คุณ
+Nearby people	คนใกล้เคียง
+Nearby treasure hunts	ล่าสมบัติใกล้เคียง
+Nearest first	ใกล้สุดก่อน
+Nearest {0} · all {1} in the list	ใกล้สุด {0} · ทั้งหมด {1} ในรายการ
+Neon mode	โหมดนีออน
+New Object	วัตถุใหม่
+New game alerts	แจ้งเตือนเกมใหม่
+New message	ข้อความใหม่
+New messages show up as a number	ข้อความใหม่จะแสดงเป็นตัวเลข
+New name	ชื่อใหม่
+Newly added	เพิ่มใหม่
+News live	ข่าวสด
+Next	ถัดไป
+No URL. Please check the DB.	ไม่มี URL โปรดตรวจสอบ DB
+No address	ไม่มีที่อยู่
+No comments yet. Be the first to comment!	ยังไม่มีความคิดเห็น มาเป็นคนแรกกัน!
+No conversations yet.\nFollow friends nearby\nto start chatting♥	ยังไม่มีบทสนทนา\nติดตามเพื่อนใกล้ๆ\nเพื่อเริ่มแชท♥
+No coupons	ไม่มีคูปอง
+No favorite places yet	ยังไม่มี สถานที่โปรด
+No festivals coming up nearby yet.	ยังไม่มีเทศกาลใกล้ๆ เร็วๆ นี้
+No friends used the app within your set time.	ไม่มีเพื่อนใช้แอป ในช่วงเวลาที่ตั้งไว้
+No hidden places	ไม่มีสถานที่ที่ซ่อน
+No hidden places · tap X on a place box to hide it	ไม่มีสถานที่ ที่ซ่อน · แตะ X บนกล่องสถานที่ เพื่อซ่อน
+No hosted treasure hunts yet	ยังไม่เคยจัดล่าสมบัติ
+No hunts nearby yet — hide the first treasure	ยังไม่มีเกมใกล้ๆ — ซ่อนสมบัติชิ้นแรกเลย
+No interest or returns. Each person can put in up to {0} per store in total.	ไม่มีดอกเบี้ย หรือผลตอบแทน แต่ละคนเติมได้ รวมไม่เกิน {0} ต่อร้าน
+No internet connection.\nNearby places will load automatically once you're back online.	ไม่มีการเชื่อมต่ออินเทอร์เน็ต\nสถานที่ใกล้เคียงจะโหลดเองเมื่อกลับมาออนไลน์
+No location data	ไม่มีข้อมูลตำแหน่ง
+No logo photo — a 3D character needs none	ไม่มีรูปโลโก้ — ตัวละคร 3D ไม่ต้องใช้
+No match · try another address or place	ไม่พบ · ลองที่อยู่หรือสถานที่อื่น
+No menu items yet	ยังไม่มีเมนู
+No messages yet.\nSend your first message!	ยังไม่มีข้อความ\nส่งข้อความแรกเลย!
+No nearby data found.\nTry adjusting the distance slider or moving to a different area.	ไม่พบข้อมูลใกล้เคียง\nลองปรับแถบระยะทางหรือย้ายไปพื้นที่อื่น
+No object selected! Please double-tap an object to select it.	ยังไม่ได้เลือกวัตถุ! แตะสองครั้งที่วัตถุ เพื่อเลือก
+No one has found it yet	ยังไม่มีใครหาเจอ
+No permission to open files — allow it in Settings	ไม่มีสิทธิ์เปิดไฟล์ — อนุญาตได้ ในการตั้งค่า
+No pet card yet	ยังไม่มีการ์ดสัตว์เลี้ยง
+No places nearby to show	ไม่มีสถานที่ใกล้ๆ ให้แสดง
+No places to show nearby	ไม่มีสถานที่ใกล้เคียง
+No places yet	ยังไม่มีสถานที่
+No plans to choose	ไม่มีแพ็กเกจให้เลือก
+No prize was set for this game	เกมนี้ไม่มีรางวัล
+No ratings yet	ยังไม่มีคะแนน
+No regular stores yet	ยังไม่มีร้านประจำ
+No times available today or tomorrow	วันนี้และพรุ่งนี้ ไม่มีเวลาว่าง
+No treasure hunts nearby — hide the first one	ยังไม่มีการล่าสมบัติ ใกล้ๆ — มาซ่อนสมบัติแรกกัน
+No way to receive in the app right now — please ask the store	ตอนนี้รับผ่านแอป ไม่ได้ — โปรดสอบถามร้าน
+None	ไม่มี
+Normal	ปกติ
+Not accepted ({0})	ไม่ผ่าน ({0})
+Not available to the host	ผู้จัดใช้ไม่ได้
+Not found — it may have been removed	ไม่พบ — อาจถูกลบไปแล้ว
+Not in AR view yet	ยังไม่อยู่ในมุม AR
+Not paid yet	ยังไม่ชำระ
+Not sent. Please try again	ส่งไม่สำเร็จ โปรดลองใหม่
+Not taking orders right now	ตอนนี้ ไม่รับออเดอร์
+Not your place — send it as a request	ไม่ใช่สถานที่ของคุณ — ส่งเป็นคำขอแทน
+Note to the owner (optional)	ข้อความถึงร้าน (ไม่บังคับ)
+Nothing copied yet	ยังไม่ได้คัดลอกอะไร
+Nothing has changed — edit something or write what to change	ยังไม่มีการแก้ไข — แก้ไขบางอย่าง หรือเขียนสิ่งที่จะเปลี่ยน
+Notification	การแจ้งเตือน
+Now	ตอนนี้
+Now — ~{0}	ตอนนี้ — ~{0}
+Number	หมายเลข
+OK	ตกลง
+Objects	สิ่งของ
+Off	ปิด
+Off stops nearby games and all hunt alerts	ปิดจะหยุดเกมใกล้ๆ และการแจ้งเตือน ล่าสมบัติทั้งหมด
+Official	ทางการ
+On its way	กำลังไปส่ง
+On now	กำลังจัดอยู่
+One GLB file, up to 10MB — previewed here first	GLB 1 ไฟล์, ไม่เกิน 10MB — ดูตัวอย่าง ที่นี่ก่อน
+One vote eac	คนละ 1 เสียง
+One vote each\nShown from 3	คนละหนึ่งโหวต\nแสดงเมื่อครบ 3
+One-line review (optional)	รีวิวสั้นๆ (ไม่บังคับ)
+Only GLB files can be uploaded	อัปโหลดได้เฉพาะไฟล์ GLB
+Only a small chip at the top	แค่ชิปเล็กๆ ด้านบน
+Only games with players	เฉพาะเกม ที่มีผู้เล่น
+Only mutuals can see it — people without a mutual follow can't join, even with the link	เฉพาะคนที่ติดตามกันเห็นได้ — คนที่ไม่ได้ติดตามกัน เข้าร่วมไม่ได้, แม้มีลิงก์
+Only people online in this time appear	แสดงเฉพาะคนที่ ออนไลน์ในช่วงนี้
+Only people who follow each other with you can see and join	เฉพาะคนที่ติดตามกันกับคุณ ดูและเข้าร่วมได้
+Only people with this code or the shared link can join, from anywhere — it isn't listed, so share it	เฉพาะผู้มีรหัสนี้ หรือลิงก์ที่แชร์ เข้าร่วมได้, จากทุกที่ — ไม่แสดงในรายการ จึงต้องแชร์
+Only players can do this	เฉพาะผู้เล่นเท่านั้น
+Only players of this host's games can report	เฉพาะผู้ที่เล่นเกม ของผู้จัดนี้ จึงรายงานได้
+Only players who found it or got within 1km can rate	เฉพาะผู้ที่หาเจอ หรือเข้าใกล้ภายใน 1km จึงให้คะแนนได้
+Only players who found it or got within 1km can rate · The host can't see who wrote it	ให้คะแนนได้เฉพาะผู้ที่หาเจอหรือเข้าใกล้ภายใน 1km · ผู้จัดไม่เห็นว่าใครเขียน
+Only the owner sees this	เจ้าของร้านเท่านั้น ที่เห็นส่วนนี้
+Only you (owner) see this — press and hold an item to edit or delete · hold and drag up or down to reorder within its category	เฉพาะคุณ (เจ้าของ) ที่เห็น — กดค้างที่รายการ เพื่อแก้ไขหรือลบ · กดค้างแล้วลากขึ้นลง เพื่อจัดลำดับในหมวด
+Only you can see them now	ตอนนี้เห็นได้แค่คุณ
+Only your followers can see and join (mutuals included)	เฉพาะผู้ติดตามคุณ ดูและเข้าร่วมได้ (รวมคนที่ติดตามกัน)
+Only your followers can see it — people with the link can join once they follow you	เฉพาะผู้ติดตามคุณเห็นได้ — ผู้มีลิงก์เข้าร่วมได้ เมื่อติดตามคุณ
+Open	เปิด
+Open Settings	เปิดการตั้งค่า
+Open payment	เปิดหน้าชำระเงิน
+Open source licenses	ใบอนุญาต โอเพนซอร์ส
+Open store	ดูร้าน
+Open to	เปิดให้
+Optimizing AR environment..	กำลังปรับสภาพแวดล้อม AR..
+Order	สั่งซื้อ
+Order again	สั่งอีกครั้ง
+Order calls	แจ้งเตือนออเดอร์
+Order canceled	ยกเลิกออเดอร์แล้ว
+Order complete	ออเดอร์เสร็จสิ้น
+Order in the app and coupons apply to that item automatically · "Use in store" is for showing staff at the counter	สั่งในแอป คูปองจะใช้กับเมนูนั้น อัตโนมัติ · "ใช้ที่ร้าน" ไว้แสดง ให้พนักงานที่เคาน์เตอร์
+Order in the app to use credit and coupons first at checkout	สั่งในแอป เพื่อใช้เครดิตและคูปอง ก่อนตอนชำระเงิน
+Order in the app to use credit first at checkout · Show coupons at the counter with "Use in store"	สั่งในแอป เพื่อใช้เครดิตก่อนตอนชำระ · แสดงคูปองที่เคาน์เตอร์ ด้วย "ใช้ที่ร้าน"
+Order {0}	ออเดอร์ {0}
+Order ›	สั่ง ›
+Origin {0}	แหล่งผลิต {0}
+Other	อื่นๆ
+Others	อื่นๆ
+Overview	ภาพรวม
+Owner accepted	ร้านรับออเดอร์แล้ว
+P2P (All)	P2P (ทั้งหมด)
+P2P (Exclude)	P2P (ไม่รวม)
+P2P (Following)	P2P (ที่ติดตาม)
+P2P users	ผู้ใช้ P2P
+Paid	ชำระแล้ว
+Paid by card	ชำระด้วยบัตรแล้ว
+Paid in (total)	ยอดเติม (รวม)
+Paid in at this store	ยอดเติมที่ร้านนี้
+Park	สวน
+Parks	สวนสาธารณะ
+Partly cloudy	มีเมฆบางส่วน
+Password	รหัสผ่าน
+Password 	รหัสผ่าน 
+Password (4 characters)	รหัสผ่าน (4 ตัว)
+Password (4 characters) — the answer to enter at the treasure	รหัสผ่าน (4 ตัว) — คำตอบที่ต้องใส่ ที่จุดสมบัติ
+Password changed	เปลี่ยนรหัสผ่านแล้ว
+Password hint  	คำใบ้รหัสผ่าน  
+Password hint (optional)	คำใบ้รหัส (ไม่บังคับ)
+Password locked for 10 minutes	รหัสผ่านถูกล็อก 10 นาที
+Paste	วาง
+Pay again	ชำระอีกครั้ง
+Pay {0}	ชำระ {0}
+Pay {0}, spend {1}{2}	จ่าย {0}, ใช้ได้ {1}{2}
+Payment	การชำระเงิน
+Payment canceled	ยกเลิกการชำระแล้ว
+Payment method	วิธีชำระเงิน
+Payment not finished	ยังชำระเงิน ไม่เสร็จ
+Payment time ran out and the order closed — please order again	หมดเวลาชำระเงิน ออเดอร์ถูกปิดแล้ว — โปรดสั่งใหม่
+Payment time ran out — please choose again	หมดเวลาชำระเงิน — โปรดเลือกใหม่
+Payment time ran out — please try again	หมดเวลาชำระเงิน — โปรดลองอีกครั้ง
+Pencil	ดินสอสี
+People	ผู้คน
+People in the join area will find it in their list — anyone with this code or the shared link can join from anywhere	คนในพื้นที่เข้าร่วม จะเห็นในรายการ — ผู้มีรหัสนี้ หรือลิงก์ที่แชร์ เข้าร่วมได้จากทุกที่
+People in the join area will find it in their list — share it to bring more	คนในพื้นที่เข้าร่วม จะเห็นในรายการ — แชร์เพื่อชวนคนเพิ่ม
+People nearby\n*float into view*	คนใกล้ๆ\n*ลอยมาให้เห็น*
+Perk	สิทธิพิเศษ
+Perk · {0}	สิทธิพิเศษ · {0}
+Personality	นิสัย
+Personality card	การ์ดนิสัย
+Pet Companion Info	ข้อมูลพาสัตว์เลี้ยง
+Pet Friendly	สัตว์เลี้ยงเข้าได้
+Pet Friendly (Include)	สัตว์เลี้ยงเข้าได้ (รวม)
+Pet Friendly (Required)	สัตว์เลี้ยงเข้าได้ (เท่านั้น)
+Pet card	การ์ดสัตว์เลี้ยง
+Pet verification	ยืนยันสัตว์เลี้ยง
+Pet verification required	ต้องยืนยันสัตว์เลี้ยง
+Pet-friendly	สัตว์เลี้ยงเข้าได้
+Phone	โทรศัพท์
+Photo	รูป
+Photo not sent. Please try again	ส่งรูปไม่สำเร็จ โปรดลองอีกครั้ง
+Photo selection failed!	เลือกรูปไม่สำเร็จ!
+Photo: 	รูป: 
+Photos are too large	รูปใหญ่เกินไป
+Photos taken! ({0}/{1})	ถ่ายรูปแล้ว! ({0}/{1})
+Photos that couldn't be read were left out	ข้ามรูปที่อ่านไม่ได้แล้ว
+Pick a time	เลือกเวลา
+Pick an effect — it changes right away	เลือกเอฟเฟกต์ — เปลี่ยนทันที
+Pick from your photos and crop it square	เลือกจากรูป แล้วครอป เป็นสี่เหลี่ยม
+Pinned to the top · Swipe up to fold it, down to put it away	ปักหมุดไว้ด้านบน · ปัดขึ้นเพื่อพับ, ปัดลงเพื่อปิด
+Pinned to the top · Swipe up to tuck it into the notch, down to put it away	ปักหมุดไว้ด้านบน · ปัดขึ้นเพื่อเก็บ เข้ารอยบาก, ปัดลงเพื่อปิด
+Pinned · Swipe down to send it back to the sky	ปักหมุดแล้ว · ปัดลง เพื่อส่งกลับ สู่ท้องฟ้า
+Pinned · Swipe up to tuck it into the notch, down to send it back to the sky	ปักหมุดแล้ว · ปัดขึ้นเพื่อเก็บ เข้ารอยบาก, ปัดลงเพื่อ ส่งกลับสู่ท้องฟ้า
+Place	สถานที่
+Place hidden	ซ่อนสถานที่แล้ว
+Place hidden · it comes back when you restart the app	ซ่อนสถานที่แล้ว · จะกลับมา เมื่อเปิดแอปใหม่
+Place name	ชื่อสถานที่
+Place order	ยืนยันสั่งซื้อ
+Places	สถานที่
+Placing AR model..	กำลังวางโมเดล AR..
+Placing your order…	กำลังสั่งซื้อ…
+Plans and numbers are all set by the owner	แพ็กเกจและตัวเลข ร้านเป็นผู้กำหนดทั้งหมด
+Player ratings	คะแนนจากผู้เล่น
+Player reviews	รีวิวจากผู้เล่น
+Players 	ผู้เล่น 
+Players  	ผู้เล่น  
+Playing	กำลังเล่น
+Please add a title	กรุณาใส่ชื่อ
+Please check all four items	โปรดติ๊กให้ครบทั้ง 4 ข้อ
+Please check the menu again	โปรดตรวจสอบ เมนูอีกครั้ง
+Please check your AR environment.	โปรดตรวจสอบ สภาพแวดล้อม AR
+Please check your internet connection	โปรดตรวจสอบ การเชื่อมต่อเน็ต
+Please choose a reason	โปรดเลือกเหตุผล
+Please choose a reason again	กรุณาเลือกเหตุผล อีกครั้ง
+Please choose the prize photo again	กรุณาเลือกรูปรางวัล อีกครั้ง
+Please choose the treasure's look again	กรุณาเลือกหน้าตาสมบัติ อีกครั้ง
+Please confirm	โปรดยืนยัน
+Please describe what happened for 'Other'	โปรดอธิบายเหตุการณ์ สำหรับ 'อื่นๆ'
+Please enable location service!	โปรดเปิดบริการตำแหน่ง!
+Please enter Instagram ID!	โปรดใส่ ID Instagram!
+Please enter a description!	โปรดใส่คำอธิบาย!
+Please enter the place name!	โปรดใส่ชื่อสถานที่!
+Please enter your name!	โปรดใส่ชื่อของคุณ!
+Please log in	โปรดเข้าสู่ระบบ
+Please move to brighter area..	โปรดไปที่ที่สว่างกว่า..
+Please pick a time	โปรดเลือกเวลา
+Please read before hiding a treasure	โปรดอ่านก่อน ซ่อนสมบัติ
+Please read the host rules first	กรุณาอ่าน กฎผู้จัดก่อน
+Please sign in again	โปรดเข้าสู่ระบบใหม่
+Please sign in again and retry	โปรดเข้าสู่ระบบใหม่ แล้วลองอีกครั้ง
+Please sign in again to edit your profile	โปรดเข้าสู่ระบบอีกครั้ง เพื่อแก้ไขโปรไฟล์
+Please try again in a moment	โปรดลองใหม่อีกครั้ง
+Please try again later	โปรดลองใหม่ภายหลัง
+Please try again shortly	กรุณาลองใหม่ ในอีกสักครู่
+Please uncover the camera..	โปรดอย่าบังกล้อง..
+Please update to the latest WOOPANG\nTaking you to the store…	โปรดอัปเดต WOOPANG เป็นเวอร์ชันล่าสุด\nกำลังพาไปที่สโตร์…
+Please upload a logo photo!	โปรดอัปโหลดรูปโลโก้!
+Please upload a main photo!	โปรดอัปโหลดรูปหลัก!
+Please upload at least 1 photo!	โปรดอัปโหลด อย่างน้อย 1 รูป!
+Please verify your pet first	โปรดยืนยันสัตว์เลี้ยงก่อน
+Point at textured surfaces..	หันไปที่พื้นผิวมีลาย..
+Point the camera at your pet	ส่องกล้อง ไปที่สัตว์เลี้ยง
+Point your camera,\n*find what’s near*	ส่องกล้อง\n*เจอสิ่งใกล้ตัว*
+Post	โพสต์
+Prepaid	เติมเงิน
+Prepaid is closed right now	ตอนนี้ ปิดรับเติมเงิน
+Preparing	กำลังเตรียม
+Preparing payment…	กำลังเตรียม ชำระเงิน…
+Preparing · ~{0}	กำลังเตรียม · ~{0}
+Preparing — ready by {0}	กำลังเตรียม — เสร็จภายใน {0}
+Preparing...	กำลังเตรียม...
+Prices changed	ราคาเปลี่ยนแล้ว
+Privacy policy	นโยบาย ความเป็นส่วนตัว
+Prize	รางวัล
+Prize  	รางวัล  
+Prize (optional)	รางวัล (ไม่บังคับ)
+Prize: 	รางวัล: 
+Processing AR objects..	กำลังประมวลผล วัตถุ AR..
+Processing data..	กำลังประมวลผล ข้อมูล..
+Profile	โปรไฟล์
+Profile photo	รูปโปรไฟล์
+Profile photo updated	อัปเดตรูปโปรไฟล์แล้ว
+Profile saved	บันทึกโปรไฟล์แล้ว
+Promote your store here	โปรโมตร้านของคุณ ที่นี่
+Public Data	ข้อมูลสาธารณะ
+Public Orgs	หน่วยงานรัฐ
+Public Restroom	ห้องน้ำสาธารณะ
+Public data	ข้อมูลสาธารณะ
+Public orgs	หน่วยงานรัฐ
+Put your shop here	ลงร้านของคุณที่นี่
+QR not ready yet — reopen in a moment	QR ยังไม่พร้อม — เปิดใหม่อีกสักครู่
+Question copied. Paste it into your AI app	คัดลอกคำถามแล้ว วางในแอป AI ของคุณ
+Rain	ฝนตก
+Rank	อันดับ
+Rate on the host's profile	ให้คะแนน ที่โปรไฟล์ผู้จัด
+Rating updated	อัปเดตคะแนนแล้ว
+Ratings close 7 days after the game	ปิดให้คะแนน 7 วันหลังจบเกม
+Reading the photo…	กำลังอ่านรูป…
+Ready	พร้อมแล้ว
+Ready in ~{0} min	เสร็จใน ~{0} นาที
+Ready — on its way to you	พร้อมแล้ว — กำลังไปส่ง
+Ready — your buzzer will ring	พร้อมแล้ว — เครื่องเรียกจะดัง
+Ready!	เสร็จแล้ว!
+Received	รับแล้ว
+Receiving data...	กำลังรับข้อมูล...
+Recovering AR session	กำลังกู้คืนเซสชัน AR
+Recovering AR session...	กำลังกู้คืน AR...
+Refund	คืนเงิน
+Refund {0}?	คืนเงิน {0}?
+Refundable	คืนเงินได้
+Refunding…	กำลังคืนเงิน…
+Register store	ลงทะเบียนร้าน
+Registered	ลงทะเบียนแล้ว
+Regular	ลูกค้าประจำ
+Regular at {0}	ลูกค้าประจำ {0}
+Regular coupon	คูปองลูกค้าประจำ
+Regular prepaid	เติมเงินลูกค้าประจำ
+Regular stores	ร้านประจำ
+Regular stores · {0}	ร้านประจำ · {0}
+Reload	โหลดใหม่
+Remove	ลบ
+Remove 3D model	ลบโมเดล 3D
+Remove all	ลบทั้งหมด
+Remove button (X)	ปุ่มลบ (X)
+Remove everything from your cart?	ลบทุกอย่าง ในตะกร้า?
+Removed from your favorites	ลบออกจาก รายการโปรดแล้ว
+Report	รายงาน
+Report host	รายงานผู้จัด
+Report received. We will review it.	ได้รับรายงานแล้ว เราจะตรวจสอบ
+Report received. You won't see this comment again.	ได้รับรายงานแล้ว คุณจะไม่เห็น ความคิดเห็นนี้อีก
+Reported — an admin will review it	รายงานแล้ว — แอดมินจะตรวจสอบ
+Reported — under review	รายงานแล้ว — กำลังตรวจสอบ
+Request (blank = random) — e.g. yellow cat, red hat	คำขอ (ว่าง = สุ่ม) — เช่น แมวสีเหลือง, หมวกแดง
+Request a move here	ขอย้ายมาที่นี่
+Request failed: Server error	คำขอล้มเหลว: เซิร์ฟเวอร์ขัดข้อง
+Request failed: Timeout	คำขอล้มเหลว: หมดเวลา
+Request removal	ขอให้ลบ
+Request removal of this place?	ขอให้ลบ สถานที่นี้?
+Required	จำเป็น
+Restaurants	ร้านอาหาร
+Restroom	ห้องน้ำ
+Restrooms	ห้องน้ำ
+Retake	ถ่ายใหม่
+Retry	ลองใหม่
+Reveal the location	เปิดเผยตำแหน่ง
+Reviewing	กำลังตรวจสอบ
+Right	ขวา
+Rotate	หมุน
+Round cutout, transparent	ตัดทรงกลม, โปร่งใส
+SEMAS (Small Enterprise and Market Service) store data	ข้อมูลร้านค้า SEMAS (สำนักงานธุรกิจขนาดเล็ก และตลาด)
+Save	บันทึก
+Save changes	บันทึกการแก้ไข
+Saved	บันทึกแล้ว
+Saved to your photos	บันทึกลงคลังรูปแล้ว
+Saved {0} of {1} photos	บันทึกแล้ว {0} จาก {1} รูป
+Saved {0} photos to your photos	บันทึก {0} รูป ลงคลังรูปแล้ว
+Saving moves it to where you are	เมื่อบันทึก จะย้ายมาที่ที่คุณอยู่
+Saving…	กำลังบันทึก…
+Scan the QR to open my profile	สแกน QR เพื่อเปิดโปรไฟล์ของฉัน
+Scroll up or down to pick a time	เลื่อนขึ้นลง เพื่อเลือกเวลา
+Search ID..	ค้นหา ID..
+Searching…	กำลังค้นหา…
+See friends sharing their location and hunts nearby	ดูเพื่อนที่แชร์ตำแหน่ง และการล่าสมบัติใกล้ๆ
+See more	ดูเพิ่มเติม
+See more ›	ดูเพิ่ม ›
+See nearby places\n*at a glance* in ‘List’	ดูสถานที่ใกล้ๆ\n*ได้ในพริบตา* ใน ‘รายการ’
+Select Category	เลือกหมวดหมู่
+Select Main Photo	เลือกรูปหลัก
+Select Sub Photos	เลือกรูปเพิ่มเติม
+Selected item	รายการที่เลือก
+Send	ส่ง
+Send DM	ส่ง DM
+Send request	ส่งคำขอ
+Sending…	กำลังส่ง…
+Sent	ส่งแล้ว
+Sent to players and host	ส่งถึงผู้เล่น และผู้จัดแล้ว
+Separated Restroom	ห้องน้ำแยกชายหญิง
+Set a 4-character password	ตั้งรหัสผ่าน 4 ตัว
+Set a prize, a hint and a shape — people nearby go hunting	ตั้งรางวัล คำใบ้ และรูปทรง — คนใกล้ๆ จะออกตามหา
+Settings	ตั้งค่า
+Sexual or hateful	ลามกหรือเกลียดชัง
+Shape	รูปทรง
+Share	แชร์
+Share breed card	แชร์การ์ดพันธุ์
+Share cat card	แชร์การ์ดแมว
+Share my location	แชร์ตำแหน่งฉัน
+Share the card from "My pet" in your profile	แชร์การ์ดได้จาก "สัตว์เลี้ยงของฉัน" ในโปรไฟล์
+Share this hunt	แชร์การล่านี้
+Share treasure hunt	แชร์ล่าสมบัติ
+Share with people you follow	แชร์กับคน ที่คุณติดตาม
+Sharing my location	กำลังแชร์ตำแหน่ง
+Shedding	ขนร่วง
+Shelters	ที่หลบภัย
+Shop	ร้านค้า
+Shops	ร้านค้า
+Show all again	แสดงทั้งหมด อีกครั้ง
+Show in the sky	แสดงบนท้องฟ้า
+Show less	ย่อลง
+Show nearby at launch	แสดงที่ใกล้ๆ ตอนเปิดแอป
+Show people active within	แสดงคนที่ใช้งาน ภายใน
+Show sky	แสดงท้องฟ้า
+Show this to staff	แสดงให้พนักงานดู
+Showers	ฝนเป็นช่วง
+Shown only to WOOPANG users nearby	แสดงเฉพาะผู้ใช้ WOOPANG ที่อยู่ใกล้
+Shown only to Woopang users nearby	แสดงเฉพาะผู้ใช้ Woopang ที่อยู่ใกล้
+Sign in	เข้าสู่ระบบ
+Sign in & verify	เข้าสู่ระบบ & ยืนยัน
+Sign in to change treasure hunt settings	เข้าสู่ระบบ เพื่อเปลี่ยน การตั้งค่าล่าสมบัติ
+Skip	ข้าม
+Sky	ท้องฟ้า
+Sky is off · turn it on in List ▸ Settings	ท้องฟ้าปิดอยู่ · เปิดได้ที่ รายการ ▸ ตั้งค่า
+Slowly move your phone\nso nearby buildings are in view	ค่อยๆ ขยับโทรศัพท์\nให้เห็นอาคารใกล้ๆ
+Smileys & People	หน้ายิ้ม & ผู้คน
+Snooze	เตือนซ้ำ
+Snow	หิมะ
+Snow showers	หิมะเป็นช่วง
+Sociability	เข้าสังคม
+Sold out today	วันนี้หมดแล้ว
+Someone found it first	มีคนหาเจอก่อนแล้ว
+Soon	ใกล้เริ่ม
+Source: 	ที่มา: 
+Spam or ads	สแปมหรือโฆษณา
+Spent	ใช้ไป
+Spin it fast twice for a new character	หมุนเร็วๆ 2 ครั้ง เพื่อเปลี่ยนตัวละคร
+Sports	กีฬา
+Spot	จุดซ่อน
+Start folded	เริ่มแบบพับเก็บ
+Start · length	เริ่ม · ระยะเวลา
+Starting 3D download...	เริ่มดาวน์โหลด 3D...
+Starting AR session..	กำลังเริ่ม AR..
+Starting soon	กำลังจะเริ่ม
+Starts	เริ่ม
+Stays	ที่พัก
+Still closing the previous picker. Try again in a moment.	กำลังปิดหน้าเลือกก่อนหน้า ลองใหม่อีกสักครู่
+Still far	ยังไกล
+Still finding your location. Try again in a moment.	กำลังหาตำแหน่งของคุณ ลองอีกครั้งในอีกสักครู่
+Still loading the 3D model — one moment	ยังโหลดโมเดล 3D อยู่ — รอสักครู่
+Still making the 3D character — one moment	ยังสร้างตัวละคร 3D อยู่ — รอสักครู่
+Store credit	เครดิตร้าน
+Store info	ข้อมูลร้าน
+Stores	ร้านค้า
+Story can be up to {0} characters	เรื่องเล่ายาวได้ไม่เกิน {0} ตัวอักษร
+Straight up	ตั้งตรง
+Strong	แรง
+Sub photo #{0} upload failed: Data corrupted	อัปโหลดรูปเพิ่มเติม #{0} ไม่สำเร็จ: ข้อมูลเสียหาย
+Sub photos have been reset!	รีเซ็ตรูปเพิ่มเติมแล้ว!
+Submit	ส่ง
+Submitting... {0}	กำลังส่ง... {0}
+Subtotal	ยอดรวมย่อย
+Subway	รถไฟใต้ดิน
+Suggest an edit	เสนอการแก้ไข
+Sunrise	พระอาทิตย์ขึ้น
+Sunset	พระอาทิตย์ตก
+Swipe for the next one · nearest first	ปัดดูถัดไป · ใกล้สุดก่อน
+Swipe up for *nearby places*\nSwipe down for *Sky*	ปัดขึ้นดู *สถานที่ใกล้ๆ*\nปัดลงดู *ท้องฟ้า*
+Swipe up for the 10 closest spots · down for weather & local news	ปัดขึ้นดู 10 จุดใกล้สุด · ปัดลงดูอากาศ & ข่าวท้องถิ่น
+Switch to ‘Map’\nto *find your friends*	สลับไป ‘แผนที่’\nเพื่อ *หาเพื่อน*
+Symbols	สัญลักษณ์
+Ta-da! Your place\n*pops up in AR*	ทาดา! สถานที่ของคุณ\n*โผล่ขึ้นใน AR*
+Table	โต๊ะ
+Take Photo	ถ่ายรูป
+Take an umbrella	พกร่มด้วยนะ
+Takeout	สั่งกลับบ้าน
+Tap 3D character to make one now	แตะ ตัวละคร 3D เพื่อสร้างเลย
+Tap a floating place\nto *see its details*	แตะสถานที่ที่ลอยอยู่\nเพื่อ *ดูรายละเอียด*
+Tap a profile to follow and send a message	แตะโปรไฟล์เพื่อติดตาม และส่งข้อความ
+Tap a star to rate	แตะดาว เพื่อให้คะแนน
+Tap again to block	แตะอีกครั้ง เพื่อบล็อก
+Tap again to delete	แตะอีกครั้งเพื่อลบ
+Tap to bring it back	แตะเพื่อนำกลับมา
+Tap to end guidance	แตะเพื่อหยุดนำทาง
+Tap to see your treasure hunt status	แตะเพื่อดูสถานะ การล่าสมบัติ
+Tap to view it large and save it	แตะเพื่อดูภาพใหญ่ และบันทึก
+Tap to view large · save  ›	แตะเพื่อดูภาพใหญ่ · บันทึก  ›
+Tap ‘Add here’ and people nearby can see it too	แตะ ‘เพิ่มที่นี่’ แล้วคนใกล้ๆ ก็เห็นได้
+Tap ‘Add’ to leave a place\nor a 3D model right here	แตะ ‘เพิ่ม’ เพื่อปักสถานที่\nหรือโมเดล 3D ไว้ตรงนี้
+Tap ‘List’\nto see places nearby	แตะ ‘รายการ’\nเพื่อดูสถานที่ใกล้เคียง
+Tap ‘List’ below\nto see places nearby	แตะ ‘รายการ’ ด้านล่าง\nเพื่อดูสถานที่ใกล้เคียง
+Tell people about yourself in a line or two	แนะนำตัวเองสั้นๆ 1–2 บรรทัด
+Tell the counter your number	แจ้งหมายเลข ที่เคาน์เตอร์
+Tell us something that happened with your pet (10+ characters)	เล่าเรื่องของ สัตว์เลี้ยงคุณ (10 ตัวอักษรขึ้นไป)
+Tell us what happened ('Other' needs details)	เล่าสิ่งที่เกิดขึ้น ('อื่นๆ' ต้องระบุ)
+Temperature · air · sunset	อุณหภูมิ · อากาศ · พระอาทิตย์ตก
+Terminals, airports	สถานีขนส่ง, สนามบิน
+Test order — no real money is charged	ออเดอร์ทดสอบ — ไม่ตัดเงินจริง
+Test payment — no real money is charged	ชำระเงินทดสอบ — ไม่ตัดเงินจริง
+Thanks for rating!	ขอบคุณที่ให้คะแนน!
+That file is too big. Please try a smaller model	ไฟล์ใหญ่เกินไป โปรดลองโมเดล ที่เล็กกว่า
+That username is already taken	ชื่อผู้ใช้นี้ มีคนใช้แล้ว
+That's off the map (78°N to 58°S)	อยู่นอกแผนที่ (78°N ถึง 58°S)
+The GLB must include its textures inside the file	ไฟล์ GLB ต้องรวมเท็กซ์เจอร์ ไว้ในไฟล์
+The environment is too dark.\nPlease turn on lights or move to a brighter area.	มืดเกินไป\nโปรดเปิดไฟ หรือไปที่ที่สว่างกว่า
+The game has ended	เกมจบแล้ว
+The limit filled up meanwhile, so we canceled the payment — you'll be refunded	ระหว่างนั้น เต็มโควตาแล้ว จึงยกเลิกการชำระ — จะได้รับเงินคืน
+The name is too long	ชื่อยาวเกินไป
+The owner already accepted — to change or cancel, contact the store	ร้านรับออเดอร์แล้ว — หากจะแก้หรือยกเลิก โปรดติดต่อร้าน
+The owner hasn't added plans yet	ร้านยังไม่ได้ เพิ่มแพ็กเกจ
+The owner pays the card fee — you pay just the prepaid amount	ร้านจ่าย ค่าธรรมเนียมบัตร — คุณจ่ายแค่ ยอดที่เติม
+The store is closed now — pick a time	ร้านปิดอยู่ — โปรดเลือกเวลา
+The store paused orders — please try again shortly	ร้านหยุดรับออเดอร์ ชั่วคราว — โปรดลองใหม่ อีกสักครู่
+The store paused orders — try again soon	ร้านหยุดรับออเดอร์ ชั่วคราว — ลองใหม่ภายหลัง
+The {0} you paid will be refunded automatically — 3–5 days depending on your card	{0} ที่จ่ายไป จะคืนให้อัตโนมัติ — ใช้ 3–5 วัน แล้วแต่บัตร
+Their favorites are private	รายการโปรด เป็นแบบส่วนตัว
+Their places are private	สถานที่ เป็นแบบส่วนตัว
+There's a prize photo	มีรูปรางวัล
+There's no 3D model yet. Please upload one first	ยังไม่มีโมเดล 3D โปรดอัปโหลดก่อน
+This QR code is no longer in use	โค้ด QR นี้ ไม่ใช้งานแล้ว
+This account is already pet-verified	บัญชีนี้ ยืนยันสัตว์เลี้ยงแล้ว
+This chat room is not available for conversation	ห้องแชทนี้ ไม่สามารถสนทนาได้
+This feature requires signing in.\nWould you like to sign in?	ฟีเจอร์นี้ ต้องเข้าสู่ระบบ\nต้องการ เข้าสู่ระบบไหม?
+This game has ended	เกมนี้จบแล้ว
+This game is full	เกมนี้เต็มแล้ว
+This game is full — a spot opens if someone leaves	เกมนี้เต็มแล้ว — จะมีที่ว่าง เมื่อมีคนออก
+This is your treasure	นี่คือสมบัติของคุณ
+This item has been ordered before, so it can't be deleted	รายการนี้ เคยถูกสั่งแล้ว จึงลบไม่ได้
+This item is used in a regular coupon, so it can't be deleted	รายการนี้ใช้ในคูปอง ลูกค้าประจำ จึงลบไม่ได้
+This job isn't on the server	ไม่พบงานนี้ บนเซิร์ฟเวอร์
+This member doesn't exist	ไม่พบสมาชิกนี้
+This member keeps their favorite places private	สมาชิกนี้ ซ่อนสถานที่โปรดไว้
+This model can't be used. Please try another file	ใช้โมเดลนี้ไม่ได้ โปรดลองไฟล์อื่น
+This photo can't be sent. Please choose another	ส่งรูปนี้ไม่ได้ โปรดเลือกรูปอื่น
+This place can't be saved as a favorite	บันทึกสถานที่นี้ เป็นรายการโปรด ไม่ได้
+This place can't be shared	แชร์สถานที่นี้ไม่ได้
+This place is no longer available	สถานที่นี้ ไม่มีอยู่แล้ว
+This place was already deleted	สถานที่นี้ถูกลบไปแล้ว
+This place was deleted	สถานที่นี้ถูกลบแล้ว
+This round has closed	รอบนี้ปิดแล้ว
+This screen works best upright\nPlease rotate your phone	หน้าจอนี้ใช้ได้ดีที่สุดในแนวตั้ง\nโปรดหมุนโทรศัพท์
+This store isn't taking orders now	ร้านนี้ ไม่รับออเดอร์ตอนนี้
+This store isn't taking orders — menu only	ร้านนี้ ไม่รับออเดอร์ — ดูเมนูได้อย่างเดียว
+This store's round	รอบของร้านนี้
+Thunderstorm	ฝนฟ้าคะนอง
+Title	ชื่อ
+To see nearby content,\nlocation access is required.\nPlease allow it in Settings.	หากต้องการดู เนื้อหาใกล้เคียง\nต้องเปิดสิทธิ์ เข้าถึงตำแหน่ง\nโปรดอนุญาต ในการตั้งค่า
+To view nearby content,\nlocation access is required.\nPlease allow it in Settings.	เพื่อดู เนื้อหาใกล้เคียง\nต้องเข้าถึงตำแหน่ง\nโปรดอนุญาต ในการตั้งค่า
+Today	วันนี้
+Toilet	ห้องน้ำ
+Tomorrow	พรุ่งนี้
+Too long (up to {0} characters)	ยาวเกินไป (ไม่เกิน {0} ตัวอักษร)
+Too many photos. Please try again later	รูปเยอะเกินไป โปรดลองใหม่ภายหลัง
+Too many places were loaded.	โหลดสถานที่มากเกินไป
+Total paid	ยอดที่ชำระ
+Total regular credit	เครดิตร้านประจำรวม
+Total to pay	ยอดที่ต้องชำระ
+Tourism data	ข้อมูลท่องเที่ยว
+Train	รถไฟ
+Trainability	ฝึกง่าย
+Transit	ขนส่ง
+Transparent	โปร่งใส
+Transparent around the logo	โปร่งใสรอบโลโก้
+Travel & Places	การเดินทาง & สถานที่
+Treasure	สมบัติ
+Treasure found	พบสมบัติแล้ว
+Treasure hidden!	ซ่อนสมบัติแล้ว!
+Treasure hunt	ล่าสมบัติ
+Treasure hunts	ล่าสมบัติ
+Treasure hunts are off — turn them on in List ▸ Settings	ล่าสมบัติปิดอยู่ — เปิดได้ที่ รายการ ▸ ตั้งค่า
+Treasure hunts nearby	ล่าสมบัติใกล้คุณ
+Treasure hunts, festivals and friends in one list	ล่าสมบัติ เทศกาล และเพื่อน ในรายการเดียว
+Treasure look	หน้าตาสมบัติ
+Treasure nearby!	สมบัติอยู่ใกล้!
+Try again	ลองใหม่
+Try again in a moment	ลองใหม่อีกสักครู่
+Try again — keep your pet clearly in the frame	ลองใหม่ — ให้สัตว์เลี้ยงอยู่ในกรอบ ชัดๆ
+Turn on lights or move to bright area..	เปิดไฟ หรือไปที่ที่สว่างกว่า..
+Type a message...	พิมพ์ข้อความ...
+Type at least 2 characters	พิมพ์อย่างน้อย 2 ตัวอักษร
+Type here	พิมพ์ที่นี่
+Unblock	เลิกบล็อก
+Unblocked	เลิกบล็อกแล้ว
+Undo	เลิกทำ
+Unfavorite	เลิกชื่นชอบ
+Unfollow	เลิกติดตาม
+Unknown place	สถานที่ไม่ทราบชื่อ
+Unknown user	ผู้ใช้ไม่ทราบชื่อ
+Unlike	เลิกถูกใจ
+Up to 2 open games at a time	เปิดพร้อมกัน ได้สูงสุด 2 เกม
+Up to 3 games a day	สูงสุดวันละ 3 เกม
+Update	อัปเดต
+Update Now	อัปเดตเลย
+Update request submitted successfully!	ส่งคำขออัปเดตแล้ว!
+Update required	ต้องอัปเดต
+Update to get the latest WOOPANG	อัปเดตเพื่อใช้ WOOPANG ล่าสุด
+Updates	อัปเดต
+Upload Successful!	อัปโหลดสำเร็จ!
+Upload limit reached for today	อัปโหลดครบโควตา วันนี้แล้ว
+Uploaded place	สถานที่ที่อัปโหลด
+Uploading 3D model… {0}%	กำลังอัปโหลดโมเดล 3D… {0}%
+Uploading object...	กำลังอัปโหลดวัตถุ...
+Uploading photo… {0}%	กำลังอัปโหลดรูป… {0}%
+Uploading…	กำลังอัปโหลด…
+Usable credit	เครดิตที่ใช้ได้
+Use coupon {0} on this order	ใช้คูปอง {0} กับออเดอร์นี้
+Use in store ›	ใช้ที่ร้าน ›
+Use {0} store credit first	ใช้เครดิตร้าน {0} ก่อน
+Used	ใช้แล้ว
+Used a {0} coupon	ใช้คูปอง {0} แล้ว
+Used {0} store credit	ใช้เครดิตร้าน {0} แล้ว
+User guide	คู่มือใช้งาน
+Username	ชื่อผู้ใช้
+Usernames can use lowercase letters, numbers, . and _ (up to 20)	ชื่อผู้ใช้ใช้ได้ ตัวพิมพ์เล็ก ตัวเลข . และ _ (ไม่เกิน 20)
+Usernames can't be only numbers and dots	ชื่อผู้ใช้ จะมีแค่ตัวเลขกับจุดไม่ได้
+Valid ID not found!	ไม่พบ ID ที่ถูกต้อง!
+Verified!	ยืนยันแล้ว!
+Verify	ยืนยัน
+Verify again	ยืนยันอีกครั้ง
+Verifying …	กำลังยืนยัน …
+Vibrate when close	สั่นเมื่อเข้าใกล้
+View	ดู
+View 3D	ดู 3D
+View 3D (download needed)	ดู 3D (ต้องดาวน์โหลด)
+View 3D (download required)	ดู 3D (ต้องดาวน์โหลด)
+View 3D ({0} · Wi-Fi recommended)	ดู 3D ({0} · แนะนำ Wi-Fi)
+View my credit	ดูเครดิตของฉัน
+View the prize photo  ›	ดูรูปรางวัล  ›
+Visible to followers	ผู้ติดตามมองเห็น
+Visible within	เห็นได้ใน
+Visible within 	เห็นได้ใน 
+Visible within — get this close to see it	มองเห็นในระยะ — ต้องเข้าใกล้ เท่านี้จึงจะเห็น
+WOOPANG personality card	การ์ดนิสัย WOOPANG
+Waiting for the owner	รอร้านยืนยัน
+Walk to the treasure chest and double-tap it there to open it	เดินไปที่หีบสมบัติ แล้วแตะสองครั้ง เพื่อเปิด
+Watch live	ดูสด
+We couldn't find your account	ไม่พบบัญชีของคุณ
+We let the host know you found it	แจ้งผู้จัดแล้ว ว่าคุณพบสมบัติ
+We recalculated with the new prices — check and tap again	คำนวณใหม่ ตามราคาใหม่แล้ว — ตรวจสอบ แล้วกดอีกครั้ง
+We'll message you when someone finds it	เราจะแจ้งคุณ เมื่อมีคนพบ
+We'll refund what you paid — card cancellation may take 3–5 days	จะคืนเงินที่จ่ายไป — ยกเลิกรายการบัตร อาจใช้ 3–5 วัน
+We've prepared an amazing update{0} for a better experience!\n\nRedirecting to store in {1} seconds...	เราเตรียมอัปเดตสุดพิเศษ{0} เพื่อประสบการณ์ที่ดีขึ้น!\n\nจะไปที่สโตร์ใน {1} วินาที...
+We've prepared an amazing update{0} for a better experience!\n\nTaking you to the store now...	เราเตรียมอัปเดตสุดพิเศษ{0} เพื่อประสบการณ์ที่ดีขึ้น!\n\nกำลังพาไปที่สโตร์...
+Weather	สภาพอากาศ
+When a treasure is hidden nearby	เมื่อมีสมบัติ ซ่อนอยู่ใกล้ๆ
+When to show	แสดงเมื่อไร
+When your order is ready · when a new order comes in	เมื่อออเดอร์พร้อม · เมื่อมีออเดอร์ใหม่
+Where you stand now	ตำแหน่งตอนนี้
+Which plan?	เลือกแพ็กเกจไหน?
+Who can join	ใครเข้าร่วมได้
+Who can join (distance)	ใครเข้าร่วมได้ (ระยะ)
+Why are you reporting this comment?	ทำไมถึงรายงาน ความคิดเห็นนี้?
+Why are you reporting this host?	ทำไมจึงรายงาน ผู้จัดคนนี้?
+Why are you reporting this person?	ทำไมถึงรายงาน คนนี้?
+Why are you reporting this place?	ทำไมถึงรายงาน สถานที่นี้?
+Why are you reporting this review?	ทำไมจึงรายงาน รีวิวนี้?
+Wind	ลม
+Window opacity	ความทึบหน้าต่าง
+Winners	ผู้ชนะ
+Winners  	ผู้ชนะ  
+Winners · players	ผู้ชนะ · ผู้เล่น
+Within 100m	ภายใน 100m
+Within 1km	ภายใน 1km
+Within 300m	ภายใน 300m
+Within 30m — almost there!	ภายใน 30m — ใกล้แล้ว!
+Woopang is a space for pets and their people.\nPoint your camera at your pet to verify\nand unlock Add · Treasure hunt · Messages.	Woopang คือพื้นที่ของสัตว์เลี้ยง และคนรักสัตว์\nส่องกล้องไปที่สัตว์เลี้ยง เพื่อยืนยัน\nแล้วปลดล็อก เพิ่ม · ล่าสมบัติ · ข้อความ
+Woopang places	สถานที่ Woopang
+Working	กำลังทำ
+Working..	กำลังทำ..
+Would you like to add an object here?	เพิ่มวัตถุที่นี่ไหม?
+Write at least {0} characters for the story	เขียนเรื่องเล่า อย่างน้อย {0} ตัวอักษร
+Wrong join code	รหัสเข้าร่วมผิด
+Wrong or fake place	สถานที่ผิด หรือปลอม
+X username	ชื่อผู้ใช้ X
+Yesterday	เมื่อวาน
+You can add up to {0} photos.	เพิ่มได้สูงสุด {0} รูป
+You can change your username again in {0} days	เปลี่ยนชื่อผู้ใช้ได้อีกครั้ง ในอีก {0} วัน
+You can change your username again tomorrow	เปลี่ยนชื่อผู้ใช้ได้อีกครั้ง พรุ่งนี้
+You can check nearby places by pressing the bottom-left button	กดปุ่มล่างซ้ายเพื่อดูสถานที่ใกล้เคียง
+You can now use Add · Treasure hunt ·\nMessages.\nA yellow seal appears next to your ID	ตอนนี้ใช้ เพิ่ม · ล่าสมบัติ ·\nข้อความ ได้แล้ว\nตราสีเหลือง จะแสดงข้าง ID ของคุณ
+You can only message people you follow	ส่งข้อความได้เฉพาะ คนที่คุณติดตาม
+You can order from one store at a time	สั่งได้ทีละร้าน เท่านั้น
+You can pick both · both off = default	เลือกได้ทั้งสอง · ปิดทั้งคู่ = ค่าเริ่มต้น
+You can rate after the game ends	ให้คะแนนได้ หลังจบเกม
+You can reopen the payment page or cancel the order	เปิดหน้าชำระเงิน อีกครั้ง หรือยกเลิกออเดอร์ได้
+You can reopen the payment page or stop here	เปิดหน้าชำระเงิน อีกครั้ง หรือหยุดไว้แค่นี้ได้
+You can report only if you played this host's games · Blocking hides their hunts from your list and alerts	รายงานได้เฉพาะเมื่อเคยเล่นเกมของผู้จัดนี้ · การบล็อกจะซ่อนเกมล่าของเขาจากรายการและการแจ้งเตือน
+You can save up to 300 favorite places	บันทึกสถานที่โปรด ได้สูงสุด 300 แห่ง
+You can see the prize photo again in this game's details	ดูรูปรางวัลอีกครั้งได้ ในรายละเอียดเกมนี้
+You can send up to 10 photos at a time. Sending the first 10	ส่งได้ครั้งละไม่เกิน 10 รูป กำลังส่ง 10 รูปแรก
+You can spend {1} at {0}	ใช้ได้ {1} ที่ {0}
+You can turn it off anytime — you disappear right away.	ปิดได้ทุกเมื่อ — คุณจะหายไปทันที
+You can't edit it after hiding — please check once more	ซ่อนแล้ว แก้ไขไม่ได้ — โปรดตรวจสอบอีกครั้ง
+You can't follow this user	ติดตามผู้ใช้นี้ไม่ได้
+You can't message this user	ส่งข้อความ หาผู้ใช้นี้ไม่ได้
+You found it!	เจอแล้ว!
+You found the last one!	คุณพบชิ้นสุดท้าย!
+You found the treasure!	คุณพบสมบัติแล้ว!
+You got your order	ได้รับออเดอร์แล้ว
+You have a new message.	คุณมีข้อความใหม่
+You haven't blocked anyone	คุณยังไม่ได้บล็อกใคร
+You haven't hosted a hunt yet — hide your first treasure above	ยังไม่เคย จัดล่าสมบัติ — ซ่อนสมบัติชิ้นแรก ได้ด้านบน
+You haven't joined a treasure hunt yet	คุณยังไม่ได้ เข้าร่วมล่าสมบัติ
+You haven't joined any hunts yet	ยังไม่เคย เข้าร่วมล่าสมบัติ
+You haven't paid yet	ยังไม่ได้ชำระเงิน
+You haven't paid yet — your cart stays as is	ยังไม่ได้ชำระเงิน — ตะกร้ายังอยู่ เหมือนเดิม
+You marked it as not found	คุณแจ้งว่าไม่พบ
+You need to enable location service	คุณต้องเปิดบริการตำแหน่ง
+You seem far from the store. Switch to takeout?	ดูเหมือนคุณ อยู่ไกลร้าน เปลี่ยนเป็น ซื้อกลับบ้านไหม?
+You were signed out — sign in, then tap the link again	คุณออกจากระบบแล้ว — เข้าสู่ระบบ แล้วแตะลิงก์อีกครั้ง
+You were the first!	คุณเป็นคนแรก!
+You'll get a full refund automatically	จะได้รับเงินคืน เต็มจำนวนอัตโนมัติ
+You're a regular now	คุณเป็น ลูกค้าประจำแล้ว
+You're not connected to the internet	ไม่ได้เชื่อมต่อ อินเทอร์เน็ต
+You're not following anyone yet	คุณยังไม่ได้ติดตามใคร
+You're outside the game area	คุณอยู่ นอกพื้นที่เกม
+You're the host	คุณเป็นผู้จัด
+You're the host — your treasure shows up when you're near it	คุณเป็นผู้จัด — สมบัติจะปรากฏ เมื่อคุณอยู่ใกล้
+You've arrived	ถึงแล้ว
+You've been signed out — please sign in again	คุณออกจากระบบแล้ว — โปรดเข้าสู่ระบบอีกครั้ง
+Your account has been deleted. Thank you for using Woopang	ลบบัญชีแล้ว ขอบคุณที่ใช้ Woopang
+Your cart has items from {0}. Empty it and add this?	ตะกร้ามีรายการจาก {0} ล้างตะกร้า แล้วเพิ่มรายการนี้?
+Your cart is empty	ตะกร้าว่างเปล่า
+Your coupon was restored too	คืนคูปองให้แล้วด้วย
+Your followers can now see your favorite places	ผู้ติดตามเห็น สถานที่โปรดของคุณได้แล้ว
+Your followers can now see your places	ผู้ติดตามเห็น สถานที่ของคุณได้แล้ว
+Your followers can see and join (mutuals included) — anyone with the join code or link can join from anywhere	ผู้ติดตามของคุณ ดูและเข้าร่วมได้ (รวมคนที่ติดตามกัน) — ใครมีรหัสหรือลิงก์ ก็เข้าร่วมได้จากทุกที่
+Your followers can see it — anyone with this code or the shared link can join from anywhere	ผู้ติดตามของคุณ มองเห็นได้ — ใครมีรหัสนี้ หรือลิงก์ที่แชร์ ก็เข้าร่วมได้จากทุกที่
+Your kitty	น้องแมวของคุณ
+Your location jumped — try again shortly	ตำแหน่งกระโดด — ลองใหม่อีกสักครู่
+Your location looks wrong — try again	ตำแหน่งดูไม่ถูกต้อง — ลองอีกครั้ง
+Your login has expired.\nLog in again?	การเข้าสู่ระบบ หมดอายุ\nเข้าสู่ระบบ อีกครั้งไหม?
+Your login has expired. Log in again to see your friends.	การเข้าสู่ระบบหมดอายุ เข้าสู่ระบบใหม่ เพื่อดูเพื่อน
+Your order goes to the owner once you pay	เมื่อชำระเงิน ออเดอร์จะส่งถึงร้าน
+Your pet's name	ชื่อสัตว์เลี้ยง
+Your photo goes in a frame as the treasure	รูปของคุณจะอยู่ในกรอบ เป็นสมบัติ
+Your pup	น้องหมาของคุณ
+Your request — e.g. yellow cat, red hat	คำขอของคุณ — เช่น แมวสีเหลือง, หมวกแดง
+Your treasure is in view	สมบัติของคุณ อยู่ในภาพ
+Zoom in to see places	ซูมเข้าเพื่อดูสถานที่
+Zoom in to see stores too	ซูมเข้า เพื่อดูร้านค้าด้วย
+[No Image]	[ไม่มีรูป]
+[PetFriendly]	[สัตว์เลี้ยงได้]
+[WOOPANG treasure hunt] 	[WOOPANG ล่าสมบัติ] 
+about 	ประมาณ 
+another store	ร้านอื่น
+avg players	ผู้เล่นเฉลี่ย
+e.g. 1234	เช่น 1234
+e.g. Autumn treasure at City Hall	เช่น สมบัติฤดูใบไม้ร่วง ที่ศาลาว่าการ
+e.g. Coffee coupon	เช่น คูปองกาแฟ
+e.g. I'll come get the prize!	เช่น เดี๋ยวไปรับรางวัลนะ!
+e.g. The four digits under the shop sign	เช่น เลข 4 ตัว ใต้ป้ายร้าน
+e.g. a bit higher · nearer the entrance	เช่น สูงขึ้นอีกนิด · ใกล้ทางเข้ากว่านี้
+ends today	จบวันนี้
+from {0}/{1}	ตั้งแต่ {1}/{0}
+good	ดี
+here	แถวนี้
+hidden	ไม่เปิดเผย
+hosted	ครั้งที่จัด
+inside the rough area	ในพื้นที่โดยประมาณ
+just now	เมื่อสักครู่
+last	ล่าสุด
+moderate	ปานกลาง
+more	เพิ่มเติม
+on now	กำลังจัด
+poor	ไม่ดี
+rain	ฝน
+someone nearby	ใครสักคนใกล้ๆ
+the treasure chest	หีบสมบัติ
+this place	สถานที่นี้
+today	วันนี้
+up to 	สูงสุด 
+very poor	แย่มาก
+yesterday	เมื่อวาน
+yrs	ปี
+{0}\nRefunding removes all credit and coupons at this store · Card cancellation may take 3–5 days	{0}\nการคืนเงิน จะลบเครดิตและคูปอง ทั้งหมดของร้านนี้ · ยกเลิกรายการบัตร อาจใช้ 3–5 วัน
+{0} +{1} more	{0} +{1} รายการ
+{0} On its way to you	{0} กำลังไปส่งคุณ
+{0} The owner accepted your order	{0} ร้านรับออเดอร์แล้ว
+{0} Your order was canceled	{0} ออเดอร์ถูกยกเลิกแล้ว
+{0} card	การ์ด {0}
+{0} chars · min {1}	{0} ตัวอักษร · ขั้นต่ำ {1}
+{0} comments	{0} ความคิดเห็น
+{0} friends here	เพื่อน {0} คนที่นี่
+{0} friends here · latest {1}	เพื่อน {0} คนที่นี่ · ล่าสุด {1}
+{0} h	{0} ชม.
+{0} h {1} min	{0} ชม. {1} นาที
+{0} hidden · they come back when you restart	ซ่อน {0} แห่ง · จะกลับมา เมื่อเปิดแอปใหม่
+{0} is a just-for-fun type based on age and your story · every pet is unique	{0} เป็นแบบเล่นๆ จากอายุ และเรื่องเล่าของคุณ · ทุกตัวไม่เหมือนกัน
+{0} is a just-for-fun type based on look-alike breeds, age and your story · every pet is unique	{0} เป็นแบบเล่นๆ จากพันธุ์ที่คล้าย อายุ และเรื่องเล่าของคุณ · ทุกตัวไม่เหมือนกัน
+{0} is ready — come pick it up	{0} เสร็จแล้ว — มารับได้เลย
+{0} joined	{0} คนเข้าร่วม
+{0} likes	{0} ถูกใจ
+{0} menu	เมนู {0}
+{0} min	{0} นาที
+{0} mutual friends	เพื่อน {0} คน
+{0} photos	{0} รูป
+{0} places here	มี {0} สถานที่ตรงนี้
+{0} places · nearest first	{0} สถานที่ · ใกล้สุดก่อน
+{0} prepaid	เติมเงิน {0}
+{0} says	{0} บอกว่า
+{0} store credit has been restored	คืนเครดิตร้าน {0} แล้ว
+{0} · Regular prepaid	{0} · เติมเงินลูกค้าประจำ
+{0} · We'll bring it to you	{0} · เราจะนำไปเสิร์ฟ
+{0} · {1} walk	{0} · เดิน {1}
+{0} · {1} yrs · {2}	{0} · {1} ปี · {2}
+{0} — just sold out, removed from your cart	{0} — เพิ่งหมด จึงนำออกจากตะกร้า
+{0} — no longer on the menu, removed from your cart	{0} — ไม่มีในเมนูแล้ว นำออกจากตะกร้าแล้ว
+{0} — showing a saved menu	{0} — แสดงเมนู ที่บันทึกไว้
+{0} — sold out today	{0} — วันนี้หมดแล้ว
+{0}'s favorite places	สถานที่โปรดของ {0}
+{0}'s pet	สัตว์เลี้ยงของ {0}
+{0}'s places	สถานที่ของ {0}
+{0}'s {1} is	{1} ของ {0} คือ
+{0}/{1} joined	เข้าร่วม {0}/{1}
+{0}/{1} photos\nKeep taking photos?	{0}/{1} รูป\nถ่ายต่อไหม?
+{0}d ago	{0} วันก่อน
+{0}h ago	{0} ชม.ก่อน
+{0}m ago	{0} นาทีก่อน
+{1} of {0} mutual friends sharing	เพื่อน {1} จาก {0} คนกำลังแชร์
+“Become a regular” only shows at stores with prepaid on	“เป็นลูกค้าประจำ” จะแสดง เฉพาะร้านที่เปิดเติมเงิน
+⚠ Main photo cropping failed!	⚠ ครอปรูปหลักไม่สำเร็จ!
+⚠ Sub photo loading failed!	⚠ โหลดรูปเพิ่มเติม ไม่สำเร็จ!
+＋ Prize photo (coupon·QR)	＋ รูปรางวัล (คูปอง·QR)

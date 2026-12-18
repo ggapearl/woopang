@@ -370,7 +370,7 @@ public static class R0926HuntList
             case "ja": return ja;
             case "zh": return zh;
             case "es": return es;
-            default: return en;
+            default: return ExtraLang.Pick(en);
         }
     }
 }

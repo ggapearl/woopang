@@ -202,6 +202,7 @@ public class TrainStationManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCac
         try
         {
             facilities = JsonConvert.DeserializeObject<List<FacilityData>>(json);
+            FacilityData.RememberReads(facilities);
         }
         catch (System.Exception ex)
         {

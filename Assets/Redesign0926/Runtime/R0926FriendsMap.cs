@@ -1969,7 +1969,7 @@ public partial class R0926FriendsMap : MonoBehaviour, IBeginDragHandler, IDragHa
             case "ja": return ja;
             case "zh": return zh;
             case "es": return es;
-            default: return en;
+            default: return ExtraLang.Pick(en);
         }
     }
 }

@@ -83,6 +83,23 @@ namespace Editor
                 "El acceso a fotos se usa para guardar en tu fototeca las fotos que tomas y las de los chats.",
                 "El micrófono se usa para grabar el sonido de videos y grabaciones de pantalla, y para buscar lugares por voz.",
                 "El reconocimiento de voz convierte lo que dices en texto cuando buscas lugares por voz." },
+            // 베트남어 · 태국어 (12-18) — 앱 안 글자도 이 두 말을 지원한다 (ExtraLang). 힌디어는 앱이 영어라 넣지 않는다
+            new[] { "vi",
+                "Vị trí được dùng để hiển thị địa điểm và vật thể AR quanh bạn và đo khoảng cách.",
+                "Vị trí được dùng ở chế độ nền để báo cho bạn về địa điểm gần đó ngay cả khi ứng dụng đã đóng.",
+                "Camera được dùng để hiển thị màn hình AR và chụp ảnh để tải lên.",
+                "Quyền truy cập ảnh được dùng để chọn ảnh hồ sơ hoặc ảnh địa điểm và tải lên.",
+                "Quyền truy cập ảnh được dùng để lưu ảnh bạn chụp và ảnh trong trò chuyện vào thư viện.",
+                "Micrô được dùng để thu âm khi quay video, ghi màn hình và để tìm địa điểm bằng giọng nói.",
+                "Nhận dạng giọng nói chuyển lời bạn nói thành chữ khi tìm địa điểm bằng giọng nói." },
+            new[] { "th",
+                "ใช้ตำแหน่งเพื่อแสดงสถานที่และวัตถุ AR รอบตัวคุณ และวัดระยะทาง",
+                "ใช้ตำแหน่งในเบื้องหลังเพื่อแจ้งเตือนสถานที่ใกล้เคียง แม้จะปิดแอปอยู่",
+                "ใช้กล้องเพื่อแสดงหน้าจอ AR และถ่ายรูปเพื่ออัปโหลด",
+                "ใช้คลังรูปภาพเพื่อเลือกรูปโปรไฟล์หรือรูปสถานที่มาอัปโหลด",
+                "ใช้คลังรูปภาพเพื่อบันทึกรูปที่คุณถ่ายและรูปในแชท",
+                "ใช้ไมโครโฟนเพื่อบันทึกเสียงในวิดีโอและการบันทึกหน้าจอ และค้นหาสถานที่ด้วยเสียง",
+                "ใช้การรู้จำเสียงพูดเพื่อเปลี่ยนคำพูดเป็นข้อความเมื่อค้นหาสถานที่ด้วยเสียง" },
         };
 
         /// <summary>Info.plist 의 영어 기본 카메라 문구 — Unity Player Settings 의 「For AR」 대신 (SetupInfoPlist 가 쓴다)</summary>

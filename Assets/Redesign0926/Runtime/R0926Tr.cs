@@ -30,7 +30,8 @@ public static class R0926Tr
     {
         int i = lang == "ja" ? 1 : lang == "zh" ? 2 : lang == "es" ? 3 : 0;
         string s = row[i];
-        return string.IsNullOrEmpty(s) ? row[0] : s;
+        if (string.IsNullOrEmpty(s)) return row[0];
+        return lang == "zh" ? ZhHant.Hant(s) : i == 0 ? ExtraLang.Pick(s) : s;   // 대만 · 홍콩 기기는 번체로 · 베트남어 · 태국어 기기는 그 말로 (12-18)
     }
 
     private static void Load()

@@ -26,6 +26,7 @@ TrueTypeFontImporter:
   fallbackFontReferences:
   - {fileID: 12800000, guid: 4849f330da2e62a4bafe9ccbe3d6553f, type: 3}
   - {fileID: 12800000, guid: a31a7470e95114646a4bf1aa94d1bf57, type: 3}
+  - {fileID: 12800000, guid: fa66a8d7d7b946aea31328be1898343e, type: 3}
   customCharacters: 
   fontRenderingMode: 0
   ascentCalculationMode: 1

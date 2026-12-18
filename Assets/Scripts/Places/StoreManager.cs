@@ -244,8 +244,16 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
             if (!res.ok) { Fail(); yield break; }
             fails = 0;
             if (res.status == "not_ready") { Sleep(lat, lon); yield break; }
+            RememberReads(res.items);
             Adopt(res.items, lat, lon);
         }
+    }
+
+    // 서버가 보낸 「읽는 줄」을 기억해 둔다 — AR 이름표 · 목록 · 정보 창이 이름으로 찾아 쓴다 (R0926Romanizer.ReadFor)
+    private static void RememberReads(List<StoreData> items)
+    {
+        if (items == null) return;
+        foreach (var s in items) if (s != null) R0926Romanizer.Remember(s.name, s.name_read, s.name_lang);
     }
 
     private void Fail()
@@ -338,6 +346,7 @@ public class StoreManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadT
             stayLat = lat;
             stayLon = lon;
             stayItems = res.items ?? new List<StoreData>();
+            RememberReads(stayItems);
             Rebuild(true, true);
         }
     }
@@ -929,6 +938,8 @@ public class StoreData
     public bool owner { get; set; }             // 가게 주인이 「내 가게」로 고친 곳 (나중에)
     public string source { get; set; }
     public float dist { get; set; }
+    public string name_read { get; set; }       // 이름 아래 로마자 한 줄 (1218 — 스타벅스 강남역점 → Starbucks Gangnamyeok) · 옛 서버면 null
+    public string name_lang { get; set; }       // 이름의 언어 ko · ja · zh · th · ""(로마자) — 기기 언어와 같으면 줄을 숨긴다 (R0926Romanizer)
 }
 
 public class StoresResponse

@@ -33,7 +33,7 @@ public class LocalizationManager : MonoBehaviour
     private string GetDeviceLanguage()
     {
 #if UNITY_EDITOR
-        if (!string.IsNullOrEmpty(AppLanguage.EditorOverride)) return AppLanguage.EditorOverride;
+        if (!string.IsNullOrEmpty(AppLanguage.EditorOverride)) return AppLanguage.BaseOf(AppLanguage.EditorOverride);
 #endif
         string deviceLang = "en"; // 기본값: 영어
 
@@ -844,6 +844,8 @@ public class LocalizationManager : MonoBehaviour
         if (localizedTexts.ContainsKey(key) && localizedTexts[key].ContainsKey(currentLanguage))
         {
             string text = localizedTexts[key][currentLanguage];
+            if (currentLanguage == "zh") text = ZhHant.Hant(text);   // 대만 · 홍콩 기기는 번체로
+            else if (currentLanguage == "en") text = ExtraLang.Pick(text);   // 베트남어 · 태국어 기기 (12-18)
             return args.Length > 0 ? string.Format(text, args) : text;
         }
         

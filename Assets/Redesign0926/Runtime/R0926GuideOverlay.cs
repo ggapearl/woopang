@@ -280,7 +280,7 @@ public class R0926GuideOverlay : MonoBehaviour, ICanvasRaycastFilter
             case "ja": return ja;
             case "zh": return zh;
             case "es": return es;
-            default: return en;
+            default: return ExtraLang.Pick(en);
         }
     }
 }

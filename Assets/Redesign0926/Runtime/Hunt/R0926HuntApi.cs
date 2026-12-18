@@ -155,7 +155,7 @@ public static class R0926HuntApi
     /// <summary>서버 오류 코드 → 사용자에게 보일 말 (lang: ko · en · ja · zh · es, 그 밖은 영어)</summary>
     public static string ErrorText(string code, string lang)
     {
-        string L(string ko, string en, string ja, string zh, string es) => lang == "ko" ? ko : lang == "ja" ? ja : lang == "zh" ? zh : lang == "es" ? es : en;
+        string L(string ko, string en, string ja, string zh, string es) => lang == "ko" ? ko : lang == "ja" ? ja : lang == "zh" ? zh : lang == "es" ? es : ExtraLang.Pick(en);
         switch (code)
         {
             case "login": return L("로그인하면 보물찾기를 할 수 있어요", "Log in to play treasure hunts", "ログインすると宝探しに参加できます", "登录后即可参加寻宝", "Inicia sesión para jugar a las búsquedas del tesoro");

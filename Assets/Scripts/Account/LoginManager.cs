@@ -427,7 +427,7 @@ public class LoginManager : MonoBehaviour
 
     public void OpenWebLogin()
     {
-        string url = $"{ApiConfig.LOGIN_VIEW}?lang={currentLang}";
+        string url = $"{ApiConfig.LOGIN_VIEW}?lang={AppLanguage.WebCode}";   // 대만 · 홍콩 기기는 zh-Hant — 가입 화면이 번체로 (12-18)
 #if UNITY_EDITOR
         EditorBeforeWebLogin?.Invoke();
 #endif

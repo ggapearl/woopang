@@ -396,8 +396,8 @@ public class R0926GuideCards : MonoBehaviour, IBeginDragHandler, IDragHandler, I
             var c = cards[i];
             if (c == null) continue;
             if (c.brand != null) c.brand.text = "W O O P A N G";
-            if (c.head != null) c.head.text = Rich(Heads[i % Heads.Length][L]);
-            if (c.sub != null) c.sub.text = Subs[i % Subs.Length][L];
+            if (c.head != null) c.head.text = Rich(L == 1 ? ExtraLang.Pick(Heads[i % Heads.Length][1]) : Heads[i % Heads.Length][L]);   // 베트남어·태국어는 *강조* 를 색으로 바꾸기 전에
+            if (c.sub != null) c.sub.text = L == 1 ? ExtraLang.Pick(Subs[i % Subs.Length][1]) : Subs[i % Subs.Length][L];
         }
         if (skipLabel != null)
         {

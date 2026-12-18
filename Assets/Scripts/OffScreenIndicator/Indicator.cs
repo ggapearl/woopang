@@ -19,6 +19,17 @@ public class Indicator : MonoBehaviour
     [Tooltip("화살표 페이드인 시간 (초)")]
     public float arrowFadeDuration = 0.3f;
 
+    // ── 이름 아래 로마자 한 줄 (1218 대표님 「해당 언어를 쓰는 사람이 아니면 하단에 영어 로마자 발음」) — 박스만.
+    //    기기 언어가 이름의 언어와 같으면 없다 (R0926Romanizer.ReadFor). 글자는 처음 필요할 때 이름 글자를 본떠 만든다
+    [Header("이름 아래 읽는 줄 (박스)")]
+    [Tooltip("이름 글자 크기에 곱하는 값")]
+    public float readFontScale = 0.66f;
+    [Tooltip("이름과 읽는 줄 사이 (캔버스 단위)")]
+    public float readLineGap = 34f;
+    private Text readText;
+    private string readSrc, readShown;
+    private bool hasRead;
+
     private CanvasGroup canvasGroup;
 
     // 거리에 따른 목표 투명도(1=불투명). OffScreenIndicator 가 화살표일 때 매 프레임 설정한다.
@@ -279,6 +290,7 @@ public class Indicator : MonoBehaviour
             // 박스 인디케이터: 이름(위) + 거리(아래) 분리 표시
             nameText.text = string.IsNullOrEmpty(placeName) ? "" : $"<b>{ShownName(placeName)}</b>";
             nameText.color = textColor;
+            SetRead(ReadOf(placeName), textColor);
 
             if (distanceText != null)
             {
@@ -333,6 +345,66 @@ public class Indicator : MonoBehaviour
         }
     }
 
+    // 이름의 읽는 줄 — 매 프레임 불리므로 이름이 바뀔 때만 다시 찾는다
+    private string ReadOf(string s)
+    {
+        if (ReferenceEquals(s, readSrc)) return readShown;
+        readSrc = s;
+        readShown = R0926Romanizer.ReadFor(s);
+        return readShown;
+    }
+
+    private void SetRead(string read, Color color)
+    {
+        bool want = !string.IsNullOrEmpty(read);
+        if (want && readText == null) readText = MakeReadText();
+        if (readText == null) return;
+        if (want)
+        {
+            if (readText.text != read) readText.text = read;
+            color.a *= 0.85f;
+            readText.color = color;
+        }
+        if (readText.gameObject.activeSelf != want) readText.gameObject.SetActive(want);
+        if (hasRead != want)
+        {
+            hasRead = want;
+            PlaceLabels();
+        }
+    }
+
+    // 이름 글자를 본떠 한 단계 작은 글자 — 같은 글꼴 · 맞춤 · 둘레 그림자
+    private Text MakeReadText()
+    {
+        if (nameText == null) return null;
+        var go = new GameObject("ReadText", typeof(RectTransform), typeof(Text));
+        var rt = (RectTransform)go.transform;
+        var src = nameText.rectTransform;
+        rt.SetParent(src.parent, false);
+        rt.SetSiblingIndex(src.GetSiblingIndex() + 1);
+        rt.anchorMin = src.anchorMin;
+        rt.anchorMax = src.anchorMax;
+        rt.pivot = src.pivot;
+        rt.sizeDelta = src.sizeDelta;
+        rt.rotation = src.rotation;
+        var t = go.GetComponent<Text>();
+        t.font = nameText.font;
+        t.fontSize = Mathf.Max(10, Mathf.RoundToInt(nameText.fontSize * readFontScale));
+        t.alignment = nameText.alignment;
+        t.horizontalOverflow = nameText.horizontalOverflow;
+        t.verticalOverflow = VerticalWrapMode.Overflow;
+        t.supportRichText = false;
+        t.raycastTarget = false;
+        var h = go.AddComponent<R0926IndicatorHalo>();
+        h.SetTone(HaloDark);
+        if (halos != null)
+        {
+            var list = new System.Collections.Generic.List<R0926IndicatorHalo>(halos) { h };
+            halos = list.ToArray();
+        }
+        return t;
+    }
+
     public void SetTextRotation(Quaternion rotation)
     {
         if (distanceText != null)
@@ -343,6 +415,7 @@ public class Indicator : MonoBehaviour
         {
             nameText.rectTransform.rotation = rotation;
         }
+        if (readText != null) readText.rectTransform.rotation = rotation;
         if (badge != null) badge.rotation = rotation;   // 화살표가 돌아도 스티커는 글자처럼 똑바로 (같은 프레임에)
     }
 
@@ -517,8 +590,27 @@ public class Indicator : MonoBehaviour
     {
         if (on == labelsSwapped || nameText == null || distanceText == null || nameText == distanceText) return;
         labelsSwapped = on;
-        nameText.rectTransform.anchoredPosition = on ? distPos : namePos;
-        distanceText.rectTransform.anchoredPosition = on ? namePos : distPos;
+        PlaceLabels();
+    }
+
+    // 이름 · 거리 · 읽는 줄 자리 — 이름이 박스 아래(거리 위 · 이름 아래)면 읽는 줄은 이름 밑에,
+    // 이름이 박스 위면 이름을 한 줄 올리고 그 자리(박스 바로 위)에 읽는 줄
+    private void PlaceLabels()
+    {
+        if (nameText == null || distanceText == null || nameText == distanceText) return;
+        Vector2 nPos = labelsSwapped ? distPos : namePos;
+        Vector2 dPos = labelsSwapped ? namePos : distPos;
+        if (hasRead && readText != null)
+        {
+            if (labelsSwapped) readText.rectTransform.anchoredPosition = nPos - new Vector2(0f, readLineGap);
+            else
+            {
+                readText.rectTransform.anchoredPosition = nPos;
+                nPos += new Vector2(0f, readLineGap);
+            }
+        }
+        nameText.rectTransform.anchoredPosition = nPos;
+        distanceText.rectTransform.anchoredPosition = dPos;
     }
 
     private void ResetConfirm()

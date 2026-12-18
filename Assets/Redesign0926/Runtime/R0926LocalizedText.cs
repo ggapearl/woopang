@@ -36,9 +36,9 @@ public class R0926LocalizedText : MonoBehaviour
         {
             "ko" => ko,
             "ja" => ja,
-            "zh" => zh,
+            "zh" => ZhHant.Hant(zh),   // 대만 · 홍콩 기기는 번체로 (12-18)
             "es" => es,
-            _ => en
+            _ => ExtraLang.Pick(en)   // 베트남어 · 태국어 기기는 그 말로 (12-18)
         };
         return string.IsNullOrEmpty(s) ? en : s;
     }

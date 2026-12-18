@@ -203,6 +203,7 @@ public class TerminalManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLo
         try
         {
             facilities = JsonConvert.DeserializeObject<List<FacilityData>>(json);
+            FacilityData.RememberReads(facilities);
         }
         catch (System.Exception ex)
         {

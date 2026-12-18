@@ -3198,7 +3198,7 @@ public class ProfileManager : MonoBehaviour
 
             // 프로필 편집 페이지를 열었음을 표시 (돌아올 때 새로고침하기 위해)
             openedProfileEdit = true;
-            R0926Web.Open($"{BASE_URL}/profile/edit?code={res.code}&lang={lang}", false);   // 앱 안 브라우저
+            R0926Web.Open($"{BASE_URL}/profile/edit?code={res.code}&lang={AppLanguage.WebCode}", false);   // 앱 안 브라우저 (번체 기기는 zh-Hant)
         }
     }
 

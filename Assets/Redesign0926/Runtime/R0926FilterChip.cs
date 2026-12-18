@@ -240,6 +240,8 @@ public class R0926FilterChip : MonoBehaviour, IPointerDownHandler, IPointerUpHan
             case "es": i = 4; break;
             default: i = 1; break;
         }
-        return arr[Mathf.Min(i, arr.Length - 1)];
+        string s = arr[Mathf.Min(i, arr.Length - 1)];
+        // 베트남어·태국어 · 번체는 여기서 바꿔야 칩 배치가 바뀐 글자 폭으로 된다 (화면 그물이 나중에 바꾸면 영어 폭에 놓여 그림과 겹쳤다 — 12-18)
+        return i == 1 ? ExtraLang.Pick(s) : i == 3 ? ZhHant.Hant(s) : s;
     }
 }

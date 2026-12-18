@@ -212,7 +212,6 @@ public class R0926PlaceRows : MonoBehaviour
     public IReadOnlyList<Entry> Entries => entries;
     private readonly StringBuilder sb = new StringBuilder(128);
     private string last;
-    private bool korean = true;
     private int nearVer = -1;   // 근처 데이터 판 — 광고 줄 이모지를 받으면 다시 그린다
 
     private class Row
@@ -270,7 +269,6 @@ public class R0926PlaceRows : MonoBehaviour
             le.ignoreLayout = true;
         }
         if (rowTemplate != null) rowTemplate.SetActive(false);
-        korean = R0926LocalizedText.Lang() == "ko";
         if (summaryText != null)
         {
             summaryText.resizeTextMaxSize = summaryText.fontSize;
@@ -453,9 +451,10 @@ public class R0926PlaceRows : MonoBehaviour
                 SetPhotoShape(r, kind, known ? e.data as NearbyUserData : null);
                 if (known && e.promo) R0926Nearby.AdView(this, e.adId, "festival");   // 광고 줄은 축제 칩에만 온다
                 string label = key;
-                // 한국어가 아닌 기기: 한글 이름 옆에 로마자 읽는 법을 옅게 (번역이 아니라 읽기 도움) — 'Seoul (Station) (서울역)' 처럼 영어 이름이 이미 있으면 그대로
+                // 기기 언어가 이름의 언어와 다르면 이름 옆에 로마자 읽는 법을 옅게 (번역이 아니라 읽기 도움 · 1218 — 일본어 · 중국어 · 태국어 이름도 서버 값으로)
+                // 'Seoul (Station) (서울역)' 처럼 영어 이름이 이미 있으면 그대로
                 var band = !known ? Band.None : e.kind == PlaceListManager.EntryKind.Shelter ? Band.Shelter : e.top ? Band.Festival : Band.None;
-                string roman = korean || EnglishNamed.IsMatch(label) ? null : R0926Romanizer.Romanize(label);
+                string roman = EnglishNamed.IsMatch(label) ? null : R0926Romanizer.ReadFor(label);
                 // 로마자 읽기는 옅게 — 바탕 줄에선 그 바탕의 둘째 글자색 (노랑 위 회색 · 축제 색 위 옅은 흰색)
                 string romanHex = band == Band.Shelter ? "555555" : band == Band.Festival ? "FFFFFFD9" : "6F7880";
                 SetNameFont(r, known && (band == Band.Shelter || e.pet));
@@ -475,7 +474,7 @@ public class R0926PlaceRows : MonoBehaviour
             if (s.Success)
             {
                 if (sb.Length > 0) sb.Append("  ·  ");
-                sb.Append(s.Groups[1].Value.Trim()).Append(' ').Append(s.Groups[2].Value);
+                sb.Append(ExtraLang.Pick(s.Groups[1].Value.Trim())).Append(' ').Append(s.Groups[2].Value);   // 베트남어·태국어 종류 이름
                 continue;
             }
 
@@ -1808,7 +1807,7 @@ public class R0926PlaceRows : MonoBehaviour
             case "ja": return ja;
             case "zh": return zh;
             case "es": return es;
-            default: return en;
+            default: return ExtraLang.Pick(en);
         }
     }
 
