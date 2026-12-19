@@ -545,6 +545,7 @@ public class FirebaseNotification : MonoBehaviour
         form.AddField("device_model", SystemInfo.deviceModel);
         form.AddField("os_version", SystemInfo.operatingSystem);
         form.AddField("app_version", Application.version);
+        form.AddField("lang", AppLanguage.WebCode);   // 화면 언어 — 서버가 푸시를 이 말로 보낸다 (12-19)
 
         // user_id 추가 (로그인된 경우)
         if (LoginManager.Instance != null && LoginManager.Instance.IsLoggedIn)
@@ -657,16 +658,23 @@ public class FirebaseNotification : MonoBehaviour
         yield return new WaitForSeconds(1);
     }
 
-    void InitializeAndroidNotificationChannel()
+    /// <summary>기본 알림 분류 — 이름 · 설명은 기기 언어로 (12-19, APP_BUILD_GUIDE 6-E). 켤 때마다 다시 등록해야
+    /// 폰 언어를 바꾼 뒤에도 설정 · 길게 누른 알림의 이름이 바뀐다 (예전엔 모든 언어에서 영어 「Default Channel」)</summary>
+    static void RegisterDefaultChannel()
     {
-        var channel = new AndroidNotificationChannel()
+        AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel()
         {
             Id = "woopang_channel_high",
-            Name = "Default Channel",
+            Name = R0926LocalizedText.Say("알림", "Notifications", "通知", "通知", "Notificaciones"),
             Importance = Importance.High,
-            Description = "Generic notifications",
-        };
-        AndroidNotificationCenter.RegisterNotificationChannel(channel);
+            Description = R0926LocalizedText.Say("메시지 · 보물찾기 · 장소 소식", "Messages, treasure hunts and place updates",
+                "メッセージ・宝探し・スポットのお知らせ", "消息 · 寻宝 · 地点动态", "Mensajes, búsquedas del tesoro y novedades de lugares"),
+        });
+    }
+
+    void InitializeAndroidNotificationChannel()
+    {
+        RegisterDefaultChannel();
 
         // 가게 주문 호출 — 진동벨(준비 완료) · 사장님 새 주문. 서버가 이 채널로 보낸다 (server/shop push CALL_CHANNEL)
         AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel()
@@ -971,14 +979,7 @@ public class FirebaseNotification : MonoBehaviour
 #if UNITY_ANDROID
                 try
                 {
-                    var channel = new AndroidNotificationChannel()
-                    {
-                        Id = "woopang_channel_high",
-                        Name = "Default Channel",
-                        Importance = Importance.High,
-                        Description = "Generic notifications",
-                    };
-                    AndroidNotificationCenter.RegisterNotificationChannel(channel);
+                    RegisterDefaultChannel();
 
                     var dmNotification = new AndroidNotification
                     {
@@ -1233,14 +1234,7 @@ public class FirebaseNotification : MonoBehaviour
 #if UNITY_ANDROID
                 try
                 {
-                    var channel = new AndroidNotificationChannel()
-                    {
-                        Id = "woopang_channel_high",
-                        Name = "Default Channel",
-                        Importance = Importance.High,
-                        Description = "Generic notifications",
-                    };
-                    AndroidNotificationCenter.RegisterNotificationChannel(channel);
+                    RegisterDefaultChannel();
 
                     var dmNotification = new AndroidNotification
                     {
@@ -2091,6 +2085,7 @@ public class FirebaseNotification : MonoBehaviour
         form.AddField("device_model", SystemInfo.deviceModel);
         form.AddField("os_version", SystemInfo.operatingSystem);
         form.AddField("app_version", Application.version);
+        form.AddField("lang", AppLanguage.WebCode);   // 화면 언어 — 서버가 푸시를 이 말로 보낸다 (12-19)
 
         if (!string.IsNullOrEmpty(userId) && userId != "0")
         {
