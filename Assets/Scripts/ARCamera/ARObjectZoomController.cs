@@ -31,6 +31,7 @@ public class ARObjectZoomController : MonoBehaviour
     [SerializeField] private TerminalManager terminalManager; // 버스 터미널
     [SerializeField] private TrainStationManager trainStationManager; // 기차역
     [SerializeField] private StoreManager storeManager; // 소상공인 가게 (공공데이터 칩)
+    [SerializeField] private WorldManager worldManager; // 해외 장소 (Overture · 12-19)
 
     private float currentZoom = 1f;
     private static ARObjectZoomController current;   // Fit — 새로 뜨는 오브젝트도 지금 배율로
@@ -86,6 +87,7 @@ public class ARObjectZoomController : MonoBehaviour
         if (terminalManager == null) terminalManager = TerminalManager.Instance;
         if (trainStationManager == null) trainStationManager = TrainStationManager.Instance;
         if (storeManager == null) storeManager = StoreManager.Instance;
+        if (worldManager == null) worldManager = WorldManager.Instance;
 
         // ZoomIndicator 연결 로직 개선
         if (zoomIndicatorObject != null)
@@ -212,6 +214,7 @@ public class ARObjectZoomController : MonoBehaviour
         ApplyZoomToManager(trainStationManager?.GetSpawnedObjects());
         ApplyZoomToManager(terminalManager?.GetSpawnedObjects());
         ApplyZoomToManager(storeManager?.GetSpawnedObjects());   // 소상공인 가게
+        ApplyZoomToManager(worldManager?.GetSpawnedObjects());   // 해외 장소
         ApplyZoomToManager(R0926HuntTreasure.SpawnedObjects);   // 보물찾기 AR 보물
         if (P2PManager.Instance != null) P2PManager.Instance.ApplyZoom(currentZoom);   // 사람(P2P) — 예전엔 빠져 있어 확대·축소가 안 됐다
     }

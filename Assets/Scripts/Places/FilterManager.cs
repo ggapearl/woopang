@@ -32,6 +32,7 @@ public class FilterManager : MonoBehaviour
     [SerializeField] private TrainStationManager trainStationManager;
     [SerializeField] private SubwayManager subwayManager;
     [SerializeField] private StoreManager storeManager;
+    [SerializeField] private WorldManager worldManager;   // 해외 장소 (Overture · 12-19) — 근처 가게와 같은 「공공데이터」 칩
 
     [Header("Long Press Settings")]
     [SerializeField] private float longPressDuration = 0.8f;
@@ -334,6 +335,7 @@ public class FilterManager : MonoBehaviour
         if (trainStationManager == null) trainStationManager = Object.FindFirstObjectByType<TrainStationManager>();
         if (subwayManager == null) subwayManager = Object.FindFirstObjectByType<SubwayManager>();
         if (storeManager == null) storeManager = Object.FindAnyObjectByType<StoreManager>(FindObjectsInactive.Include);
+        if (worldManager == null) worldManager = Object.FindAnyObjectByType<WorldManager>(FindObjectsInactive.Include);
 
         live = this;
         LoadFilterSettings();
@@ -401,6 +403,8 @@ public class FilterManager : MonoBehaviour
             RegisterCacheProvider(terminalProvider);
         if (storeManager != null && !cacheProviders.Contains(storeManager))
             RegisterCacheProvider(storeManager);
+        if (worldManager != null && !cacheProviders.Contains(worldManager))
+            RegisterCacheProvider(worldManager);
 
         // 프로바이더가 있으면 AllocationLoop 시작 보장
         EnsureAllocationLoopStarted();
@@ -1050,6 +1054,7 @@ public class FilterManager : MonoBehaviour
             if (trainStationManager != null) trainStationManager.ApplyFilters(filters);
             if (subwayManager != null) subwayManager.ApplyFilters(filters);
             if (storeManager != null) storeManager.ApplyFilters(filters);
+            if (worldManager != null) worldManager.ApplyFilters(filters);
 
             // P2P 필터는 P2PUserFilterPanel이 전담 처리
 
@@ -1542,9 +1547,11 @@ public class FilterManager : MonoBehaviour
 
             bool isToilet = item.data.category == "toilet";
             if (isToilet && !toiletFocus && toiletShown >= maxToiletFullObjects) continue;
-            bool isTourStay = item.data.sourceManager == "TourAPI" && item.data.category == "stay";
+            // 해외 장소(WorldManager · 12-19)도 한국과 같은 한도 — 숙소는 관광공사 숙박 한도, 음식점 · 카페 · 샵은 근처 가게 한도
+            bool isWorld = item.data.sourceManager == WorldManager.SourceName;
+            bool isTourStay = (item.data.sourceManager == "TourAPI" || isWorld) && item.data.category == "stay";
             if (isTourStay && !stayFocus && stayShown >= maxStayObjects) continue;
-            bool isStore = item.data.sourceManager == "Store";
+            bool isStore = item.data.sourceManager == "Store" || (isWorld && WorldManager.IsShopCategory(item.data.category));
             if (isStore && !storeFocus && storeShown >= maxStoreObjects) continue;
 
             // 1) 공공데이터 Full — 별도 예산(가산), 메인 total 한도와 무관

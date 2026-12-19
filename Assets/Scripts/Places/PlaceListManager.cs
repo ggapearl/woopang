@@ -15,6 +15,7 @@ public class PlaceListManager : MonoBehaviour
     public TrainStationManager trainManager;
     public SubwayManager subwayManager;
     public StoreManager storeManager;   // 근처 가게 — 소상공인 상가정보 (「공공데이터」 칩 · 11-20 N8a)
+    public WorldManager worldManager;   // 해외 장소 — Overture (한국 밖 · 같은 「공공데이터」 칩 · 12-19)
 
     [Header("P2P User Manager")]
     public P2PManager p2pManager;
@@ -484,6 +485,22 @@ public class PlaceListManager : MonoBehaviour
             }
         }
 
+        // 2c. 해외 장소 (Overture · 12-19) — 근처 가게와 똑같이: '전체'면 「공공데이터」 칩대로, 분류를 고르면 그 분류만 · 애견동반을 켜면 뺀다
+        if (worldManager == null) worldManager = WorldManager.Instance;
+        if (!focusOnly && (showStores || categoryFilterActive) && !petFriendlyOnly && worldManager != null) {
+            foreach (var w in worldManager.GetPlaceDataMap().Values) {
+                if (HiddenPlaces.IsHidden(WorldManager.Prefix + w.id)) continue;
+                if (categoryFilterActive && !string.IsNullOrEmpty(activeCategoryFilter) && w.category != activeCategoryFilter) continue;
+                float d = CalculateDistance(lat, lon, w.lat, w.lon);
+                if (d > maxDisplayDistance) continue;
+                storeCount++;
+                string wName = w.name ?? "";
+                string wColor = DataManager.ResolvePlaceColorHex(null, w.category, wName);
+                combinedPlaces.Add((w, d, w.id, $"{wName} - {Mathf.FloorToInt(d)}m", wColor));
+                liveEntries.Add(new LiveEntry { id = w.id, baseLabel = wName, colorHex = wColor, baseLat = w.lat, baseLon = w.lon, icon = w.category, data = w });
+            }
+        }
+
         // 3. New Public Transport Managers — 애견동반을 켜면 교통은 공항까지 뺀다 (11-13 대표님 「애견동반이 가능한 공간만」 · 11-15 「그냥 공항도」 · FilterManager.PetAllowed)
         AddTransportData(terminalManager, showTerminal && !petFriendlyOnly && !focusOnly, ref publicTransportCount, lat, lon, TERMINAL_COLOR, "terminal_", "bus");
         AddTransportData(trainManager, showTrain && !petFriendlyOnly && !focusOnly, ref publicTransportCount, lat, lon, TRAIN_COLOR, "train_", "train");
@@ -598,7 +615,8 @@ public class PlaceListManager : MonoBehaviour
                 {
                     bool nothingCached = (dataManager == null || dataManager.GetLightCache().Count == 0)
                                          && (tourAPIManager == null || tourAPIManager.GetPlaceDataMap().Count == 0)
-                                         && (storeManager == null || storeManager.GetPlaceDataMap().Count == 0);
+                                         && (storeManager == null || storeManager.GetPlaceDataMap().Count == 0)
+                                         && (worldManager == null || worldManager.GetPlaceDataMap().Count == 0);
                     string emptyMsg = GetLocalizedText(!nothingCached ? "noNearbyData"
                         : noInternet ? "noInternet"
                         : ServerHealth.Down || dataManager == null || !dataManager.IsCacheReady ? "listNotLoaded"
@@ -1158,6 +1176,7 @@ public class PlaceListManager : MonoBehaviour
         if (trainManager != null) trainManager.UpdateDistanceFilter(maxDisplayDistance, lat, lon);
         if (subwayManager != null) subwayManager.UpdateDistanceFilter(maxDisplayDistance, lat, lon);
         if (storeManager != null) storeManager.UpdateDistanceFilter(maxDisplayDistance, lat, lon);
+        if (worldManager != null) worldManager.UpdateDistanceFilter(maxDisplayDistance, lat, lon);
         if (p2pManager != null) p2pManager.SetMaxTrackingDistance(maxDisplayDistance);
 
         // OffScreenIndicator 거리 필터 동기화

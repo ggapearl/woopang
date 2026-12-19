@@ -81,6 +81,8 @@ public static class HiddenPlaces
         if (terminal != null && ((id = Find(terminal.GetSpawnedObjects(), "terminal_", t)) != null || (id = Find(terminal.GetIndicatorOnlyObjects(), "terminal_", t)) != null)) return id;
         var store = StoreManager.Instance;
         if (store != null && ((id = Find(store.GetSpawnedObjects(), StoreManager.Prefix, t)) != null || (id = Find(store.GetIndicatorOnlyObjects(), StoreManager.Prefix, t)) != null)) return id;
+        var world = WorldManager.Instance;
+        if (world != null && ((id = Find(world.GetSpawnedObjects(), WorldManager.Prefix, t)) != null || (id = Find(world.GetIndicatorOnlyObjects(), WorldManager.Prefix, t)) != null)) return id;
         return null;
     }
 

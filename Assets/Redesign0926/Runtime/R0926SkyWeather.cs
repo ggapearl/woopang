@@ -786,6 +786,7 @@ public class R0926SkyWeather : MonoBehaviour
         if (Check(TrainStationManager.Instance?.GetSpawnedObjects()?.Values, eye)) return true;
         if (Check(TerminalManager.Instance?.GetSpawnedObjects()?.Values, eye)) return true;
         if (Check(StoreManager.Instance?.GetSpawnedObjects()?.Values, eye)) return true;
+        if (Check(WorldManager.Instance?.GetSpawnedObjects()?.Values, eye)) return true;
         if (Check(R0926HuntTreasure.SpawnedObjects.Values, eye)) return true;
         return false;
     }

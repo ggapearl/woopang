@@ -939,6 +939,30 @@ public class DoubleTap3D : MonoBehaviour
     // CreateCreatedByUI() 제거됨 - FullScreenGuide 자식으로 미리 배치
     // 에디터에서 WOOPANG > Setup > Add CreatedByText to FullScreenGuide 실행
 
+    /// <summary>해외 장소(Overture)의 올린 이 — 상세 「Created by」 자리에 「Presented by Overture Maps Foundation」 (12-19 대표님)</summary>
+    public const string OvertureBy = "Overture Maps Foundation";
+
+    /// <summary>상세의 만든 사람 줄 — 해외 장소는 「Presented by …」, 그 밖은 「Created by 이름」</summary>
+    public static string CreatedByLine(string username)
+        => username == OvertureBy ? "Presented by " + OvertureBy : "Created by " + username;
+
+    private static readonly Dictionary<int, int> lineBaseSize = new Dictionary<int, int>();
+
+    /// <summary>
+    /// 한 줄 글 칸 — 글이 칸보다 길면 글자를 줄여 한 줄에 맞춘다 (12-19 대표님 「글자가 너무 많아서 잘리지 않을까 … 폰트 사이즈 좀 줄여서라도 한줄에」).
+    /// 처음 본 글자 크기를 기억해 두고 매번 거기서 시작한다 (여러 오브젝트가 같은 글 칸을 같이 쓴다)
+    /// </summary>
+    public static void FitOneLine(Text t, int minSize = 28)
+    {
+        if (t == null) return;
+        int id = t.GetInstanceID();
+        if (!lineBaseSize.TryGetValue(id, out int baseSize)) lineBaseSize[id] = baseSize = t.fontSize;
+        t.fontSize = baseSize;
+        float width = t.rectTransform.rect.width;
+        if (width <= 0f) return;
+        while (t.fontSize > minSize && t.preferredWidth > width) t.fontSize -= 2;
+    }
+
     private void CreateCommentPreviewUI()
     {
         // Panel
@@ -1521,7 +1545,8 @@ public class DoubleTap3D : MonoBehaviour
             createdByText.gameObject.SetActive(showCreatedBy);
             if (showCreatedBy)
             {
-                createdByText.text = $"Created by {username}";
+                createdByText.text = CreatedByLine(username);
+                FitOneLine(createdByText);
             }
         }
 

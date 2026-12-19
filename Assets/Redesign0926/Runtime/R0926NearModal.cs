@@ -166,6 +166,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
     private TrainStationManager trainMgr;
     private TerminalManager terminalMgr;
     private StoreManager storeMgr;       // 근처 가게 (소상공인 상가정보 · 11-20 N8a)
+    private WorldManager worldMgr;       // 해외 장소 (Overture · 12-19)
     private float nextFind, nextTick, nextStrip;
 
     private Mode mode;
@@ -682,6 +683,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         if (trainMgr != null) Gather(trainMgr.GetSpawnedObjects(), Kind.Place, me, "train:");
         if (terminalMgr != null) Gather(terminalMgr.GetSpawnedObjects(), Kind.Place, me, "term:");
         if (storeMgr != null) Gather(storeMgr.GetSpawnedObjects(), Kind.Place, me, "store:");
+        if (worldMgr != null) Gather(worldMgr.GetSpawnedObjects(), Kind.Place, me, "world:");
         Gather(R0926HuntTreasure.SpawnedObjects, Kind.Hunt, me, "hunt:");
         // 사람은 지금 여기 있는 사람만 — 앱을 꺼 둔 지도 친구(마지막 자리 · 11-17 D1)는 AR 에는 보여도 띄우지 않는다
         var p2p = P2PManager.Instance;
@@ -739,7 +741,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
 
     private void FindManagers(float now)
     {
-        if (now < nextFind || dataMgr != null && tourMgr != null && subwayMgr != null && trainMgr != null && terminalMgr != null && storeMgr != null) return;
+        if (now < nextFind || dataMgr != null && tourMgr != null && subwayMgr != null && trainMgr != null && terminalMgr != null && storeMgr != null && worldMgr != null) return;
         nextFind = now + 5f;   // 없는 매니저는 5초마다 다시 (DataManager.Instance 는 없으면 에러를 남긴다)
         if (dataMgr == null) dataMgr = FindAnyObjectByType<DataManager>();
         if (tourMgr == null) tourMgr = FindAnyObjectByType<TourAPIManager>();
@@ -747,6 +749,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         if (trainMgr == null) trainMgr = FindAnyObjectByType<TrainStationManager>();
         if (terminalMgr == null) terminalMgr = FindAnyObjectByType<TerminalManager>();
         if (storeMgr == null) storeMgr = FindAnyObjectByType<StoreManager>();
+        if (worldMgr == null) worldMgr = FindAnyObjectByType<WorldManager>();
     }
 
     private Item Make(Near n, float now)
@@ -791,6 +794,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         if (trainMgr != null) MapFrom(trainMgr.GetSpawnedObjects());
         if (terminalMgr != null) MapFrom(terminalMgr.GetSpawnedObjects());
         if (storeMgr != null) MapFrom(storeMgr.GetSpawnedObjects());
+        if (worldMgr != null) MapFrom(worldMgr.GetSpawnedObjects());
     }
 
     private void MapFrom<TKey>(Dictionary<TKey, GameObject> spawned)
@@ -994,6 +998,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
             case FacilityData fd: return R0926PlaceRows.PhotoUrl(fd.main_photo, PhotoSize);
             case NearbyUserData u: return R0926PlaceRows.PhotoUrl(u.avatar_url, PhotoSize);
             case StoreData sd: return string.IsNullOrEmpty(sd.photo) ? "res:" + StoreManager.StickerPath(sd.category) : R0926PlaceRows.PhotoUrl(sd.photo, PhotoSize);   // 사진이 없으면 분류 스티커
+            case WorldData wd: return "res:" + WorldManager.StickerPath(wd.category);   // 해외 장소 — 사진이 없어 분류 스티커
         }
         return "";
     }
@@ -2223,6 +2228,7 @@ public class R0926NearModal : MonoBehaviour, IPointerDownHandler, IPointerUpHand
         if (k == null && trainMgr != null) k = KeyIn(trainMgr.GetSpawnedObjects(), go, "train:");
         if (k == null && terminalMgr != null) k = KeyIn(terminalMgr.GetSpawnedObjects(), go, "term:");
         if (k == null && storeMgr != null) k = KeyIn(storeMgr.GetSpawnedObjects(), go, "store:");
+        if (k == null && worldMgr != null) k = KeyIn(worldMgr.GetSpawnedObjects(), go, "world:");
         if (k == null) k = KeyIn(R0926HuntTreasure.SpawnedObjects, go, "hunt:");
         if (k == null && P2PManager.Instance != null) k = KeyIn(P2PManager.Instance.GetActiveAvatars(), go, "p2p:");
         return k;

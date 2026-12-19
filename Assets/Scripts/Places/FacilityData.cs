@@ -4,6 +4,7 @@ using System.Collections.Generic;
 [System.Serializable]
 public class FacilityData
 {
+    public long id { get; set; }               // public_facilities.id — 삭제 요청이 싣는다 (12-19 · 옛 서버 · 옛 캐시면 0)
     public string type { get; set; }
     public string name { get; set; }
     public double latitude { get; set; }

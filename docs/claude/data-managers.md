@@ -1,12 +1,12 @@
 # 데이터 매니저 추가·수정 시 연결 체크리스트 (필독)
 
-> 최종 갱신: 2026-11-29
-> 6개 데이터 매니저(스폰 시스템) 추가·수정 작업 시 참조.
+> 최종 갱신: 2026-12-19
+> 7개 데이터 매니저(스폰 시스템) 추가·수정 작업 시 참조.
 > (CLAUDE.md 5번 섹션에서 분리 — 매니저 표·공공데이터≠공공교통 경고는 CLAUDE.md에 유지)
 
-우팡 앱은 **6개 데이터 매니저**가 AR 오브젝트를 스폰. 새 매니저 추가 또는 기존 매니저 수정 시 **아래 시스템들 모두에 연결돼 있는지 반드시 점검**. 한 곳이라도 빠지면 그 매니저 데이터만 기능 누락 (이전에 공공교통 3개 매니저가 zoom에서 빠져있던 사례).
+우팡 앱은 **7개 데이터 매니저**가 AR 오브젝트를 스폰(2026-12-19 해외 장소 `WorldManager` 추가 — 다음 앱 버전부터). 새 매니저 추가 또는 기존 매니저 수정 시 **아래 시스템들 모두에 연결돼 있는지 반드시 점검**. 한 곳이라도 빠지면 그 매니저 데이터만 기능 누락 (이전에 공공교통 3개 매니저가 zoom에서 빠져있던 사례).
 
-### 6개 매니저
+### 7개 매니저
 | 매니저 | 데이터 카테고리 | 위치 |
 |--------|----------------|------|
 | `DataManager` | 우팡 자체 DB (사용자 업로드 AR 오브젝트) | [Assets/Scripts/Places/DataManager.cs](../../Assets/Scripts/Places/DataManager.cs) |
@@ -15,6 +15,7 @@
 | `TrainStationManager` | 공공교통 (기차역) | [Assets/Scripts/Places/TrainStationManager.cs](../../Assets/Scripts/Places/TrainStationManager.cs) |
 | `TerminalManager` | 공공교통 (버스 터미널) | [Assets/Scripts/Places/TerminalManager.cs](../../Assets/Scripts/Places/TerminalManager.cs) |
 | `StoreManager` | 근처 가게 (소상공인 상가정보 — 서버 `/api/stores/near` 가 가까운 몇 곳만 준다, 2026-11-20 N8a · 「숙소」를 고른 동안만 `/api/stores/stay` 로 숙박업을 10km · 가까운 100곳까지 더 받는다, 2026-11-29) | [Assets/Scripts/Places/StoreManager.cs](../../Assets/Scripts/Places/StoreManager.cs) |
+| `WorldManager` | 해외 장소 (Overture Maps Places — 한국 밖에서만. 서버 `/api/world/near` 가 가게류 50m · 20곳 + 넓게 5km · 100곳을 준다, 2026-12-19) | [Assets/Scripts/Places/WorldManager.cs](../../Assets/Scripts/Places/WorldManager.cs) |
 
 ⚠️ "공공데이터(TourAPI)" ≠ "공공교통(Subway/Train/Terminal)" — 별도 카테고리. 한국어로 둘 다 "공공"이라 헷갈리기 쉬우니 작업 시 명확히 구분할 것.
 
@@ -28,6 +29,17 @@
   - 가까운 가게와 숙박업을 한 캐시로 합친다(`Rebuild` — 같은 번호는 한 번, 최대 150곳). 관광공사 숙박과 이름이 같고(`NameKey` — 글자 · 숫자만) 150m 안이면 관광공사 쪽만 둔다(사진 · 소개가 있다).
   - 서버에 길이 없으면(404) · 자료 준비 전이면 30분 쉬고, 끊기거나 서버 오류면 8초부터 두 배씩 최대 2분 쉰다(429 는 1분).
   - 시험: PlayTest `storestay` (같은 가짜 가게 서버 5795 — `/dev/staymode` 로 숙박 응답을 바꾼다).
+- `WorldManager` 해외 장소(2026-12-19 대표님 「해외DB 매니저를 새로 만들어서」 · 「앱작동 및 분류, 카테고리 선택해서 보이도록 하는 로직은 우리나라에서 사용하는 것과 다를 바 없이 동일하게」):
+  - 한국과 똑같이 움직인다. 분류는 칩 8개 이름 그대로(종교 · 문화는 서버가 landmark 로), 칩은 근처 가게와 같은 「공공데이터」(`filterKey` `stores`), `ShouldShow` 는 `StoreManager` 와 같은 규칙.
+  - 배분 한도도 같이 쓴다(`FilterManager` — `sourceManager == "World"`): 음식점 · 카페 · 샵은 근처 가게 한도(`maxStoreObjects`), 숙소는 관광공사 숙박 한도(`maxStayObjects`), 화장실은 화장실 한도.
+  - 받기: 가게류는 25m 움직일 때마다, 넓은 쪽은 1km · 30분마다(그 사이엔 `wide=0` 으로 가게류만). 서버가 `no_region`(한국 · 아직 안 넣은 나라 · 바다)이면 30분 쉬고, 그 사이 5km 넘게 움직이면 바로 다시 묻는다.
+  - 사진이 없다 — 큐브 앞면 · 목록 줄 · 가까이 카드는 분류 스티커(`Resources/PublicIcons/<분류>`, 랜드마크 스티커 `landmark.png` 를 이때 새로 그림). 본은 근처 가게처럼 관광공사 큐브 + `NewObject` 에서 `ImageDisplayController` 를 붙인다.
+  - 상세: 만든 사람 줄 「Presented by Overture Maps Foundation」(`DoubleTap3D.OvertureBy` · `CreatedByLine` — 칸보다 길면 `FitOneLine` 이 글자를 줄여 한 줄로), 정보 글 = 종류 · 누리집 · 「출처: Overture Maps Foundation (원 출처)」. 자료 칸은 `WorldData`(`StoreData` 와 따로 — 같이 쓰면 가게 창의 「메뉴 · 주문」 · 「단골 되기」가 뜬다).
+  - 장소 공유 링크는 아직 없다(서버 장소 링크가 `ov_` 번호를 모른다 — `R0926PlaceLink` 가 false).
+  - 장면: `Redesign0926ApplyStores.ApplyWorldManager`(v203) 가 씬 맨 바깥에 만들고 FilterManager · PlaceListManager · ARObjectZoomController 의 `worldManager` 칸에 잇는다.
+  - 위 알약(「주변에서 N곳을 찾았어요」 · `ObjectCountUI`)은 DataManager 가 우팡 장소를 다 받을 때 센다 — 그 뒤에 뜬 해외 장소 · 근처 가게 · 관광공사 · 교통이 빠지거나, 떠 있는데 「주변에 없어요」가 나왔다(해외에서 두드러짐). 2026-12-19 부터 `ObjectCountUI.Update` 가 알약이 보이는 동안 0.5초마다 `GetAllVisibleObjectCount` 로 다시 세어 늘면 바꾸고, 「없어요」 뒤 30초 안에 장소가 뜨면 「N곳을 찾았어요」로 다시 보여 준다 — 새 매니저도 `GetAllVisibleObjectCount` 에만 넣으면 된다.
+  - 시험: PlayTest `world` — 시부야로 옮겨 운영 서버 `/api/world/near` 에서 받는다(읽기만). 받기 · 배분 한도 · 스티커 · 위 알약 · 목록 · 분류 4개 · 칩 · 애견동반 · 상세 한 줄.
+  - 서버 · 표: `server/world_near.py` · 표 `world_places`(칸 번호 `cell` 로 찾는다) — [public-data.md](public-data.md) 해외 절.
 - 지하철 · 기차역 · 터미널 정보 창은 `FacilityInfo.Configure` 한 곳에서 채운다(2026-11-27): 매니저 `SetupObject`와 목록 사진 창 `R0926PlaceInfo.Fill`이 이것을 쓴다.
   - 지하철역은 서버(`server/transit_info.py`, 국토교통부 TAGO)가 `/api/nearby-facilities` 응답에 세 칸을 붙여 준다: `lines`(노선), `exits`(출구 한 줄), `photos`(첫차·막차·출구 안내 카드 주소 `/api/transit/subway/<역키>/<카드>.png`).
   - 처음 보는 역은 서버가 뒤에서 맞춘다. 그래서 `SubwayManager`는 다시 받은 목록으로 이미 띄운 역도 다시 채운다.
@@ -50,6 +62,7 @@
 | 8 | `GetSpawnedObjects()` / `GetSpawnedFullIds()` / `GetSpawnedIndicatorIds()` public 메서드 제공 | 외부에서 접근 가능한 Dictionary 반환 | zoom·visibility 등 외부 시스템 연결 불가 |
 | 9 | `Singleton.Instance` 패턴 (`public static X Instance`) | 다른 매니저들과 동일 패턴 | 다른 시스템에서 Singleton fallback 못 함 → Inspector 누락 시 NullReference |
 | 10 | 가까이 카드 `R0926NearModal` (2026-11-15) | `FindManagers()` 에 `FindAnyObjectByType<X>()` + `Tick()` 에 `Gather(x.GetSpawnedObjects(), Kind.Place, me)` 한 줄씩 | 2m 안에 들어와도 이 매니저 오브젝트만 화면 가운데 카드에 안 뜬다 (시험: PlayTest `nearkinds`·`nearpublic`) |
+| 11 | 나머지 한 줄씩 (2026-12-19 `WorldManager` 때 정리) | `HiddenPlaces.ResolveUniqueId` · `R0926DistanceFade`(Visit · Catch) · `R0926SkyWeather.NearObjectInView` · `DataManager.GetAllVisibleObjectCount` · `FilterManager.ApplyAllFilters` · `PlaceListManager.UpdateDistanceFilter` · 새 자료 칸이면 `R0926PlaceInfo.Fill` · `R0926PlaceRows`/`R0926NearModal` 사진 열쇠 · 에디터 `IndicatorOnlyPrefabSetup` | X 숨기기 · 거리 흐림 · 목록 사진으로 여는 창 · 화살표 본 연결이 이 매니저만 빠진다 |
 
 ### 새 매니저 추가 워크플로우
 

@@ -1,6 +1,6 @@
 # 공공 장소 데이터 일괄 등록 가이드
 
-> 최종 갱신: 2026-12-18
+> 최종 갱신: 2026-12-19
 > 공공데이터 DB INSERT 작업 시 참조
 
 ---
@@ -73,6 +73,7 @@
   - **한국어 이름 거의 없음**(대만 0 · 도쿄 87) · 영어 이름도 2~3%. 현지어 이름 = 간판과 같은 말.
   - 영업 상태 칸은 거의 비어 있다 — 신뢰도(`confidence`)가 사실상 실존 판단. 서울 종로에서 상가정보와 견주니 이름까지 맞는 비율이 신뢰도 0.9+ 43% · 0.7~0.9 36% · 0.5~0.7 20% · 0.5 미만 16%, 맞은 곳 좌표 차이 중앙값 7m.
 - **앱에는 아직 안 나온다** — 서버가 한국 밖 좌표로 이 표를 내려 주는 길(`/api/stores/near` 등은 지금 한국 좌표만 받음)과 앱 출처 표시는 대표님 확인 뒤.
+- **앱에 내려 주기 `GET /api/world/near?lat=&lon=[&wide=0]`** (`server/world_near.py`, 12-19 — 앱 `WorldManager` 가 다음 버전부터 부른다): 한국 안이거나 둘레에 장소가 하나도 없으면 `status=no_region`. 가게류(food · cafe · shop) 50m · 20곳 + 넓게(landmark · park · stay · sport · toilet) 5km · 100곳, 가까운 순 · 칩 8개 이름만(culture · religious 가 남아 있으면 landmark). 우팡M 숨김(`hidden` + `public_hide`) · 같은 이름 우팡 장소 30m 안이면 뺀다. 0.001도 · 0.005도 칸마다 10분 기억(시부야 실측 18ms · 160ms). 앱 쪽 규칙은 [data-managers.md](data-managers.md) `WorldManager`.
 
 ## 장소 이름의 「읽는 줄」(로마자) — 국내 · 해외 공통 (2026-12-18)
 > 대표님 「그 말을 쓰는 사람이 아니면 아래에 로마자 발음이 나오면 돼 · 1줄은 현지 글자 그대로 · 로마자가 없으면 로마자로 바꿔 줘야 — 외국인은 태국어를 못 읽잖아」
@@ -84,6 +85,19 @@
   - 「Point (…)」 는 공공교통 표의 자리표시(영어 이름 없음) — 괄호 안을 읽는다.
   - 약한 곳: 일본 고유 이름 일부(与ろゐ屋 · 一蘭 Ichi Ran), 중국어 여러 소리 글자 일부(上行) · 번체 낱말 나누기, 태국어 숨은 모음(กรุงเทพมหานคร).
 - 도구(사용자 폴더에 설치 — **`-I` 없이 돌린다**): pypinyin · pykakasi · fugashi · unidic-lite · pythainlp. 주간 점검 작업은 pdnom 사용자로 돌아 그대로 쓴다.
+
+## 공공 장소 숨김 목록 — 삭제요청 → 우팡M 승인 → 앱에서 빠짐 (2026-12-19)
+> 대표님 「사용자가(실제 장소를 등록한 사람) 근처에 공공DB로 받은 장소가 있으면 그걸 삭제요청하면, 우팡앱 내에서 API 요청할 때 해당 값을 보이지 않도록」 → 「응 해」
+- 정본: `server/public_hide.py`(머리 설명). 표 `public_hidden(source, source_id …)` — 처음 숨길 때 만든다. 출처 4개: `tour`(관광공사 contentid) · `store`(상가업소번호 — 앱 번호 `st_…` 도 받음) · `facility`(`public_facilities.id`) · `world`(Overture `ov_id`).
+- **번호로 막고 이름으로 막지 않는다** — 같은 이름의 다른 지점(GS25 · 공중화장실)까지 사라지거나, 이름이 바뀌면 되살아나기 때문. 원본이 갱신돼도(관광공사는 매번 · 가게는 분기 · 해외는 매달) 번호가 같아 다시 안 나온다. 가게 · 해외는 그 표의 `hidden` 칸도 같이 켠다(갱신이 안 덮는다).
+- 받기: 앱 `/fix_upload` 에 `remove_request` + `source` · `source_id`(+ 이름 · 좌표 · 사유)가 오면 `fix_requests` 에 `target_id 0` 으로 적는다(칸 `source` · `source_id` 는 첫 요청 때 더함).
+- 승인: 우팡M 「장소 → 삭제 요청」의 공공 장소 줄 → 「앱에서 숨기기」(`POST /admin/api/fix-requests/<id>/hide` — 같은 장소의 대기 요청을 함께 승인) · 「요청 거절」. 되살리기: 같은 칸 맨 아래 「숨긴 공공 장소」(`/admin/api/public-hidden` · `/unhide`).
+- 빼는 곳: 관광공사 프록시 목록(`/proxy/locationBasedList` · `/proxy/stay/…` — 캐시는 원본 그대로 두고 내보낼 때 뺌) · `/api/stores/near` · `/stay` · `/api/nearby-facilities`(응답에 `id` 추가) · 지도 `/api/map/places`. 읽기는 60초 캐시, 숨기거나 되살리면 바로 비운다. 표를 못 읽으면 빈 목록(몽땅 숨기는 쪽으로 실패하지 않게).
+- 같은 이름 30m 안 겹침 규칙(가게)은 그대로 — 단 **사장님 확인 가게(`owner_user`)는 그 규칙으로 숨기지 않는다**.
+- **앱은 다음 버전부터** 출처 · 번호를 보낸다(1.2.99 까지는 관광공사 contentid 를 우팡 장소 번호로 보내고, 가게 · 공공교통 · 해외는 번호 -1 이라 삭제요청이 막힌다).
+  앱 쪽(12-19 만듦): `RemoveRequest.TryPublic` 이 상세의 `DoubleTap3D.InfoSource`(TourPlaceData · StoreData · WorldData · FacilityData — 공공교통은 `FacilityInfo.Configure` 가 넣고 `FacilityData.id` 를 받는다)로 출처를 고르고 `target_id 0` + `source` · `source_id` · `name` · `latitude` · `longitude` 를 싣는다. 번호가 없으면(옛 캐시의 공공교통 0) 보내지 않고 안내.
+- **삭제 사유(B안, 12-19 대표님 「삭제요청 B안으로 해줘」)** — 남의 장소 · 공공 장소의 삭제 요청 창에 「이름 · 출처」 한 줄 + 사유 칸 넷(`문을 닫았어요` · `위치가 달라요` · `제 장소와 겹쳐요` · `기타` — 한 번 더 누르면 풀림) + 자세한 내용(200자 · 키보드 위 입력줄) + 「적지 않아도 요청할 수 있어요 | 0/200」. `description` = `칸 — 글` · 칸만 · 글만 · 빈 값(예전 고정 영어 문구는 없앰).
+  내 장소 「지우기」 · 정보 수정의 「수정을 취소할까요?」(복제본 — `R0926RemoveReason.Strip`)에는 없다. 칸 · 연결 `Redesign0926ApplyRemoveReason`(v204) · 동작 `R0926RemoveReason`. 우팡M 은 앞의 칸 이름을 분홍 꼬리표로(`admin_app.html` `REMOVE_WHY` · `whyHtml` — 칸 이름을 바꾸면 두 곳을 같이). 플레이 시험 `removereason`(시부야 · 운영 서버로 보내지 않음).
 
 ---
 

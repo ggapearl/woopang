@@ -1004,6 +1004,7 @@ public class R0926PlaceRows : MonoBehaviour
             case FacilityData fd: return PhotoUrl(fd.main_photo);
             case NearbyUserData u: return PhotoUrl(u.avatar_url);
             case StoreData sd: return string.IsNullOrEmpty(sd.photo) ? "res:" + StoreManager.StickerPath(sd.category) : PhotoUrl(sd.photo);   // 가게 — 사진이 없으면 분류 스티커 (큐브 앞면과 같다)
+            case WorldData wd: return "res:" + WorldManager.StickerPath(wd.category);   // 해외 장소 — 사진이 없어 늘 분류 스티커 (큐브 앞면과 같다)
             case R0926Nearby.Festival fe: return PhotoUrl(fe.image);
         }
         return "";

@@ -1487,6 +1487,7 @@ public class CubeDataFixManager : MonoBehaviour
         var go = Instantiate(src, fixUIPanel.transform, false);
         go.SetActive(false);
         go.name = "DiscardEdit0926";
+        R0926RemoveReason.Strip(go);   // 삭제 사유 칸 · 그 입력줄은 떼고 예전 크기로 (12-19)
         var box = go.transform.Find("Box0926");
         var yes = box != null ? box.Find("Buttons0926/Remove_YES")?.GetComponent<Button>() : null;
         var no = box != null ? box.Find("Buttons0926/Remove_NO")?.GetComponent<Button>() : null;

@@ -47,6 +47,31 @@ public class ObjectCountUI : MonoBehaviour
     public int CurrentCount => currentCount;
     public bool ShowingNoData { get; private set; }
 
+    // 다 센 뒤에 뜨는 곳 — 근처 가게 · 관광공사 · 교통 · 해외 장소는 DataManager 가 우팡 장소를 다 받아 센 뒤에(사진을 받고 · 한 프레임에 하나씩) 뜨기도 한다.
+    // 알약이 보이는 동안 0.5초마다 모든 매니저를 다시 세어 늘었으면 바꾼다 (12-19 대표님 「한국에서도 API 불러오는 방식에 문제 있다면 잘 개선」 —
+    // 해외에선 「1곳을 찾았어요」, 한국에선 늦게 뜬 가게 · 관광지가 빠진 수 · 떠 있는데 「주변에 없어요」가 나올 수 있었다)
+    // 「주변에 없어요」를 띄운 뒤 30초 안에 장소가 뜨면 그 말이 틀렸던 것 — 알약이 걷혔어도 「N곳을 찾았어요」로 다시 보여 준다
+    // (목록을 못 받아 조용히 거뒀다가 받아지면 다시 보여 주는 것과 같다 — hiddenNotLoaded)
+    private const float NoDataRecheckSeconds = 30f;
+    private float nextRecount;
+    private float noDataAt = -999f;
+
+    void Update()
+    {
+        if (canvasGroup == null || Time.unscaledTime < nextRecount) return;
+        bool visibleFinal = isFinalCount && canvasGroup.alpha >= 0.01f;
+        bool wrongNoData = ShowingNoData && Time.time - noDataAt <= NoDataRecheckSeconds;
+        if (!visibleFinal && !wrongNoData) return;
+        nextRecount = Time.unscaledTime + 0.5f;
+        if (dataManager == null) dataManager = FindFirstObjectByType<DataManager>();
+        if (dataManager == null) return;
+        int total = dataManager.GetAllVisibleObjectCount();
+        if (total <= currentCount) return;
+        CancelDelayedUpdate();
+        canvasGroup.alpha = 1f;   // 사라지던 중이거나 걷혔으면 다시 또렷하게 — 늘어난 수를 보여 주고 처음부터 다시 센다
+        ApplyUpdate(total, true);
+    }
+
     void Awake()
     {
         canvasGroup = GetComponent<CanvasGroup>();
@@ -227,6 +252,7 @@ public class ObjectCountUI : MonoBehaviour
             countText.text = noDataText;
         }
         ShowingNoData = true;
+        noDataAt = Time.time;
 
         while (BootOverlay.Showing) yield return null;
         yield return new WaitForSeconds(3f);

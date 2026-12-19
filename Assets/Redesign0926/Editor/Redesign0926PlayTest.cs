@@ -206,6 +206,7 @@ namespace Redesign0926
             else if (mode == "placeshare") PlanPlaceShare();   // 12-04 장소 「공유」 (근처 카드 X 왼쪽 위 · 공유 오른쪽 위 · 링크로 멀리 있는 곳도 두 번 누른 창)
             else if (mode == "profileshare") PlanProfileShare();   // 12-01 프로필 「링크공유」 (X 자리 알약 · 공유 글 · 링크로 열기 · 로그인 전 이어서)
             else if (mode == "promovideo") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; cleanShots = true; VirtualLocation.Instance.SetCoordinates(37.5759f, 126.9768f); PlanPromoVideo(); }   // 12-17 피움컷 홍보 촬영본(프레임 저장)
+            else if (mode == "featurevideo") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; cleanShots = true; fvWant.Clear(); if (lines.Length > 3) foreach (var s in lines[3].Split(',')) if (s.Trim().Length > 0) fvWant.Add(s.Trim()); VirtualLocation.Instance.SetCoordinates(37.5759f, 126.9768f); PlanFeatureVideo(); }   // 12-18 피움컷 기능 소개 롱폼 촬영본(기능마다 폴더 · 가짜 서버 5097)
             else if (mode == "relay" || mode == "relayvideo") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; relaySeedPath = lines.Length > 3 ? lines[3].Trim() : ""; VirtualLocation.Instance.SetCoordinates(36.74446f, 126.79845f); PlanRelay(mode == "relayvideo"); }
             else if (mode == "relaypush") { storeSrc = lines.Length > 2 ? lines[2].Trim() : ""; relaySeedPath = lines.Length > 3 ? lines[3].Trim() : ""; VirtualLocation.Instance.SetCoordinates(36.74446f, 126.79845f); PlanRelayPush(); }   // 12-18 릴레이 알림 — 누르면 그 팀 화면 · 주최하기 경쟁팀 알림   // 12-18 릴레이 보물찾기 시연 — 예산 코스 (시험 서버 5099 · 4번째 줄 = 코스 JSON)
             else if (mode == "petvideo") PlanPetVideo();   // 12-13 우팡 인증 화면 녹화(프레임 저장)
@@ -245,6 +246,8 @@ namespace Redesign0926
             else if (mode == "chatmulti") PlanChatMulti();
             else if (mode == "filter3d") PlanFilter3D();
             else if (mode == "stores") PlanStores();   // 11-20 N8a 근처 가게 (가짜 가게 서버 5795)
+            else if (mode == "world") { VirtualLocation.Instance.SetCoordinates(35.6595f, 139.7005f); PlanWorld(); }   // 12-19 해외 장소 (시부야 · 운영 서버 /api/world/near 읽기만)
+            else if (mode == "removereason") { VirtualLocation.Instance.SetCoordinates(35.6595f, 139.7005f); PlanRemoveReason(); }   // 12-19 삭제 요청 B안 — 사유 칸 (보내지 않는다)
             else if (mode == "regbadge") PlanRegBadge();   // 12-05 단골 배지 A안 — 상세 이름 오른쪽 · AR 오브젝트 위 (핀치 줌 같이) · ⋯ 「단골등록」 시트 그대로 · 빨간 하트 · +1 톡 · 내가 올린 장소도
             else if (mode == "regulars" || mode.StartsWith("regulars_")) PlanRegulars();   // 12-03 단골가게 — 「단골등록」 ↔ 「등록해제」 칸 · 프로필 줄 · 「ㅇㅇㅇ님의 단골가게」 목록 · 지도 핀 · 돌아가기 · 공개 스위치
             else if (mode == "maproute") PlanMapRoute();   // 12-04 지도 개선 3차 5 — 지도 위 길안내 점선 · 「거리 · 걸어서 n분」 · 과녁 점 · 화면 밖 자르기 · 먼 곳은 거리만
@@ -25559,6 +25562,7 @@ namespace Redesign0926
                     if (pl.Length > 1 && pl[1].Trim() == "profileshare") StashLogin();   // 시험 아이디로 내 프로필 · 링크 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "petgate") StashLogin();
                     if (pl.Length > 1 && pl[1].Trim() == "promovideo") StashLogin();
+                    if (pl.Length > 1 && pl[1].Trim() == "featurevideo") StashLogin();   // 시험 아이디로 메세지 · 하늘 친구 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && (pl[1].Trim() == "relay" || pl[1].Trim() == "relayvideo" || pl[1].Trim() == "relaypush")) StashLogin();   // 시험 아이디로 릴레이 — 저장된 로그인은 덜어 둔다
                     if (pl.Length > 1 && pl[1].Trim() == "petvideo") StashLogin();
                     if (pl.Length > 1 && pl[1].Trim() == "storeshop") StashLogin();   // 스토어 사진 — 로그인 전 손님 화면으로 (사장님 안내 줄 없이)
@@ -25597,6 +25601,7 @@ namespace Redesign0926
             PlayerPrefs.Save();
             if (treasureRun) { PlayerPrefs.DeleteKey(TreasurePref); treasureRun = false; R0926HuntApi.EditorBase = null; R0926HuntApi.EditorTestUser = null; }
             if (relayRun) RelayFinish();   // 릴레이 시연이 오류로 끊긴 경우 — 시험 서버 주소 · 속도 · 녹화
+            if (fvRun) FvFinish();   // 기능 소개 촬영이 오류로 끊긴 경우 — 녹화 · 길안내 · 필터 · 3D 캐릭터 가짜 대답
             RestoreWoopangPrefs();
             if (skyPagesRun) SkyPagesCleanup();   // 하늘 옆 장 시험이 오류로 끊긴 경우 — 시험 서버 주소 · 시험 아이디 · 하늘 설정
             NmFinish();   // 가까이 모달 시험이 오류로 끊긴 경우도

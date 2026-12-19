@@ -1039,6 +1039,7 @@ public class DataManager : MonoBehaviour, IPlaceCacheProvider, IPlaceCacheLoadTi
         if (TerminalManager.Instance != null) total += TerminalManager.Instance.GetVisibleObjectCount();
         if (TrainStationManager.Instance != null) total += TrainStationManager.Instance.GetVisibleObjectCount();
         if (StoreManager.Instance != null) total += StoreManager.Instance.GetVisibleObjectCount();
+        if (WorldManager.Instance != null) total += WorldManager.Instance.GetVisibleObjectCount();
         return total;
     }
 

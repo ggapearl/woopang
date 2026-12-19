@@ -70,5 +70,59 @@ namespace Redesign0926
             else log.Add("AR 확대/축소(ARObjectZoomController) 없음");
             log.Add("가게 매니저: 본 " + (sample != null ? sample.name : "없음") + " · 화살표 " + (indicator != null ? indicator.name : "없음") + " · 연결 " + wired + "/3");
         }
+
+        /// <summary>
+        /// 해외 장소 매니저 — 12-19 대표님 「해외DB 매니저를 새로 만들어서」 (Overture · 한국 밖에서만).
+        ///  · 씬 맨 바깥에 WorldManager 하나 — 본 · 화살표 본은 근처 가게와 같은 것(관광공사 큐브)
+        ///  · 칩(FilterManager) · 목록(PlaceListManager) · 확대/축소(ARObjectZoomController)에 잇는다
+        /// </summary>
+        private static void ApplyWorldManager(Scene scene, List<string> log)
+        {
+            T Find<T>() where T : Component
+            {
+                foreach (var go in scene.GetRootGameObjects())
+                {
+                    var c = go.GetComponentInChildren<T>(true);
+                    if (c != null) return c;
+                }
+                return null;
+            }
+
+            var tour = Find<TourAPIManager>();
+            if (tour == null) { log.Add("해외 매니저: TourAPIManager 없음"); return; }
+            var world = Find<WorldManager>();
+            if (world == null)
+            {
+                var go = new GameObject("WorldManager");
+                SceneManager.MoveGameObjectToScene(go, scene);
+                world = go.AddComponent<WorldManager>();
+            }
+
+            var tso = new SerializedObject(tour);
+            var so = new SerializedObject(world);
+            var sample = tso.FindProperty("samplePrefab").objectReferenceValue;
+            var indicator = tso.FindProperty("indicatorOnlyPrefab").objectReferenceValue;
+            so.FindProperty("samplePrefab").objectReferenceValue = sample;
+            so.FindProperty("indicatorOnlyPrefab").objectReferenceValue = indicator;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(world);
+
+            int wired = 0;
+            void Wire(Component c)
+            {
+                if (c == null) return;
+                var cso = new SerializedObject(c);
+                var p = cso.FindProperty("worldManager");
+                if (p == null) return;
+                p.objectReferenceValue = world;
+                cso.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(c);
+                wired++;
+            }
+            Wire(Find<FilterManager>());
+            Wire(Find<PlaceListManager>());
+            Wire(Find<ARObjectZoomController>());
+            log.Add("해외 매니저: 본 " + (sample != null ? sample.name : "없음") + " · 화살표 " + (indicator != null ? indicator.name : "없음") + " · 연결 " + wired + "/3");
+        }
     }
 }

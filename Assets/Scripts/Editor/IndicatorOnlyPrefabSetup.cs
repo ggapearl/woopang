@@ -5,7 +5,7 @@ using UnityEditor.SceneManagement;
 
 /// <summary>
 /// 모든 매니저의 indicatorOnlyPrefab 필드를 자동으로 연결
-/// DataManager, TourAPIManager, SubwayManager, TrainStationManager, TerminalManager, StoreManager
+/// DataManager, TourAPIManager, SubwayManager, TrainStationManager, TerminalManager, StoreManager, WorldManager
 /// Assets/Prefab/IndicatorOnly.prefab을 찾아 연결
 /// </summary>
 [InitializeOnLoad]
@@ -70,6 +70,13 @@ public class IndicatorOnlyPrefabSetup
         if (stm != null)
         {
             ConnectPrefab(stm, prefab);
+        }
+
+        // WorldManager (해외 장소 · Overture)
+        WorldManager wm = Object.FindAnyObjectByType<WorldManager>(FindObjectsInactive.Include);
+        if (wm != null)
+        {
+            ConnectPrefab(wm, prefab);
         }
     }
 

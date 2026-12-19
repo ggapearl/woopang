@@ -25,6 +25,7 @@ public static class FacilityInfo
             petInfo: null,
             intro: Intro(f));
         dt.SetImageUrls(Photos(f), false);   // 우팡 장소 번호가 아니다 — 우팡 서버에서 찾지 않는다
+        dt.InfoSource = f;                   // 삭제 요청이 출처 · 번호를 싣는다 (RemoveRequest.TryPublic · 12-19)
     }
 
     /// <summary>「노선: 1호선 · 2호선」 「출구: 1번 … · 2번 …」 — 서버가 맞춘 지하철역만 (그 밖엔 null)</summary>

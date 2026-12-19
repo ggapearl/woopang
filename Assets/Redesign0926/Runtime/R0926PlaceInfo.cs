@@ -73,6 +73,11 @@ public static class R0926PlaceInfo
                 StoreManager.ConfigureInfo(dt, s);
                 dt.SetImageUrls(StoreManager.Photos(s), false);
                 return true;
+            case WorldData w:
+                // 해외 장소 (Overture · 12-19) — 사진 없음 · 만든 사람 줄 「Presented by Overture Maps Foundation」 · 출처 줄은 ConfigureInfo 가
+                WorldManager.ConfigureInfo(dt, w);
+                dt.SetImageUrls(new List<string>(), false);
+                return true;
         }
         return false;
     }

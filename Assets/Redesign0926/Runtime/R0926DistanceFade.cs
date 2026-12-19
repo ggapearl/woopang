@@ -196,6 +196,7 @@ public class R0926DistanceFade : MonoBehaviour
         if (TrainStationManager.Instance != null) Visit(TrainStationManager.Instance.GetSpawnedObjects()?.Values);
         if (TerminalManager.Instance != null) Visit(TerminalManager.Instance.GetSpawnedObjects()?.Values);
         if (StoreManager.Instance != null) Visit(StoreManager.Instance.GetSpawnedObjects()?.Values);
+        if (WorldManager.Instance != null) Visit(WorldManager.Instance.GetSpawnedObjects()?.Values);
 
         // 사라진 오브젝트 캐시 정리
         if (cache.Count > seen.Count + 32)
@@ -219,6 +220,7 @@ public class R0926DistanceFade : MonoBehaviour
         if (TrainStationManager.Instance != null) Catch(TrainStationManager.Instance.GetSpawnedObjects()?.Values);
         if (TerminalManager.Instance != null) Catch(TerminalManager.Instance.GetSpawnedObjects()?.Values);
         if (StoreManager.Instance != null) Catch(StoreManager.Instance.GetSpawnedObjects()?.Values);
+        if (WorldManager.Instance != null) Catch(WorldManager.Instance.GetSpawnedObjects()?.Values);
         if (caught) next = Time.unscaledTime;   // 나타나는 동안은 다음 프레임부터 매 프레임 전체 갱신
     }
 

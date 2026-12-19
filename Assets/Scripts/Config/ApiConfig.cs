@@ -82,6 +82,8 @@ public static class ApiConfig
     public const string STORES_NEAR = MAIN_SERVER + "/api/stores/near";
     // 「숙소」를 고른 동안만 — 같은 상가정보의 숙박업을 넓게(10km · 가까운 100곳) (11-29)
     public const string STORES_STAY = MAIN_SERVER + "/api/stores/stay";
+    // 해외 장소 (Overture Maps Places — 한국 밖에서만 · 12-19) — 가게류 50m · 20곳 + 넓게 5km · 100곳
+    public const string WORLD_NEAR = MAIN_SERVER + "/api/world/near";
 
     // 친구 지도 깊은 확대용 지도 타일 — 서버가 지도 회사 키를 붙이고 캐시한다 (앱은 우팡 서버만 부른다)
     public const string MAP_TILES_INFO = MAIN_SERVER + "/api/map/tiles/info";
