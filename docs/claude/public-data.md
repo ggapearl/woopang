@@ -73,7 +73,7 @@
   - **한국어 이름 거의 없음**(대만 0 · 도쿄 87) · 영어 이름도 2~3%. 현지어 이름 = 간판과 같은 말.
   - 영업 상태 칸은 거의 비어 있다 — 신뢰도(`confidence`)가 사실상 실존 판단. 서울 종로에서 상가정보와 견주니 이름까지 맞는 비율이 신뢰도 0.9+ 43% · 0.7~0.9 36% · 0.5~0.7 20% · 0.5 미만 16%, 맞은 곳 좌표 차이 중앙값 7m.
 - **앱에는 아직 안 나온다** — 서버가 한국 밖 좌표로 이 표를 내려 주는 길(`/api/stores/near` 등은 지금 한국 좌표만 받음)과 앱 출처 표시는 대표님 확인 뒤.
-- **앱에 내려 주기 `GET /api/world/near?lat=&lon=[&wide=0]`** (`server/world_near.py`, 12-19 — 앱 `WorldManager` 가 다음 버전부터 부른다): 한국 안이거나 둘레에 장소가 하나도 없으면 `status=no_region`. 가게류(food · cafe · shop) 50m · 20곳 + 넓게(landmark · park · stay · sport · toilet) 5km · 100곳, 가까운 순 · 칩 8개 이름만(culture · religious 가 남아 있으면 landmark). 우팡M 숨김(`hidden` + `public_hide`) · 같은 이름 우팡 장소 30m 안이면 뺀다. 0.001도 · 0.005도 칸마다 10분 기억(시부야 실측 18ms · 160ms). 앱 쪽 규칙은 [data-managers.md](data-managers.md) `WorldManager`.
+- **앱에 내려 주기 `GET /api/world/near?lat=&lon=[&wide=0]`** (`server/world_near.py`, 12-19 — 앱 `WorldManager` 가 1.3.00 부터 부른다): 한국 안이거나 둘레에 장소가 하나도 없으면 `status=no_region`. 「한국 안」은 사각형(`_KOREA` — `public_stores` 와 같다)에서 그 안의 일본(쓰시마 · 규슈 북부 · 야마구치, 북위 34.95 아래 · 동경 129.05 동쪽 — `in_korea`)을 뺀 곳 (12-19 — 예전엔 후쿠오카 · 기타큐슈 · 쓰시마도 「한국」으로 읽어 빈 목록을 줬다). 가게류(food · cafe · shop) 50m · 20곳 + 넓게(landmark · park · stay · sport · toilet) 5km · 100곳, 가까운 순 · 칩 8개 이름만(culture · religious 가 남아 있으면 landmark). 우팡M 숨김(`hidden` + `public_hide`) · 같은 이름 우팡 장소 30m 안이면 뺀다. 0.001도 · 0.005도 칸마다 10분 기억(시부야 실측 18ms · 160ms). 앱 쪽 규칙은 [data-managers.md](data-managers.md) `WorldManager`.
 
 ## 장소 이름의 「읽는 줄」(로마자) — 국내 · 해외 공통 (2026-12-18)
 > 대표님 「그 말을 쓰는 사람이 아니면 아래에 로마자 발음이 나오면 돼 · 1줄은 현지 글자 그대로 · 로마자가 없으면 로마자로 바꿔 줘야 — 외국인은 태국어를 못 읽잖아」
